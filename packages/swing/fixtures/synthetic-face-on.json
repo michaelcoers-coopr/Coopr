@@ -1,0 +1,593 @@
+{
+  "id": "synthetic-face-on",
+  "source": "Generated in packages/swing/scripts/pose-benchmark.mjs. Not a filmed golfer.",
+  "license": "synthetic — no third-party video. MediaPipe Pose (Apache-2.0) was not executed.",
+  "accuracyClaim": null,
+  "frames": [
+    {
+      "timeMs": 0,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 260,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 260,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 100,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 220,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 220,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 250,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 160,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 160,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 450,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 800,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 900,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 180,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 180,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 1000,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 270,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 270,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 1200,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 110,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 110,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "timeMs": 1400,
+      "joints": [
+        {
+          "name": "nose",
+          "x": 0,
+          "y": 40,
+          "confidence": 0.95
+        },
+        {
+          "name": "neck",
+          "x": 0,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftShoulder",
+          "x": -30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightShoulder",
+          "x": 30,
+          "y": 100,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftHip",
+          "x": -20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightHip",
+          "x": 20,
+          "y": 200,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftWrist",
+          "x": -10,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightWrist",
+          "x": 10,
+          "y": 70,
+          "confidence": 0.95
+        },
+        {
+          "name": "leftAnkle",
+          "x": -15,
+          "y": 340,
+          "confidence": 0.95
+        },
+        {
+          "name": "rightAnkle",
+          "x": 15,
+          "y": 340,
+          "confidence": 0.95
+        }
+      ]
+    }
+  ]
+}

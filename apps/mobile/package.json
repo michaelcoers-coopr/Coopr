@@ -17,6 +17,7 @@
     "@coopr/engine": "*",
     "@coopr/games": "*",
     "@coopr/seed": "*",
+    "@coopr/swing": "*",
     "@coopr/tokens": "*",
     "@neondatabase/serverless": "^1.2.1",
     "expo": "^58.0.0",

@@ -77,6 +77,7 @@ export default function RootLayout() {
             <Stack.Screen name="rounds" options={{ headerShown: false }} />
             <Stack.Screen name="round/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="more" options={{ headerShown: false }} />
+            <Stack.Screen name="swing" options={{ headerShown: false }} />
             <Stack.Screen name="bag" options={{ headerShown: false, contentStyle: { backgroundColor: '#0B1F3A' } }} />
             <Stack.Screen name="analysis" options={{ headerShown: false, contentStyle: { backgroundColor: '#0B1F3A' } }} />
             <Stack.Screen name="games" options={{ headerShown: false, contentStyle: { backgroundColor: '#0B1F3A' } }} />
