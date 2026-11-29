@@ -3,7 +3,7 @@ import { Image, ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useDisplayFace } from '../../../src/design/display-font';
 import { loadPublicEvent, POLL_MS } from '../../../src/events/client';
-import { boardWindow, contestLine, formatToPar } from '../../../src/events/scoring';
+import { contestLine, formatToPar, tvLines } from '../../../src/events/scoring';
 import type { PublicEvent } from '../../../src/events/types';
 
 const navy = '#0B1F3A';
@@ -35,8 +35,7 @@ export default function TvBoard() {
   }, [code]);
 
   const logos = event?.logos.filter((logo) => logo.slot !== 'library') ?? [];
-  const windowed = boardWindow(event?.rows ?? []);
-  const rows = [...windowed.pinned, ...windowed.rest];
+  const lined = tvLines(event?.rows ?? [], shift);
 
   useEffect(() => {
     const id = setInterval(() => setLogoIndex((value) => value + 1), 8000);
@@ -53,8 +52,7 @@ export default function TvBoard() {
   const closest = contestLine('Closest to the pin', event?.contests.closestToPin ?? []);
   const drive = contestLine('Longest drive', event?.contests.longestDrive ?? []);
   const logo = logos.length > 0 ? logos[logoIndex % logos.length] ?? null : null;
-  const start = rows.length > 0 ? shift % rows.length : 0;
-  const ordered = rows.length > 0 ? [...rows.slice(start), ...rows.slice(0, start)] : [];
+  const ordered = [...lined.pinned, ...lined.spinning];
 
   return (
     <View style={{ flex: 1, backgroundColor: navy }}>
@@ -68,7 +66,7 @@ export default function TvBoard() {
         {logo ? <Image accessibilityLabel={logo.name} source={{ uri: logo.dataUrl }} resizeMode="contain" style={{ height: 64, width: 240 }} /> : null}
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, gap: 8 }}>
-        {windowed.yetToStart > 0 ? <Text style={{ color: white, fontSize: 22, fontWeight: '800' }}>{`${windowed.yetToStart} teams yet to start`}</Text> : null}
+        {lined.yetToStart > 0 ? <Text style={{ color: white, fontSize: 22, fontWeight: '800' }}>{`${lined.yetToStart} teams yet to start`}</Text> : null}
         {ordered.map((row) => (
           <View key={row.key} style={{ minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Text style={{ width: 72, color: white, fontFamily: display, fontSize: 48, lineHeight: 52 }}>{row.rank ?? '–'}</Text>

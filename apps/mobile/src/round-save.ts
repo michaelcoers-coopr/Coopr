@@ -94,6 +94,12 @@ export interface RoundSave {
   girs: Array<boolean | null>;
   /** True once the player opens the hole, even before a score. Older saves infer this from a score or a hole past 1. */
   inProgress: boolean;
+  /** The course this round is played on. Older saves are High Cedars. */
+  courseKey: string | null;
+  /** One id for the life of the round. Finish archives this id once. */
+  roundId: string | null;
+  /** Set at Finish, before the recap. A reload does not resume a finished round. */
+  finished: boolean;
 }
 
 export const EMPTY_FAIRWAYS = Array.from({ length: 18 }, () => null) as RoundSave['fairways'];
@@ -356,7 +362,10 @@ export function parseRoundSave(raw: string | null): RoundSave | null {
     marks: marksOf(row.marks),
     fairways: fairwaysOf(row.fairways),
     girs: girsOf(row.girs),
-    inProgress: row.inProgress === true || (row.inProgress !== false && started),
+    inProgress: row.finished === true ? false : row.inProgress === true || (row.inProgress !== false && started),
+    courseKey: typeof row.courseKey === 'string' && row.courseKey.trim() ? row.courseKey : null,
+    roundId: typeof row.roundId === 'string' && row.roundId.trim() ? row.roundId : null,
+    finished: row.finished === true,
   };
 }
 

@@ -117,6 +117,7 @@ export function ScoreDock({
   const window = useWindowDimensions();
   const [yardDraft, setYardDraft] = useState(shotYards == null ? '' : String(Math.round(shotYards)));
   const edited = useRef(false);
+  const puttsTouched = useRef(false);
   const last = finishing ?? hole >= 18;
   const floor = par ?? 4;
   const shown = pendingStrokes ?? strokes;
@@ -127,6 +128,7 @@ export function ScoreDock({
   // A new hole loads that hole's score. Opening Score must not.
   useEffect(() => {
     edited.current = false;
+    puttsTouched.current = false;
     setOpen(false);
     setMenu(false);
     setConfirmEnd(false);
@@ -192,7 +194,7 @@ export function ScoreDock({
   const commit = (finish: boolean) => {
     closeMenu();
     setOpen(false);
-    onSave({ strokes: shown, putts: clampPutts(shown, putts), penalties, fairway, gir }, finish);
+    onSave({ strokes: shown, putts: puttsTouched.current ? clampPutts(shown, putts) : null, penalties, fairway, gir }, finish);
     if (!finish) onScoreSaved?.(shown);
   };
   const saveLabel = saveButtonLabel(shown, par, last);
@@ -344,11 +346,11 @@ export function ScoreDock({
             </View>
             <View style={styles.stepRow}>
               <Text style={styles.label}>Putts</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Fewer putts entry" onPress={() => setPutts((value) => clampPutts(strokes, value - 1))} style={styles.hit}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Fewer putts entry" onPress={() => { puttsTouched.current = true; setPutts((value) => clampPutts(strokes, value - 1)); }} style={styles.hit}>
                 <Text style={styles.sign}>−</Text>
               </Pressable>
               <Text accessibilityLabel={`Putts ${putts}`} style={styles.mid}>{String(putts)}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="More putts entry" onPress={() => setPutts((value) => clampPutts(strokes, value + 1))} style={styles.hit}>
+              <Pressable accessibilityRole="button" accessibilityLabel="More putts entry" onPress={() => { puttsTouched.current = true; setPutts((value) => clampPutts(strokes, value + 1)); }} style={styles.hit}>
                 <Text style={styles.sign}>+</Text>
               </Pressable>
             </View>

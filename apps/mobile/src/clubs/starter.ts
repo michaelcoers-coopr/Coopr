@@ -98,8 +98,12 @@ export function mergeStarter(existing: readonly ScanClub[], starter: readonly Sc
   });
 }
 
-/** The starter or estimated club closest to the shot. Null when nothing has an estimated carry. */
-export function estimatedPick(clubs: readonly ScanClub[], targetYards: number | null): { id: string; label: string; line: string } | null {
+/** The starter or estimated club closest to the shot. On or next to the green, the putter. */
+export function estimatedPick(clubs: readonly ScanClub[], targetYards: number | null, onGreen = false): { id: string; label: string; line: string } | null {
+  if (onGreen || (targetYards != null && targetYards <= 30)) {
+    const putter = clubs.find((club) => club.type === 'putter' || /putter/i.test(club.slot));
+    if (putter) return { id: putter.id, label: putter.slot, line: 'Putter' };
+  }
   const line = starterAdvice(clubs, targetYards);
   if (!line) return null;
   const playable = clubs.filter((club) => club.estimatedCarry != null);

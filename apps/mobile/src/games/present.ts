@@ -818,6 +818,25 @@ export function applyPhrase(
   }
 }
 
+/** One map save writes every player's gross for this hole and moves the round on together. */
+export function logMapHole(save: FoursomeSave, hole: number, grossByPlayer: Record<string, number | null>): { save: FoursomeSave; nextHole: number } {
+  const rows = save.players.map((player) => ({
+    playerId: player.id,
+    name: player.name,
+    gross: grossByPlayer[player.id] ?? null,
+    pickup: false,
+    confirmed: true,
+    amber: false,
+    question: null,
+  }));
+  return { save: commitHole(save, hole, rows, emptyMarks()), nextHole: hole >= 18 ? 18 : hole + 1 };
+}
+
+/** Four score taps in one row. 375px holds four 56px targets with room to spare. */
+export function playersFit(width: number, count: number, tap = 56): boolean {
+  return count > 0 && count * tap <= width && tap <= 667;
+}
+
 export function commitHole(save: FoursomeSave, holeNumber: number, rows: EntryRow[], marks: HoleMarks): FoursomeSave {
   return {
     ...save,

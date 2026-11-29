@@ -12,6 +12,8 @@ import { homeRoundSummary } from '../src/analysis/home-rounds';
 import type { StoredRound } from '../src/analysis/from-round';
 import { subscribeDevice } from '../src/device-store';
 import { loadHighCedarsPilot } from '@coopr/course';
+import { queueCaddieSheet } from '../src/caddie-open';
+import { chooseCourse, loadPlayCourse } from '../src/courses/pick';
 import { readOpenFoursome } from '../src/games/store';
 import { colors, font } from '@coopr/tokens';
 import { useReduceMotion } from '../src/design/reduce-motion';
@@ -34,7 +36,7 @@ import { suggestedPath } from '../src/design/suggested-line';
 import { readWeather, type WeatherRead } from '../src/weather';
 import { Crest } from '../src/ui';
 
-const pilot = loadHighCedarsPilot();
+const fallbackPilot = loadHighCedarsPilot();
 const SHEET_SPRING = { damping: 18, stiffness: 190, mass: 0.75 };
 
 /**
@@ -105,7 +107,7 @@ function foldBlocks(scroll: HTMLElement): { top: number; bottom: number }[] {
 }
 
 export default function HomeScreen() {
-  const { currentHole, score, clubs, displayName, onboarded, inProgress } = useLocalStore();
+  const { currentHole, score, clubs, displayName, onboarded, inProgress, finished, courseKey, startNewRound } = useLocalStore();
   const bag = useBagScan();
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
@@ -114,13 +116,28 @@ export default function HomeScreen() {
   const sheetsRef = useRef(sheets);
   sheetsRef.current = sheets;
   const reduceMotion = useReduceMotion();
-  const hero = hypeHero({ name: displayName.trim(), course: pilot.record.name });
   const [archive, setArchive] = useState<StoredRound[]>([]);
   const summary = homeRoundSummary(archive);
   const progress = roundProgress(summary.kept);
   const grossShown = summary.kept >= 3 && summary.lastKept?.gross != null ? String(summary.lastKept.gross) : '—';
   const inPlay = clubs.filter((club) => club.slot === 'in_play').length;
-  const started = inProgress || readOpenFoursome() != null || score.holesEntered > 0 || currentHole > 1;
+  const started = !finished && (inProgress || readOpenFoursome() != null || score.holesEntered > 0 || currentHole > 1);
+  const [here, setHere] = useState<LatLon | null>(null);
+  useEffect(() => {
+    let stop = false;
+    void import('expo-location').then(async (Location) => {
+      const permission = await Location.getForegroundPermissionsAsync();
+      if (!permission.granted || stop) return;
+      const fix = await Location.getCurrentPositionAsync({});
+      if (!stop) setHere({ lat: fix.coords.latitude, lon: fix.coords.longitude });
+    }).catch(() => undefined);
+    return () => {
+      stop = true;
+    };
+  }, []);
+  const previewKey = chooseCourse({ here, selectedKey: courseKey, eventKey: null }).key;
+  const pilot = here || courseKey ? loadPlayCourse(previewKey) : fallbackPilot;
+  const hero = hypeHero({ name: displayName.trim(), course: pilot.record.name });
   const sticker = started ? 'RESUME ROUND' : 'START ROUND';
   const courseName = courseCall(pilot.record.name);
   const [previewHole, setPreviewHole] = useState<number | null>(null);
@@ -395,7 +412,10 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={sticker}
               testID="start-round"
-              onPress={() => router.push('/play')}
+              onPress={() => {
+                if (finished) startNewRound();
+                router.push('/play');
+              }}
               style={({ pressed }) => [styles.start, pressed && !reduceMotion && styles.pressed]}
             >
               <Text style={[styles.startText, { fontFamily: display }]}>{sticker}</Text>
@@ -415,8 +435,9 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Ask caddie"
                 onPress={() => {
-                  setAskOn(true);
-                  applyLevel('full');
+                  queueCaddieSheet();
+                  if (finished) startNewRound();
+                  router.push('/play');
                 }}
                 style={[styles.action, (windowWidth > windowHeight || windowWidth >= 640) && styles.actionRow]}
               >
@@ -565,8 +586,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 8,
     zIndex: 7,
-    width: 44,
-    height: 44,
+    width: 56,
+    height: 56,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
@@ -641,7 +662,7 @@ const styles = StyleSheet.create({
   send: { color: '#8AC926', fontFamily: font.family, fontSize: 16, fontWeight: '700' },
   teeCard: { borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.04)' },
   teeRow: {
-    minHeight: 44,
+    minHeight: 56,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',

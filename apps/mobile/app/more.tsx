@@ -72,10 +72,10 @@ export default function MoreScreen() {
         <Muted>{DISCLOSURE}</Muted>
         <Muted>Auburn and High Cedars are on this phone. The hole uses the phone position. Wind and temperature come from the course, and plays-like can be switched off here.</Muted>
         <Muted>{AERIAL_CREDIT}</Muted>
-        <Muted>Every hole uses a stylized 2023 aerial. It is not a true-colour photo and not current conditions. Sample numbers stay labeled Sample.</Muted>
+        <Muted>High Cedars holes use a stylized 2023 aerial. Auburn uses the course map. Neither picture is current conditions. Sample numbers stay labeled Sample.</Muted>
         <Muted>{AI_ATTRIBUTION}</Muted>
         <Muted>{dbStatus}</Muted>
-        {founderTools ? <Muted>{`${displayName}. Caddie ${caddieName}, ${personalityLabel}.`}</Muted> : <Muted>Public shell.</Muted>}
+        {founderTools ? <Muted>{`${displayName}. Caddie ${caddieName}, ${personalityLabel}.`}</Muted> : null}
       </Card>
       <Button label="Send feedback" tone="ghost" onPress={() => router.push('/feedback')} />
       <Button label="Privacy" tone="ghost" onPress={() => router.push('/privacy')} />

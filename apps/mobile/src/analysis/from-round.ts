@@ -21,6 +21,8 @@ export interface OpenRoundInput {
   card: readonly CardHole[];
   fairways?: readonly (string | null)[];
   girs?: readonly (boolean | null)[];
+  /** Stable id. The same id archives once. */
+  id?: string;
 }
 
 /** A round the phone already stored. Nulls stay null. Nothing here is sample data. */
@@ -87,7 +89,7 @@ export function openRound(input: OpenRoundInput): StoredRound | null {
       gir: typeof gir === 'boolean' ? gir : null,
     };
   });
-  return { id: 'open', playedOn: input.playedOn, courseName: input.courseName, holes };
+  return { id: input.id && input.id !== 'open' ? input.id : 'open', playedOn: input.playedOn, courseName: input.courseName, holes };
 }
 
 /** True when a scored hole left penalties blank. Analysis may still treat that blank as zero. */

@@ -169,6 +169,9 @@ export default function GamesScreen() {
   const [gamesOpen, setGamesOpen] = useState(false);
   const [askFinish, setAskFinish] = useState(false);
   const [listening, setListening] = useState(false);
+  useEffect(() => {
+    if (step === 'play' && save) router.replace('/play');
+  }, [step, save]);
   const [mic, setMic] = useState(false);
   const [showNets, setShowNets] = useState(true);
   const [showHandicaps, setShowHandicaps] = useState(false);

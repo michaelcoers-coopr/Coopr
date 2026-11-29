@@ -154,6 +154,27 @@ export function leaderboard(event: Pick<StoredEvent, 'format' | 'groups' | 'scor
 }
 
 /** Top five stay put. Teams that have not started are counted, not cycled. */
+/**
+ * Before anyone posts, every team stays, ordered by starting hole.
+ * After that, the top five stay put and only the rest rotate.
+ */
+export function tvLines(rows: readonly BoardRow[], shift: number): { pinned: BoardRow[]; spinning: BoardRow[]; yetToStart: number; starting: boolean } {
+  const played = rows.some((row) => row.thru > 0 && !row.waitlist);
+  if (!played) {
+    const pinned = rows
+      .filter((row) => !row.waitlist)
+      .slice()
+      .sort((a, b) => (a.startingHole ?? 99) - (b.startingHole ?? 99) || a.name.localeCompare(b.name));
+    return { pinned, spinning: [], yetToStart: 0, starting: true };
+  }
+  const windowed = boardWindow(rows);
+  const rest = windowed.rest;
+  const count = rest.length;
+  const start = count === 0 ? 0 : ((shift % count) + count) % count;
+  const spinning = count === 0 ? [] : [...rest.slice(start), ...rest.slice(0, start)];
+  return { pinned: windowed.pinned, spinning, yetToStart: windowed.yetToStart, starting: false };
+}
+
 export function boardWindow(rows: readonly BoardRow[]): { pinned: BoardRow[]; rest: BoardRow[]; yetToStart: number } {
   const started = rows.filter((row) => row.thru > 0 && !row.waitlist);
   const pinned = started.filter((row) => row.rank != null).slice(0, 5);

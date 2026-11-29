@@ -18,8 +18,9 @@ import {
 } from '@coopr/engine';
 import { analyze } from '@coopr/analysis';
 import { calendarDate } from '@coopr/games';
+import { roundCourse } from './courses/pick';
+import { courseKeyForName } from './courses/pick';
 import { eventRoundCard, parForHole } from './events/card';
-import { loadHighCedarsPilot } from '@coopr/course';
 import { loadFounderDataset, profilesFromFounder } from '@coopr/seed';
 import { archiveRound, readArchive, readLastFix, writeLastFix } from './analysis/archive';
 import { openRound, storedShots, toEngine } from './analysis/from-round';
@@ -150,8 +151,6 @@ function loadShell(): FounderShell | null {
 }
 
 const SHELL = loadShell();
-const analysisCourse = loadHighCedarsPilot();
-
 interface LocalStore {
   founderTools: boolean;
   displayName: string;
@@ -218,8 +217,13 @@ interface LocalStore {
   setConditions: (patch: Partial<RoundConditions>) => void;
   startNewRound: () => void;
   /** Stores the open card in Past rounds without clearing the hole. */
-  finishRound: (patch?: { hole: number; strokes: number; putts: number; penalties: number; fairway: 'hit' | 'left' | 'right' | 'short' | 'long' | null; gir: boolean | null }) => void;
+  finishRound: (patch?: { hole: number; strokes: number; putts: number | null; penalties: number; fairway: 'hit' | 'left' | 'right' | 'short' | 'long' | null; gir: boolean | null }) => void;
   inProgress: boolean;
+  /** The course this round is scored on. */
+  courseKey: string | null;
+  setRoundCourse: (key: string) => void;
+  /** True after Finish. Home does not resume, and a second Finish does not save again. */
+  finished: boolean;
   /** Remember that a round was opened, even on hole 1 with no score. */
   markRoundStarted: () => void;
   onboarded: boolean;
@@ -395,6 +399,9 @@ function applySavedRound(
     setMarks: (marks: SavedMark[]) => void;
     setConditionsState: (conditions: RoundConditions) => void;
     setInProgress: (started: boolean) => void;
+    setCourseKey: (key: string | null) => void;
+    setRoundId: (id: string | null) => void;
+    setFinished: (finished: boolean) => void;
   },
 ) {
   if (!save) return;
@@ -414,6 +421,13 @@ function applySavedRound(
   apply.setMarks(save.marks);
   apply.setConditionsState(save.conditions);
   apply.setInProgress(save.inProgress);
+  apply.setCourseKey(save.courseKey);
+  apply.setRoundId(save.roundId);
+  apply.setFinished(save.finished);
+}
+
+function freshRoundId(): string {
+  return `round-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export function LocalStoreProvider({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
@@ -449,10 +463,17 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
   const [marks, setMarks] = useState<SavedMark[]>([]);
   const [conditions, setConditionsState] = useState<RoundConditions>({ ...FRESH_CONDITIONS });
   const [inProgress, setInProgress] = useState(false);
+  const [courseKey, setCourseKey] = useState<string | null>(null);
+  const [roundId, setRoundId] = useState<string | null>(null);
+  const [finished, setFinished] = useState(false);
   const roundArchived = useRef(false);
+  const finishedRef = useRef(false);
+  finishedRef.current = finished;
 
   const markRoundStarted = useCallback(() => {
+    if (finishedRef.current) return;
     setInProgress((current) => (current ? current : true));
+    setRoundId((current) => current ?? freshRoundId());
   }, []);
 
   const value = useMemo<LocalStore>(() => {
@@ -804,48 +825,62 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         });
       },
       inProgress,
+      courseKey,
+      setRoundCourse: (key: string) => setCourseKey(key),
+      finished,
       markRoundStarted,
       finishRound: (patch) => {
-        if (roundArchived.current) return;
+        if (roundArchived.current || finishedRef.current) return;
+        const id = roundId ?? freshRoundId();
+        const eventCard = eventRoundCard();
+        const played = roundCourse(eventCard ? courseKeyForName(eventCard.courseName) ?? courseKey : courseKey);
+        const nextHoles = patch ? holes.map((value, index) => (index === patch.hole - 1 ? patch.strokes : value)) : holes;
+        const nextPutts = patch ? putts.map((value, index) => (index === patch.hole - 1 ? patch.putts : value)) : putts;
+        const nextPenalties = patch ? penalties.map((value, index) => (index === patch.hole - 1 ? patch.penalties : value)) : penalties;
+        const nextFairways = patch ? fairways.map((value, index) => (index === patch.hole - 1 ? patch.fairway : value)) : fairways;
+        const nextGirs = patch ? girs.map((value, index) => (index === patch.hole - 1 ? patch.gir : value)) : girs;
         const open = openRound({
-          holes: patch ? holes.map((value, index) => (index === patch.hole - 1 ? patch.strokes : value)) : holes,
-          putts: patch ? putts.map((value, index) => (index === patch.hole - 1 ? patch.putts : value)) : putts,
-          penalties: patch ? penalties.map((value, index) => (index === patch.hole - 1 ? patch.penalties : value)) : penalties,
-          fairways: patch ? fairways.map((value, index) => (index === patch.hole - 1 ? patch.fairway : value)) : fairways,
-          girs: patch ? girs.map((value, index) => (index === patch.hole - 1 ? patch.gir : value)) : girs,
+          id,
+          holes: nextHoles,
+          putts: nextPutts,
+          penalties: nextPenalties,
+          fairways: nextFairways,
+          girs: nextGirs,
           playedOn: calendarDate(new Date()),
-          courseName: eventRoundCard()?.courseName || analysisCourse.record.name,
-          card: analysisCourse.record.scorecard.map((hole) => ({
-            holeNumber: hole.holeNumber,
-            par: parForHole(hole.holeNumber, eventRoundCard()?.pars ?? null, hole.par),
-            strokeIndex: hole.strokeIndex,
-            yards: hole.yardagesByTee.white ?? null,
-          })),
+          courseName: eventCard?.courseName || played.courseName,
+          card: eventCard
+            ? played.card.map((hole) => ({ ...hole, par: parForHole(hole.holeNumber, eventCard.pars, hole.par) }))
+            : played.card,
         });
         if (!open) return;
         archiveRound(open);
         roundArchived.current = true;
+        finishedRef.current = true;
+        setRoundId(id);
+        setFinished(true);
+        setInProgress(false);
         const engine = toEngine(readArchive(), storedShots(shots));
         const result = analyze({ rounds: engine.rounds, shots: engine.shots, lastFix: readLastFix() });
         const fix = result.oneFix.status === 'ready' ? result.oneFix.value?.fix : null;
         if (fix && !result.meta.sample) writeLastFix({ id: fix.id, strokesPer18: fix.strokesPer18 });
       },
       startNewRound: () => {
-        if (!roundArchived.current) {
+        if (!roundArchived.current && !finishedRef.current) {
+          const id = roundId ?? freshRoundId();
+          const eventCard = eventRoundCard();
+          const played = roundCourse(eventCard ? courseKeyForName(eventCard.courseName) ?? courseKey : courseKey);
           const open = openRound({
+            id,
             holes,
             putts,
             penalties,
             fairways,
             girs,
             playedOn: calendarDate(new Date()),
-            courseName: eventRoundCard()?.courseName || analysisCourse.record.name,
-            card: analysisCourse.record.scorecard.map((hole) => ({
-              holeNumber: hole.holeNumber,
-              par: parForHole(hole.holeNumber, eventRoundCard()?.pars ?? null, hole.par),
-              strokeIndex: hole.strokeIndex,
-              yards: hole.yardagesByTee.white ?? null,
-            })),
+            courseName: eventCard?.courseName || played.courseName,
+            card: eventCard
+              ? played.card.map((hole) => ({ ...hole, par: parForHole(hole.holeNumber, eventCard.pars, hole.par) }))
+              : played.card,
           });
           if (open) {
             archiveRound(open);
@@ -856,6 +891,9 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
           }
         }
         roundArchived.current = false;
+        finishedRef.current = false;
+        setFinished(false);
+        setRoundId(freshRoundId());
         setInProgress(false);
         setHoles(EMPTY_HOLES);
         setCurrentHole(1);
@@ -873,7 +911,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, fairways, girs, conditions, marks, displayName, onboarded, inProgress, markRoundStarted]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, fairways, girs, conditions, marks, displayName, onboarded, inProgress, courseKey, roundId, finished, markRoundStarted]);
 
   useEffect(() => {
     let cancel = false;
@@ -896,6 +934,9 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setMarks,
         setConditionsState,
         setInProgress,
+        setCourseKey,
+        setRoundId,
+        setFinished,
       });
     };
     const applyDevice = () => {
@@ -986,8 +1027,11 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       conditions,
       marks,
       inProgress,
+      courseKey,
+      roundId,
+      finished,
     });
-  }, [hydrated, holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, fairways, girs, conditions, marks, inProgress]);
+  }, [hydrated, holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, fairways, girs, conditions, marks, inProgress, courseKey, roundId, finished]);
 
   if (!hydrated) return fallback;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

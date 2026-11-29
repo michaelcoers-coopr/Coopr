@@ -1,16 +1,14 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { router, Stack } from 'expo-router';
-import { loadHighCedarsPilot } from '@coopr/course';
+import { loadPlayCourse } from '../src/courses/pick';
 import { eventRoundPars, parForHole } from '../src/events/card';
 import { RecapBody, type RecapHole } from '../src/design/recap-view';
 import { useLocalStore } from '../src/local-store';
 import { Screen, Title } from '../src/ui';
 
-const pilot = loadHighCedarsPilot();
-
 export default function RecapScreen() {
-  const { holes, putts, fairways, girs, startNewRound } = useLocalStore();
-  const card = pilot.record.scorecard;
+  const { holes, putts, fairways, girs, startNewRound, courseKey } = useLocalStore();
+  const card = loadPlayCourse(courseKey).record.scorecard;
   const eventPars = eventRoundPars();
   const rows: RecapHole[] = holes.map((strokes, index) => ({
     strokes,
@@ -49,7 +47,7 @@ export default function RecapScreen() {
 }
 
 const styles = StyleSheet.create({
-  link: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  link: { minHeight: 56, minWidth: 56, justifyContent: 'center' },
   linkText: { color: '#0B1F3A', fontSize: 16, fontWeight: '800', textDecorationLine: 'underline' },
   done: { minHeight: 56, minWidth: 88, borderRadius: 16, backgroundColor: '#C8102E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   doneText: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },

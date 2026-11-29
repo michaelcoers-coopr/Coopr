@@ -248,7 +248,7 @@ function GapPanel({
           <Text style={styles.badge}>{`${flag.gap}° APART`}</Text>
         </View>
       ))}
-      {unknown.length ? <Body>{`Unchecked, loft not set: ${unknown.join(', ')}.`}</Body> : null}
+      {unknown.length ? <Body>{`Loft still open: ${unknown.join(', ')}.`}</Body> : null}
       {benched.length ? (
         <Body>{`Out of play: ${benched.map(([slot, loft]) => (loft == null ? slot : `${slot} ${loft}°`)).join(', ')}.`}</Body>
       ) : null}

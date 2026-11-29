@@ -6,6 +6,7 @@ import { analyze } from '@coopr/analysis';
 import { calendarDate } from '@coopr/games';
 import { signal } from '@coopr/tokens';
 import { loadHighCedarsPilot } from '@coopr/course';
+import { loadPlayCourse } from '../src/courses/pick';
 import { useDisplayFace } from '../src/design/display-font';
 import { useLocalStore } from '../src/local-store';
 import { readArchive, readLastFix } from '../src/analysis/archive';
@@ -13,12 +14,13 @@ import { openRound, penaltiesUnlogged, storedShots, toEngine, type StoredRound }
 import { NEEDS_MORE_LINE, presentAnalysis, shareText, showsNeedsMore, type AnalysisPanel } from '../src/analysis/present';
 import { sampleBundle } from '../src/analysis/sample-season';
 
-const pilot = loadHighCedarsPilot();
+const fallback = loadHighCedarsPilot();
 const NAVY = '#0B1F3A';
 const LIME = signal.go;
 
-function cardOf() {
-  return pilot.record.scorecard.map((hole) => ({
+function cardOf(key: string | null) {
+  const course = key ? loadPlayCourse(key) : fallback;
+  return course.record.scorecard.map((hole) => ({
     holeNumber: hole.holeNumber,
     par: hole.par,
     strokeIndex: hole.strokeIndex,
@@ -34,7 +36,7 @@ export default function AnalysisScreen() {
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { founderTools, holes, putts, penalties, shots } = useLocalStore();
+  const { founderTools, holes, putts, penalties, shots, courseKey } = useLocalStore();
   const [page, setPage] = useState(0);
   const [sampleOn, setSampleOn] = useState(false);
   const sample = founderTools ? sampleBundle() : null;
@@ -48,8 +50,8 @@ export default function AnalysisScreen() {
       putts,
       penalties,
       playedOn: today(),
-      courseName: pilot.record.name,
-      card: cardOf(),
+      courseName: (courseKey ? loadPlayCourse(courseKey) : fallback).record.name,
+      card: cardOf(courseKey),
     });
     const finished = readArchive().filter((round) => round.id !== 'open');
     const rounds: StoredRound[] = open ? [...finished, open] : finished;
@@ -57,7 +59,7 @@ export default function AnalysisScreen() {
     return presentAnalysis(analyze({ rounds: engine.rounds, shots: engine.shots, lastFix: readLastFix() }), {
       unloggedPenalties: penaltiesUnlogged(rounds),
     });
-  }, [holes, penalties, putts, sample, sampleOn, shots]);
+  }, [holes, penalties, putts, sample, sampleOn, shots, courseKey]);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -146,7 +148,7 @@ function Panel({ panel, display }: { panel: AnalysisPanel; display: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: NAVY },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 44 },
-  backHit: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  backHit: { minWidth: 56, minHeight: 56, justifyContent: 'center' },
   back: { color: '#FFFFFF', fontSize: 17 },
   sampleToggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   sampleToggleText: { color: '#C8102E', fontSize: 13, fontWeight: '700', letterSpacing: 1 },
