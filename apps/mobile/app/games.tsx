@@ -125,22 +125,24 @@ interface Heard {
   question?: string | null
 }
 
-function freshPlayers(): SetupPlayer[] {
+function freshPlayers(name = ''): SetupPlayer[] {
   const stamp = Date.now().toString(36);
-  return [blankPlayer(`p-${stamp}-a`), blankPlayer(`p-${stamp}-b`)];
+  const first = blankPlayer(`p-${stamp}-a`);
+  first.name = name.trim();
+  return [first, blankPlayer(`p-${stamp}-b`)];
 }
 
 export default function GamesScreen() {
-  const { markRoundStarted } = useLocalStore();
+  const { markRoundStarted, finished, displayName, startNewRound } = useLocalStore();
   const display = useDisplayFace();
   const { width: windowWidth } = useWindowDimensions();
   const recapRef = useRef<ComponentRef<typeof View>>(null);
   const insets = useSafeAreaInsets();
   const course = useMemo(() => highCedarsHoles(), []);
-  const [step, setStep] = useState<'setup' | 'play' | 'results'>(() => (readOpenFoursome() ? 'play' : 'setup'));
+  const [step, setStep] = useState<'setup' | 'play' | 'results'>(() => (finished || !readOpenFoursome() ? 'setup' : 'play'));
   const [save, setSave] = useState<FoursomeSave | null>(() => readOpenFoursome());
   const [report, setReport] = useState<FoursomeSave | null>(null);
-  const [players, setPlayers] = useState<SetupPlayer[]>(() => setupDraft?.players ?? freshPlayers());
+  const [players, setPlayers] = useState<SetupPlayer[]>(() => setupDraft?.players ?? freshPlayers(displayName));
   const [ownerId, setOwnerId] = useState('');
   const [kinds, setKinds] = useState<GameKind[]>(() => setupDraft?.kinds ?? ['skins']);
   const [rulesKind, setRulesKind] = useState<GameKind | null>(null);
@@ -170,8 +172,8 @@ export default function GamesScreen() {
   const [askFinish, setAskFinish] = useState(false);
   const [listening, setListening] = useState(false);
   useEffect(() => {
-    if (step === 'play' && save) router.replace('/play');
-  }, [step, save]);
+    if (step === 'play' && save && !finished) router.replace('/play');
+  }, [step, save, finished]);
   const [mic, setMic] = useState(false);
   const [showNets, setShowNets] = useState(true);
   const [showHandicaps, setShowHandicaps] = useState(false);
@@ -227,6 +229,7 @@ export default function GamesScreen() {
     if (!built) return;
     setupDraft = null;
     writeOpenFoursome(built);
+    if (finished) startNewRound();
     markRoundStarted();
     setSave(built);
     setReport(null);

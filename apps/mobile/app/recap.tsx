@@ -7,7 +7,7 @@ import { useLocalStore } from '../src/local-store';
 import { Screen, Title } from '../src/ui';
 
 export default function RecapScreen() {
-  const { holes, putts, fairways, girs, startNewRound, courseKey } = useLocalStore();
+  const { holes, putts, fairways, girs, startNewRound, courseKey, gameNote } = useLocalStore();
   const card = loadPlayCourse(courseKey).record.scorecard;
   const eventPars = eventRoundPars();
   const rows: RecapHole[] = holes.map((strokes, index) => ({
@@ -42,12 +42,14 @@ export default function RecapScreen() {
       <Stack.Screen options={{ headerShown: false, title: 'Recap' }} />
       <Title>Round recap</Title>
       <RecapBody holes={rows} />
+      {gameNote ? <Text style={styles.game}>{gameNote}</Text> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   link: { minHeight: 56, minWidth: 56, justifyContent: 'center' },
+  game: { color: '#0B1F3A', fontSize: 18, lineHeight: 24, fontWeight: '800' },
   linkText: { color: '#0B1F3A', fontSize: 16, fontWeight: '800', textDecorationLine: 'underline' },
   done: { minHeight: 56, minWidth: 88, borderRadius: 16, backgroundColor: '#C8102E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   doneText: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },

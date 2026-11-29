@@ -30,7 +30,7 @@ describe('left rail hole screen', () => {
     expect(play).not.toContain('meanCarryYards');
     expect(play).toMatch(/statLive:\s*\{[^}]*backgroundColor:\s*'#02060E'/);
     expect(map).toContain('VECTOR_OVAL_BOX');
-    expect(map).toContain('width: 44, height: 44');
+    expect(map).toContain('width: 56, height: 56');
     expect(play).toContain('Fewer putts');
     expect(play).toContain('More putts');
     expect(play).not.toContain('>Tee shot<');

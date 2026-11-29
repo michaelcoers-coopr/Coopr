@@ -832,6 +832,15 @@ export function logMapHole(save: FoursomeSave, hole: number, grossByPlayer: Reco
   return { save: commitHole(save, hole, rows, emptyMarks()), nextHole: hole >= 18 ? 18 : hole + 1 };
 }
 
+/** Compact live line, and the same sentence the recap prints. */
+export function gameStanding(save: FoursomeSave): { chip: string; detail: string } {
+  const score = scoreFoursome(save);
+  const nassau = score.games.find((game) => game.kind === 'nassau');
+  const detail = nassau?.line || score.games.map((game) => game.line).filter(Boolean).join(' · ') || 'Game';
+  const chip = detail.split(',')[0] ?? detail;
+  return { chip, detail };
+}
+
 /** Four score taps in one row. 375px holds four 56px targets with room to spare. */
 export function playersFit(width: number, count: number, tap = 56): boolean {
   return count > 0 && count * tap <= width && tap <= 667;

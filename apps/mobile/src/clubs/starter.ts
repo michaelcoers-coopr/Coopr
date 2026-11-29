@@ -100,7 +100,7 @@ export function mergeStarter(existing: readonly ScanClub[], starter: readonly Sc
 
 /** The starter or estimated club closest to the shot. On or next to the green, the putter. */
 export function estimatedPick(clubs: readonly ScanClub[], targetYards: number | null, onGreen = false): { id: string; label: string; line: string } | null {
-  if (onGreen || (targetYards != null && targetYards <= 30)) {
+  if (onGreen || (targetYards != null && targetYards <= 10)) {
     const putter = clubs.find((club) => club.type === 'putter' || /putter/i.test(club.slot));
     if (putter) return { id: putter.id, label: putter.slot, line: 'Putter' };
   }

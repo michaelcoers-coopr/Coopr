@@ -7,7 +7,7 @@ import { saveButtonLabel } from './spoken-score';
 export type FairwayPick = 'hit' | 'left' | 'right' | 'short' | 'long' | null;
 
 export interface ScoreDraft {
-  strokes: number;
+  strokes: number | null;
   putts: number | null;
   penalties: number | null;
   fairway: FairwayPick;
@@ -191,11 +191,12 @@ export function ScoreDock({
     setPutts((current) => clampPutts(score, current));
   };
   const closeMenu = () => setMenu(false);
-  const commit = (finish: boolean) => {
+  const commit = (finish: boolean, fromMenu = false) => {
+    const entered = !fromMenu || edited.current || savedStrokes != null;
     closeMenu();
     setOpen(false);
-    onSave({ strokes: shown, putts: puttsTouched.current ? clampPutts(shown, putts) : null, penalties, fairway, gir }, finish);
-    if (!finish) onScoreSaved?.(shown);
+    onSave({ strokes: entered ? shown : null, putts: entered && puttsTouched.current ? clampPutts(shown, putts) : null, penalties: entered ? penalties : null, fairway: entered ? fairway : null, gir: entered ? gir : null }, finish);
+    if (!finish && entered) onScoreSaved?.(shown);
   };
   const saveLabel = saveButtonLabel(shown, par, last);
 
@@ -235,7 +236,7 @@ export function ScoreDock({
           {confirmEnd ? (
             <View>
               <Text style={styles.kicker}>{endSummary}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Confirm end round" onPress={() => commit(true)} style={menuHit}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Confirm end round" onPress={() => commit(true, true)} style={menuHit}>
                 <Text style={styles.wideText}>End round</Text>
               </Pressable>
               <Pressable

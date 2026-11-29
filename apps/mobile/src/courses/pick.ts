@@ -8,8 +8,8 @@ import type { HoleQuality, MapFeature, OpenCourseRecord } from '@coopr/domain';
 export const FAR_COURSE_YARDS = 2 * 1760;
 /** A to-green number above this is the wrong hole or the wrong course. */
 export const MAX_TO_GREEN_YARDS = 700;
-/** Standing on a tee. Farther than this is not "this hole". */
-export const TEE_STAND_YARDS = 120;
+/** A non-1 start only counts this close to that tee. */
+export const START_TEE_YARDS = 30;
 
 export interface PlayPilot {
   courseKey: string;
@@ -105,23 +105,43 @@ export function courseYardsFrom(pilot: PlayPilot, here: LatLon | null): number |
   return distanceYards(here, { lat: pilot.record.latitude, lon: pilot.record.longitude });
 }
 
-/** The tee the golfer is standing on. Null when none is close. */
-export function standingHole(pilot: PlayPilot, here: LatLon | null): { hole: number; yards: number } | null {
-  if (!here) return null;
-  let best: { hole: number; yards: number } | null = null;
+export function teeYards(pilot: PlayPilot, here: LatLon): { hole: number; yards: number }[] {
+  const rows: { hole: number; yards: number }[] = [];
   for (let hole = 1; hole <= 18; hole += 1) {
     const tee = holeOverlay(pilot.features, pilot.record.scorecard, hole).line[0];
     if (!tee) continue;
-    const yards = distanceYards(here, tee);
-    if (!best || yards < best.yards) best = { hole, yards };
+    rows.push({ hole, yards: distanceYards(here, tee) });
   }
-  if (!best || best.yards > TEE_STAND_YARDS) return null;
-  return best;
+  return rows;
+}
+
+/**
+ * Hole 1 unless the golfer is within 30 yards of another tee and clearly closer to it than to hole 1.
+ */
+export function startHoleChoice(pilot: PlayPilot, here: LatLon | null): number {
+  if (!here) return 1;
+  const rows = teeYards(pilot, here);
+  const first = rows.find((row) => row.hole === 1);
+  const other = rows.filter((row) => row.hole !== 1).sort((a, b) => a.yards - b.yards)[0];
+  if (!other || other.yards > START_TEE_YARDS) return 1;
+  if (first && other.yards >= first.yards) return 1;
+  return other.hole;
+}
+
+/** Offer a switch only after the current hole is scored, and only when standing on another tee. */
+export function teeSwitchOffer(pilot: PlayPilot, here: LatLon | null, currentHole: number, currentScored: boolean): number | null {
+  if (!here || !currentScored) return null;
+  const rows = teeYards(pilot, here);
+  const hereNow = rows.find((row) => row.hole === currentHole);
+  const nearest = rows.slice().sort((a, b) => a.yards - b.yards)[0];
+  if (!nearest || nearest.hole === currentHole || nearest.yards > START_TEE_YARDS) return null;
+  if (hereNow && nearest.yards >= hereNow.yards) return null;
+  return nearest.hole;
 }
 
 export function roundCourse(key: string | null | undefined): { courseName: string; card: { holeNumber: number; par: number | null; strokeIndex: number | null; yards: number | null }[] } {
   const pilot = loadPlayCourse(key);
-  const courseName = /high cedars/i.test(pilot.record.name) ? 'High Cedars' : pilot.record.name;
+  const courseName = /high cedars/i.test(pilot.record.name) ? 'High Cedars Golf Club' : pilot.record.name;
   return {
     courseName,
     card: pilot.record.scorecard.map((hole) => ({

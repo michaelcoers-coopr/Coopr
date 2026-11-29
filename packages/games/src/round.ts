@@ -408,7 +408,8 @@ function scoreGame(
     const ahead = up === 0 ? [] : namesOf(save, up > 0 ? teams.teamA : teams.teamB)
     const holesLine = up === 0 ? 'All square' : `${ahead.join(' and ')} ${Math.abs(up)} up`
     const winners = ahead
-    const line = up === 0 ? 'All square' : nets ? `${holesLine}. ${moneyLine(save, nets)}` : holesLine
+    const owed = nets ? settle(nets, save.players.map((player) => player.name)).map((transfer) => owesLine(String(transfer.frm), String(transfer.to), transfer.amount)).join(', ') : ''
+    const line = up === 0 ? 'All square' : owed ? `${holesLine}, ${owed}` : holesLine
     return { kind: game.kind, label, points: [up], nets, winners, line }
   }
   if (game.kind === 'bbb' || game.kind === 'coins') {

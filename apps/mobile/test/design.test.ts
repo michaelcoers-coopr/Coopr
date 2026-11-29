@@ -79,11 +79,11 @@ describe('home glance', () => {
     expect(skyLine({ temperatureF: 64.2, windMph: 8.4, headwindMph: null })).toBe('64° · Wind 8 mph');
     expect(skyLine({ temperatureF: 64, windMph: 9, headwindMph: 6.2 })).toBe('64° · Wind 9 mph · 6 in your face');
     expect(skyLine({ temperatureF: 64, windMph: 9, headwindMph: -3.4 })).toBe('64° · Wind 9 mph · 3 helping');
-    expect(courseCall('Cedars At High Cedars Golf Club')).toBe('High Cedars');
-    expect(hypeHero({ name: 'Mike Coers', course: 'Cedars At High Cedars Golf Club' })).toBe("Let's go, Mike. High Cedars is waiting.");
-    expect(hypeHero({ name: '', course: 'Cedars At High Cedars Golf Club' })).toBe('High Cedars is waiting.');
+    expect(courseCall('Cedars At High Cedars Golf Club')).toBe('High Cedars Golf Club');
+    expect(hypeHero({ name: 'Mike Coers', course: 'Cedars At High Cedars Golf Club' })).toBe("Let's go, Mike. High Cedars Golf Club is waiting.");
+    expect(hypeHero({ name: '', course: 'Cedars At High Cedars Golf Club' })).toBe('High Cedars Golf Club is waiting.');
     expect(hypeHero({ name: '', course: '' })).toBe("Let's go.");
-    expect(hypeHero({ name: '   ', course: 'High Cedars' })).toBe('High Cedars is waiting.');
+    expect(hypeHero({ name: '   ', course: 'High Cedars' })).toBe('High Cedars Golf Club is waiting.');
     expect(coursePill({ course: 'High Cedars', hole: 1, par: 5 })).toBe('HIGH CEDARS · Hole 1 · Par 5');
     expect(coursePill({ course: 'High Cedars', hole: 1, par: 5 })).not.toMatch(/white/i);
     expect(TEE_IT_UP).toBe('TEE IT UP');

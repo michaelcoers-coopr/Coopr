@@ -57,13 +57,14 @@ import {
   type WalkPolygons,
   type WedgeLength,
 } from '@coopr/engine';
-import { chooseCourse, courseKeyForName, courseYardsFrom, loadPlayCourse, standingHole, toGreenYards } from '../src/courses/pick';
-import { consumeCaddieSheet } from '../src/caddie-open';
-import { logMapHole } from '../src/games/present';
+import { chooseCourse, courseKeyForName, courseYardsFrom, loadPlayCourse, startHoleChoice, teeSwitchOffer, toGreenYards } from '../src/courses/pick';
+import { consumeAskOnly, consumeCaddieSheet } from '../src/caddie-open';
+import { gameStanding, logMapHole } from '../src/games/present';
+import { finishOpenFoursome } from '../src/games/store';
 import { readOpenFoursome, writeOpenFoursome } from '../src/games/store';
 import { HoleMap } from '../src/hole-map';
 import { boom, celebrate, holeFeel, pulse, tick } from '../src/haptics';
-import { acceptHoleGesture, shouldAutoAdvance } from '../src/design/hole-nav';
+import { acceptHoleGesture } from '../src/design/hole-nav';
 import { holeSwipe, rollSteps } from '../src/design/motion';
 import { carryChipLine, clubDetail, clubFigure, closedPlaySheet, foldInset, greenMarkLabel, holeEnter, holeFrame, holeShift, mapHudInset, patternCaption, samplePatternVisible, scoreCommit, scoreGlance, scoreMoment, scoreStamp, sheetSnap, shotReadout, SHOT_LOG_TIP } from '../src/design/play-polish';
 import { SheetBall } from '../src/design/sheet-ball';
@@ -272,10 +273,14 @@ export default function PlayScreen() {
     girs,
     setGir,
     finishRound,
+    startNewRound,
     markRoundStarted,
     courseKey: savedCourseKey,
     setRoundCourse,
     finished: roundFinished,
+    setGameNote,
+    startingHole,
+    setStartingHole,
     marks,
     recordMark,
     dropLastMark,
@@ -308,6 +313,10 @@ export default function PlayScreen() {
   const [courseKey, setCourseKey] = useState(() => eventCourseKey ?? savedCourseKey ?? 'high-cedars-orting');
   const [courseAsk, setCourseAsk] = useState<string | null>(null);
   const [guestGross, setGuestGross] = useState<Record<string, number>>({});
+  const [gameOpen, setGameOpen] = useState(false);
+  useEffect(() => {
+    setGuestGross({});
+  }, [currentHole]);
   const pilot = loadPlayCourse(eventCourseKey ?? courseKey);
   const hole = pilot.quality.find((item) => item.holeNumber === currentHole);
   const [player, setPlayer] = useState<LatLon | null>(null);
@@ -324,15 +333,38 @@ export default function PlayScreen() {
     setCourseAsk(choice.ask ? choice.nearestKey : null);
     setRoundCourse(choice.key);
   }, [player, eventCourseKey, courseKey, setRoundCourse]);
-  const stood = useRef(false);
+  const startPicked = useRef(false);
+  const [roundStart, setRoundStart] = useState<number | null>(null);
+  const [teeOffer, setTeeOffer] = useState<number | null>(null);
+  const askVisit = useRef<boolean | null>(null);
+  if (askVisit.current == null) askVisit.current = consumeAskOnly();
+  const openedPlay = useRef(false);
   useEffect(() => {
-    if (stood.current || eventCourseKey || roundFinished) return;
-    if (holes.some((value) => value != null)) return;
-    const tee = standingHole(pilot, player);
-    if (!tee || tee.hole === currentHole) return;
-    stood.current = true;
-    setCurrentHole(tee.hole);
-  }, [player, eventCourseKey, roundFinished, holes, currentHole, pilot]);
+    if (openedPlay.current || path !== '/play') return;
+    openedPlay.current = true;
+    if (roundFinished && !askVisit.current) startNewRound();
+  }, [path, roundFinished, startNewRound]);
+  useEffect(() => {
+    if (startingHole == null) startPicked.current = false;
+  }, [startingHole]);
+  useEffect(() => {
+    if (eventCourseKey || roundFinished) return;
+    if (startingHole != null) {
+      startPicked.current = true;
+      setRoundStart(startingHole);
+      return;
+    }
+    if (askVisit.current || holes.some((value) => value != null) || startPicked.current || !player) return;
+    startPicked.current = true;
+    const holeNo = startHoleChoice(pilot, player);
+    setRoundStart(holeNo);
+    setStartingHole(holeNo);
+    if (holeNo !== currentHole) setCurrentHole(holeNo);
+  }, [player, eventCourseKey, roundFinished, holes, currentHole, pilot, startingHole, setStartingHole]);
+  useEffect(() => {
+    if (!startPicked.current || eventCourseKey) return;
+    setTeeOffer(teeSwitchOffer(pilot, player, currentHole, holes[currentHole - 1] != null));
+  }, [player, currentHole, holes, eventCourseKey, pilot]);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideDraft, setOverrideDraft] = useState('');
@@ -426,8 +458,6 @@ export default function PlayScreen() {
     if (flags.scrub != null) setScrubIndex(flags.scrub);
   }, []);
   useEffect(() => subscribePlayNote(() => setDraftNote(readPlayNote())), []);
-  const advanced = useRef(0);
-  const manualNav = useRef(false);
   const lastButtonNav = useRef<{ dir: 'next' | 'prev'; at: number } | null>(null);
   const openTalk = useRef<() => void>(() => {});
   const visibleCall = useRef<{ line: string | null; clubId: string | null; clubLabel: string | null }>({ line: null, clubId: null, clubLabel: null });
@@ -476,7 +506,7 @@ export default function PlayScreen() {
     }),
   ).current;
   useEffect(() => {
-    if (path === '/play' && !roundFinished) markRoundStarted();
+    if (path === '/play' && !roundFinished && !askVisit.current) markRoundStarted();
   }, [path, markRoundStarted, roundFinished]);
   useEffect(() => {
     if (!consumeCaddieSheet()) return;
@@ -762,30 +792,6 @@ export default function PlayScreen() {
       clearTimeout(timer);
     };
   }, [currentHole, player]);
-
-  useEffect(() => {
-    const manual = manualNav.current;
-    manualNav.current = false;
-    const upcoming = startRef.current == null ? (currentHole >= 18 ? null : currentHole + 1) : nextShotgunHole(currentHole, startRef.current, 'next');
-    if (path !== '/play' || !player || upcoming == null) return;
-    const geometry = holeOverlay(pilot.features, pilot.record.scorecard, currentHole);
-    const nextTee = holeOverlay(pilot.features, pilot.record.scorecard, upcoming).line[0] ?? null;
-    const center = geometry.green?.rings[0] ? ringCentroid(geometry.green.rings[0]) : null;
-    if (
-      !shouldAutoAdvance({
-        manual,
-        player,
-        currentHole,
-        nextTee,
-        currentGreen: center,
-        alreadyAdvanced: advanced.current === currentHole,
-      })
-    ) {
-      return;
-    }
-    advanced.current = currentHole;
-    setCurrentHole(upcoming);
-  }, [path, player, currentHole]);
 
   const talkPrefs = useTalkPrefs();
   const [shotLog, setShotLog] = useState(readDevice().measuredShots);
@@ -1143,7 +1149,7 @@ export default function PlayScreen() {
         : oneLiner;
   const measuredCall = shownProfile != null && shownProfile.sampleSize > 0 && !shownProfile.sampleWarning?.startsWith('Estimated');
   const playableClubs = bag.clubs.filter((club) => club.inPlay);
-  const suggestedClub = estimatedPick(playableClubs, shotShown, onGreen || (shotShown != null && shotShown <= 30));
+  const suggestedClub = estimatedPick(playableClubs, shotShown, onGreen || (shotShown != null && shotShown <= 10));
   const activeClub = playableClubs.find((club) => club.id === (pickedClubId ?? suggestedClub?.id)) ?? null;
   useEffect(() => {
     const index = playableClubs.findIndex((club) => club.id === (suggestedClub?.id ?? calledId));
@@ -1231,7 +1237,7 @@ export default function PlayScreen() {
   const longTotal = !onGreen && !short && shownTotal ? longestWords(shownTotal, unit) : null;
   const answered = debriefs.some((item) => item.hole === hole.holeNumber);
   const askFinish = (extra?: { hole: number; strokes: number }) => {
-    if (startRef.current == null) return true;
+    if (!loadSession()) return true;
     const scores = holes.map((value) => value);
     if (extra) scores[extra.hole - 1] = extra.strokes;
     const blocked = finishBlocked(scores, startRef.current ?? 1);
@@ -1245,16 +1251,8 @@ export default function PlayScreen() {
   const moveHole = (dir: 'next' | 'prev') => {
     const current = holeNo.current;
     const start = startRef.current;
-    manualNav.current = true;
-    advanced.current = 0;
     lastButtonNav.current = { dir, at: Date.now() };
-    if (start == null) {
-      if (dir === 'next' && current >= 18) return;
-      if (dir === 'prev' && current <= 1) return;
-      setCurrentHole((shown) => shown + (dir === 'next' ? 1 : -1));
-      return;
-    }
-    const next = nextShotgunHole(current, start, dir);
+    const next = nextShotgunHole(current, start ?? roundStart ?? 1, dir);
     if (next == null) {
       if (dir === 'next' && askFinish()) {
         finishRound();
@@ -1362,9 +1360,10 @@ export default function PlayScreen() {
   };
 
   const liveMark = useLiveEventMark(hole?.holeNumber ?? 0);
-  startRef.current = loadSession() ? (liveMark?.startingHole ?? 1) : null;
-  const lastInOrder = shotgunOrder(startRef.current)[17] ?? 18;
-  const finishingRound = startRef.current != null ? hole.holeNumber === lastInOrder : hole.holeNumber >= 18;
+  const playStart = loadSession() ? (liveMark?.startingHole ?? startingHole ?? roundStart ?? 1) : (startingHole ?? roundStart ?? 1);
+  startRef.current = playStart;
+  const lastInOrder = shotgunOrder(playStart)[17] ?? 18;
+  const finishingRound = hole.holeNumber === lastInOrder;
   const pendingHere = pendingScore?.hole === hole.holeNumber ? pendingScore.strokes : null;
   useEffect(() => {
     if (openedOnStart.current || liveMark?.startingHole == null) return;
@@ -1629,7 +1628,7 @@ export default function PlayScreen() {
           </Glass>
         </View>
       ) : null}
-      <Animated.View testID="coach-sheet" style={[styles.sheet, sheetStyle, justYards ? { display: 'none' } : null, { right: 84, bottom: Math.max(insets.bottom, 8) + chrome.actionHeight + toastLift + (sheetOpen ? keyboard : 0), zIndex: sheetOpen ? 8 : 2 }]}>
+      <Animated.View testID="coach-sheet" style={[styles.sheet, sheetStyle, justYards ? { display: 'none' } : null, { right: 84, bottom: Math.max(insets.bottom, 8) + chrome.actionHeight + 12 + toastLift + (sheetOpen ? keyboard : 0), zIndex: sheetOpen ? 8 : 2 }]}>
         <Glass radius={28} style={styles.sheetGlass} contentStyle={styles.sheetFill}>
           <SheetBall reduceMotion={reduceMotion} compact />
           {liveMark ? (
@@ -1655,7 +1654,7 @@ export default function PlayScreen() {
           {!eventCourseKey ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={courseAsk ? 'This course is more than 2 miles away. Switch course' : `Course ${pilot.record.name}`}
+              accessibilityLabel={courseAsk ? 'This course is more than 2 miles away. Switch course' : `Course ${courseCall(pilot.record.name)}`}
               onPress={() => {
                 courseConfirmed.current = true;
                 const next = courseKey === 'auburn-golf-course' ? 'high-cedars-orting' : 'auburn-golf-course';
@@ -1664,12 +1663,18 @@ export default function PlayScreen() {
               }}
               style={styles.courseSwitch}
             >
-              <Text style={styles.eventMarkText}>{courseAsk ? `Near ${loadPlayCourse(courseAsk).record.name}. Tap to switch.` : pilot.record.name}</Text>
+              <Text style={styles.eventMarkText}>{courseAsk ? `Near ${courseCall(loadPlayCourse(courseAsk).record.name)}. Tap to switch.` : courseCall(pilot.record.name)}</Text>
             </Pressable>
           ) : null}
-          {readOpenFoursome() ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Game on this round" onPress={() => router.push('/games')} style={styles.courseSwitch}>
-              <Text style={styles.eventMarkText}>Game on this round</Text>
+          {readOpenFoursome() && !roundFinished ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Game on this round" onPress={() => setGameOpen((open) => !open)} style={styles.courseSwitch}>
+              <Text style={styles.eventMarkText}>{gameStanding(readOpenFoursome()!).chip}</Text>
+            </Pressable>
+          ) : null}
+          {gameOpen && readOpenFoursome() ? <Text style={styles.eventMarkText}>{gameStanding(readOpenFoursome()!).detail}</Text> : null}
+          {teeOffer != null ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Looks like you're on hole ${teeOffer}, switch?`} onPress={() => { setCurrentHole(teeOffer); setTeeOffer(null); }} style={styles.courseSwitch}>
+              <Text style={styles.eventMarkText}>{`Looks like you're on hole ${teeOffer}, switch?`}</Text>
             </Pressable>
           ) : null}
           <View style={styles.grab}>
@@ -1999,7 +2004,7 @@ export default function PlayScreen() {
           </ScrollView>
         </View>
       ) : null}
-      <View pointerEvents="box-none" style={[styles.askFloat, { right: 8, bottom: Math.max(insets.bottom, 8) + chrome.actionHeight + 72, width: 56, height: 56 }]}>
+      <View pointerEvents="box-none" style={[styles.askFloat, { left: 8, top: insets.top + 72, width: 56, height: 56 }]}>
         {ask.button}
       </View>
       {readOpenFoursome() ? (
@@ -2011,12 +2016,16 @@ export default function PlayScreen() {
               accessibilityLabel={`${golfer.name} game score`}
               onPress={() => {
                 if (golfer.isDeviceOwner) return;
-                setGuestGross((current) => ({ ...current, [golfer.id]: (current[golfer.id] ?? (par ?? 4)) + 1 }));
+                setGuestGross((current) => {
+                  const existing = current[golfer.id];
+                  const base = par ?? 4;
+                  return { ...current, [golfer.id]: existing == null ? base : existing + 1 };
+                });
               }}
               style={styles.gameCell}
             >
               <Text numberOfLines={1} style={styles.gameName}>{golfer.name}</Text>
-              <Text style={styles.gameScore}>{golfer.isDeviceOwner ? 'You' : String(guestGross[golfer.id] ?? par ?? '—')}</Text>
+              <Text style={styles.gameScore}>{golfer.isDeviceOwner ? 'You' : guestGross[golfer.id] == null ? '—' : String(guestGross[golfer.id])}</Text>
             </Pressable>
           ))}
         </View>
@@ -2087,39 +2096,52 @@ export default function PlayScreen() {
             setUndoHole(null);
           }}
           onSave={(draft, finish) => {
+            if (roundFinished) return;
             const session = loadSession();
             if (session?.role === 'viewer') {
               setScoreToast({ label: viewerScoreMessage(session.scorerName || 'the scorer'), at: Date.now() });
               return;
             }
             setPendingScore(null);
-            const puttsSaved = draft.putts;
-            writeStrokes(draft.strokes);
-            setPutts(hole.holeNumber, puttsSaved);
-            const openGame = readOpenFoursome();
-            if (openGame) {
-              const grossByPlayer: Record<string, number | null> = {};
-              for (const golfer of openGame.players) {
-                grossByPlayer[golfer.id] = golfer.isDeviceOwner ? draft.strokes : guestGross[golfer.id] ?? null;
+            if (draft.strokes != null) {
+              const puttsSaved = draft.putts;
+              writeStrokes(draft.strokes);
+              setPutts(hole.holeNumber, puttsSaved);
+              const openGame = readOpenFoursome();
+              if (openGame) {
+                const grossByPlayer: Record<string, number | null> = {};
+                for (const golfer of openGame.players) {
+                  grossByPlayer[golfer.id] = golfer.isDeviceOwner ? draft.strokes : guestGross[golfer.id] ?? null;
+                }
+                writeOpenFoursome(logMapHole(openGame, hole.holeNumber, grossByPlayer).save);
               }
-              writeOpenFoursome(logMapHole(openGame, hole.holeNumber, grossByPlayer).save);
+              setPenalties(hole.holeNumber, draft.penalties ?? 0);
+              setFairway(hole.holeNumber, draft.fairway);
+              setGir(hole.holeNumber, draft.gir);
+              if (!finish) setUndoHole(hole.holeNumber);
             }
-            setPenalties(hole.holeNumber, draft.penalties ?? 0);
-            setFairway(hole.holeNumber, draft.fairway);
-            setGir(hole.holeNumber, draft.gir);
-            if (!finish) setUndoHole(hole.holeNumber);
             if (finish) {
-              if (!askFinish({ hole: hole.holeNumber, strokes: draft.strokes })) return;
-              finishRound({
-                hole: hole.holeNumber,
-                strokes: draft.strokes,
-                putts: puttsSaved,
-                penalties: draft.penalties ?? 0,
-                fairway: draft.fairway,
-                gir: draft.gir,
-              });
+              const openGame = readOpenFoursome();
+              if (openGame) {
+                setGameNote(gameStanding(openGame).detail);
+                if (openGame.holes.some((item) => item.scores.some((score) => score.gross != null))) finishOpenFoursome(openGame);
+                else writeOpenFoursome(null);
+              }
+              if (draft.strokes != null) {
+                if (!askFinish({ hole: hole.holeNumber, strokes: draft.strokes })) return;
+                finishRound({
+                  hole: hole.holeNumber,
+                  strokes: draft.strokes,
+                  putts: draft.putts,
+                  penalties: draft.penalties ?? 0,
+                  fairway: draft.fairway,
+                  gir: draft.gir,
+                });
+              } else if (askFinish()) {
+                finishRound();
+              } else return;
               leaveRound();
-            } else leaveHole();
+            } else if (draft.strokes != null) leaveHole();
           }}
         />
       </View>
@@ -2262,7 +2284,7 @@ const styles = StyleSheet.create({
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 4 },
   tabs: { flexDirection: 'row', gap: 4, minHeight: 44, alignItems: 'center' },
-  tabHit: { minWidth: 48, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  tabHit: { minWidth: 56, minHeight: 56, justifyContent: 'center', paddingHorizontal: 8 },
   tab: { color: 'rgba(255,255,255,0.55)', fontFamily: font.family, fontSize: 11, fontWeight: '700' },
   tabOn: { color: '#FFFFFF' },
   tipCard: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
@@ -2463,7 +2485,7 @@ const styles = StyleSheet.create({
   gameCell: { flex: 1, minWidth: 56, minHeight: 56, borderRadius: 12, backgroundColor: '#041018', alignItems: 'center', justifyContent: 'center' },
   gameName: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   gameScore: { color: '#8AC926', fontSize: 16, fontWeight: '800' },
-  actionDock: { position: 'absolute', left: 0, right: 0, zIndex: 9 },
+  actionDock: { position: 'absolute', left: 0, right: 0, zIndex: 30 },
   confirmScore: { minHeight: 56, borderRadius: 14, backgroundColor: '#041018', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, marginHorizontal: 8, marginBottom: 8, gap: 12 },
   confirmActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   confirmCancel: { minWidth: 56, minHeight: 56, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
@@ -2502,9 +2524,9 @@ const styles = StyleSheet.create({
   clubChipText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   clubChipTextOn: { color: '#0B1F3A' },
   answerScroll: { maxHeight: 72, flexGrow: 0 },
-  coachPeekHit: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  sendHit: { minWidth: 44, minHeight: 44, textAlign: 'center', lineHeight: 44 },
-  pillArrow: { width: 44, height: 56, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  coachPeekHit: { minWidth: 56, minHeight: 56, justifyContent: 'center' },
+  sendHit: { minWidth: 56, minHeight: 56, textAlign: 'center', lineHeight: 56 },
+  pillArrow: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   pillArrowText: { color: '#FFFFFF', fontSize: 28, lineHeight: 32, fontWeight: '800' },
   pillBallHit: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   pillBall: {
@@ -2697,7 +2719,7 @@ const styles = StyleSheet.create({
   },
   windArrowStem: { width: 2, height: 8, backgroundColor: '#FFFFFF', marginTop: -1 },
   puttRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  puttHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  puttHit: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   puttRing: {
     width: 36,
     height: 36,

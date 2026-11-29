@@ -42,7 +42,7 @@ describe('teardown', () => {
     const dock = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/design/score-dock.tsx'), 'utf8');
     expect(dock).not.toContain('Save and next hole');
     expect(dock).not.toContain('accessibilityLabel="Score"');
-    expect(dock).toContain('const commit = (finish: boolean)');
+    expect(dock).toContain('const commit = (finish: boolean, fromMenu = false)');
   });
 
   it('picks the nearest course and asks before a green more than two miles away', () => {

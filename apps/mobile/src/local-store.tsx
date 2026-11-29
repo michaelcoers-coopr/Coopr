@@ -224,6 +224,10 @@ interface LocalStore {
   setRoundCourse: (key: string) => void;
   /** True after Finish. Home does not resume, and a second Finish does not save again. */
   finished: boolean;
+  gameNote: string | null;
+  setGameNote: (note: string | null) => void;
+  startingHole: number | null;
+  setStartingHole: (hole: number | null) => void;
   /** Remember that a round was opened, even on hole 1 with no score. */
   markRoundStarted: () => void;
   onboarded: boolean;
@@ -402,6 +406,8 @@ function applySavedRound(
     setCourseKey: (key: string | null) => void;
     setRoundId: (id: string | null) => void;
     setFinished: (finished: boolean) => void;
+    setGameNote: (note: string | null) => void;
+    setStartingHole: (hole: number | null) => void;
   },
 ) {
   if (!save) return;
@@ -424,6 +430,8 @@ function applySavedRound(
   apply.setCourseKey(save.courseKey);
   apply.setRoundId(save.roundId);
   apply.setFinished(save.finished);
+  apply.setGameNote(save.gameNote);
+  apply.setStartingHole(save.startingHole);
 }
 
 function freshRoundId(): string {
@@ -466,6 +474,8 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
   const [courseKey, setCourseKey] = useState<string | null>(null);
   const [roundId, setRoundId] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const [gameNote, setGameNote] = useState<string | null>(null);
+  const [startingHole, setStartingHole] = useState<number | null>(null);
   const roundArchived = useRef(false);
   const finishedRef = useRef(false);
   finishedRef.current = finished;
@@ -828,6 +838,10 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       courseKey,
       setRoundCourse: (key: string) => setCourseKey(key),
       finished,
+      gameNote,
+      setGameNote,
+      startingHole,
+      setStartingHole,
       markRoundStarted,
       finishRound: (patch) => {
         if (roundArchived.current || finishedRef.current) return;
@@ -893,6 +907,8 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         roundArchived.current = false;
         finishedRef.current = false;
         setFinished(false);
+        setGameNote(null);
+        setStartingHole(null);
         setRoundId(freshRoundId());
         setInProgress(false);
         setHoles(EMPTY_HOLES);
@@ -911,7 +927,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, fairways, girs, conditions, marks, displayName, onboarded, inProgress, courseKey, roundId, finished, markRoundStarted]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, fairways, girs, conditions, marks, displayName, onboarded, inProgress, courseKey, roundId, finished, gameNote, startingHole, markRoundStarted]);
 
   useEffect(() => {
     let cancel = false;
@@ -937,6 +953,8 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setCourseKey,
         setRoundId,
         setFinished,
+        setGameNote,
+        setStartingHole,
       });
     };
     const applyDevice = () => {
@@ -1030,8 +1048,10 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       courseKey,
       roundId,
       finished,
+      gameNote,
+      startingHole,
     });
-  }, [hydrated, holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, fairways, girs, conditions, marks, inProgress, courseKey, roundId, finished]);
+  }, [hydrated, holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, fairways, girs, conditions, marks, inProgress, courseKey, roundId, finished, gameNote, startingHole]);
 
   if (!hydrated) return fallback;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

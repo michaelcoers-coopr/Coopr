@@ -165,11 +165,11 @@ export function ovalGlowBox(points: readonly ScreenPoint[]): LabelBox | null {
 }
 
 /** Square target around each green dot. Neighboring dots sit closer than this, so the resolver breaks the tie. */
-export const PIN_HIT = 44;
+export const PIN_HIT = 56;
 
 /**
  * The pin a tap selects.
- * The 44px boxes overlap when the dots are a few points apart. The box that
+ * The 56px boxes overlap when the dots are a few points apart. The box that
  * receives the touch still resolves to the nearest dot center.
  */
 export function pinFromPoint(dots: readonly GreenDot[], x: number, y: number, hit = PIN_HIT): GreenDot['id'] | null {

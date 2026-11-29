@@ -1,7 +1,7 @@
 /** The open course record spells the club out. The phone already calls it High Cedars. */
 export function courseCall(name: string): string {
   const trimmed = name.trim();
-  if (/high cedars/i.test(trimmed)) return 'High Cedars';
+  if (/high cedars/i.test(trimmed)) return 'High Cedars Golf Club';
   return trimmed.replace(/\s+golf club$/i, '').trim();
 }
 

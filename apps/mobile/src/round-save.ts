@@ -100,6 +100,10 @@ export interface RoundSave {
   roundId: string | null;
   /** Set at Finish, before the recap. A reload does not resume a finished round. */
   finished: boolean;
+  /** Nassau or other game result saved with the round. */
+  gameNote: string | null;
+  /** Hole the round started on. Picked once. Null until the first fix. */
+  startingHole: number | null;
 }
 
 export const EMPTY_FAIRWAYS = Array.from({ length: 18 }, () => null) as RoundSave['fairways'];
@@ -366,6 +370,8 @@ export function parseRoundSave(raw: string | null): RoundSave | null {
     courseKey: typeof row.courseKey === 'string' && row.courseKey.trim() ? row.courseKey : null,
     roundId: typeof row.roundId === 'string' && row.roundId.trim() ? row.roundId : null,
     finished: row.finished === true,
+    gameNote: typeof row.gameNote === 'string' && row.gameNote.trim() ? row.gameNote : null,
+    startingHole: holeNumber(row.startingHole),
   };
 }
 

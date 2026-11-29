@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 2,
   },
   dotHits: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: MAP_LAYER.hits },
-  dotHit: { position: 'absolute', width: 44, height: 44 },
+  dotHit: { position: 'absolute', width: 56, height: 56 },
   float: {
     position: 'absolute',
     left: 12,

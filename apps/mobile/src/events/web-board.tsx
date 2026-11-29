@@ -1,6 +1,6 @@
 import { Image, Text, View } from 'react-native';
 import { useDisplayFace } from '../design/display-font';
-import { boardWindow, contestLine, formatToPar } from './scoring';
+import { contestLine, formatToPar, tvLines } from './scoring';
 import { SPONSOR_MENU } from './sponsor-menu';
 import type { PublicEvent } from './types';
 
@@ -32,8 +32,8 @@ export function WebBoard({ event }: { event: PublicEvent }) {
         </View>
       ) : null}
       {(() => {
-        const windowed = boardWindow(event.rows);
-        const shown = [...windowed.pinned, ...windowed.rest];
+        const lined = tvLines(event.rows, 0);
+        const shown = [...lined.pinned, ...lined.spinning];
         return (
           <>
             {shown.map((row) => (
@@ -46,7 +46,7 @@ export function WebBoard({ event }: { event: PublicEvent }) {
           <Text style={{ color: row.toPar != null && row.toPar > 0 ? '#C8102E' : accent, fontFamily: display, fontSize: 28 }}>{formatToPar(row.toPar)}</Text>
         </View>
             ))}
-            {windowed.yetToStart > 0 ? <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{`${windowed.yetToStart} teams yet to start`}</Text> : null}
+            {lined.yetToStart > 0 ? <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{`${lined.yetToStart} teams yet to start`}</Text> : null}
           </>
         );
       })()}

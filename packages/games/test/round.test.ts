@@ -214,9 +214,7 @@ describe('round, recap, and local season', () => {
     }
     const won = scoreFoursome(sweep).games.find((game) => game.kind === 'nassau')
     assert.equal(won?.winners.join(', '), 'Mike')
-    assert.match(won?.line ?? '', /Mike 18 up/)
-    assert.match(won?.line ?? '', /BB/)
-    assert.notEqual(won?.line, 'All square')
+    assert.equal(won?.line, 'Mike 18 up, Dave owes Mike 3 BB')
     const skins: FoursomeSave = {
       id: 'skins',
       courseName: 'Card',

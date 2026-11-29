@@ -436,7 +436,6 @@ export default function HomeScreen() {
                 accessibilityLabel="Ask caddie"
                 onPress={() => {
                   queueCaddieSheet();
-                  if (finished) startNewRound();
                   router.push('/play');
                 }}
                 style={[styles.action, (windowWidth > windowHeight || windowWidth >= 640) && styles.actionRow]}

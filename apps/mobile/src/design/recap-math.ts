@@ -47,7 +47,10 @@ export function recapSummary(holes: readonly RecapHole[]) {
     }
   });
   const headline = scored === 0 ? 'No score saved' : `Gross ${gross} · ${versus(gross - parSum)}`;
-  const nines = `Front ${front.scored ? front.strokes : '—'} (${versus(front.strokes - front.par)}) · Back ${back.scored ? back.strokes : '—'} (${versus(back.strokes - back.par)})`;
+  const parts: string[] = [];
+  if (front.scored) parts.push(`Front ${front.strokes} (${versus(front.strokes - front.par)})`);
+  if (back.scored) parts.push(`Back ${back.strokes} (${versus(back.strokes - back.par)})`);
+  const nines = parts.join(' · ');
   return {
     headline,
     nines,

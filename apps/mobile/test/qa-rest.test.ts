@@ -223,7 +223,7 @@ describe('rest of PR 5', () => {
 
   it('gives hole navigation 56 point targets, a bag back control, and a readable start button', () => {
     const play = read('../app/play.tsx');
-    expect(play).toContain('pillArrow: { width: 44, height: 56');
+    expect(play).toContain('pillArrow: { width: 56, height: 56');
     const setup = read('../app/setup.tsx');
     expect(setup).toContain('displayName.trim()');
     expect(setup).toContain('Add your name. Handicap, driver speed, and flex live here.');

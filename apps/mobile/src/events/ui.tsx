@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, touch } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
-import { boardWindow, formatToPar } from './scoring';
+import { formatToPar, tvLines } from './scoring';
 import type { BoardRow, Logo, PublicEvent } from './types';
 
 export const ink = {
@@ -72,12 +72,12 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
       <Text style={styles.note}>{`${event.courseName} · ${event.date} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'} · ${event.startStyle === 'modified-shotgun' ? 'Modified shotgun' : event.startStyle === 'shotgun' ? 'Shotgun' : 'Tee times'}`}</Text>
       {board ? <LogoFit logo={board} height={36} /> : null}
       {(() => {
-        const window = boardWindow(event.rows);
+        const lined = tvLines(event.rows, 0);
         return (
           <>
-            {window.pinned.map((row) => <Row key={row.key} row={row} display={display} />)}
-            {window.rest.map((row) => <Row key={row.key} row={row} display={display} />)}
-            {window.yetToStart > 0 ? <Text style={styles.note}>{`${window.yetToStart} teams yet to start`}</Text> : null}
+            {lined.pinned.map((row) => <Row key={row.key} row={row} display={display} />)}
+            {lined.spinning.map((row) => <Row key={row.key} row={row} display={display} />)}
+            {lined.yetToStart > 0 ? <Text style={styles.note}>{`${lined.yetToStart} teams yet to start`}</Text> : null}
           </>
         );
       })()}
