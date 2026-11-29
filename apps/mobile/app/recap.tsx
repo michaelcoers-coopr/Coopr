@@ -40,6 +40,9 @@ export default function RecapScreen() {
       }
     >
       <Stack.Screen options={{ headerShown: false, title: 'Recap' }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}>
+        <Text style={styles.backText}>‹ Back</Text>
+      </Pressable>
       <Title>Round recap</Title>
       <RecapBody holes={rows} />
       {gameNote ? <Text style={styles.game}>{gameNote}</Text> : null}
@@ -48,6 +51,8 @@ export default function RecapScreen() {
 }
 
 const styles = StyleSheet.create({
+  back: { alignSelf: 'flex-start', minWidth: 56, minHeight: 56, justifyContent: 'center', paddingRight: 12 },
+  backText: { color: '#0B1F3A', fontSize: 17, fontWeight: '700' },
   link: { minHeight: 56, minWidth: 56, justifyContent: 'center' },
   game: { color: '#0B1F3A', fontSize: 18, lineHeight: 24, fontWeight: '800' },
   linkText: { color: '#0B1F3A', fontSize: 16, fontWeight: '800', textDecorationLine: 'underline' },

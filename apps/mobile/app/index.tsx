@@ -12,7 +12,7 @@ import { homeRoundSummary } from '../src/analysis/home-rounds';
 import type { StoredRound } from '../src/analysis/from-round';
 import { subscribeDevice } from '../src/device-store';
 import { loadHighCedarsPilot } from '@coopr/course';
-import { queueCaddieSheet } from '../src/caddie-open';
+import { clearAskOnly, queueCaddieSheet } from '../src/caddie-open';
 import { chooseCourse, loadPlayCourse } from '../src/courses/pick';
 import { readOpenFoursome } from '../src/games/store';
 import { colors, font } from '@coopr/tokens';
@@ -413,6 +413,7 @@ export default function HomeScreen() {
               accessibilityLabel={sticker}
               testID="start-round"
               onPress={() => {
+                clearAskOnly();
                 if (finished) startNewRound();
                 router.push('/play');
               }}

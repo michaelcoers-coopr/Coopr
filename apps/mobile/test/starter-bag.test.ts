@@ -24,6 +24,9 @@ describe('starter bag and fast entry', () => {
     expect(estimateCarry({ club: '7I', handicap: null, driverSpeed: 100 }).basis).toBe('All-player average');
     expect(estimateCarry({ club: '7I', handicap: 10, driverSpeed: null }).basis).toBe('All-player average');
     expect(primaryFlex(70)).toBe('L');
+    expect(starterAdvice(both, 3)).toBe('Putter');
+    expect(starterAdvice(both, 15, true)).toBe('Putter');
+    expect(starterAdvice(both, 15)).toMatch(/^Estimated\./);
     const advice = starterAdvice(both, 150);
     expect(advice).toMatch(/^Estimated\./);
     expect(advice).toMatch(/not a measured shot/);

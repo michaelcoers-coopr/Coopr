@@ -197,6 +197,34 @@ describe('device store', () => {
     expect(readArchive().find((item) => item.id === 'empty-round')).toBeUndefined();
   });
 
+  it('keeps the foursome course and does not write a second scorecard when the map round is the save', () => {
+    fresh();
+    const save: FoursomeSave = {
+      id: 'auburn-game',
+      courseName: 'Auburn Golf Course',
+      players: [
+        { id: 'ada', name: 'Ada', courseHandicap: 10, isDeviceOwner: true },
+        { id: 'bea', name: 'Bea', courseHandicap: 12, isDeviceOwner: false },
+      ],
+      games: [{ kind: 'nassau', stake: null }],
+      holes: [{ number: 1, par: 4, strokeIndex: 7, scores: [
+        { playerId: 'ada', gross: 4, pickup: false },
+        { playerId: 'bea', gross: 5, pickup: false },
+      ] }],
+      grossOnly: true,
+      wholeUnits: false,
+      finishedOn: null,
+    };
+    writeOpenFoursome(save);
+    finishOpenFoursome(save, [], { recordRound: false });
+    expect(readOpenFoursome()).toBeNull();
+    expect(readFoursomeHistory()).toHaveLength(1);
+    expect(readArchive().find((item) => item.id === 'auburn-game')).toBeUndefined();
+    writeOpenFoursome({ ...save, id: 'auburn-card' });
+    finishOpenFoursome({ ...save, id: 'auburn-card' });
+    expect(readArchive().find((item) => item.id === 'auburn-card')?.courseName).toBe('Auburn Golf Course');
+  });
+
   it('keeps the native bag in SQLite', () => {
     const native = readFileSync(join(here, '../src/device-store.native.ts'), 'utf8');
     expect(native).toContain("openDatabaseSync('coopr-round.db')");

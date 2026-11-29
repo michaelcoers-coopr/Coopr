@@ -118,7 +118,8 @@ export function estimatedPick(clubs: readonly ScanClub[], targetYards: number | 
   return { id: pick.id, label: pick.slot, line };
 }
 
-export function starterAdvice(clubs: readonly ScanClub[], targetYards: number | null): string | null {
+export function starterAdvice(clubs: readonly ScanClub[], targetYards: number | null, onGreen = false): string | null {
+  if (onGreen || (targetYards != null && targetYards <= 10)) return 'Putter';
   const rows: EstimateClub[] = [];
   let basis: string | null = null;
   for (const club of clubs) {

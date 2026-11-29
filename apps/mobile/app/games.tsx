@@ -7,6 +7,7 @@ import { dayLine, fmt, gamesForCount, seasonTable, wolfOnHole, type GameKind } f
 import { colors, font, play, signal } from '@coopr/tokens';
 import { useDisplayFace } from '../src/design/display-font';
 import { highCedarsHoles } from '../src/games/card';
+import { clearAskOnly } from '../src/caddie-open';
 import { useLocalStore } from '../src/local-store';
 import {
   BLIND_HOLD,
@@ -230,6 +231,7 @@ export default function GamesScreen() {
     setupDraft = null;
     writeOpenFoursome(built);
     if (finished) startNewRound();
+    clearAskOnly();
     markRoundStarted();
     setSave(built);
     setReport(null);
@@ -1010,7 +1012,7 @@ const styles = StyleSheet.create({
   hero: { color: colors.white, fontSize: 40, lineHeight: 44 },
   amberCard: { borderWidth: 1, borderColor: signal.caution },
   label: { color: play.muted, fontFamily: font.family, fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
-  input: { color: colors.white, fontFamily: font.family, fontSize: 17, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.2)', minHeight: 44 },
+  input: { color: colors.white, fontFamily: font.family, fontSize: 17, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.2)', minHeight: 56 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   chip: { minWidth: 56, minHeight: 56, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go },

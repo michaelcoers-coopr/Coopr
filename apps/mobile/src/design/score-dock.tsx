@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { DOCK_GAP, DOCK_PAD, DOCK_ROW, scorePanelBudget } from './responsive';
-import { MIN_TAP } from './round-chrome';
+import { MIN_TAP, thruPreview } from './round-chrome';
 import { saveButtonLabel } from './spoken-score';
 
 export type FairwayPick = 'hit' | 'left' | 'right' | 'short' | 'long' | null;
@@ -32,6 +32,8 @@ export function ScoreDock({
   markCount,
   screenHeight,
   thruLabel,
+  loggedStrokes,
+  loggedPars,
   onSave,
   onMark,
   onPause,
@@ -74,6 +76,8 @@ export function ScoreDock({
   markCount: number;
   screenHeight: number;
   thruLabel: string | null;
+  loggedStrokes?: readonly (number | null)[];
+  loggedPars?: readonly (number | null)[];
   onSave: (draft: ScoreDraft, finish: boolean) => void;
   onMark: () => void;
   onPause: () => void;
@@ -180,8 +184,11 @@ export function ScoreDock({
     setConfirmEnd(false);
     setOpen(true);
   };
-  const endSummary = thruLabel
-    ? `End the round? ${thruLabel}. Saved holes stay on this phone.`
+  const confirmThru = loggedStrokes && loggedPars
+    ? thruPreview(loggedStrokes, loggedPars, hole, edited.current ? shown : null)
+    : thruLabel;
+  const endSummary = confirmThru
+    ? `End the round? ${confirmThru}. Saved holes stay on this phone.`
     : 'End the round? Holes you already saved stay on this phone.';
 
   const writeStrokes = (next: number) => {

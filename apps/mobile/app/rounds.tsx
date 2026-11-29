@@ -41,7 +41,7 @@ export default function RoundsScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, justifyContent: 'center', paddingRight: 12 },
+  back: { alignSelf: 'flex-start', minWidth: 56, minHeight: 56, justifyContent: 'center', paddingRight: 12 },
   backText: { color: colors.navy, fontSize: 17, fontWeight: '700' },
   row: { minHeight: 56, justifyContent: 'center', paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   line: { color: colors.text, fontSize: 16, lineHeight: 22 },

@@ -84,10 +84,11 @@ export function chooseCourse(input: {
   }
   const selected = input.selectedKey ? located.find((item) => item.key === input.selectedKey) ?? null : null;
   if (!selected) {
-    return { key: nearest.key, ask: nearest.yards > FAR_COURSE_YARDS, nearestKey: nearest.key, yards: nearest.yards };
+    return { key: nearest.key, ask: false, nearestKey: nearest.key, yards: nearest.yards };
   }
   if (selected.yards > FAR_COURSE_YARDS) {
-    return { key: nearest.yards <= FAR_COURSE_YARDS ? nearest.key : selected.key, ask: true, nearestKey: nearest.key, yards: selected.yards };
+    const nearEnough = nearest.yards <= FAR_COURSE_YARDS;
+    return { key: nearEnough ? nearest.key : selected.key, ask: nearEnough, nearestKey: nearest.key, yards: selected.yards };
   }
   return { key: selected.key, ask: false, nearestKey: nearest.key, yards: selected.yards };
 }
@@ -128,9 +129,13 @@ export function startHoleChoice(pilot: PlayPilot, here: LatLon | null): number {
   return other.hole;
 }
 
-/** Offer a switch only after the current hole is scored, and only when standing on another tee. */
-export function teeSwitchOffer(pilot: PlayPilot, here: LatLon | null, currentHole: number, currentScored: boolean): number | null {
-  if (!here || !currentScored) return null;
+/**
+ * Offer a switch when standing on another tee.
+ * Mid-round, only after the current hole is scored.
+ * At round start, hole 1 can still be unscored.
+ */
+export function teeSwitchOffer(pilot: PlayPilot, here: LatLon | null, currentHole: number, currentScored: boolean, atRoundStart = false): number | null {
+  if (!here || (!currentScored && !atRoundStart)) return null;
   const rows = teeYards(pilot, here);
   const hereNow = rows.find((row) => row.hole === currentHole);
   const nearest = rows.slice().sort((a, b) => a.yards - b.yards)[0];

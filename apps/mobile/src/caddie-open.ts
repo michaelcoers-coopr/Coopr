@@ -13,6 +13,15 @@ export function consumeCaddieSheet(): boolean {
   return open;
 }
 
+/** True while Home Ask is open. Reading it does not start a round or clear the flag. */
+export function isAskOnly(): boolean {
+  return askOnly;
+}
+
+export function clearAskOnly(): void {
+  askOnly = false;
+}
+
 export function consumeAskOnly(): boolean {
   const visit = askOnly;
   askOnly = false;

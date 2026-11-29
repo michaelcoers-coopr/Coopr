@@ -4,10 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot, appendCompletedRound } from '../src/device/snapshot';
 import { openRound } from '../src/analysis/from-round';
-import { starterBag, estimatedPick } from '../src/clubs/starter';
+import { starterAdvice, starterBag, estimatedPick } from '../src/clubs/starter';
 import { holeOverlay } from '@coopr/engine';
 import { scoreFoursome, type FoursomeSave } from '@coopr/games';
-import { FAR_COURSE_YARDS, loadPlayCourse, roundCourse, startHoleChoice, teeSwitchOffer, toGreenYards } from '../src/courses/pick';
+import { chooseCourse, FAR_COURSE_YARDS, loadPlayCourse, roundCourse, startHoleChoice, teeSwitchOffer, toGreenYards } from '../src/courses/pick';
+import { isAskOnly, queueCaddieSheet, clearAskOnly } from '../src/caddie-open';
+import { boxesOverlap, coachDockLayout, playChrome, yardageCenterBox, thruPreview } from '../src/design/round-chrome';
+import { finishOpenFoursome } from '../src/games/store';
 import { courseCall } from '../src/design/home-copy';
 import { recapSummary } from '../src/design/recap-math';
 import { tvLines } from '../src/events/scoring';
@@ -154,7 +157,8 @@ describe('QA PR 7', () => {
     expect(ask).toContain('queueCaddieSheet()');
     expect(ask).not.toContain('startNewRound');
     expect(ask).not.toContain('markRoundStarted');
-    expect(read('../app/play.tsx')).toContain('!askVisit.current');
+    expect(read('../app/play.tsx')).toContain('isAskOnly()');
+    expect(read('../src/caddie-open.ts')).toContain('export function isAskOnly');
   });
 
   it('writes the game and the map hole together', () => {
@@ -251,7 +255,7 @@ describe('QA PR 7', () => {
     const play = read('../app/play.tsx');
     const games = read('../app/games.tsx');
     const dock = read('../src/design/score-dock.tsx');
-    expect(play).toContain('if (roundFinished && !askVisit.current) startNewRound()');
+    expect(play).toContain('if (roundFinished && !isAskOnly()) startNewRound()');
     expect(play).toContain('if (roundFinished) return;');
     expect(games).toContain('finished || !readOpenFoursome()');
     expect(games).toContain('if (finished) startNewRound()');
@@ -273,5 +277,105 @@ describe('QA PR 7', () => {
     expect(courseCall('Cedars At High Cedars Golf Club')).toBe('High Cedars Golf Club');
     expect(read('../app/play.tsx')).toContain('courseCall(pilot.record.name)');
     expect(read('../app/recap.tsx')).toContain('gameNote');
+  });
+
+  it('keeps ASK off the center yardage at every phone size', () => {
+    const sizes = [
+      { width: 375, height: 667 },
+      { width: 390, height: 844 },
+      { width: 393, height: 852 },
+      { width: 430, height: 932 },
+      { width: 667, height: 375 },
+    ];
+    for (const size of sizes) {
+      const chrome = playChrome({ screenWidth: size.width, screenHeight: size.height, safe: { top: 20, right: 0, bottom: 0, left: 0 } });
+      const center = yardageCenterBox(chrome.plate);
+      expect(boxesOverlap(chrome.menu, center)).toBe(false);
+      expect(boxesOverlap(chrome.menu, chrome.plate)).toBe(false);
+      const stack = coachDockLayout({ screenWidth: size.width, screenHeight: size.height });
+      expect(boxesOverlap(stack.coach, stack.dock)).toBe(false);
+      expect(stack.line.y).toBeGreaterThanOrEqual(stack.coach.y);
+      expect(stack.line.y + stack.line.h).toBeLessThanOrEqual(stack.dock.y);
+    }
+    const play = read('../app/play.tsx');
+    expect(play).toContain('left: chrome.menu.x');
+    expect(play).toContain('testID="coach-line"');
+    expect(play).toContain('testID="game-standing"');
+  });
+
+  it('saves one round on the course that was played', () => {
+    const save: FoursomeSave = {
+      id: 'auburn-game',
+      courseName: 'Auburn Golf Course',
+      players: [
+        { id: 'you', name: 'You', courseHandicap: 0, isDeviceOwner: true },
+        { id: 'pat', name: 'Pat', courseHandicap: 0, isDeviceOwner: false },
+      ],
+      games: [],
+      holes: [{ number: 1, par: 4, strokeIndex: 1, scores: [{ playerId: 'you', gross: 4, pickup: false }] }],
+      grossOnly: true,
+      wholeUnits: false,
+      finishedOn: null,
+    };
+    const played = roundCourse('auburn-golf-course');
+    const round = openRound({
+      id: 'round-auburn-game',
+      holes: played.card.map((hole) => (hole.holeNumber === 1 ? 4 : null)),
+      putts: played.card.map(() => null),
+      penalties: played.card.map(() => null),
+      playedOn: '2027-05-23',
+      courseName: played.courseName,
+      card: played.card,
+    });
+    if (!round) throw new Error('round');
+    const withRound = appendCompletedRound(emptySnapshot(), round);
+    expect(withRound.rounds).toHaveLength(1);
+    expect(withRound.rounds[0]?.courseName).toBe('Auburn Golf Course');
+    expect(read('../src/games/store.ts')).toContain('recordRound?: boolean');
+    expect(read('../src/games/store.ts')).not.toContain("courseName: 'High Cedars'");
+    expect(read('../app/play.tsx')).toContain('recordRound: false');
+    void save;
+  });
+
+  it('picks the start hole on the GPS course, and offers a tee before hole 1 is scored', () => {
+    const auburn = loadPlayCourse('auburn-golf-course');
+    const tee = (hole: number) => holeOverlay(auburn.features, auburn.record.scorecard, hole).line[0];
+    for (const hole of [7, 10, 18]) {
+      const here = tee(hole);
+      expect(here).toBeTruthy();
+      if (!here) continue;
+      const choice = chooseCourse({ here, selectedKey: 'high-cedars-orting', eventKey: null });
+      expect(choice.key).toBe('auburn-golf-course');
+      expect(startHoleChoice(loadPlayCourse(choice.key), here)).toBe(hole);
+    }
+    const ten = tee(10);
+    expect(ten).toBeTruthy();
+    if (ten) expect(teeSwitchOffer(auburn, ten, 1, false, true)).toBe(10);
+    expect(teeSwitchOffer(auburn, ten ?? { lat: 0, lon: 0 }, 1, false, false)).toBeNull();
+    const seattle = chooseCourse({ here: { lat: 47.6062, lon: -122.3321 }, selectedKey: 'high-cedars-orting', eventKey: null });
+    expect(seattle.ask).toBe(false);
+    expect(seattle.key).toBe('high-cedars-orting');
+    expect(toGreenYards(60539, FAR_COURSE_YARDS + 1)).toBeNull();
+    expect(read('../app/play.tsx')).toContain('groundShown ?');
+  });
+
+  it('uses the putter on the advice line inside 10 yards and on the green', () => {
+    const bag = starterBag({ handicap: 18, driverSpeed: 90 });
+    expect(starterAdvice(bag, 3)).toBe('Putter');
+    expect(starterAdvice(bag, 15, true)).toBe('Putter');
+    expect(starterAdvice(bag, 15, false)).not.toBe('Putter');
+    expect(estimatedPick(bag, 3, true)?.label).toMatch(/Putter/i);
+    expect(estimatedPick(bag, 15, true)?.label).toMatch(/Putter/i);
+    const pars = Array.from({ length: 18 }, () => 4);
+    const strokes = Array.from({ length: 18 }, (_, index) => (index < 2 ? 4 : null));
+    expect(thruPreview(strokes, pars, 3, null)).toBe('Thru 2 · E');
+    expect(thruPreview(strokes, pars, 3, 5)).toBe('Thru 3 · +1');
+    queueCaddieSheet();
+    expect(isAskOnly()).toBe(true);
+    expect(isAskOnly()).toBe(true);
+    clearAskOnly();
+    expect(isAskOnly()).toBe(false);
+    expect(read('../app/play.tsx')).toContain('if (path === \'/play\' && !roundFinished && !isAskOnly()) markRoundStarted()');
+    expect(read('../app/index.tsx')).toContain('clearAskOnly()');
   });
 });

@@ -15,10 +15,18 @@ export function writeOpenFoursome(save: FoursomeSave | null): void {
   updateDevice((snap) => ({ ...snap, foursome: save }));
 }
 
-/** Appends history and the owner's gross, then clears the open game only if it is this round. */
-export function finishOpenFoursome(save: FoursomeSave, yards: Array<number | null> = []): void {
+/**
+ * Appends the game to history and clears it.
+ * The map round is the one scorecard. Pass recordRound false so this does not save a second round.
+ */
+export function finishOpenFoursome(
+  save: FoursomeSave,
+  yards: Array<number | null> = [],
+  opts?: { courseName?: string; recordRound?: boolean },
+): void {
   if (holesPlayed(save) === 0) return;
-  const finished: FoursomeSave = { ...save, finishedOn: localPlayedOn() };
-  const owner = ownerRound(finished, { yards, courseName: 'High Cedars', playedOn: finished.finishedOn ?? undefined });
+  const courseName = opts?.courseName ?? save.courseName;
+  const finished: FoursomeSave = { ...save, finishedOn: localPlayedOn(), courseName };
+  const owner = opts?.recordRound === false ? null : ownerRound(finished, { yards, courseName, playedOn: finished.finishedOn ?? undefined });
   updateDevice((snap) => finishFoursome(snap, finished, owner));
 }

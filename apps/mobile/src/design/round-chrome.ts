@@ -53,6 +53,39 @@ export function thruHud(strokes: readonly (number | null)[], pars: readonly (num
   return `Thru ${count} · ${versus}`;
 }
 
+/** Confirm copy. A draft on this hole is what End will save. A null draft leaves that hole out. */
+export function thruPreview(
+  strokes: readonly (number | null)[],
+  pars: readonly (number | null)[],
+  hole: number,
+  draft: number | null,
+): string | null {
+  const next = draft == null ? strokes : strokes.map((value, index) => (index === hole - 1 ? draft : value));
+  return thruHud(next, pars);
+}
+
+/** The big center number sits in the top of the yardage plate. ASK must not cover it. */
+export function yardageCenterBox(plate: Box): Box {
+  return { x: plate.x, y: plate.y, w: plate.w, h: Math.min(64, plate.h) };
+}
+
+/** Closed coach sheet, the caddie line inside it, and the save dock. They do not share a pixel. */
+export function coachDockLayout(input: { screenWidth: number; screenHeight: number; safeBottom?: number }): {
+  coach: Box;
+  line: Box;
+  dock: Box;
+} {
+  const width = Number.isFinite(input.screenWidth) && input.screenWidth > 0 ? input.screenWidth : 393;
+  const height = Number.isFinite(input.screenHeight) && input.screenHeight > 0 ? input.screenHeight : 852;
+  const bottom = Math.max(input.safeBottom ?? 0, 8);
+  const dockH = actionDockHeight(width, height);
+  const peek = coachPeekHeight(height);
+  const dock: Box = { x: 0, y: height - bottom - dockH, w: width, h: dockH };
+  const coach: Box = { x: 12, y: dock.y - 12 - peek, w: width - 24, h: peek };
+  const line: Box = { x: coach.x + 12, y: coach.y + 8, w: Math.max(40, coach.w - 24), h: 36 };
+  return { coach, line, dock };
+}
+
 export function coachPeekHeight(screenHeight: number): number {
   const height = Number.isFinite(screenHeight) && screenHeight > 0 ? screenHeight : 852;
   return Math.round(height * COACH_PEEK_RATIO);
