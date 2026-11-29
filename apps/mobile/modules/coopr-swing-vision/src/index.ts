@@ -10,7 +10,11 @@ export interface NativeJoint {
 
 export interface NativeFrame {
   timeMs: number;
+  width?: number;
+  height?: number;
+  orientation?: string;
   joints: NativeJoint[];
+  joints3d?: NativeJoint[];
 }
 
 type NativeReader = {

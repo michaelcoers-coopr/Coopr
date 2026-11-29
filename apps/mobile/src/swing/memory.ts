@@ -3,6 +3,8 @@ import { webStore } from '../web-storage';
 
 /** Tendencies only. The clip is never written here. */
 export const SWING_MEMORY_KEY = 'coopr.swing.v1';
+/** The 13+ answer. Not a video, and not a tendency. */
+export const SWING_AGE_KEY = 'coopr.swing.age.v1';
 
 function parse(raw: string | null): SwingMemory | null {
   if (!raw) return null;
@@ -31,4 +33,17 @@ export function writeSwingMemory(memory: SwingMemory): void {
   const store = webStore();
   if (!store) return;
   store.setItem(SWING_MEMORY_KEY, JSON.stringify({ line: memory.line, flaws: memory.flaws, updatedAt: memory.updatedAt }));
+}
+
+export function readAgeGate(): boolean | null {
+  const raw = webStore()?.getItem(SWING_AGE_KEY);
+  if (raw === 'yes') return true;
+  if (raw === 'no') return false;
+  return null;
+}
+
+export function writeAgeGate(allowed: boolean): void {
+  const store = webStore();
+  if (!store) return;
+  store.setItem(SWING_AGE_KEY, allowed ? 'yes' : 'no');
 }

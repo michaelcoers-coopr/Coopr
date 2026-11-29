@@ -1,6 +1,8 @@
 import { MIN_FPS, PREFERRED_FPS } from './constants';
 import { detectPhases } from './phases';
 import { hands, joint } from './pose';
+import type { AnalyzeOptions } from './report';
+import { toBodySpace } from './space';
 import type { JointName, PoseFrame } from './types';
 
 const REQUIRED: JointName[] = ['nose', 'leftShoulder', 'rightShoulder', 'leftHip', 'rightHip', 'leftAnkle', 'rightAnkle'];
@@ -27,8 +29,8 @@ export function frameRateCheck(fps: number): { ok: boolean; preferred: boolean; 
 }
 
 /** Keep the frames from just before address through just after the finish. */
-export function trimSwing(frames: readonly PoseFrame[]): { startMs: number; endMs: number } | null {
-  const phases = detectPhases(frames);
+export function trimSwing(frames: readonly PoseFrame[], options?: AnalyzeOptions): { startMs: number; endMs: number } | null {
+  const phases = detectPhases(toBodySpace(frames, { size: options?.size, hand: options?.hand }));
   if (!phases.ok) return null;
   const address = phases.marks.find((mark) => mark.phase === 'address');
   const finish = phases.marks.find((mark) => mark.phase === 'finish');

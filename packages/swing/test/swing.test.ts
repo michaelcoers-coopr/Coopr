@@ -12,6 +12,9 @@ import {
   frameRateCheck,
   fullBodyInFrame,
   roastLine,
+  NORMALIZED_SIZE,
+  normalizedSwing,
+  orientationFromTransform,
   saveTendencies,
   stubSwingRead,
   syntheticSwing,
@@ -121,6 +124,59 @@ describe('capture checks', () => {
   it('keeps swing capture behind a 13+ confirmation', () => {
     expect(ageAllowed(true)).toBe(true);
     expect(ageAllowed(false)).toBe(false);
+  });
+});
+
+describe('normalized vision joints', () => {
+  it('reads a 0–1 face-on fixture once x is scaled by the frame aspect', () => {
+    const frames = normalizedSwing('reverse-pivot');
+    expect(frames.every((frame) => frame.joints.every((point) => Math.abs(point.x) <= 1.5 && point.y <= 1))).toBe(true);
+    const pixels = analyzeSwing(syntheticSwing('reverse-pivot'));
+    const fitted = analyzeSwing(frames, { size: NORMALIZED_SIZE });
+    const square = analyzeSwing(frames);
+    expect(fitted.ok).toBe(true);
+    expect(fitted.measure?.tempoRatio).toBe(4);
+    expect(fitted.cards.find((card) => card.id === 'reverse-pivot')?.measured).toBe(pixels.cards.find((card) => card.id === 'reverse-pivot')?.measured);
+    expect(square.cards.find((card) => card.id === 'reverse-pivot')?.measured).not.toBe(fitted.cards.find((card) => card.id === 'reverse-pivot')?.measured);
+    const raw = JSON.parse(readFileSync(new URL('../fixtures/normalized-face-on.json', import.meta.url), 'utf8')) as {
+      width: number;
+      height: number;
+      accuracyClaim: null;
+      frames: PoseFrame[];
+    };
+    expect(raw.accuracyClaim).toBeNull();
+    expect(analyzeSwing(raw.frames, { size: { width: raw.width, height: raw.height } }).measure?.tempoRatio).toBe(4);
+  });
+
+  it('keeps the read when one wrist drops out', () => {
+    const frames = syntheticSwing('none').map((frame) => ({
+      ...frame,
+      joints: frame.joints.map((point) => (point.name === 'leftWrist' ? { ...point, confidence: 0.1 } : point)),
+    }));
+    const report = analyzeSwing(frames);
+    expect(report.ok).toBe(true);
+    expect(report.measure?.tempoRatio).toBe(4);
+  });
+});
+
+describe('handedness', () => {
+  it('flags a left-handed reverse pivot and lets a left-handed normal load pass', () => {
+    const rightyReverse = syntheticSwing('reverse-pivot');
+    expect(analyzeSwing(rightyReverse, { hand: 'right' }).cards.map((card) => card.id)).toContain('reverse-pivot');
+    const leftyReverse = rightyReverse.map((frame) => ({
+      ...frame,
+      joints: frame.joints.map((point) => ({ ...point, x: -point.x })),
+    }));
+    expect(analyzeSwing(leftyReverse, { hand: 'left' }).cards.map((card) => card.id)).toContain('reverse-pivot');
+    expect(analyzeSwing(rightyReverse, { hand: 'left' }).cards.map((card) => card.id)).not.toContain('reverse-pivot');
+    expect(analyzeSwing(syntheticSwing('none'), { hand: 'left' }).cards).toEqual([]);
+  });
+
+  it('maps a track transform to the upright orientation', () => {
+    expect(orientationFromTransform({ a: 0, b: 1, c: -1, d: 0 })).toBe('right');
+    expect(orientationFromTransform({ a: 0, b: -1, c: 1, d: 0 })).toBe('left');
+    expect(orientationFromTransform({ a: -1, b: 0, c: 0, d: -1 })).toBe('down');
+    expect(orientationFromTransform({ a: 1, b: 0, c: 0, d: 1 })).toBe('up');
   });
 });
 

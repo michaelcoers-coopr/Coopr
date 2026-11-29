@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readSwingMemory, SWING_MEMORY_KEY, writeSwingMemory } from '../src/swing/memory';
+import { readAgeGate, readSwingMemory, SWING_AGE_KEY, SWING_MEMORY_KEY, writeAgeGate, writeSwingMemory } from '../src/swing/memory';
+import { recordedRead, sampleRead } from '../src/swing/read';
 
 describe('swing check prototype', () => {
   it('stores the caddie line and not the clip', () => {
@@ -26,6 +27,12 @@ describe('swing check prototype', () => {
     });
     expect(readSwingMemory()?.line).toContain('4.0');
     expect(saved[SWING_MEMORY_KEY]).not.toMatch(/\.mov|video|uri/i);
+    writeAgeGate(true);
+    expect(readAgeGate()).toBe(true);
+    expect(saved[SWING_AGE_KEY]).toBe('yes');
+    writeAgeGate(false);
+    expect(readAgeGate()).toBe(false);
+    expect(saved[SWING_AGE_KEY]).not.toMatch(/\.mov|uri/i);
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: previous });
   });
 
@@ -36,10 +43,33 @@ describe('swing check prototype', () => {
     expect(screen).toContain('I am 13 or older');
     expect(screen).toContain('The clip stays on this phone');
     expect(screen).toContain('PROTOTYPE');
+    expect(screen).toContain('Allow the camera');
+    expect(screen).toContain('Camera access is off');
+    expect(screen).toContain('Retake');
+    expect(screen).toContain('Try a sample');
+    expect(screen).toContain('Read the clip');
+    expect(screen).toContain('scrollToEnd');
+    expect(screen).toContain("router.replace('/')");
+    expect(screen).toContain('writeAgeGate');
+    expect(screen).toContain('Backswing time divided by downswing time.');
+    expect(screen).toContain('Estimated, in body heights. Not yards.');
+    expect(screen).not.toContain('Body heights, not yards.');
+    expect(readFileSync(new URL('../src/design/floating-ask.tsx', import.meta.url), 'utf8')).toContain("root === 'swing'");
+    const sample = sampleRead();
+    expect(sample.source).toBe('sample');
+    expect(sample.note).toContain('sample');
+    const missing = recordedRead(null);
+    expect(missing.source).toBe('unavailable');
+    expect(missing.frames).toEqual([]);
+    expect(missing.note).not.toContain('sample');
     const swift = readFileSync(new URL('../modules/coopr-swing-vision/ios/CooprSwingVisionModule.swift', import.meta.url), 'utf8');
     expect(swift).toContain('VNDetectHumanBodyPoseRequest');
     expect(swift).toContain('VNDetectHumanBodyPose3DRequest');
     expect(swift).toContain('iOS 17');
+    expect(swift).toContain('preferredTransform');
+    expect(swift).toContain('centerHead');
+    expect(swift).not.toContain('"confidence": 1');
+    expect(swift).not.toContain('(.centerHead, "nose")');
     const banned = /Sway Gap|SAMI|Swing Score|Roast My Swing|clubhead speed|club path/i;
     expect(screen).not.toMatch(banned);
     expect(swift).not.toMatch(banned);

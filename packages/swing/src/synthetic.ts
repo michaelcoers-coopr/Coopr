@@ -7,6 +7,22 @@ export type SyntheticFlaw = 'none' | 'head-drift' | 'early-extension' | 'reverse
  * Torso is about 100 px. +x is the lead side. +y is down.
  * This is not a recorded golfer.
  */
+/** Upright phone frame used when the stick figure is written as Vision 0–1 points. */
+export const NORMALIZED_SIZE = { width: 1080, height: 1920 } as const;
+
+/** The same stick figure, divided into a 1080×1920 frame. +x is still image-right before handedness. */
+export function normalizedSwing(flaw: SyntheticFlaw = 'none'): PoseFrame[] {
+  const { width, height } = NORMALIZED_SIZE;
+  return syntheticSwing(flaw).map((frame) => ({
+    timeMs: frame.timeMs,
+    joints: frame.joints.map((point) => ({
+      ...point,
+      x: (point.x + width / 2) / width,
+      y: point.y / height,
+    })),
+  }));
+}
+
 export function syntheticSwing(flaw: SyntheticFlaw = 'none'): PoseFrame[] {
   const times = [0, 100, 250, 450, 800, 900, 1000, 1200, 1400];
   return times.map((timeMs) => frameAt(timeMs, flaw));

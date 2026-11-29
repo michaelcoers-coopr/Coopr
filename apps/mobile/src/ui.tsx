@@ -1,17 +1,17 @@
-import { useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useState, type ReactNode, type RefObject } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@coopr/tokens';
 
 /** Scrolls the body. A footer stays pinned, so Save and Done remain on a short phone. */
-export function Screen({ children, footer = null }: { children: ReactNode; footer?: ReactNode }) {
+export function Screen({ children, footer = null, scrollRef = null }: { children: ReactNode; footer?: ReactNode; scrollRef?: RefObject<ScrollViewInstance | null> | null }) {
   const window = useWindowDimensions();
   const landscape = window.width > window.height;
   const [footerHeight, setFooterHeight] = useState(footer ? 72 : 0);
   const scrollMax = Math.max(120, window.height - footerHeight);
   return (
     <SafeAreaView style={[styles.screen, { height: window.height }]} edges={['bottom']}>
-      <ScrollView style={[styles.scroll, { maxHeight: scrollMax }]} contentContainerStyle={[styles.content, { paddingBottom: footerHeight + 28 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} style={[styles.scroll, { maxHeight: scrollMax }]} contentContainerStyle={[styles.content, { paddingBottom: footerHeight + 28 }]} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {footer ? (

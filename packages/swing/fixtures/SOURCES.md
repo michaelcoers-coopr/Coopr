@@ -5,6 +5,7 @@ Nothing here is a reference swing. `accuracyClaim` stays null. The TypeScript te
 | Fixture | What it is | License |
 | --- | --- | --- |
 | `synthetic-face-on.json` | Stick-figure keypoints from `packages/swing/scripts/pose-benchmark.mjs` | Synthetic. No video. |
+| `normalized-face-on.json` | The same stick figure written as 0–1 points in a 1080×1920 frame | Synthetic. No video. |
 | `kanagawa-2023.json` | MediaPipe Pose Landmarker lite on Nesnad’s slow-motion practice clip, every third frame | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), author Nesnad. Also offered under GFDL 1.2. https://commons.wikimedia.org/wiki/File:Golf_swing_practice_-_Kanagawa_-_slow_motion_-_2023_June_13.webm |
 | `nesnad-2021.json` | MediaPipe Pose Landmarker lite on Nesnad’s slow-motion practice clip, every third frame | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), author Nesnad. Also offered under GFDL 1.2. https://commons.wikimedia.org/wiki/File:Manpracticinggolfswing-slowmotion-2021-3-24.webm |
 
