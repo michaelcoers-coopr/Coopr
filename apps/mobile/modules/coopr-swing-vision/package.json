@@ -1,0 +1,11 @@
+{
+  "name": "coopr-swing-vision",
+  "version": "0.0.0-prototype",
+  "private": true,
+  "description": "Throwaway on-device swing reader. Not linked into the app, so web and tests never compile it.",
+  "main": "src/index.ts",
+  "peerDependencies": {
+    "expo": "*",
+    "expo-modules-core": "*"
+  }
+}

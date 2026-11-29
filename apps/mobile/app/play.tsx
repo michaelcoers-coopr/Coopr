@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { router, Stack, usePathname } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { router, Stack, useFocusEffect, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Image, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -70,6 +70,7 @@ import { carryChipLine, clubDetail, clubFigure, closedPlaySheet, foldInset, gree
 import { SheetBall } from '../src/design/sheet-ball';
 import { SHEET_BALL_SCROLL_FADE, SHEET_BALL_SCROLL_FADE_BOTTOM, SHEET_BALL_TEXT } from '../src/design/sheet-ball-geometry';
 import { caddieVoiceLine } from '../src/design/caddie-voice';
+import { readSwingTendency } from '../src/swing/memory';
 import { useDisplayFace } from '../src/design/display-font';
 import { MomentOverlay } from '../src/design/moments';
 import { fieldNavy } from '../src/design/theme';
@@ -390,6 +391,12 @@ export default function PlayScreen() {
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [sampleOn, setSampleOn] = useState(false);
   const [draftNote, setDraftNote] = useState<string | null>(() => readPlayNote());
+  const [swingNote, setSwingNote] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      setSwingNote(readSwingTendency());
+    }, []),
+  );
   const fullHole = false;
   const [pickedClubId, setPickedClubId] = useState<string | null>(null);
   const [reviewShotId, setReviewShotId] = useState<string | null>(null);
@@ -1737,6 +1744,7 @@ export default function PlayScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel="Coach AI" testID="coach-line" onPress={() => applySheet.current(true)} style={styles.coachPeekHit}>
                 {onTee && !onGreen ? <Text style={styles.teeKicker}>TEE SHOT </Text> : null}
                 <Text numberOfLines={2} style={styles.line}>{peekLine}</Text>
+                {swingNote ? <Text numberOfLines={2} style={styles.line}>{swingNote}</Text> : null}
               </Pressable>
               </View>
             ) : sheetTab === 'course' ? (

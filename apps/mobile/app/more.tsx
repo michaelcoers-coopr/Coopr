@@ -46,6 +46,7 @@ export default function MoreScreen() {
       <Button label="Game plan" tone="ghost" onPress={() => router.push('/plan')} />
       <Text style={styles.group}>Practice</Text>
       <Button label="Bag" tone="ghost" onPress={() => router.push('/bag')} />
+      <Button label="Swing check" tone="ghost" onPress={() => router.push('/swing')} />
       <Button label="Wedge matrix" tone="ghost" onPress={() => router.push('/wedges')} />
       <Button label="Add from photos" tone="ghost" onPress={() => router.push('/import')} />
       <Text style={styles.group}>Caddie</Text>

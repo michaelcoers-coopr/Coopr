@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { PERSONALITY_LABELS, PERSONALITIES, type DistanceMetric } from '@coopr/domain';
 import { colors } from '@coopr/tokens';
 import { orderedLines, recommend } from '@coopr/engine';
 import { useLocalStore } from '../src/local-store';
+import { readSwingMemory } from '../src/swing/memory';
 import { Button, Card, Choice, Lines, Muted, Screen, Title } from '../src/ui';
 
 export default function CaddieScreen() {
@@ -12,6 +14,12 @@ export default function CaddieScreen() {
   const [metric, setMetric] = useState<DistanceMetric>('carry');
   const [front, setFront] = useState('');
   const [lines, setLines] = useState<string[] | null>(null);
+  const [swingLine, setSwingLine] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      setSwingLine(readSwingMemory()?.line ?? null);
+    }, []),
+  );
 
   const ask = () => {
     const target = Number(distance);
@@ -47,6 +55,12 @@ export default function CaddieScreen() {
         accessibilityLabel="Caddie name"
       />
       <Muted>The default stays COOPR, Funny but Knowledgeable, until you pick another. The hole screen uses this tone.</Muted>
+      {swingLine ? (
+        <Card>
+          <Muted>Swing check, estimated, from this phone.</Muted>
+          <Lines lines={[swingLine]} />
+        </Card>
+      ) : null}
       <View style={styles.wrap}>
         {PERSONALITIES.map((item) => (
           <Choice key={item} label={PERSONALITY_LABELS[item]} selected={personality === item} onPress={() => setPersonality(item)} />
