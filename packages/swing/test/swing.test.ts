@@ -10,6 +10,7 @@ import {
   analyzeSwing,
   detectPhases,
   frameRateCheck,
+  frameStride,
   fullBodyInFrame,
   roastLine,
   NORMALIZED_SIZE,
@@ -108,6 +109,7 @@ describe('provisional flaw cards', () => {
 
 describe('capture checks', () => {
   it('prefers 120 and 240 and refuses a slow clip', () => {
+    expect(frameRateCheck(240).note).toContain('cannot set the frame rate');
     expect(frameRateCheck(240)).toMatchObject({ ok: true, preferred: true });
     expect(frameRateCheck(120).preferred).toBe(true);
     expect(frameRateCheck(60)).toMatchObject({ ok: true, preferred: false });
@@ -119,6 +121,25 @@ describe('capture checks', () => {
     expect(fullBodyInFrame(inside, 400, 480)).toBe(true);
     const clipped = poseInBox(-10, 40);
     expect(fullBodyInFrame(clipped, 400, 480)).toBe(false);
+  });
+
+  it('treats 0–1 joints as fractions of the clip size', () => {
+    const frame = normalizedSwing('none')[0];
+    if (!frame) throw new Error('frame');
+    const fitted = {
+      ...frame,
+      joints: frame.joints.map((point) => ({ ...point, x: 0.5, y: 0.5 })),
+    };
+    expect(fullBodyInFrame(fitted, NORMALIZED_SIZE.width, NORMALIZED_SIZE.height)).toBe(true);
+    expect(fullBodyInFrame(fitted, 1920, 1080)).toBe(true);
+    const edge = {
+      ...fitted,
+      joints: fitted.joints.map((point) => (point.name === 'nose' ? { ...point, x: 0.01 } : point)),
+    };
+    expect(fullBodyInFrame(edge, NORMALIZED_SIZE.width, NORMALIZED_SIZE.height)).toBe(false);
+    expect(frameStride(240)).toBe(4);
+    expect(frameStride(120)).toBe(2);
+    expect(frameStride(60)).toBe(1);
   });
 
   it('keeps swing capture behind a 13+ confirmation', () => {
@@ -173,6 +194,7 @@ describe('handedness', () => {
   });
 
   it('maps a track transform to the upright orientation', () => {
+    expect(orientationFromTransform({ a: 0.04, b: 0.99, c: -0.99, d: 0.02 })).toBe('right');
     expect(orientationFromTransform({ a: 0, b: 1, c: -1, d: 0 })).toBe('right');
     expect(orientationFromTransform({ a: 0, b: -1, c: 1, d: 0 })).toBe('left');
     expect(orientationFromTransform({ a: -1, b: 0, c: 0, d: -1 })).toBe('down');

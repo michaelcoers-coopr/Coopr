@@ -17,7 +17,7 @@ import {
 import { Button, Card, Choice, Muted, Screen, Title } from '../src/ui';
 import { useDisplayFace } from '../src/design/display-font';
 import { profileHand } from '../src/swing/hand';
-import { readAgeGate, writeAgeGate, writeSwingMemory } from '../src/swing/memory';
+import { hydrateAgeGate, installAgeFileStore, saveAgeGate, writeSwingMemory } from '../src/swing/memory';
 import { readRecordedClip, sampleRead } from '../src/swing/read';
 
 const RATES = [30, 60, 120, 240] as const;
@@ -34,13 +34,41 @@ export default function SwingCheckScreen() {
   const [clip, setClip] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [frames, setFrames] = useState<PoseFrame[] | null>(null);
-  const [fromCamera, setFromCamera] = useState(false);
+  const [clipSize, setClipSize] = useState<{ width: number; height: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [report, setReport] = useState<SwingReport | null>(null);
 
   useEffect(() => {
-    setAge(readAgeGate());
-    setAgeReady(true);
+    let stop = false;
+    void (async () => {
+      try {
+        const fileSystem = await import('expo-file-system/legacy');
+        const root = fileSystem.documentDirectory;
+        if (root) {
+          const path = `${root}coopr.swing.age.v1`;
+          installAgeFileStore({
+            read: async () => {
+              const info = await fileSystem.getInfoAsync(path);
+              if (!info.exists) return null;
+              return fileSystem.readAsStringAsync(path);
+            },
+            write: async (value) => {
+              await fileSystem.writeAsStringAsync(path, value);
+            },
+          });
+        }
+      } catch {
+        installAgeFileStore(null);
+      }
+      const stored = await hydrateAgeGate();
+      if (!stop) {
+        setAge(stored);
+        setAgeReady(true);
+      }
+    })();
+    return () => {
+      stop = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -50,7 +78,7 @@ export default function SwingCheckScreen() {
   }, [report]);
 
   const rate = frameRateCheck(fps);
-  const body = fromCamera && frames?.[0] ? fullBodyInFrame(frames[0], 400, 480) : null;
+  const body = frames?.[0] && clipSize ? fullBodyInFrame(frames[0], clipSize.width, clipSize.height) : null;
   const trim = frames ? trimSwing(frames, { hand }) : null;
   const tempo = report?.measure?.tempoRatio;
   const allowed = ageAllowed(age === true);
@@ -58,13 +86,13 @@ export default function SwingCheckScreen() {
   const cameraBlocked = permission != null && permission.granted === false && permission.canAskAgain === false;
 
   const answerAge = (allowedAge: boolean) => {
-    writeAgeGate(allowedAge);
+    void saveAgeGate(allowedAge);
     setAge(allowedAge);
   };
 
-  const apply = (nextFrames: PoseFrame[], nextNote: string, camera: boolean, size: { width: number; height: number } | null) => {
+  const apply = (nextFrames: PoseFrame[], nextNote: string, size: { width: number; height: number } | null) => {
     setFrames(nextFrames);
-    setFromCamera(camera);
+    setClipSize(size);
     setNote(nextNote);
     const next = analyzeSwing(nextFrames, { hand, size });
     setReport(next);
@@ -80,13 +108,13 @@ export default function SwingCheckScreen() {
       return;
     }
     const read = await readRecordedClip(clip);
-    apply(read.frames, read.note, read.source === 'vision', read.size);
+    apply(read.frames, read.note, read.size);
   };
 
   const trySample = () => {
     if (!allowed) return;
     const sample = sampleRead();
-    apply(sample.frames, sample.note, false, null);
+    apply(sample.frames, sample.note, null);
   };
 
   const record = async () => {
@@ -122,7 +150,7 @@ export default function SwingCheckScreen() {
       <Text style={styles.kicker}>PROTOTYPE</Text>
       <Title>Swing check</Title>
       <Muted>Face-on, one phone. The clip stays on this phone. Nothing here is club speed or a score.</Muted>
-      {!ageReady ? null : !allowed ? (
+          {!ageReady ? <Muted>Checking the age answer.</Muted> : !allowed ? (
         <Card>
           <Muted>Swing capture is for ages 13 and up. Answer before the camera opens.</Muted>
           <Button label="I am 13 or older" onPress={() => answerAge(true)} />
@@ -149,7 +177,8 @@ export default function SwingCheckScreen() {
             <Choice label="Left" selected={hand === 'left'} onPress={() => setHand('left')} accessibilityLabel="Left-handed" />
           </Card>
           <Card>
-            <Muted>{body == null ? 'Full body is checked when the clip is read.' : body ? 'Full body is in frame.' : 'A joint is outside the frame or too unsure.'}</Muted>
+            <Muted>{body == null ? 'Full body is checked from the clip size after a read.' : body ? 'Full body is in frame.' : 'A joint is outside the frame or too unsure.'}</Muted>
+            <Muted>Frame rate is guidance only. This recorder cannot set the frame rate.</Muted>
             <Muted>{rate.note}</Muted>
             <View style={styles.rates}>
               {RATES.map((item) => (
@@ -162,7 +191,7 @@ export default function SwingCheckScreen() {
           {cameraOn && !clip ? (
             <Button label={recording ? 'Stop' : 'Record'} onPress={() => (recording ? cameraRef.current?.stopRecording() : void record())} />
           ) : null}
-          {clip ? <Button label="Retake" tone="ghost" onPress={() => { setClip(null); setReport(null); setFrames(null); setNote(null); }} /> : null}
+          {clip ? <Button label="Retake" tone="ghost" onPress={() => { setClip(null); setReport(null); setFrames(null); setClipSize(null); setNote(null); }} /> : null}
           <Button label="Read the clip" onPress={() => void readClip()} />
           <Button label="Try a sample" tone="ghost" onPress={trySample} />
           <View accessibilityLabel="Swing result">

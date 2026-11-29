@@ -47,3 +47,46 @@ export function writeAgeGate(allowed: boolean): void {
   if (!store) return;
   store.setItem(SWING_AGE_KEY, allowed ? 'yes' : 'no');
 }
+
+export interface AgeFileStore {
+  read(): Promise<string | null>;
+  write(value: string): Promise<void>;
+}
+
+let ageFile: AgeFileStore | null = null;
+
+/** Phone file beside localStorage. Tests install a stand-in. */
+export function installAgeFileStore(store: AgeFileStore | null): void {
+  ageFile = store;
+}
+
+/** Local answer wins. Otherwise the phone file. Null means the golfer has not answered. */
+export async function hydrateAgeGate(): Promise<boolean | null> {
+  const local = readAgeGate();
+  if (local != null) return local;
+  if (!ageFile) return null;
+  try {
+    const raw = await ageFile.read();
+    if (raw === 'yes') {
+      writeAgeGate(true);
+      return true;
+    }
+    if (raw === 'no') {
+      writeAgeGate(false);
+      return false;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Writes both stores. A failed file still keeps the local answer. */
+export async function saveAgeGate(allowed: boolean): Promise<void> {
+  writeAgeGate(allowed);
+  try {
+    await ageFile?.write(allowed ? 'yes' : 'no');
+  } catch {
+    // The local answer still blocks the camera on this visit.
+  }
+}

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readAgeGate, readSwingMemory, SWING_AGE_KEY, SWING_MEMORY_KEY, writeAgeGate, writeSwingMemory } from '../src/swing/memory';
+import { hydrateAgeGate, installAgeFileStore, readAgeGate, readSwingMemory, saveAgeGate, SWING_AGE_KEY, SWING_MEMORY_KEY, writeAgeGate, writeSwingMemory } from '../src/swing/memory';
 import { recordedRead, sampleRead } from '../src/swing/read';
 
 describe('swing check prototype', () => {
-  it('stores the caddie line and not the clip', () => {
+  it('stores the caddie line and not the clip', async () => {
     const saved: Record<string, string> = {};
     const store = {
       getItem: (key: string) => saved[key] ?? null,
@@ -33,6 +33,18 @@ describe('swing check prototype', () => {
     writeAgeGate(false);
     expect(readAgeGate()).toBe(false);
     expect(saved[SWING_AGE_KEY]).not.toMatch(/\.mov|uri/i);
+    let file: string | null = null;
+    installAgeFileStore({
+      read: async () => file,
+      write: async (value) => {
+        file = value;
+      },
+    });
+    await saveAgeGate(false);
+    delete saved[SWING_AGE_KEY];
+    expect(await hydrateAgeGate()).toBe(false);
+    expect(file).toBe('no');
+    installAgeFileStore(null);
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: previous });
   });
 
@@ -50,7 +62,11 @@ describe('swing check prototype', () => {
     expect(screen).toContain('Read the clip');
     expect(screen).toContain('scrollToEnd');
     expect(screen).toContain("router.replace('/')");
-    expect(screen).toContain('writeAgeGate');
+    expect(screen).toContain('saveAgeGate');
+    expect(screen).toContain('hydrateAgeGate');
+    expect(screen).toContain('cannot set the frame rate');
+    expect(screen).not.toContain('fullBodyInFrame(frames[0], 400, 480)');
+    expect(screen).toContain('clipSize.width');
     expect(screen).toContain('Backswing time divided by downswing time.');
     expect(screen).toContain('Estimated, in body heights. Not yards.');
     expect(screen).not.toContain('Body heights, not yards.');
@@ -66,6 +82,10 @@ describe('swing check prototype', () => {
     expect(swift).toContain('VNDetectHumanBodyPoseRequest');
     expect(swift).toContain('VNDetectHumanBodyPose3DRequest');
     expect(swift).toContain('iOS 17');
+    expect(swift).toContain('loadTracks(withMediaType: .video)');
+    expect(swift).toContain('frameStride');
+    expect(swift).toContain('atan2');
+    expect(swift).not.toContain('tracks(withMediaType:');
     expect(swift).toContain('preferredTransform');
     expect(swift).toContain('centerHead');
     expect(swift).not.toContain('"confidence": 1');

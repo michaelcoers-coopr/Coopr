@@ -41,11 +41,15 @@ export function toBodySpace(frames: readonly PoseFrame[], options?: { size?: Fra
   }));
 }
 
-/** AVAssetTrack.preferredTransform → the upright image orientation Vision should use. */
+/**
+ * AVAssetTrack.preferredTransform → the upright image orientation Vision should use.
+ * The angle is atan2(b, a), so a matrix that is only near a right angle still counts.
+ */
 export function orientationFromTransform(transform: { a: number; b: number; c: number; d: number }): 'up' | 'down' | 'left' | 'right' {
-  const { a, b, c, d } = transform;
-  if (a === 0 && b === 1 && c === -1 && d === 0) return 'right';
-  if (a === 0 && b === -1 && c === 1 && d === 0) return 'left';
-  if (a === -1 && b === 0 && c === 0 && d === -1) return 'down';
+  const degrees = (Math.atan2(transform.b, transform.a) * 180) / Math.PI;
+  const norm = ((degrees % 360) + 360) % 360;
+  if (norm >= 45 && norm < 135) return 'right';
+  if (norm >= 135 && norm < 225) return 'down';
+  if (norm >= 225 && norm < 315) return 'left';
   return 'up';
 }

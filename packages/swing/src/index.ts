@@ -1,4 +1,4 @@
-import { fullBodyInFrame, frameRateCheck, trimSwing } from './capture';
+import { frameStride, fullBodyInFrame, frameRateCheck, trimSwing } from './capture';
 import { ageAllowed, caddieLine, rememberSwing, roastLine, type SwingMemory } from './caddie';
 import { EARLY_EXTENSION_LIFT, HEAD_DRIFT_BODIES, MIN_FPS, MIN_HAND_TRAVEL_BODIES, MIN_JOINT_CONFIDENCE, MIN_USABLE_FRAMES, PREFERRED_FPS, REVERSE_PIVOT_HIP } from './constants';
 import { flawCards, type FlawCard } from './flaws';
@@ -10,7 +10,7 @@ import { NORMALIZED_SIZE, normalizedSwing, syntheticSwing, type SyntheticFlaw } 
 import type { JointName, Keypoint, PhaseMark, PoseFrame, SwingPhaseName } from './types';
 
 export { EARLY_EXTENSION_LIFT, HEAD_DRIFT_BODIES, MIN_FPS, MIN_HAND_TRAVEL_BODIES, MIN_JOINT_CONFIDENCE, MIN_USABLE_FRAMES, PREFERRED_FPS, REVERSE_PIVOT_HIP };
-export { fullBodyInFrame, frameRateCheck, trimSwing };
+export { frameStride, fullBodyInFrame, frameRateCheck, trimSwing };
 export { ageAllowed, caddieLine, rememberSwing, roastLine, type SwingMemory };
 export { flawCards, type FlawCard };
 export { measureSwing, type SwingMeasure };

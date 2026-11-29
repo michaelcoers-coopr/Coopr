@@ -4,7 +4,7 @@ import AVFoundation
 import CoreMedia
 
 /// Reads a recorded clip on the phone after the swing.
-/// 2D body pose on every frame. 3D joints only when iOS 17 is present.
+/// 2D body pose on the clip. 240 fps keeps every 4th frame. 3D joints only on iOS 17.
 /// The file is not uploaded.
 public class CooprSwingVisionModule: Module {
   public func definition() -> ModuleDefinition {
@@ -18,66 +18,80 @@ public class CooprSwingVisionModule: Module {
   private func read(uri: String, promise: Promise) {
     let url = URL(string: uri) ?? URL(fileURLWithPath: uri)
     let asset = AVURLAsset(url: url)
-    guard let track = asset.tracks(withMediaType: .video).first else {
-      promise.reject("NO_VIDEO", "The clip has no video track.")
-      return
-    }
-    let reader: AVAssetReader
-    do {
-      reader = try AVAssetReader(asset: asset)
-    } catch {
-      promise.reject("READER", "The clip could not be opened on this phone.")
-      return
-    }
-    let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-      kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
-    ])
-    output.alwaysCopiesSampleData = false
-    reader.add(output)
-    guard reader.startReading() else {
-      promise.reject("READER", "The clip could not be read.")
-      return
-    }
-    let pose = VNDetectHumanBodyPoseRequest()
-    let orientation = Self.orientation(from: track.preferredTransform)
-    let upright = Self.uprightSize(track: track, orientation: orientation)
-    var frames: [[String: Any]] = []
-    while let sample = output.copyNextSampleBuffer() {
-      guard let buffer = CMSampleBufferGetImageBuffer(sample) else { continue }
-      let time = CMSampleBufferGetPresentationTimeStamp(sample)
-      let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation, options: [:])
+    Task {
       do {
-        try handler.perform([pose])
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        guard let track = tracks.first else {
+          promise.reject("NO_VIDEO", "The clip has no video track.")
+          return
+        }
+        let transform = try await track.load(.preferredTransform)
+        let natural = try await track.load(.naturalSize)
+        let nominal = try await track.load(.nominalFrameRate)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+          kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+        ])
+        output.alwaysCopiesSampleData = false
+        reader.add(output)
+        guard reader.startReading() else {
+          promise.reject("READER", "The clip could not be read.")
+          return
+        }
+        let pose = VNDetectHumanBodyPoseRequest()
+        let orientation = Self.orientation(from: transform)
+        let upright = Self.uprightSize(natural, orientation: orientation)
+        let stride = Self.frameStride(fps: nominal)
+        var frames: [[String: Any]] = []
+        var index = 0
+        while let sample = output.copyNextSampleBuffer() {
+          let keep = stride <= 1 || index % stride == 0
+          index += 1
+          if !keep { continue }
+          guard let buffer = CMSampleBufferGetImageBuffer(sample) else { continue }
+          let time = CMSampleBufferGetPresentationTimeStamp(sample)
+          let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation, options: [:])
+          do {
+            try handler.perform([pose])
+          } catch {
+            continue
+          }
+          guard let observation = pose.results?.first else { continue }
+          let joints = Self.joints2d(observation)
+          var payload: [String: Any] = [
+            "timeMs": CMTimeGetSeconds(time) * 1000,
+            "width": upright.width,
+            "height": upright.height,
+            "orientation": Self.orientationName(orientation),
+            "joints": joints
+          ]
+          if #available(iOS 17.0, *) {
+            payload["joints3d"] = Self.joints3d(buffer: buffer, orientation: orientation, flat: joints)
+          }
+          frames.append(payload)
+        }
+        promise.resolve(frames)
       } catch {
-        continue
+        promise.reject("READER", "The clip could not be opened on this phone.")
       }
-      guard let observation = pose.results?.first else { continue }
-      let joints = Self.joints2d(observation)
-      var payload: [String: Any] = [
-        "timeMs": CMTimeGetSeconds(time) * 1000,
-        "width": upright.width,
-        "height": upright.height,
-        "orientation": Self.orientationName(orientation),
-        "joints": joints
-      ]
-      if #available(iOS 17.0, *) {
-        payload["joints3d"] = Self.joints3d(buffer: buffer, orientation: orientation, flat: joints)
-      }
-      frames.append(payload)
     }
-    promise.resolve(frames)
   }
 
-  /// AVAssetTrack.preferredTransform, same branches as orientationFromTransform in the TypeScript package.
+  /// Same angle buckets as orientationFromTransform. A near-90° matrix still counts.
   static func orientation(from transform: CGAffineTransform) -> CGImagePropertyOrientation {
-    let a = transform.a
-    let b = transform.b
-    let c = transform.c
-    let d = transform.d
-    if a == 0 && b == 1 && c == -1 && d == 0 { return .right }
-    if a == 0 && b == -1 && c == 1 && d == 0 { return .left }
-    if a == -1 && b == 0 && c == 0 && d == -1 { return .down }
+    let degrees = atan2(transform.b, transform.a) * 180 / .pi
+    let norm = (degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+    if norm >= 45 && norm < 135 { return .right }
+    if norm >= 135 && norm < 225 { return .down }
+    if norm >= 225 && norm < 315 { return .left }
     return .up
+  }
+
+  /// 240 fps keeps every 4th frame. 120 fps keeps every 2nd. Slower clips keep each frame.
+  static func frameStride(fps: Float) -> Int {
+    if fps < 90 { return 1 }
+    if fps >= 180 { return 4 }
+    return 2
   }
 
   private static func orientationName(_ orientation: CGImagePropertyOrientation) -> String {
@@ -91,8 +105,7 @@ public class CooprSwingVisionModule: Module {
 
   /// Vision is given this orientation, so its points are already in the upright image.
   /// Width and height follow that upright frame for the aspect-ratio conversion.
-  private static func uprightSize(track: AVAssetTrack, orientation: CGImagePropertyOrientation) -> CGSize {
-    let size = track.naturalSize
+  private static func uprightSize(_ size: CGSize, orientation: CGImagePropertyOrientation) -> CGSize {
     switch orientation {
     case .left, .right, .leftMirrored, .rightMirrored:
       return CGSize(width: size.height, height: size.width)
