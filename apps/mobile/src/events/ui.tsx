@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, touch } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
-import { formatToPar } from './scoring';
+import { boardWindow, formatToPar } from './scoring';
 import type { BoardRow, Logo, PublicEvent } from './types';
 
 export const ink = {
@@ -71,9 +71,16 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
       <Text style={styles.cardTitle}>{event.name}</Text>
       <Text style={styles.note}>{`${event.courseName} · ${event.date} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'} · ${event.startStyle === 'modified-shotgun' ? 'Modified shotgun' : event.startStyle === 'shotgun' ? 'Shotgun' : 'Tee times'}`}</Text>
       {board ? <LogoFit logo={board} height={36} /> : null}
-      {event.rows.map((row) => (
-        <Row key={row.key} row={row} display={display} />
-      ))}
+      {(() => {
+        const window = boardWindow(event.rows);
+        return (
+          <>
+            {window.pinned.map((row) => <Row key={row.key} row={row} display={display} />)}
+            {window.rest.map((row) => <Row key={row.key} row={row} display={display} />)}
+            {window.yetToStart > 0 ? <Text style={styles.note}>{`${window.yetToStart} teams yet to start`}</Text> : null}
+          </>
+        );
+      })()}
       {recap ? <LogoFit logo={recap} height={36} /> : null}
     </View>
   );

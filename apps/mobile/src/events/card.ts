@@ -6,6 +6,7 @@ export const CARD_KEY = 'coopr.event.card.v1';
 export interface EventCard {
   code: string;
   courseName: string;
+  courseKey?: string;
   pars: number[];
 }
 
@@ -38,7 +39,7 @@ function storeOf(store?: StorageLike | null): StorageLike | null {
 /** Keep the event card on the phone. A later miss does not erase it. */
 export function rememberEventCard(card: EventCard, store?: StorageLike | null) {
   if (!validPars(card.pars)) return;
-  const saved = { code: card.code.toUpperCase(), courseName: card.courseName, pars: [...card.pars] };
+  const saved = { code: card.code.toUpperCase(), courseName: card.courseName, courseKey: card.courseKey, pars: [...card.pars] };
   memoryCard = saved;
   storeOf(store)?.setItem(CARD_KEY, JSON.stringify(saved));
 }

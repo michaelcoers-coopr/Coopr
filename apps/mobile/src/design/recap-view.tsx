@@ -17,9 +17,9 @@ export function RecapBody({ holes }: { holes: readonly RecapHole[] }) {
     <View testID="recap-card" style={styles.card}>
       <Text testID="recap-gross" style={[styles.gross, { fontFamily: display }]}>{summary.headline}</Text>
       <Text style={styles.line}>{summary.nines}</Text>
-      <Text style={styles.line}>{summary.putts}</Text>
-      <Text style={styles.line}>{summary.fairways}</Text>
-      <Text style={styles.line}>{summary.greens}</Text>
+      {summary.putts ? <Text style={styles.line}>{summary.putts}</Text> : null}
+      {summary.fairways ? <Text style={styles.line}>{summary.fairways}</Text> : null}
+      {summary.greens ? <Text style={styles.line}>{summary.greens}</Text> : null}
       <View style={styles.grid}>
         {holes.map((hole, index) => {
           const mark = hole.strokes == null || hole.par == null ? '—' : versus(hole.strokes - hole.par);

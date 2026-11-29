@@ -7,6 +7,7 @@ import { dayLine, fmt, gamesForCount, seasonTable, wolfOnHole, type GameKind } f
 import { colors, font, play, signal } from '@coopr/tokens';
 import { useDisplayFace } from '../src/design/display-font';
 import { highCedarsHoles } from '../src/games/card';
+import { useLocalStore } from '../src/local-store';
 import {
   BLIND_HOLD,
   DISCLOSURE,
@@ -130,6 +131,7 @@ function freshPlayers(): SetupPlayer[] {
 }
 
 export default function GamesScreen() {
+  const { markRoundStarted } = useLocalStore();
   const display = useDisplayFace();
   const { width: windowWidth } = useWindowDimensions();
   const recapRef = useRef<ComponentRef<typeof View>>(null);
@@ -222,10 +224,12 @@ export default function GamesScreen() {
     if (!built) return;
     setupDraft = null;
     writeOpenFoursome(built);
+    markRoundStarted();
     setSave(built);
     setReport(null);
     setStep('play');
     openHole(1, built);
+    router.replace('/play');
   };
 
   const logHole = () => {
@@ -639,7 +643,6 @@ export default function GamesScreen() {
               <Text style={styles.chipText}>{grossOnly ? 'Gross only' : 'Net scores'}</Text>
             </Pressable>
             {notices.filter((line) => line !== block).map((line) => <Text key={line} style={styles.amber}>{line}</Text>)}
-            <Text accessibilityLabel="Follow along" style={styles.copy}>Follow along is not in this build. This phone has no accounts, so there is no read-only link.</Text>
           </View>
         ) : null}
         {step === 'play' && save && score ? (
@@ -649,13 +652,13 @@ export default function GamesScreen() {
             </Pressable>
             <Text style={[styles.holeNo, { fontFamily: display }]}>{String(hole)}</Text>
             <Text style={styles.meta}>{`Par ${course.holes[hole - 1]?.par ?? '—'} · Birdie Bucks`}</Text>
-            <View style={styles.row}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 64 }} contentContainerStyle={styles.row}>
               {save.holes.map((item) => (
                 <Pressable key={item.number} accessibilityRole="button" accessibilityLabel={`Hole ${item.number}`} onPress={() => openHole(item.number)} style={[styles.holeChip, item.number === hole && styles.chipOn]}>
                   <Text style={[styles.holeChipText, { fontFamily: display }]}>{String(item.number)}</Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
             {rows.map((row) => (
               <View key={row.playerId} style={[styles.card, row.amber && styles.amberCard]}>
                 <Text style={styles.label}>{row.name}</Text>
@@ -665,25 +668,12 @@ export default function GamesScreen() {
                   <Pressable accessibilityRole="button" accessibilityLabel={`${row.name} lower`} onPress={() => setRows((current) => tapGross(current, row.playerId, (row.gross ?? (course.holes[hole - 1]?.par ?? 4)) - 1))} style={styles.scoreTap}>
                     <Text style={styles.chipText}>−</Text>
                   </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${row.name} Par`} onPress={() => setRows((current) => tapGross(current, row.playerId, course.holes[hole - 1]?.par ?? 4))} style={styles.scoreTap}>
+                    <Text style={styles.chipText}>Par</Text>
+                  </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={`${row.name} higher`} onPress={() => setRows((current) => tapGross(current, row.playerId, (row.gross ?? (course.holes[hole - 1]?.par ?? 4)) + 1))} style={styles.scoreTap}>
                     <Text style={styles.chipText}>+</Text>
                   </Pressable>
-                  {([
-                    ['Par', 0],
-                    ['Birdie', -1],
-                    ['Bogey', 1],
-                    ['Double', 2],
-                  ] as const).map(([label, delta]) => (
-                    <Pressable
-                      key={label}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${row.name} ${label}`}
-                      onPress={() => setRows((current) => tapGross(current, row.playerId, (course.holes[hole - 1]?.par ?? 4) + delta))}
-                      style={styles.scoreTap}
-                    >
-                      <Text style={styles.chipText}>{label}</Text>
-                    </Pressable>
-                  ))}
                   <Pressable accessibilityRole="button" accessibilityLabel={`${row.name} pickup`} onPress={() => setRows((current) => tapPickup(current, row.playerId))} style={styles.scoreTap}>
                     <Text style={styles.chipText}>Pickup</Text>
                   </Pressable>
@@ -794,7 +784,7 @@ export default function GamesScreen() {
               value={phrase}
               onChangeText={setPhrase}
               accessibilityLabel="Hole phrase"
-              placeholder="Mike 5, Dave birdie"
+              placeholder="5, birdie, 4"
               placeholderTextColor={play.muted}
               style={styles.input}
             />
@@ -989,10 +979,10 @@ function OnThisPhone({ current }: { current: FoursomeSave }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy, paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  back: { minWidth: 64, minHeight: 44, justifyContent: 'center' },
+  back: { minWidth: 64, minHeight: 56, justifyContent: 'center' },
   backText: { color: colors.white, fontFamily: font.family, fontSize: 16 },
   kicker: { color: colors.white, fontSize: 28, letterSpacing: 1 },
-  info: { minWidth: 44, minHeight: 44, paddingHorizontal: 10, borderRadius: 22, backgroundColor: '#102848', alignItems: 'center', justifyContent: 'center' },
+  info: { minWidth: 56, minHeight: 56, paddingHorizontal: 10, borderRadius: 22, backgroundColor: '#102848', alignItems: 'center', justifyContent: 'center' },
   infoText: { color: signal.go, fontFamily: font.family, fontWeight: '800' },
   scroll: { flex: 1 },
   body: { paddingBottom: 24, gap: 12 },
@@ -1002,7 +992,7 @@ const styles = StyleSheet.create({
   stack: { gap: 12 },
   strip: { backgroundColor: '#102848', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 8, gap: 2, marginBottom: 8 },
   stripHead: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  stripToggle: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  stripToggle: { minHeight: 56, minWidth: 56, alignItems: 'center', justifyContent: 'center' },
   stripNets: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   stripCell: { width: '50%', minHeight: 18, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 6 },
   stripName: { flexShrink: 1, minWidth: 0, color: colors.white, fontFamily: font.family, fontSize: 13, lineHeight: 16 },
@@ -1016,9 +1006,9 @@ const styles = StyleSheet.create({
   label: { color: play.muted, fontFamily: font.family, fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
   input: { color: colors.white, fontFamily: font.family, fontSize: 17, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.2)', minHeight: 44 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  chip: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
+  chip: { minWidth: 56, minHeight: 56, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go },
-  confirmChip: { minWidth: 44, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go, alignItems: 'center', justifyContent: 'center' },
+  confirmChip: { minWidth: 56, minHeight: 56, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go, alignItems: 'center', justifyContent: 'center' },
   chipText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '700' },
   go: { minHeight: 56, borderRadius: 16, backgroundColor: signal.go, alignItems: 'center', justifyContent: 'center' },
   goOff: { backgroundColor: '#B7C4A4' },
@@ -1031,7 +1021,7 @@ const styles = StyleSheet.create({
   net: { fontSize: 28, fontVariant: ['tabular-nums'] },
   stripLine: { color: colors.white, fontSize: 22, lineHeight: 24 },
   gross: { color: colors.white, fontSize: 48, lineHeight: 48, fontVariant: ['tabular-nums'] },
-  holeChip: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
+  holeChip: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
   holeChipText: { color: colors.white, fontSize: 16 },
   copy: { color: colors.white, fontFamily: font.family, fontSize: 16, lineHeight: 22 },
   settle: { fontSize: 28, lineHeight: 32 },

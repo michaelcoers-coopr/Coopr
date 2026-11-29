@@ -191,6 +191,32 @@ describe('round, recap, and local season', () => {
     assert.deepEqual(nassau?.winners, [])
     assert.equal(nassau?.line, 'All square')
     assert.equal(dayLine(players.map((player) => player.name), [0, 0, 0, 0]), 'All square')
+
+    const sweepers = players.slice(0, 2)
+    const holes = Array.from({ length: 18 }, (_, index) => ({
+      number: index + 1,
+      par: 4,
+      strokeIndex: index + 1,
+      scores: [
+        { playerId: 'mike', gross: 3, pickup: false },
+        { playerId: 'dave', gross: 5, pickup: false },
+      ],
+    }))
+    const sweep: FoursomeSave = {
+      id: 'sweep',
+      courseName: 'Card',
+      players: sweepers,
+      grossOnly: true,
+      wholeUnits: false,
+      finishedOn: null,
+      games: [{ kind: 'nassau', stake: null, front: null, back: null, total: null, press: null, teamA: ['mike'], teamB: ['dave'] }],
+      holes,
+    }
+    const won = scoreFoursome(sweep).games.find((game) => game.kind === 'nassau')
+    assert.equal(won?.winners.join(', '), 'Mike')
+    assert.match(won?.line ?? '', /Mike 18 up/)
+    assert.match(won?.line ?? '', /BB/)
+    assert.notEqual(won?.line, 'All square')
     const skins: FoursomeSave = {
       id: 'skins',
       courseName: 'Card',

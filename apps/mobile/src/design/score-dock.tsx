@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { DOCK_GAP, DOCK_PAD, DOCK_ROW, scorePanelBudget } from './responsive';
 import { MIN_TAP } from './round-chrome';
+import { saveButtonLabel } from './spoken-score';
 
 export type FairwayPick = 'hit' | 'left' | 'right' | 'short' | 'long' | null;
 
@@ -188,6 +189,13 @@ export function ScoreDock({
     setPutts((current) => clampPutts(score, current));
   };
   const closeMenu = () => setMenu(false);
+  const commit = (finish: boolean) => {
+    closeMenu();
+    setOpen(false);
+    onSave({ strokes: shown, putts: clampPutts(shown, putts), penalties, fairway, gir }, finish);
+    if (!finish) onScoreSaved?.(shown);
+  };
+  const saveLabel = saveButtonLabel(shown, par, last);
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, menu && styles.wrapOpen]}>
@@ -225,7 +233,7 @@ export function ScoreDock({
           {confirmEnd ? (
             <View>
               <Text style={styles.kicker}>{endSummary}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Confirm end round" onPress={onEnd} style={menuHit}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Confirm end round" onPress={() => commit(true)} style={menuHit}>
                 <Text style={styles.wideText}>End round</Text>
               </Pressable>
               <Pressable
@@ -378,18 +386,6 @@ export function ScoreDock({
               </Pressable>
             </View>
           </ScrollView>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={last ? 'Finish round' : 'Save and next hole'}
-            testID={last ? 'finish-round' : 'save-next'}
-            onPress={() => {
-              onSave({ strokes, putts: clampPutts(strokes, putts), penalties, fairway, gir }, last);
-              setOpen(false);
-            }}
-            style={styles.primary}
-          >
-            <Text style={styles.primaryText}>{last ? 'Finish round' : 'Save and next hole'}</Text>
-          </Pressable>
         </View>
       ) : null}
       <View testID="score-dock" style={styles.bar} {...(holeSwipeHandlers ?? {})}>
@@ -400,17 +396,12 @@ export function ScoreDock({
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={last ? 'Finish' : shown === floor ? 'Par' : 'Next'}
+          accessibilityLabel={saveLabel}
           testID={last ? 'hole-finish' : 'par-next'}
-          onPress={() => {
-            closeMenu();
-            onSave({ strokes: shown, putts: clampPutts(shown, putts), penalties, fairway, gir }, last);
-            if (!last) onScoreSaved?.(shown);
-            setOpen(false);
-          }}
+          onPress={() => commit(last)}
           style={styles.par}
         >
-          <Text style={styles.parText}>{last ? 'Finish' : shown === floor ? 'Par' : 'Next'}</Text>
+          <Text style={styles.parText}>{saveLabel}</Text>
         </Pressable>
         <View style={styles.row}>
           <Pressable accessibilityRole="button" accessibilityLabel="Lower the score" onPress={() => { closeMenu(); writeStrokes(strokes - 1); }} style={styles.cell}>
@@ -421,9 +412,6 @@ export function ScoreDock({
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Raise the score" onPress={() => { closeMenu(); writeStrokes(strokes + 1); }} style={styles.cell}>
             <Text style={styles.sign}>+</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Score" testID="open-score" onPress={show} style={[styles.cell, styles.scoreBtn]}>
-            <Text style={styles.primaryText}>Score</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Mark shot, ${markCount} ${markCount === 1 ? 'mark' : 'marks'}`} testID="mark-shot" onPress={() => { closeMenu(); onMark(); }} style={styles.cell}>
             <Text style={styles.markText}>MARK</Text>

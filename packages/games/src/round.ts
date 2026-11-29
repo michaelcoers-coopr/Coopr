@@ -402,11 +402,14 @@ function scoreGame(
       const winners = up === 0 ? [] : namesOf(save, up > 0 ? teams.teamA : teams.teamB)
       return { kind: game.kind, label, points: [up], nets, winners, line: up === 0 ? 'All square' : `${winners.join(' and ')} ${Math.abs(up)} up` }
     }
-    const scored = nassauValue(results, teams.teamA, teams.teamB, n, legValues(game), manualPresses(save))
+    const scored = nassauValue(results, teams.teamA, teams.teamB, n, nassauStakes(game), manualPresses(save))
     const nets = scored.nets
-    const tied = !!nets && nets.length > 0 && nets.every((net) => net === nets[0])
-    const winners = nets && !tied ? namesOf(save, winnerIndexes(nets)) : []
-    return { kind: game.kind, label, points: null, nets, winners, line: nets ? (tied ? 'All square' : moneyLine(save, nets)) : 'Points only' }
+    const up = holesUp(results)
+    const ahead = up === 0 ? [] : namesOf(save, up > 0 ? teams.teamA : teams.teamB)
+    const holesLine = up === 0 ? 'All square' : `${ahead.join(' and ')} ${Math.abs(up)} up`
+    const winners = ahead
+    const line = up === 0 ? 'All square' : nets ? `${holesLine}. ${moneyLine(save, nets)}` : holesLine
+    return { kind: game.kind, label, points: [up], nets, winners, line }
   }
   if (game.kind === 'bbb' || game.kind === 'coins') {
     const pts = Array<number>(n).fill(0)
@@ -458,6 +461,21 @@ function legValues(game: FoursomeGame): NassauValues {
     total: game.total ?? null,
     press: game.press ?? null,
   }
+}
+
+/** A blank Nassau is 1 BB on the front, the back, and the round. A typed stake is left as typed. */
+export function nassauStakes(game: FoursomeGame): NassauValues {
+  const legs = legValues(game)
+  if (legs.front == null && legs.back == null && legs.total == null) {
+    return { front: 100, back: 100, total: 100, press: legs.press }
+  }
+  return legs
+}
+
+export function holesUp(results: Record<number, number>): number {
+  let up = 0
+  for (const value of Object.values(results)) up += value
+  return up
 }
 
 function pointsLine(save: FoursomeSave, pts: number[], nets: number[] | null): string {

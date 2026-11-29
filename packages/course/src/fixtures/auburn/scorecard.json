@@ -1,0 +1,35 @@
+{
+  "source": "https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf",
+  "sourceNote": "Official scorecard PDF on auburngolf.org, Golf ScoreCards Inc., dated 03/2022. Read from the rendered card. The course-layout page on the same site lists different gold yardages and a different handicap row. Those page numbers are not used.",
+  "retrievedOn": "2026-11-29",
+  "name": "Auburn Golf Course",
+  "locality": "Auburn",
+  "region": "WA",
+  "address": "29630 Green River Rd SE, Auburn, WA 98092",
+  "par": 71,
+  "tees": {
+    "blue": { "rating": 69.8, "slope": 123, "gender": null },
+    "white": { "rating": 68.2, "slope": 120, "womenRating": 73.9, "womenSlope": 129 },
+    "gold": { "rating": 64.3, "slope": 112, "womenRating": 69.5, "womenSlope": 120 }
+  },
+  "holes": [
+    { "hole": 1, "par": 4, "handicap": 7, "womenHandicap": 7, "blue": 380, "white": 368, "gold": 348 },
+    { "hole": 2, "par": 4, "handicap": 5, "womenHandicap": 3, "blue": 393, "white": 380, "gold": 370 },
+    { "hole": 3, "par": 4, "handicap": 15, "womenHandicap": 13, "blue": 355, "white": 340, "gold": 314 },
+    { "hole": 4, "par": 3, "handicap": 9, "womenHandicap": 15, "blue": 217, "white": 193, "gold": 115 },
+    { "hole": 5, "par": 4, "handicap": 13, "womenHandicap": 9, "blue": 365, "white": 355, "gold": 342 },
+    { "hole": 6, "par": 4, "handicap": 1, "womenHandicap": 11, "blue": 417, "white": 402, "gold": 312 },
+    { "hole": 7, "par": 4, "handicap": 11, "womenHandicap": 5, "blue": 393, "white": 388, "gold": 369 },
+    { "hole": 8, "par": 3, "handicap": 17, "womenHandicap": 17, "blue": 151, "white": 135, "gold": 111 },
+    { "hole": 9, "par": 5, "handicap": 3, "womenHandicap": 1, "blue": 482, "white": 472, "gold": 403 },
+    { "hole": 10, "par": 5, "handicap": 2, "womenHandicap": 2, "blue": 515, "white": 508, "gold": 420 },
+    { "hole": 11, "par": 4, "handicap": 12, "womenHandicap": 14, "blue": 320, "white": 310, "gold": 231 },
+    { "hole": 12, "par": 5, "handicap": 4, "womenHandicap": 4, "blue": 487, "white": 475, "gold": 368 },
+    { "hole": 13, "par": 4, "handicap": 8, "womenHandicap": 8, "blue": 385, "white": 360, "gold": 339 },
+    { "hole": 14, "par": 3, "handicap": 18, "womenHandicap": 18, "blue": 185, "white": 151, "gold": 137 },
+    { "hole": 15, "par": 4, "handicap": 14, "womenHandicap": 12, "blue": 366, "white": 342, "gold": 273 },
+    { "hole": 16, "par": 3, "handicap": 10, "womenHandicap": 16, "blue": 175, "white": 155, "gold": 101 },
+    { "hole": 17, "par": 4, "handicap": 16, "womenHandicap": 10, "blue": 355, "white": 335, "gold": 297 },
+    { "hole": 18, "par": 4, "handicap": 6, "womenHandicap": 6, "blue": 373, "white": 365, "gold": 269 }
+  ]
+}

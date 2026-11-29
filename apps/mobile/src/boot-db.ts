@@ -1,4 +1,4 @@
-import { cacheOpenCourse, migrateAll, schemaVersion, type SqlExecutor } from '@coopr/db';
+import { cacheOpenCourse, migrateAll, type SqlExecutor } from '@coopr/db';
 import { loadHighCedarsPilot } from '@coopr/course';
 
 /** Opens the on-device database, applies schema 2, and caches the open High Cedars extract. Web export has no SQLite worker. */
@@ -35,5 +35,5 @@ export async function bootDatabase(): Promise<string> {
     retrievedOn: '2026-10-22',
     nowMs: Date.UTC(2026, 9, 22),
   });
-  return `SQLite schema v${schemaVersion(executor)}. High Cedars open cache is on this device.`;
+  return 'The course cache is on this phone.';
 }

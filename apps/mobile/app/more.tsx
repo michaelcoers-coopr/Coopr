@@ -70,7 +70,7 @@ export default function MoreScreen() {
       <Text style={styles.group}>About</Text>
       <Card>
         <Muted>{DISCLOSURE}</Muted>
-        <Muted>High Cedars, Orting, is the only course on this phone. The hole uses the phone position. Wind and temperature come from the course, and plays-like can be switched off here.</Muted>
+        <Muted>Auburn and High Cedars are on this phone. The hole uses the phone position. Wind and temperature come from the course, and plays-like can be switched off here.</Muted>
         <Muted>{AERIAL_CREDIT}</Muted>
         <Muted>Every hole uses a stylized 2023 aerial. It is not a true-colour photo and not current conditions. Sample numbers stay labeled Sample.</Muted>
         <Muted>{AI_ATTRIBUTION}</Muted>
@@ -99,7 +99,7 @@ export default function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, justifyContent: 'center', paddingRight: 12 },
+  back: { alignSelf: 'flex-start', minWidth: 56, minHeight: 56, justifyContent: 'center', paddingRight: 12 },
   backText: { color: colors.navy, fontSize: 17, fontWeight: '800' },
   group: { color: colors.navy, fontSize: 16, fontWeight: '800', marginTop: 16, marginBottom: 8 },
 });

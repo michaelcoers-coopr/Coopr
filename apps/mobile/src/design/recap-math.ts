@@ -16,6 +16,7 @@ export function recapSummary(holes: readonly RecapHole[]) {
   let parSum = 0;
   let scored = 0;
   let puttSum = 0;
+  let puttHoles = 0;
   let fairwayHits = 0;
   let fairwayHoles = 0;
   let girHits = 0;
@@ -32,15 +33,27 @@ export function recapSummary(holes: readonly RecapHole[]) {
     side.strokes += hole.strokes;
     side.par += par;
     side.scored += 1;
-    if (hole.putts != null) puttSum += hole.putts;
-    if (par >= 4) {
+    if (hole.putts != null) {
+      puttSum += hole.putts;
+      puttHoles += 1;
+    }
+    if (par >= 4 && hole.fairway != null) {
       fairwayHoles += 1;
       if (hole.fairway === 'hit') fairwayHits += 1;
     }
-    girHoles += 1;
-    if (hole.gir === true) girHits += 1;
+    if (hole.gir != null) {
+      girHoles += 1;
+      if (hole.gir === true) girHits += 1;
+    }
   });
   const headline = scored === 0 ? 'No score saved' : `Gross ${gross} · ${versus(gross - parSum)}`;
   const nines = `Front ${front.scored ? front.strokes : '—'} (${versus(front.strokes - front.par)}) · Back ${back.scored ? back.strokes : '—'} (${versus(back.strokes - back.par)})`;
-  return { headline, nines, putts: `Putts ${puttSum}`, fairways: `Fairways ${fairwayHits} of ${fairwayHoles}`, greens: `Greens ${girHits} of ${girHoles}`, scored };
+  return {
+    headline,
+    nines,
+    putts: puttHoles > 0 ? `Putts ${puttSum}` : null,
+    fairways: fairwayHoles > 0 ? `Fairways ${fairwayHits} of ${fairwayHoles}` : null,
+    greens: girHoles > 0 ? `Greens ${girHits} of ${girHoles}` : null,
+    scored,
+  };
 }

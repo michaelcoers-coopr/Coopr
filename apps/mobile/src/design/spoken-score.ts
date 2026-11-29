@@ -28,6 +28,27 @@ export function spokenConfirm(phrase: string, par: number): string | null {
   return `Save ${strokes}?`;
 }
 
+export function scoreName(strokes: number, par: number | null): string | null {
+  if (par == null || !Number.isFinite(par)) return null;
+  const diff = Math.round(strokes) - Math.round(par);
+  if (diff === 0) return 'Par';
+  if (diff === -1) return 'Birdie';
+  if (diff === -2) return 'Eagle';
+  if (diff <= -3) return 'Better';
+  if (diff === 1) return 'Bogey';
+  if (diff === 2) return 'Double bogey';
+  return null;
+}
+
+/** One save control. Par is the one-tap label. Any other number names the result. */
+export function saveButtonLabel(strokes: number, par: number | null, finish: boolean): string {
+  const name = scoreName(strokes, par);
+  if (finish && par != null && strokes === Math.round(par)) return 'Finish · Par';
+  if (finish) return name ? `Finish · Save ${strokes} · ${name}` : `Finish · Save ${strokes}`;
+  if (par != null && strokes === Math.round(par)) return 'Par';
+  return name ? `Save ${strokes} · ${name}` : `Save ${strokes}`;
+}
+
 /** What the undo toast says after a dock save. A par-3 4 is a bogey, not a par. */
 export function scoreSavedLabel(strokes: number, par: number | null): string {
   if (par == null || !Number.isFinite(par)) return `${strokes} saved`;

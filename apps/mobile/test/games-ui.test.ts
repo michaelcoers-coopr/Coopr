@@ -496,8 +496,8 @@ describe('foursome QA', () => {
     expect(contrast(DOWN_TEXT, '#0B1F3A')).toBeGreaterThanOrEqual(4.5);
     expect(screen).toContain('DOWN_TEXT');
     expect(screen).not.toContain('colors.red');
-    expect(screen).toMatch(/holeChip: \{[^}]*width: 44, height: 44/);
-    expect(screen).toMatch(/chip: \{[^}]*minWidth: 44, minHeight: 44/);
+    expect(screen).toMatch(/holeChip: \{[^}]*width: 56, height: 56/);
+    expect(screen).toMatch(/chip: \{[^}]*minWidth: 56, minHeight: 56/);
     expect(screen).not.toMatch(/width: 36/);
     expect(screen).not.toMatch(/height: 32/);
   });
@@ -753,7 +753,7 @@ describe('foursome QA', () => {
     expect(live).toContain('fitStripName');
     expect(liveStripHeight(false)).toBeLessThanOrEqual(100);
     expect(screen).not.toMatch(/stripLine: \{[^}]*fontSize: 40/);
-    expect(screen).toContain('stripToggle: { minHeight: 44');
+    expect(screen).toContain('stripToggle: { minHeight: 56');
     expect(screen).toContain("'▾'");
     expect(screen).toContain("'▴'");
   });
@@ -856,9 +856,9 @@ describe('foursome QA', () => {
   });
 
   it('gives the live-detail toggle a 44px row and a chevron', () => {
-    expect(screen).toContain('stripToggle: { minHeight: 44, minWidth: 44, alignItems: \'center\', justifyContent: \'center\' }');
+    expect(screen).toContain('stripToggle: { minHeight: 56, minWidth: 56, alignItems: \'center\', justifyContent: \'center\' }');
     expect(screen).toContain("{stripOpen ? '▴' : '▾'}");
-    expect(liveStripHeight(false)).toBeGreaterThanOrEqual(44);
+    expect(liveStripHeight(false)).toBeGreaterThanOrEqual(56);
   });
 
   it('captures a branded recap card instead of a pixel dump', () => {

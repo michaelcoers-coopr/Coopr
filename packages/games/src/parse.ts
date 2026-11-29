@@ -396,7 +396,7 @@ export function parsePhrase(transcript: string, ctx: ParseContext): ParseResult 
   }
   if (out.scores.length === 0 && ev.length === 0) {
     out.intent = 'unknown'
-    out.questions = ['Sorry, I didn\'t catch scores. Try “Mike 5, Dave birdie…”']
+    out.questions = ['Sorry, I didn\'t catch scores. Try a number or birdie.']
   }
   return out
 }

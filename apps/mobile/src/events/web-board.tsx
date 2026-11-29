@@ -1,6 +1,6 @@
 import { Image, Text, View } from 'react-native';
 import { useDisplayFace } from '../design/display-font';
-import { contestLine, formatToPar } from './scoring';
+import { boardWindow, contestLine, formatToPar } from './scoring';
 import { SPONSOR_MENU } from './sponsor-menu';
 import type { PublicEvent } from './types';
 
@@ -31,7 +31,12 @@ export function WebBoard({ event }: { event: PublicEvent }) {
           <Image accessibilityLabel={partner.name} source={{ uri: partner.dataUrl }} resizeMode="contain" style={{ height: 48, width: 180 }} />
         </View>
       ) : null}
-      {event.rows.map((row) => (
+      {(() => {
+        const windowed = boardWindow(event.rows);
+        const shown = [...windowed.pinned, ...windowed.rest];
+        return (
+          <>
+            {shown.map((row) => (
         <View key={row.key} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.16)', paddingTop: 8 }}>
           <Text style={{ width: 36, color: accent, fontFamily: display, fontSize: 28 }}>{row.rank ?? '–'}</Text>
           <View style={{ flex: 1 }}>
@@ -40,7 +45,11 @@ export function WebBoard({ event }: { event: PublicEvent }) {
           </View>
           <Text style={{ color: row.toPar != null && row.toPar > 0 ? '#C8102E' : accent, fontFamily: display, fontSize: 28 }}>{formatToPar(row.toPar)}</Text>
         </View>
-      ))}
+            ))}
+            {windowed.yetToStart > 0 ? <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{`${windowed.yetToStart} teams yet to start`}</Text> : null}
+          </>
+        );
+      })()}
       {event.friends.length > 0 ? (
         <View style={{ gap: 4 }}>
           <Text style={{ color: accent, fontSize: 13, fontWeight: '800' }}>Friend of the Panthers</Text>

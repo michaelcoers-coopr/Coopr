@@ -153,6 +153,16 @@ export function leaderboard(event: Pick<StoredEvent, 'format' | 'groups' | 'scor
   return ranked;
 }
 
+/** Top five stay put. Teams that have not started are counted, not cycled. */
+export function boardWindow(rows: readonly BoardRow[]): { pinned: BoardRow[]; rest: BoardRow[]; yetToStart: number } {
+  const started = rows.filter((row) => row.thru > 0 && !row.waitlist);
+  const pinned = started.filter((row) => row.rank != null).slice(0, 5);
+  const pinnedKeys = new Set(pinned.map((row) => row.key));
+  const rest = started.filter((row) => !pinnedKeys.has(row.key));
+  const yetToStart = rows.filter((row) => row.thru === 0 || row.waitlist).length;
+  return { pinned, rest, yetToStart };
+}
+
 export function contestLine(label: string, holes: number[]): string | null {
   if (holes.length === 0) return null;
   return `${label}: ${holes.map((hole) => `hole ${hole}`).join(', ')}`;

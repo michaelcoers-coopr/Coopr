@@ -2,7 +2,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { forwardBag } from '../../src/bag-scan/bag-nav';
-import { CAMERA_WEB, ON_PHONE, PHOTOS_STAY } from '../../src/bag-scan/copy';
+import { CAMERA_WEB, PHOTOS_STAY } from '../../src/bag-scan/copy';
 import { Body, Panel, ScanButton, ScanChoice, ScanScreen, scan } from '../../src/bag-scan/chrome';
 import { useBagScan } from '../../src/bag-scan/session';
 import type { CaptureStep } from '../../src/bag-scan/types';
@@ -58,7 +58,6 @@ export default function AddClubScreen() {
           <Text style={styles.finderText}>{step.hint}</Text>
         </View>
         <Body>{PHOTOS_STAY}</Body>
-        <Body>{ON_PHONE}</Body>
       </Panel>
       {cameraNote ? <Body>{cameraNote}</Body> : null}
       <ScanButton label="TAKE PHOTO" onPress={() => void pick('camera')} />

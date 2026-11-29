@@ -12,6 +12,7 @@ import { homeRoundSummary } from '../src/analysis/home-rounds';
 import type { StoredRound } from '../src/analysis/from-round';
 import { subscribeDevice } from '../src/device-store';
 import { loadHighCedarsPilot } from '@coopr/course';
+import { readOpenFoursome } from '../src/games/store';
 import { colors, font } from '@coopr/tokens';
 import { useReduceMotion } from '../src/design/reduce-motion';
 import { useDisplayFace } from '../src/design/display-font';
@@ -119,7 +120,7 @@ export default function HomeScreen() {
   const progress = roundProgress(summary.kept);
   const grossShown = summary.kept >= 3 && summary.lastKept?.gross != null ? String(summary.lastKept.gross) : '—';
   const inPlay = clubs.filter((club) => club.slot === 'in_play').length;
-  const started = inProgress || score.holesEntered > 0 || currentHole > 1;
+  const started = inProgress || readOpenFoursome() != null || score.holesEntered > 0 || currentHole > 1;
   const sticker = started ? 'RESUME ROUND' : 'START ROUND';
   const courseName = courseCall(pilot.record.name);
   const [previewHole, setPreviewHole] = useState<number | null>(null);
@@ -413,13 +414,13 @@ export default function HomeScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Ask caddie"
-                onPress={() => setAskOn(true)}
+                onPress={() => {
+                  setAskOn(true);
+                  applyLevel('full');
+                }}
                 style={[styles.action, (windowWidth > windowHeight || windowWidth >= 640) && styles.actionRow]}
               >
                 <Text style={styles.rowTitle}>Ask caddie</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Past rounds" onPress={() => router.push('/rounds')} style={[styles.action, (windowWidth > windowHeight || windowWidth >= 640) && styles.actionRow]}>
-                <Text style={styles.rowTitle}>Past rounds</Text>
               </Pressable>
             </View>
           ) : null}
@@ -462,13 +463,6 @@ export default function HomeScreen() {
                     <View style={styles.rowCopy}>
                       <Text style={styles.rowTitle}>Live event</Text>
                       <Text style={styles.rowNote}>Charity day</Text>
-                    </View>
-                    <Text style={styles.chevron}>›</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Analysis" onPress={() => router.push('/analysis')} style={styles.row}>
-                    <View style={styles.rowCopy}>
-                      <Text style={styles.rowTitle}>Analysis</Text>
-                      <Text style={styles.rowNote}>Where the strokes went.</Text>
                     </View>
                     <Text style={styles.chevron}>›</Text>
                   </Pressable>
@@ -562,9 +556,9 @@ const styles = StyleSheet.create({
   flyover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1, pointerEvents: 'none' },
   suggested: { position: 'absolute', left: 16, zIndex: 6, backgroundColor: '#02060E', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   suggestedText: { color: '#FFFFFF', fontFamily: font.family, fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  pillHit: { position: 'absolute', left: 12, right: 64, zIndex: 6, minHeight: 44, justifyContent: 'center' },
-  pill: { minHeight: 44 },
-  pillFill: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 6 },
+  pillHit: { position: 'absolute', left: 12, right: 64, zIndex: 6, minHeight: 56, justifyContent: 'center' },
+  pill: { minHeight: 56 },
+  pillFill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 6 },
   crestClip: { width: 28, height: 28, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   pillText: { flex: 1, color: '#FFFFFF', fontFamily: font.family, fontSize: 12, lineHeight: 16, fontWeight: '700' },
   creditHit: {
@@ -594,7 +588,7 @@ const styles = StyleSheet.create({
   sheetGlass: { flex: 1, minHeight: 0 },
   sheetFill: { flex: 1, minHeight: 0, overflow: 'hidden', flexDirection: 'column' },
   grab: { zIndex: 4 },
-  handleHit: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  handleHit: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 44, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.72)' },
   peek: { height: 92, paddingHorizontal: 16, gap: 4, zIndex: 1, flexShrink: 0, width: '100%', overflow: 'hidden', justifyContent: 'flex-end' },
   peekLandscape: { height: 64, paddingBottom: 4 },
@@ -628,7 +622,7 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  rowHit: { minHeight: 44, justifyContent: 'center' },
+  rowHit: { minHeight: 56, justifyContent: 'center' },
   rowCopy: { flex: 1, gap: 2 },
   rowTitle: { color: '#FFFFFF', fontFamily: font.family, fontSize: 17, fontWeight: '800' },
   rowNote: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, lineHeight: 18 },
@@ -636,7 +630,7 @@ const styles = StyleSheet.create({
   askBox: { gap: 8 },
   askAnswer: { maxHeight: 120 },
   askInput: {
-    minHeight: 44,
+    minHeight: 56,
     borderRadius: 12,
     paddingHorizontal: 12,
     color: '#FFFFFF',

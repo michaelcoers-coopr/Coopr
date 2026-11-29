@@ -65,7 +65,7 @@ describe('phrase parser', () => {
   test('an unrecognized phrase asks instead of inventing a score', () => {
     const got = parsePhrase('nice weather', ctxFor('hole1'))
     assert.equal(got.intent, 'unknown')
-    assert.deepEqual(got.questions, ['Sorry, I didn\'t catch scores. Try “Mike 5, Dave birdie…”'])
+    assert.deepEqual(got.questions, ['Sorry, I didn\'t catch scores. Try a number or birdie.'])
     assert.equal(got.scores.length, 0)
   })
 })

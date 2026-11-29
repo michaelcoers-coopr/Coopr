@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
-import { AI_RENDER, PHOTO_CLUBFACE } from './copy';
+import { PHOTO_CLUBFACE } from './copy';
 import { clubPictureKind } from './picture-kind';
 
 const RENDERS: Record<string, ImageSourcePropType> = {
@@ -41,7 +41,6 @@ export function ClubPicture({
     return (
       <View style={{ width: size, height: size }}>
         <Image accessibilityLabel="AI render of this club type" source={RENDERS[type]} style={{ width: size, height: size, borderRadius: 16 }} />
-        <Text style={styles.tag}>{AI_RENDER}</Text>
       </View>
     );
   }
