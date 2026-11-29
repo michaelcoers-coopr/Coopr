@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { font, touch } from '@coopr/tokens';
 import { searchCourses } from '../../src/events/courses';
 import { eventRequest, saveOrganizerToken } from '../../src/events/client';
+import { mulliganLine } from '../../src/events/mulligans';
 import { AUBURN_KEY, PANTHERS_ACCENT, type EventFormat, type GuestRole, type MulliganScope, type StartStyle } from '../../src/events/types';
 import { BigButton, Choice, EventFrame, EventTitle, FieldLabel, ink, inputStyle, Note } from '../../src/events/ui';
 
@@ -24,6 +25,7 @@ export default function NewEvent() {
   const [charityName, setCharityName] = useState('');
   const [charityUrl, setCharityUrl] = useState('');
   const [date, setDate] = useState(today());
+  const [startTime, setStartTime] = useState('07:30');
   const [format, setFormat] = useState<EventFormat>('scramble');
   const [startStyle, setStartStyle] = useState<StartStyle>('modified-shotgun');
   const [courseQuery, setCourseQuery] = useState('Auburn');
@@ -36,6 +38,10 @@ export default function NewEvent() {
   const [busy, setBusy] = useState(false);
 
   const create = async () => {
+    if (!/^\d{1,2}:\d{2}$/.test(startTime.trim())) {
+      setError('Use a start time like 07:30.');
+      return;
+    }
     setBusy(true);
     setError(null);
     const result = await eventRequest('/v1/events', {
@@ -45,6 +51,7 @@ export default function NewEvent() {
         charityName,
         charityUrl: charityUrl.trim() || null,
         date,
+        startTime,
         format,
         startStyle,
         groups,
@@ -83,7 +90,7 @@ export default function NewEvent() {
         ))}
       </View>
       <FieldLabel>Mulligans</FieldLabel>
-      <Note>Panthers Golf Classic is 4 mulligans per team. Not 2 per player.</Note>
+      <Note>{mulliganLine({ name: name.trim() || 'This event', mulliganMax: Math.max(1, Number(mulliganMax) || 4), mulliganScope })}</Note>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Choice label="Per team" on={mulliganScope === 'team'} onPress={() => setMulliganScope('team')} />
         <Choice label="Per player" on={mulliganScope === 'player'} onPress={() => setMulliganScope('player')} />
@@ -95,6 +102,8 @@ export default function NewEvent() {
       <TextInput accessibilityLabel="Charity name" value={charityName} onChangeText={setCharityName} style={inputStyle} />
       <FieldLabel>Date</FieldLabel>
       <TextInput accessibilityLabel="Event date" value={date} onChangeText={setDate} autoCapitalize="none" style={inputStyle} />
+      <FieldLabel>Start time</FieldLabel>
+      <TextInput accessibilityLabel="Start time" value={startTime} onChangeText={setStartTime} autoCapitalize="none" placeholder="07:30" placeholderTextColor={ink.muted} style={inputStyle} />
       <FieldLabel>Format</FieldLabel>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Choice label="Scramble" on={format === 'scramble'} onPress={() => setFormat('scramble')} />

@@ -43,9 +43,8 @@ export function parseTeamCsv(text: string): CsvTeams {
     const players = cells.slice(1).map((cell) => cell.trim()).filter(Boolean);
     if (index === 0 && /^team(\s*name)?$/i.test(name)) continue;
     if (!name) return { ok: false, error: `Row ${index + 1} needs a team name.` };
-    if (players.length < 1) return { ok: false, error: `${name} needs at least one golfer.` };
     if (players.length > 4) return { ok: false, error: `${name} has more than 4 golfers.` };
-    teams.push({ name, players });
+    teams.push({ name, players: players.map((player) => publicPlayerName(player)).filter(Boolean) });
   }
   if (teams.length === 0) return { ok: false, error: 'The file has no teams.' };
   return { ok: true, teams };
@@ -59,8 +58,17 @@ function isEmail(value: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
 }
 
+/** Drop handicap notes such as "(hcp 9)" or "(12)" so they never become the public name. */
+export function publicPlayerName(value: string): string {
+  return value
+    .replace(/\((?:[^)]*\b(?:hcp|handicap)\b[^)]*|\s*-?\d+(?:\.\d+)?\s*)\)/gi, ' ')
+    .replace(/\b(?:hcp|handicap)\s*-?\d+(?:\.\d+)?\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function splitNames(value: string): string[] {
-  return value.split(/[;|/]|(?:\s+and\s+)|,/i).map((part) => part.trim()).filter((part) => part && !isEmail(part) && !/^hcp|handicap/i.test(part));
+  return value.split(/[;|/]|(?:\s+and\s+)|,/i).map((part) => publicPlayerName(part)).filter((part) => part && !isEmail(part) && !/^hcp|handicap/i.test(part));
 }
 
 /**
@@ -83,11 +91,10 @@ export function parseRosterCsv(text: string): CsvTeams {
       if (!name) continue;
       const players = seats.flatMap((seat) => {
         if (seat < 0) return [];
-        const value = (cells[seat] ?? '').trim();
+        const value = publicPlayerName((cells[seat] ?? '').trim());
         if (!value || isEmail(value)) return [];
         return [value];
       });
-      if (players.length < 1) return { ok: false, error: `${name} needs at least one golfer.` };
       teams.push({ name, players: players.slice(0, 4) });
     }
     if (teams.length === 0) return { ok: false, error: 'The file has no teams.' };
@@ -97,7 +104,7 @@ export function parseRosterCsv(text: string): CsvTeams {
     const teams: CsvTeam[] = [];
     for (let index = 1; index < lines.length; index += 1) {
       const cells = splitLine(lines[index] ?? '');
-      const name = (cells[nameCol] ?? '').trim();
+      const name = publicPlayerName((cells[nameCol] ?? '').trim());
       if (!name || isEmail(name)) continue;
       const mates = splitNames(cells[teammates] ?? '');
       const players = [name, ...mates].filter((player, playerIndex, all) => player && all.indexOf(player) === playerIndex).slice(0, 4);

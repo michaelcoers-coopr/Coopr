@@ -35,6 +35,7 @@ import { starterBag } from '../src/clubs/starter';
 import { suggestedPath } from '../src/design/suggested-line';
 import { readWeather, type WeatherRead } from '../src/weather';
 import { Crest } from '../src/ui';
+import { loadSession } from '../src/events/client';
 
 const fallbackPilot = loadHighCedarsPilot();
 const SHEET_SPRING = { damping: 18, stiffness: 190, mass: 0.75 };
@@ -454,6 +455,13 @@ export default function HomeScreen() {
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Cart glance" onPress={() => { const joined = loadSession(); router.push(joined ? `/event/${joined.code}/glance` : '/event'); }} style={styles.row}>
+                <View style={styles.rowCopy}>
+                  <Text style={styles.rowTitle}>Cart glance</Text>
+                  <Text style={styles.rowNote}>Hole, score, and place</Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Analysis" onPress={() => router.push('/analysis')} style={styles.row}>
                 <View style={styles.rowCopy}>
                   <Text style={styles.rowTitle}>Analysis</Text>
@@ -484,6 +492,13 @@ export default function HomeScreen() {
                     <View style={styles.rowCopy}>
                       <Text style={styles.rowTitle}>Live event</Text>
                       <Text style={styles.rowNote}>Charity day</Text>
+                    </View>
+                    <Text style={styles.chevron}>›</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Cart glance" onPress={() => { const joined = loadSession(); router.push(joined ? `/event/${joined.code}/glance` : '/event'); }} style={styles.row}>
+                    <View style={styles.rowCopy}>
+                      <Text style={styles.rowTitle}>Cart glance</Text>
+                      <Text style={styles.rowNote}>Hole, score, and place</Text>
                     </View>
                     <Text style={styles.chevron}>›</Text>
                   </Pressable>

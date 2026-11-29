@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { eventRequest, joinLink, loadOrganizerToken, loadPublicEvent } from '../../src/events/client';
+import { eventRequest, joinLink, loadOrganizerToken, loadPublicEvent, POLL_MS } from '../../src/events/client';
 import { JoinQr } from '../../src/events/qr';
 import type { PublicEvent } from '../../src/events/types';
-import { BigButton, EventFrame, EventTitle, Note } from '../../src/events/ui';
+import { BigButton, EventFrame, EventTitle, Note, inputStyle } from '../../src/events/ui';
 
 /** Organizer desk. Who is here, and which scorer claimed the team. */
 export default function CheckInDesk() {
@@ -12,6 +12,7 @@ export default function CheckInDesk() {
   const code = typeof params.code === 'string' ? params.code.toUpperCase() : '';
   const token = code ? loadOrganizerToken(code) : null;
   const [event, setEvent] = useState<PublicEvent | null>(null);
+  const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     if (!code) return;
@@ -19,6 +20,8 @@ export default function CheckInDesk() {
   }, [code]);
   useEffect(() => {
     void refresh();
+    const id = setInterval(() => void refresh(), POLL_MS);
+    return () => clearInterval(id);
   }, [refresh]);
   const mark = async (groupId: string, inn: boolean) => {
     const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, {
@@ -34,8 +37,14 @@ export default function CheckInDesk() {
     <EventFrame>
       <Stack.Screen options={{ title: 'Check-in' }} />
       <EventTitle>Check-in</EventTitle>
+      {error ? <Note>{error}</Note> : null}
       {code ? <JoinQr value={joinLink(code)} size={168} /> : null}
-      {(event?.groups ?? []).map((group) => {
+      <TextInput accessibilityLabel="Search teams" value={query} onChangeText={setQuery} placeholder="Search teams" placeholderTextColor="#3D4C60" style={inputStyle} />
+      {(event?.groups ?? []).filter((group) => {
+        const needle = query.trim().toLowerCase();
+        if (!needle) return true;
+        return group.name.toLowerCase().includes(needle) || group.players.some((player) => player.name.toLowerCase().includes(needle));
+      }).map((group) => {
         const scorer = group.players.find((player) => player.role === 'scorer' && player.claimed);
         return (
           <View key={group.id} style={{ minHeight: 56, gap: 4 }}>
@@ -46,7 +55,6 @@ export default function CheckInDesk() {
           </View>
         );
       })}
-      {error ? <Note>{error}</Note> : null}
     </EventFrame>
   );
 }

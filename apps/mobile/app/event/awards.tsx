@@ -34,19 +34,25 @@ export default function AwardsScreen() {
     else setError(null);
     await refresh();
   };
-  const lock = async () => {
+  const lock = async (locked: boolean) => {
+    if (locked && holes.some((item) => !winner.trim() && !event?.contestAwards.some((award) => award.kind === item.kind && award.hole === item.hole && award.winner.trim()))) {
+      setError('Enter a winner on every contest hole before locking.');
+      return;
+    }
     const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, {
       method: 'PATCH',
       token,
-      body: { lockContests: true },
+      body: { lockContests: locked },
     });
     if (result.status !== 200) setError(typeof result.body.error === 'string' ? result.body.error : 'Results did not lock.');
+    else setError(null);
     await refresh();
   };
   return (
     <EventFrame>
       <Stack.Screen options={{ title: 'Awards' }} />
       <EventTitle>Awards</EventTitle>
+      {error ? <Note>{error}</Note> : null}
       {event?.contestsLocked ? <Note>Results are locked.</Note> : <Note>Contest holes stay blank until you set them. Nothing here is guessed.</Note>}
       {holes.length === 0 ? <Note>No contest holes yet.</Note> : null}
       {holes.map((item) => {
@@ -63,10 +69,10 @@ export default function AwardsScreen() {
           {holes.map((item) => (
             <BigButton key={`save-${item.kind}-${item.hole}`} label={`Save hole ${item.hole}`} tone="navy" onPress={() => void save(item.kind, item.hole)} />
           ))}
-          <BigButton label="Lock results" onPress={() => void lock()} />
+          <BigButton label="Lock results" onPress={() => void lock(true)} />
         </>
       ) : null}
-      {error ? <Note>{error}</Note> : null}
+      {token && event?.contestsLocked ? <BigButton label="Unlock results" tone="navy" onPress={() => void lock(false)} /> : null}
     </EventFrame>
   );
 }

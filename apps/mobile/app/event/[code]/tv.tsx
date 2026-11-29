@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useDisplayFace } from '../../../src/design/display-font';
 import { loadPublicEvent, POLL_MS } from '../../../src/events/client';
-import { contestLine, formatToPar, tvLines } from '../../../src/events/scoring';
-import { startLabel } from '../../../src/events/starts';
+import { contestLine, contestWinnerLines, formatToPar, tvLines } from '../../../src/events/scoring';
+import { duplicateStartLabels, startLabel } from '../../../src/events/starts';
 import { eventStamp } from '../../../src/events/stamp';
+import { LogoMark } from '../../../src/events/ui';
 import type { PublicEvent } from '../../../src/events/types';
 
 const navy = '#0B1F3A';
@@ -66,7 +67,9 @@ export default function TvBoard() {
         {title ? <Text style={{ color: navy, fontSize: 22, fontWeight: '800' }}>{`Presented by ${title.name}`}</Text> : null}
         {closest ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{closest}</Text> : null}
         {drive ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{drive}</Text> : null}
-        {logo ? <Image accessibilityLabel={logo.name} source={{ uri: logo.dataUrl }} resizeMode="contain" style={{ height: 64, width: 240 }} /> : null}
+        {logo ? <LogoMark logo={logo} height={64} /> : null}
+        {duplicateStartLabels(event?.groups ?? []).length > 0 ? <Text style={{ color: navy, fontSize: 18, fontWeight: '800' }}>{`Two teams share ${duplicateStartLabels(event?.groups ?? []).join(', ')}.`}</Text> : null}
+        {contestWinnerLines(event ?? { contestsLocked: false, contestAwards: [] }).map((line) => <Text key={line} style={{ color: navy, fontSize: 18, fontWeight: '800' }}>{line}</Text>)}
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, gap: 8 }}>
         {lined.yetToStart > 0 ? <Text style={{ color: white, fontSize: 22, fontWeight: '800' }}>{`${lined.yetToStart} teams yet to start`}</Text> : null}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { auburnHoleCard, auburnHoleCards } from '../src/events/auburn-card';
 import { cartGlance } from '../src/events/glance';
 import { adviceLine } from '../src/clubs/starter';
+import { mulliganLine } from '../src/events/mulligans';
 import { nextShotgunHole } from '../src/events/shotgun';
 import { shotgunStarts } from '../src/events/starts';
 import { eventStamp } from '../src/events/stamp';
@@ -152,11 +153,16 @@ describe('Panthers Golf Classic must list', () => {
     if (!holes.ok) throw new Error(holes.error);
     const saved = events.update(made.event.code, made.organizerToken, { contestAward: { kind: 'closest', hole: 7, winner: 'Casey' } });
     if (!saved.ok) throw new Error(saved.error);
-    expect(saved.event.contestAwards).toEqual([{ kind: 'closest', hole: 7, winner: 'Casey' }]);
+    const driveWinner = events.update(made.event.code, made.organizerToken, { contestAward: { kind: 'drive', hole: 18, winner: 'Quinn' } });
+    if (!driveWinner.ok) throw new Error(driveWinner.error);
+    expect(driveWinner.event.contestAwards).toEqual([
+      { kind: 'closest', hole: 7, winner: 'Casey' },
+      { kind: 'drive', hole: 18, winner: 'Quinn' },
+    ]);
     const locked = events.update(made.event.code, made.organizerToken, { lockContests: true });
     if (!locked.ok) throw new Error(locked.error);
     expect(locked.event.contestsLocked).toBe(true);
-    const after = events.update(made.event.code, made.organizerToken, { contestAward: { kind: 'drive', hole: 18, winner: 'Quinn' } });
+    const after = events.update(made.event.code, made.organizerToken, { contestAward: { kind: 'drive', hole: 18, winner: 'Riley' } });
     expect(after).toMatchObject({ ok: false, status: 409 });
   });
 
@@ -166,11 +172,13 @@ describe('Panthers Golf Classic must list', () => {
     expect(board.logos.every((logo) => logo.dataUrl.startsWith('data:image/svg+xml'))).toBe(true);
     expect(board.mulliganMax).toBe(4);
     expect(board.mulliganScope).toBe('team');
-    const note = 'Panthers Golf Classic is 4 mulligans per team. Not 2 per player.';
+    const note = mulliganLine({ name: 'Panthers Golf Classic', mulliganMax: 4, mulliganScope: 'team' });
+    expect(note).toBe('Panthers Golf Classic is 4 mulligans per team.');
     const manage = require('node:fs').readFileSync(new URL('../app/event/manage.tsx', import.meta.url), 'utf8') as string;
     const fresh = require('node:fs').readFileSync(new URL('../app/event/new.tsx', import.meta.url), 'utf8') as string;
-    expect(manage).toContain(note);
-    expect(fresh).toContain(note);
+    expect(manage).toContain('mulliganLine(');
+    expect(fresh).toContain('mulliganLine(');
+    expect(manage).not.toContain('Panthers Golf Classic is 4 mulligans per team. Not 2 per player.');
     expect(adviceLine).toBeTypeOf('function');
   });
 });

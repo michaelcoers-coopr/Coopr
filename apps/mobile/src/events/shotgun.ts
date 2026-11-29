@@ -24,6 +24,14 @@ export function acceptTeeSwitch(scores: readonly (number | null)[], start: numbe
   return { start: nextStart, hole: offer, last: order[17] ?? 18 };
 }
 
+/** The hole the team is on: the next unscored hole in shotgun order, or the last hole when the card is full. */
+export function currentPlayingHole(start: number | null, scores: readonly (number | null)[]): number {
+  const open = unscoredHoles(scores, start);
+  if (open[0] != null) return open[0];
+  const order = shotgunOrder(start);
+  return order[order.length - 1] ?? 1;
+}
+
 export function unscoredHoles(scores: readonly (number | null)[], start: number | null): number[] {
   return shotgunOrder(start).filter((hole) => scores[hole - 1] == null);
 }

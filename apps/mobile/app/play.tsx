@@ -85,6 +85,7 @@ import { lineLengthYards, PAST_STOCK_YARDS, playCamera, pointAtYards, teeWindowY
 import { subscribeGps } from '../src/gps-fix';
 import { readWeather, type WeatherRead } from '../src/weather';
 import { flushEventOutbox, loadSession, postMulligan, queueEventScore } from '../src/events/client';
+import { LogoMark } from '../src/events/ui';
 import { acceptTeeSwitch, finishBlocked, nextShotgunHole, nextUnscoredHole, readyToFinish, viewerScoreMessage } from '../src/events/shotgun';
 import { courseParsForRound, eventPar, eventRoundCard, eventRoundPars, parForHole } from '../src/events/card';
 import { useLiveEventMark } from '../src/events/live-mark';
@@ -1684,7 +1685,7 @@ export default function PlayScreen() {
           <SheetBall reduceMotion={reduceMotion} compact />
           {liveMark ? (
             <View style={styles.eventMark}>
-              {liveMark.logoUrl ? <Image accessibilityLabel={liveMark.line} source={{ uri: liveMark.logoUrl }} resizeMode="contain" style={styles.eventLogo} /> : null}
+              {liveMark.logoUrl ? <LogoMark logo={{ id: 'hole', name: liveMark.line, dataUrl: liveMark.logoUrl, slot: 'hole', hole: hole.holeNumber }} height={28} /> : null}
               <Text numberOfLines={1} style={styles.eventMarkText}>{liveMark.line}</Text>
               {liveMark.mulligan ? (
                 <Pressable
@@ -1702,6 +1703,17 @@ export default function PlayScreen() {
               ) : null}
             </View>
           ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cart glance"
+            onPress={() => {
+              const joined = loadSession();
+              router.push(joined ? `/event/${joined.code}/glance` : '/event');
+            }}
+            style={styles.mulliganHit}
+          >
+            <Text style={styles.eventMarkText}>Cart glance</Text>
+          </Pressable>
           <View style={styles.grab}>
             <View {...sheetPan.panHandlers} style={styles.handleHit}>
               <View style={styles.handle} />
@@ -2097,6 +2109,10 @@ export default function PlayScreen() {
           onAdjustShot={adjustLastShot}
           onSetShotYards={setLastShotYards}
           onPause={() => router.push('/')}
+          onCartGlance={() => {
+            const joined = loadSession();
+            router.push(joined ? `/event/${joined.code}/glance` : '/event');
+          }}
           onEnd={() => {
             if (!askFinish()) return;
             finishRound();

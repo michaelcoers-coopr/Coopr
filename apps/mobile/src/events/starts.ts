@@ -20,3 +20,20 @@ export function startLabel(hole: number | null | undefined, wave?: StartWave | n
   if (hole == null) return '';
   return `${hole}${wave ?? ''}`;
 }
+
+/** The first 1A–18B slot no team is using. */
+export function nextOpenStart(groups: readonly { startingHole: number | null; startWave?: StartWave | null }[]): ShotgunStart | null {
+  const used = new Set(groups.map((group) => startLabel(group.startingHole, group.startWave ?? null)));
+  return shotgunStarts(36).find((slot) => !used.has(slot.label)) ?? null;
+}
+
+/** Labels shared by two teams, such as 12A. A shared hole with A and B is not a duplicate. */
+export function duplicateStartLabels(groups: readonly { startingHole: number | null; startWave?: StartWave | null }[]): string[] {
+  const counts = new Map<string, number>();
+  for (const group of groups) {
+    const label = startLabel(group.startingHole, group.startWave ?? null);
+    if (!label) continue;
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return [...counts.entries()].filter(([, count]) => count > 1).map(([label]) => label);
+}

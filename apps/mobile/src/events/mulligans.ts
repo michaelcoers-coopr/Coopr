@@ -4,6 +4,15 @@ export function usesFor(uses: MulliganUse[], groupId: string, playerId?: string)
   return uses.filter((item) => item.groupId === groupId && (playerId == null || item.playerId === playerId));
 }
 
+/** Uses this event's name and count. Not a fixed Panthers sentence. */
+export function mulliganLine(input: { name: string; mulliganMax: number; mulliganScope: 'team' | 'player' }): string {
+  const count = Number.isInteger(input.mulliganMax) ? input.mulliganMax : 0;
+  const who = input.mulliganScope === 'player' ? 'player' : 'team';
+  const name = input.name.trim() || 'This event';
+  const word = count === 1 ? 'mulligan' : 'mulligans';
+  return `${name} is ${count} ${word} per ${who}.`;
+}
+
 /** A player-scoped cap is per golfer. A team-scoped cap is one number for the foursome. */
 export function mulliganLimit(scope: MulliganScope, max: number, playerCount: number): number {
   if (max < 1) return 0;

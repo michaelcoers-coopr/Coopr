@@ -222,6 +222,8 @@ export interface BoardRow {
   waitlist: boolean;
   startingHole: number | null;
   startWave?: 'A' | 'B' | null;
+  /** Strokes by hole number, index 0 is hole 1. Missing when the row is a stand-in. */
+  holes?: (number | null)[];
   mulligansUsed: number;
   mulliganCap: number;
 }
@@ -284,6 +286,8 @@ export interface CreateEventInput {
   charityName: string;
   charityUrl?: string | null;
   date: string;
+  /** Local start, 24-hour HH:MM. */
+  startTime?: string;
   format: EventFormat;
   startStyle: StartStyle;
   groups: CreateGroupInput[];

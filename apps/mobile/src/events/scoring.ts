@@ -92,7 +92,13 @@ function sameStanding(left: Tally, right: Tally | undefined, method: 'back-nine'
 }
 
 function rowFrom(card: Tally, rank: number | null): BoardRow {
-  return { key: card.key, groupId: card.groupId, playerId: card.playerId, name: card.name, thru: card.thru, gross: card.gross, toPar: card.toPar, rank, waitlist: card.waitlist, startingHole: card.startingHole, startWave: card.startWave, mulligansUsed: 0, mulliganCap: 0 };
+  return { key: card.key, groupId: card.groupId, playerId: card.playerId, name: card.name, thru: card.thru, gross: card.gross, toPar: card.toPar, rank, waitlist: card.waitlist, startingHole: card.startingHole, startWave: card.startWave, holes: card.holes, mulligansUsed: 0, mulliganCap: 0 };
+}
+
+/** Locked contest winners. An open contest stays off the board. */
+export function contestWinnerLines(event: { contestsLocked?: boolean; contestAwards?: { kind: 'closest' | 'drive'; hole: number; winner: string }[] }): string[] {
+  if (event.contestsLocked !== true) return [];
+  return (event.contestAwards ?? []).map((award) => `${award.kind === 'closest' ? 'Closest to the pin' : 'Longest drive'} · hole ${award.hole} · ${award.winner}`);
 }
 
 /**

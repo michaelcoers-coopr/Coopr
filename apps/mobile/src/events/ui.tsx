@@ -3,9 +3,9 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, touch } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
+import { contestWinnerLines, formatToPar, tvLines } from './scoring';
 import { eventStamp } from './stamp';
-import { startLabel } from './starts';
-import { formatToPar, tvLines } from './scoring';
+import { duplicateStartLabels, startLabel } from './starts';
 import type { BoardRow, Logo, PublicEvent } from './types';
 
 export const ink = {
@@ -57,8 +57,22 @@ export function Note({ children }: { children: string }) {
   return <Text style={styles.note}>{children}</Text>;
 }
 
+/** White plate, navy type. A navy placeholder never sits on a navy board, and an SVG is not handed to the image decoder. */
+export function LogoMark({ logo, height = 48 }: { logo: Logo; height?: number }) {
+  const svg = logo.dataUrl.startsWith('data:image/svg');
+  return (
+    <View style={{ minHeight: height, backgroundColor: ink.card, borderRadius: 8, borderWidth: 1, borderColor: ink.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+      {svg ? (
+        <Text style={{ color: ink.navy, fontFamily: font.family, fontSize: 15, fontWeight: '800', textAlign: 'center' }}>{logo.name}</Text>
+      ) : (
+        <Image accessibilityLabel={logo.name} source={{ uri: logo.dataUrl }} resizeMode="contain" style={{ width: '100%', height, backgroundColor: ink.card }} />
+      )}
+    </View>
+  );
+}
+
 export function LogoFit({ logo, height = 48 }: { logo: Logo; height?: number }) {
-  return <Image accessibilityLabel={logo.name} source={{ uri: logo.dataUrl }} resizeMode="contain" style={{ width: '100%', height, backgroundColor: ink.card }} />;
+  return <LogoMark logo={logo} height={height} />;
 }
 
 export function LeaderboardTable({ event }: { event: PublicEvent }) {
@@ -72,6 +86,8 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
       <Text style={styles.kicker}>{event.charityName}</Text>
       <Text style={styles.cardTitle}>{event.name}</Text>
       <Text style={styles.note}>{eventStamp(event)}</Text>
+      {duplicateStartLabels(event.groups).length > 0 ? <Text style={styles.note}>{`Two teams share ${duplicateStartLabels(event.groups).join(', ')}.`}</Text> : null}
+      {contestWinnerLines(event).map((line) => <Text key={line} style={styles.note}>{line}</Text>)}
       <Text style={styles.note}>{`${event.courseName} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'}`}</Text>
       {board ? <LogoFit logo={board} height={36} /> : null}
       {(() => {

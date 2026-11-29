@@ -5,6 +5,8 @@ import { eventRequest, joinLink, loadOrganizerToken, loadPublicEvent } from '../
 import { pickLogoFile } from '../../src/events/pick-logo';
 import { JoinQr } from '../../src/events/qr';
 import type { PublicEvent } from '../../src/events/types';
+import { mulliganLine } from '../../src/events/mulligans';
+import { duplicateStartLabels } from '../../src/events/starts';
 import { SPONSOR_MENU } from '../../src/events/sponsor-menu';
 import { BigButton, Choice, EventFrame, EventTitle, FieldLabel, ink, inputStyle, LeaderboardTable, LogoFit, Note } from '../../src/events/ui';
 
@@ -24,6 +26,9 @@ export default function ManageEvent() {
   const [csv, setCsv] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [starts, setStarts] = useState('');
+  const [startError, setStartError] = useState<string | null>(null);
+  const [startTime, setStartTime] = useState('07:30');
+  const [teamName, setTeamName] = useState('');
   const [mulliganScope, setMulliganScope] = useState<'team' | 'player'>('team');
   const [mulliganMax, setMulliganMax] = useState('4');
   const [tiebreak, setTiebreak] = useState<'back-nine' | 'share'>('back-nine');
@@ -35,6 +40,7 @@ export default function ManageEvent() {
     if (!code) return;
     const next = await loadPublicEvent(code);
     setEvent(next);
+    if (next?.startTime) setStartTime(next.startTime);
     const first = next?.groups[0];
     if (first && !groupId) {
       setGroupId(first.id);
@@ -97,18 +103,47 @@ export default function ManageEvent() {
     await refresh();
   };
 
+  const saveStartTime = async () => {
+    const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, { method: 'PATCH', token, body: { startTime } });
+    if (result.status !== 200) setError(typeof result.body.error === 'string' ? result.body.error : 'The start time did not save.');
+    else setError(null);
+    await refresh();
+  };
+
+  const addTeam = async () => {
+    const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, { method: 'PATCH', token, body: { addTeam: { name: teamName } } });
+    if (result.status !== 200) setError(typeof result.body.error === 'string' ? result.body.error : 'The team did not save.');
+    else {
+      setError(null);
+      setTeamName('');
+    }
+    await refresh();
+  };
+
   const saveStarts = async () => {
-    const pairs = starts.split(/\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
-      const [name, hole] = line.split(',').map((part) => part.trim());
+    const lines = starts.split(/\n/).map((line) => line.trim()).filter(Boolean);
+    const pairs = lines.map((line) => {
+      const [name, holeText] = line.split(',').map((part) => part.trim());
       const group = event?.groups.find((item) => item.name.toLowerCase() === (name ?? '').toLowerCase());
-      return group ? { groupId: group.id, hole: hole ?? '' } : null;
+      if (!group) return { error: `No team named ${name || 'that'}.` };
+      const holeNumber = Number(holeText);
+      if (!Number.isInteger(holeNumber) || holeNumber < 1 || holeNumber > 18) return { error: 'Starting holes are 1 to 18.' };
+      return { groupId: group.id, hole: holeNumber };
     });
-    if (pairs.some((pair) => pair == null)) {
-      setError('Name each team the way it appears on the board.');
+    const problem = pairs.find((pair): pair is { error: string } => 'error' in pair);
+    if (problem) {
+      setStartError(problem.error);
+      setError(problem.error);
       return;
     }
-    const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, { method: 'PATCH', token, body: { starts: pairs } });
-    if (result.status !== 200) setError(typeof result.body.error === 'string' ? result.body.error : 'The starting holes did not save.');
+    setStartError(null);
+    const ready = pairs.flatMap((pair) => ('groupId' in pair ? [pair] : []));
+    const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, { method: 'PATCH', token, body: { starts: ready } });
+    if (result.status !== 200) {
+      const message = typeof result.body.error === 'string' ? result.body.error : 'The starting holes did not save.';
+      setStartError(message);
+      setError(message);
+    } else setError(null);
     await refresh();
   };
 
@@ -152,6 +187,14 @@ export default function ManageEvent() {
     <EventFrame>
       <Stack.Screen options={{ title: 'Your event' }} />
       <EventTitle>{event?.name ?? 'Your event'}</EventTitle>
+      {error ? <Note>{error}</Note> : null}
+      <FieldLabel>Start time</FieldLabel>
+      <TextInput accessibilityLabel="Start time" value={startTime} onChangeText={setStartTime} autoCapitalize="none" placeholder="07:30" placeholderTextColor={ink.muted} style={inputStyle} />
+      <BigButton label="Save start time" tone="navy" onPress={() => void saveStartTime()} />
+      <FieldLabel>Add a team</FieldLabel>
+      <Note>A late team keeps the scores already posted and takes the next open start.</Note>
+      <TextInput accessibilityLabel="New team name" value={teamName} onChangeText={setTeamName} placeholder="Team name" placeholderTextColor={ink.muted} style={inputStyle} />
+      <BigButton label="Add a team" tone="navy" onPress={() => void addTeam()} />
       <Text accessibilityLabel={`Join code ${code}`} style={{ color: ink.navy, fontSize: 56, lineHeight: 64, fontWeight: '800', letterSpacing: 2 }}>{code}</Text>
       {link ? <JoinQr value={link} size={180} /> : null}
       <Note>{link}</Note>
@@ -193,7 +236,7 @@ export default function ManageEvent() {
         </View>
       ))}
       <FieldLabel>Teams from the registration file</FieldLabel>
-      <Note>Paste a CSV from Jotform: team name, then up to four golfers. The first golfer is the scorer. This replaces the teams only before any scores are posted.</Note>
+      <Note>Paste a CSV from Jotform: team name, then up to four golfers. A team name alone is enough. This replaces the teams only before any scores are posted. After a score, use Add a team.</Note>
       <TextInput accessibilityLabel="Team CSV" value={csv} onChangeText={setCsv} multiline placeholder="Team name, Golfer 1, Golfer 2, Golfer 3, Golfer 4" placeholderTextColor={ink.muted} style={[inputStyle, { minHeight: 112 }]} />
       <BigButton label="Import teams" tone="navy" onPress={() => void importRoster()} />
       {importError ? <Note>{importError}</Note> : null}
@@ -201,7 +244,7 @@ export default function ManageEvent() {
       <BigButton label="Check-in desk" tone="navy" onPress={() => router.push(`/event/check-in?code=${code}`)} />
       <BigButton label="Awards" tone="navy" onPress={() => router.push(`/event/awards?code=${code}`)} />
       <FieldLabel>Mulligan cap</FieldLabel>
-      <Note>Panthers Golf Classic is 4 mulligans per team. Not 2 per player.</Note>
+      <Note>{mulliganLine({ name: event?.name ?? 'This event', mulliganMax: Math.max(0, Number(mulliganMax) || 0), mulliganScope })}</Note>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Choice label="Per team" on={mulliganScope === 'team'} onPress={() => setMulliganScope('team')} />
         <Choice label="Per player" on={mulliganScope === 'player'} onPress={() => setMulliganScope('player')} />
@@ -216,6 +259,8 @@ export default function ManageEvent() {
       <FieldLabel>Starting holes</FieldLabel>
       <Note>Modified shotgun. One line per team: name, hole. Two teams can share a hole.</Note>
       <TextInput accessibilityLabel="Starting holes" value={starts} onChangeText={setStarts} multiline placeholder="Sample Team A, 1" placeholderTextColor={ink.muted} style={[inputStyle, { minHeight: 88 }]} />
+      {startError ? <Note>{startError}</Note> : null}
+      {event && duplicateStartLabels(event.groups).length > 0 ? <Note>{`Two teams share ${duplicateStartLabels(event.groups).join(', ')}.`}</Note> : null}
       <BigButton label="Save starting holes" tone="navy" onPress={() => void saveStarts()} />
       <FieldLabel>Sponsor menu</FieldLabel>
       <Note>Prices are a reference. The app does not take payment.</Note>
@@ -236,7 +281,6 @@ export default function ManageEvent() {
       <TextInput accessibilityLabel="Hole number" value={hole} onChangeText={setHole} keyboardType="number-pad" style={inputStyle} />
       <TextInput accessibilityLabel="Strokes" value={strokes} onChangeText={setStrokes} keyboardType="number-pad" style={inputStyle} />
       <BigButton label="Save score" onPress={() => void postScore()} />
-      {error ? <Note>{error}</Note> : null}
     </EventFrame>
   );
 }
