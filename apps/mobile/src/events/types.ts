@@ -5,7 +5,7 @@ export const LOGO_MAX_BYTES = 512 * 1024;
 export const LOGO_MAX_COUNT = 80;
 export const GROUP_MAX = 40;
 export const POLL_MS = 5000;
-export const DEMO_SEED_VERSION = 3;
+export const DEMO_SEED_VERSION = 4;
 
 /**
  * High Cedars pars from the OpenGolfAPI card in
@@ -69,6 +69,10 @@ export interface Group {
   waitlist: boolean;
   /** Modified shotgun. Null until the organizer assigns it. The same hole may be shared. */
   startingHole: number | null;
+  /** 1A / 1B. Two teams share a hole. Null until assigned. */
+  startWave?: 'A' | 'B' | null;
+  /** Organizer desk. A claimed scorer is separate from this flag. */
+  checkedIn?: boolean;
   players: Player[];
 }
 
@@ -169,6 +173,9 @@ export interface StoredEvent {
   /** Web leaderboard and TV. Null keeps the COOPR board colors. */
   accent: string | null;
   contests: Contests;
+  /** Winners the organizer typed. Empty until they enter one. */
+  contestAwards: { kind: 'closest' | 'drive'; hole: number; winner: string }[];
+  contestsLocked: boolean;
   /** Friend of the Panthers. Names only, no logos. */
   friends: string[];
   groups: Group[];
@@ -198,6 +205,8 @@ export interface PublicGroup {
   nameClaimed: boolean;
   waitlist: boolean;
   startingHole: number | null;
+  startWave?: 'A' | 'B' | null;
+  checkedIn?: boolean;
   players: PublicPlayer[];
 }
 
@@ -212,6 +221,7 @@ export interface BoardRow {
   rank: number | null;
   waitlist: boolean;
   startingHole: number | null;
+  startWave?: 'A' | 'B' | null;
   mulligansUsed: number;
   mulliganCap: number;
 }
@@ -243,6 +253,8 @@ export interface PublicEvent {
   tiebreak: Tiebreak;
   accent: string | null;
   contests: Contests;
+  contestAwards: { kind: 'closest' | 'drive'; hole: number; winner: string }[];
+  contestsLocked: boolean;
   friends: string[];
   groups: PublicGroup[];
   logos: Logo[];
@@ -264,6 +276,7 @@ export interface CreatePlayerInput {
 export interface CreateGroupInput {
   name: string;
   players: CreatePlayerInput[];
+  waitlist?: boolean;
 }
 
 export interface CreateEventInput {

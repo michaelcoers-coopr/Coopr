@@ -40,10 +40,11 @@ interface Tally {
   toPar: number | null;
   waitlist: boolean;
   startingHole: number | null;
+  startWave: 'A' | 'B' | null;
   holes: (number | null)[];
 }
 
-function tallyCard(event: Pick<StoredEvent, 'format' | 'scores' | 'pars'>, groupId: string, playerId: string | null, name: string, key: string, waitlist: boolean, startingHole: number | null): Tally {
+function tallyCard(event: Pick<StoredEvent, 'format' | 'scores' | 'pars'>, groupId: string, playerId: string | null, name: string, key: string, waitlist: boolean, startingHole: number | null, startWave: 'A' | 'B' | null): Tally {
   let thru = 0;
   let gross = 0;
   let parSum = 0;
@@ -57,7 +58,7 @@ function tallyCard(event: Pick<StoredEvent, 'format' | 'scores' | 'pars'>, group
     gross += strokes;
     parSum += par;
   }
-  return { key, groupId, playerId, name, thru, gross, toPar: thru === 0 ? null : gross - parSum, waitlist, startingHole, holes };
+  return { key, groupId, playerId, name, thru, gross, toPar: thru === 0 ? null : gross - parSum, waitlist, startingHole, startWave, holes };
 }
 
 /** Lower is better. Compares the back nine, then the last 6, last 3, and the 18th, using holes both cards have. */
@@ -91,7 +92,7 @@ function sameStanding(left: Tally, right: Tally | undefined, method: 'back-nine'
 }
 
 function rowFrom(card: Tally, rank: number | null): BoardRow {
-  return { key: card.key, groupId: card.groupId, playerId: card.playerId, name: card.name, thru: card.thru, gross: card.gross, toPar: card.toPar, rank, waitlist: card.waitlist, startingHole: card.startingHole, mulligansUsed: 0, mulliganCap: 0 };
+  return { key: card.key, groupId: card.groupId, playerId: card.playerId, name: card.name, thru: card.thru, gross: card.gross, toPar: card.toPar, rank, waitlist: card.waitlist, startingHole: card.startingHole, startWave: card.startWave, mulligansUsed: 0, mulliganCap: 0 };
 }
 
 /**
@@ -103,7 +104,7 @@ export function leaderboard(event: Pick<StoredEvent, 'format' | 'groups' | 'scor
   const cards: Tally[] = [];
   if (event.format === 'scramble') {
     for (const group of event.groups) {
-      cards.push(tallyCard(event, group.id, null, group.name, group.id, group.waitlist === true, group.startingHole ?? null));
+      cards.push(tallyCard(event, group.id, null, group.name, group.id, group.waitlist === true, group.startingHole ?? null, group.startWave ?? null));
     }
   } else {
     const names = new Map<string, number>();
@@ -116,7 +117,7 @@ export function leaderboard(event: Pick<StoredEvent, 'format' | 'groups' | 'scor
       for (const player of group.players) {
         const shared = (names.get(player.name) ?? 0) > 1;
         const name = shared ? `${player.name} · ${group.name}` : player.name;
-        cards.push(tallyCard(event, group.id, player.id, name, `${group.id}:${player.id}`, group.waitlist === true, group.startingHole ?? null));
+        cards.push(tallyCard(event, group.id, player.id, name, `${group.id}:${player.id}`, group.waitlist === true, group.startingHole ?? null, group.startWave ?? null));
       }
     }
   }

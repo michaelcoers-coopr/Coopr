@@ -4,6 +4,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useDisplayFace } from '../../../src/design/display-font';
 import { loadPublicEvent, POLL_MS } from '../../../src/events/client';
 import { contestLine, formatToPar, tvLines } from '../../../src/events/scoring';
+import { startLabel } from '../../../src/events/starts';
+import { eventStamp } from '../../../src/events/stamp';
 import type { PublicEvent } from '../../../src/events/types';
 
 const navy = '#0B1F3A';
@@ -60,6 +62,7 @@ export default function TvBoard() {
       <View style={{ padding: 24, gap: 8, backgroundColor: accent }}>
         <Text style={{ color: navy, fontSize: 18, fontWeight: '800', letterSpacing: 1 }}>{event?.charityName ?? 'LIVE'}</Text>
         <Text style={{ color: navy, fontFamily: display, fontSize: 64, lineHeight: 68 }}>{event?.name ?? code}</Text>
+        {event ? <Text style={{ color: navy, fontSize: 22, fontWeight: '800' }}>{eventStamp(event)}</Text> : null}
         {title ? <Text style={{ color: navy, fontSize: 22, fontWeight: '800' }}>{`Presented by ${title.name}`}</Text> : null}
         {closest ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{closest}</Text> : null}
         {drive ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{drive}</Text> : null}
@@ -72,7 +75,7 @@ export default function TvBoard() {
             <Text style={{ width: 72, color: white, fontFamily: display, fontSize: 48, lineHeight: 52 }}>{row.rank ?? '–'}</Text>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={2} style={{ color: white, fontSize: 32, lineHeight: 36, fontWeight: '800' }}>{row.name}</Text>
-              <Text style={{ color: white, fontSize: 18 }}>{`${row.startingHole ? `Starts ${row.startingHole} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>
+              <Text style={{ color: white, fontSize: 18 }}>{`${row.startingHole ? `Starts ${startLabel(row.startingHole, row.startWave)} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>
             </View>
             <Text style={{ width: 120, textAlign: 'right', color: row.toPar != null && row.toPar > 0 ? '#C8102E' : row.toPar != null && row.toPar < 0 ? accent : white, fontFamily: display, fontSize: 56, lineHeight: 60 }}>{formatToPar(row.toPar)}</Text>
           </View>

@@ -3,6 +3,8 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, touch } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
+import { eventStamp } from './stamp';
+import { startLabel } from './starts';
 import { formatToPar, tvLines } from './scoring';
 import type { BoardRow, Logo, PublicEvent } from './types';
 
@@ -69,7 +71,8 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
       {title ? <LogoFit logo={title} /> : null}
       <Text style={styles.kicker}>{event.charityName}</Text>
       <Text style={styles.cardTitle}>{event.name}</Text>
-      <Text style={styles.note}>{`${event.courseName} · ${event.date} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'} · ${event.startStyle === 'modified-shotgun' ? 'Modified shotgun' : event.startStyle === 'shotgun' ? 'Shotgun' : 'Tee times'}`}</Text>
+      <Text style={styles.note}>{eventStamp(event)}</Text>
+      <Text style={styles.note}>{`${event.courseName} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'}`}</Text>
       {board ? <LogoFit logo={board} height={36} /> : null}
       {(() => {
         const lined = tvLines(event.rows, 0);
@@ -92,7 +95,7 @@ function Row({ row, display }: { row: BoardRow; display: string }) {
       <Text style={[styles.rank, { fontFamily: display }]}>{row.rank ?? '–'}</Text>
       <View style={{ flex: 1 }}>
         <Text style={styles.name}>{row.name}</Text>
-        <Text style={styles.note}>{`${row.startingHole ? `Starts ${row.startingHole} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>
+        <Text style={styles.note}>{`${row.startingHole ? `Starts ${startLabel(row.startingHole, row.startWave)} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>
       </View>
       <Text style={[styles.toPar, { fontFamily: display }]}>{formatToPar(row.toPar)}</Text>
     </View>

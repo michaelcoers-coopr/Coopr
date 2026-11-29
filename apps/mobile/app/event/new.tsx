@@ -83,6 +83,7 @@ export default function NewEvent() {
         ))}
       </View>
       <FieldLabel>Mulligans</FieldLabel>
+      <Note>Panthers Golf Classic is 4 mulligans per team. Not 2 per player.</Note>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Choice label="Per team" on={mulliganScope === 'team'} onPress={() => setMulliganScope('team')} />
         <Choice label="Per player" on={mulliganScope === 'player'} onPress={() => setMulliganScope('player')} />

@@ -1,4 +1,5 @@
 import { leaderboard } from './scoring';
+import { shotgunStarts } from './starts';
 import {
   AUBURN_ADDRESS,
   AUBURN_KEY,
@@ -32,16 +33,19 @@ function logo(id: string, name: string, fill: string, ink: string, slot: Logo['s
   return { id, name, dataUrl: sampleLogo(name, fill, ink), slot, hole };
 }
 
-function team(n: number, waitlist: boolean): Group {
+function team(n: number): Group {
   const sample = n === 1 || n === 2;
-  const name = sample ? (n === 1 ? 'Sample Team A' : 'Sample Team B') : waitlist ? `Waitlist ${n - 34}` : `Team ${String(n).padStart(2, '0')}`;
+  const name = sample ? (n === 1 ? 'Sample Team A' : 'Sample Team B') : `Team ${String(n).padStart(2, '0')}`;
   const mark = n === 1 ? 'A' : n === 2 ? 'B' : `T${n}`;
+  const start = shotgunStarts(36)[n - 1];
   return {
     id: `demo-team-${n}`,
     name,
     nameClaimed: sample,
-    waitlist,
-    startingHole: null,
+    waitlist: false,
+    startingHole: start?.hole ?? null,
+    startWave: start?.wave ?? null,
+    checkedIn: false,
     players: [1, 2, 3, 4].map((seat) => ({
       id: `demo-team-${n}-p${seat}`,
       name: sample ? `Sample Golfer ${mark}${seat}` : 'Open',
@@ -55,8 +59,7 @@ function team(n: number, waitlist: boolean): Group {
 /** Seeded Panthers Classic. Placeholder logos only. A newer seed replaces an older SAMPLE that has not been edited into a real round. */
 export function buildDemoEvent(): StoredEvent {
   const writtenAt = '2026-11-24T15:00:00.000Z';
-  const groups = Array.from({ length: 34 }, (_, index) => team(index + 1, false));
-  groups.push(team(35, true), team(36, true));
+  const groups = Array.from({ length: 36 }, (_, index) => team(index + 1));
   const score = (id: string, groupId: string, playerId: string, hole: number, strokes: number) => ({
     id, groupId, playerId, hole, strokes, clientSeq: hole, idempotencyKey: id, source: 'guest' as const, writtenAt,
   });
@@ -83,6 +86,8 @@ export function buildDemoEvent(): StoredEvent {
     tiebreak: 'back-nine',
     accent: PANTHERS_ACCENT,
     contests: { closestToPin: [], longestDrive: [] },
+    contestAwards: [],
+    contestsLocked: false,
     friends: ['Sample Friend A', 'Sample Friend B'],
     groups,
     watchers: [],
@@ -142,6 +147,8 @@ export function demoPublic(): PublicEvent {
     tiebreak: event.tiebreak,
     accent: event.accent,
     contests: event.contests,
+    contestAwards: event.contestAwards,
+    contestsLocked: event.contestsLocked,
     friends: [...event.friends],
     groups: event.groups.map((group) => ({
       id: group.id,
@@ -149,6 +156,8 @@ export function demoPublic(): PublicEvent {
       nameClaimed: group.nameClaimed,
       waitlist: group.waitlist,
       startingHole: group.startingHole,
+      startWave: group.startWave ?? null,
+      checkedIn: group.checkedIn === true,
       players: group.players.map((player) => ({ id: player.id, name: player.name, role: player.role, claimed: player.claimed })),
     })),
     logos: event.logos,

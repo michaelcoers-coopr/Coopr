@@ -3,7 +3,8 @@ import { buildDemoEvent } from './demo';
 import { inspectLogo } from './logos';
 import { courseByKey } from './courses';
 import { decideMulligan, mulliganLimit } from './mulligans';
-import { parseTeamCsv } from './teams-csv';
+import { parseRosterCsv } from './teams-csv';
+import { shotgunStarts } from './starts';
 import { holeStrokes, leaderboard } from './scoring';
 import { reviewSurvey } from './survey';
 import {
@@ -155,6 +156,8 @@ export function createEventStore(options: StoreOptions = {}) {
     tiebreak: event.tiebreak,
     accent: event.accent,
     contests: { closestToPin: [...event.contests.closestToPin], longestDrive: [...event.contests.longestDrive] },
+    contestAwards: [...(event.contestAwards ?? [])],
+    contestsLocked: event.contestsLocked === true,
     friends: [...event.friends],
     groups: event.groups.map((group) => ({
       id: group.id,
@@ -162,6 +165,8 @@ export function createEventStore(options: StoreOptions = {}) {
       nameClaimed: group.nameClaimed,
       waitlist: group.waitlist,
       startingHole: group.startingHole ?? null,
+      startWave: group.startWave ?? null,
+      checkedIn: group.checkedIn === true,
       players: group.players.map((player) => ({
         id: player.id,
         name: player.name,
@@ -241,7 +246,7 @@ export function createEventStore(options: StoreOptions = {}) {
         if (players.filter((player) => player.role === 'scorer').length !== 1) {
           return { ok: false, status: 400, error: 'Each group needs one scorer.' };
         }
-        groups.push({ id: id(), name: groupName, nameClaimed: true, waitlist: false, startingHole: null, players });
+        groups.push({ id: id(), name: groupName, nameClaimed: true, waitlist: group.waitlist === true, startingHole: null, startWave: null, checkedIn: false, players });
       }
       const picked = courseByKey(typeof input.courseKey === 'string' ? input.courseKey : '') ?? {
         key: HIGH_CEDARS_KEY,
@@ -274,6 +279,8 @@ export function createEventStore(options: StoreOptions = {}) {
         accent: accent === 'bad' ? PANTHERS_ACCENT : accent,
         tiebreak: 'back-nine',
         contests: { closestToPin: [], longestDrive: [] },
+        contestAwards: [],
+        contestsLocked: false,
         friends: [],
         groups,
         watchers: [],
@@ -323,7 +330,7 @@ export function createEventStore(options: StoreOptions = {}) {
       }
       return { ...toPublic(event), scores, surveys: event.surveys.map((item) => ({ ...item })) };
     },
-    update(code: string, header: string | null, patch: { name?: unknown; charityName?: unknown; charityUrl?: unknown; date?: unknown; closestToPin?: unknown; longestDrive?: unknown; friends?: unknown; accent?: unknown; tiebreak?: unknown; mulliganScope?: unknown; mulliganMax?: unknown; starts?: unknown }): { ok: true; event: PublicEvent } | StoreFailure {
+    update(code: string, header: string | null, patch: { name?: unknown; charityName?: unknown; charityUrl?: unknown; date?: unknown; closestToPin?: unknown; longestDrive?: unknown; friends?: unknown; accent?: unknown; tiebreak?: unknown; mulliganScope?: unknown; mulliganMax?: unknown; starts?: unknown; checkIn?: unknown; contestAward?: unknown; lockContests?: unknown }): { ok: true; event: PublicEvent } | StoreFailure {
       const event = events.get(code.trim().toUpperCase());
       if (!event) return { ok: false, status: 404, error: 'No event with that code.' };
       if (!organizerOk(event, header)) return { ok: false, status: 401, error: 'This phone cannot edit the event.' };
@@ -348,6 +355,7 @@ export function createEventStore(options: StoreOptions = {}) {
         event.date = date;
       }
       if (patch.closestToPin !== undefined || patch.longestDrive !== undefined) {
+        if (event.contestsLocked) return { ok: false, status: 409, error: 'Contest results are locked.' };
         const closest = patch.closestToPin === undefined ? event.contests.closestToPin : holeList(patch.closestToPin);
         const drive = patch.longestDrive === undefined ? event.contests.longestDrive : holeList(patch.longestDrive);
         if (!closest || !drive) return { ok: false, status: 400, error: 'Contest holes are 1 to 18, with no repeats.' };
@@ -376,6 +384,26 @@ export function createEventStore(options: StoreOptions = {}) {
         if (!Number.isInteger(max) || max < 0 || max > 20) return { ok: false, status: 400, error: 'The mulligan limit is a whole number.' };
         event.mulliganMax = max;
       }
+      if (patch.checkIn !== undefined) {
+        const record = patch.checkIn as { groupId?: unknown; in?: unknown };
+        const group = typeof record.groupId === 'string' ? event.groups.find((item) => item.id === record.groupId) : undefined;
+        if (!group) return { ok: false, status: 400, error: 'That team is not on this event.' };
+        group.checkedIn = record.in !== false;
+      }
+      if (patch.contestAward !== undefined) {
+        if (event.contestsLocked) return { ok: false, status: 409, error: 'Contest results are locked.' };
+        const award = patch.contestAward as { kind?: unknown; hole?: unknown; winner?: unknown };
+        const kind = award.kind === 'closest' || award.kind === 'drive' ? award.kind : null;
+        const hole = Number(award.hole);
+        const winner = typeof award.winner === 'string' ? award.winner.trim() : '';
+        if (!kind || !Number.isInteger(hole)) return { ok: false, status: 400, error: 'Name the contest and the hole.' };
+        const holes = kind === 'closest' ? event.contests.closestToPin : event.contests.longestDrive;
+        if (!holes.includes(hole)) return { ok: false, status: 400, error: 'That contest hole is not set.' };
+        if (!winner || winner.includes('@')) return { ok: false, status: 400, error: 'The winner is a name, not an email.' };
+        event.contestAwards = event.contestAwards.filter((item) => !(item.kind === kind && item.hole === hole));
+        event.contestAwards.push({ kind, hole, winner });
+      }
+      if (patch.lockContests === true) event.contestsLocked = true;
       if (patch.starts !== undefined) {
         const assigned = startList(event, patch.starts);
         if (!assigned) return { ok: false, status: 400, error: 'Starting holes are 1 to 18. The same hole can be shared.' };
@@ -615,15 +643,18 @@ export function createEventStore(options: StoreOptions = {}) {
       if (!organizerOk(event, header)) return { ok: false, status: 401, error: 'This phone cannot edit the event.' };
       if (event.scores.length > 0) return { ok: false, status: 409, error: 'Import the teams before any scores are posted.' };
       if (typeof csv !== 'string') return { ok: false, status: 400, error: 'Paste the team file.' };
-      const parsed = parseTeamCsv(csv);
+      const parsed = parseRosterCsv(csv);
       if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
       if (parsed.teams.length > GROUP_MAX) return { ok: false, status: 400, error: 'That file has too many teams.' };
-      event.groups = parsed.teams.map((team) => ({
+      const starts = shotgunStarts(parsed.teams.length);
+      event.groups = parsed.teams.map((team, teamIndex) => ({
         id: id(),
         name: team.name,
         nameClaimed: true,
         waitlist: false,
-        startingHole: null,
+        startingHole: starts[teamIndex]?.hole ?? null,
+        startWave: starts[teamIndex]?.wave ?? null,
+        checkedIn: false,
         players: team.players.map((playerName, index) => ({
           id: id(),
           name: playerName,
@@ -762,6 +793,8 @@ function hydrate(event: StoredEvent): StoredEvent {
     tiebreak: event.tiebreak ?? 'back-nine',
     accent: event.accent ?? null,
     contests: event.contests ?? { closestToPin: [], longestDrive: [] },
+    contestAwards: event.contestAwards ?? [],
+    contestsLocked: event.contestsLocked === true,
     friends: event.friends ?? [],
     mulligans: event.mulligans ?? [],
     surveys: event.surveys ?? [],
@@ -771,6 +804,8 @@ function hydrate(event: StoredEvent): StoredEvent {
       nameClaimed: group.nameClaimed ?? true,
       waitlist: group.waitlist ?? false,
       startingHole: group.startingHole ?? null,
+      startWave: group.startWave ?? null,
+      checkedIn: group.checkedIn === true,
     })),
   };
 }

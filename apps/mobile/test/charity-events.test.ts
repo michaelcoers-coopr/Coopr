@@ -335,8 +335,8 @@ describe('charity logos and the sample event', () => {
     expect(seededEvent.startStyle).toBe('modified-shotgun');
     expect(seededEvent.tiebreak).toBe('back-nine');
     expect(seededEvent.contests).toEqual({ closestToPin: [], longestDrive: [] });
-    expect(seededEvent.groups.filter((group) => !group.waitlist)).toHaveLength(34);
-    expect(seededEvent.groups.filter((group) => group.waitlist)).toHaveLength(2);
+    expect(seededEvent.groups.filter((group) => !group.waitlist)).toHaveLength(36);
+    expect(seededEvent.groups.filter((group) => group.waitlist)).toHaveLength(0);
     expect(seededEvent.groups[0]?.players).toHaveLength(4);
     expect(event.logos.map((logo) => logo.name)).toEqual([
       'Sample Title Sponsor',
@@ -354,7 +354,7 @@ describe('charity logos and the sample event', () => {
     expect(seededEvent.friends).toEqual(['Sample Friend A', 'Sample Friend B']);
     expect(event.rows.find((row) => row.name === 'Sample Team B')?.toPar).toBe(-1);
     expect(event.rows.find((row) => row.name === 'Team 03')?.rank).toBeNull();
-    expect(event.rows.find((row) => row.name === 'Waitlist 1')?.waitlist).toBe(true);
+    expect(event.rows.some((row) => row.waitlist)).toBe(false);
     expect(JSON.stringify(seeded.body)).not.toContain(DEMO_ORGANIZER_TOKEN);
 
     const { events: live, event: made, organizerToken } = created();
@@ -434,22 +434,32 @@ describe('Panthers Classic rules', () => {
     events.ensureDemo();
     const board = events.publicView('SAMPLE');
     const open = board?.groups.find((group) => group.name === 'Team 03');
-    const wait = board?.groups.find((group) => group.name === 'Waitlist 1');
     const scorer = open?.players[0];
-    const waiting = wait?.players[0];
-    if (!open || !scorer || !wait || !waiting) throw new Error('teams');
+    if (!open || !scorer) throw new Error('teams');
     const joined = events.join('SAMPLE', { groupId: open.id, playerId: scorer.id, playerName: 'Riley', teamName: 'River Cats' });
     if (!joined.ok) throw new Error('join');
     expect(events.publicView('SAMPLE')?.groups.find((group) => group.id === open.id)?.name).toBe('River Cats');
     const again = events.claimTeam('SAMPLE', joined.token, 'Other Name');
     expect(again).toMatchObject({ ok: false, status: 409 });
-    const bench = events.join('SAMPLE', { groupId: wait.id, playerId: waiting.id });
+    const benchEvent = events.create({
+      name: 'Bench',
+      charityName: 'Panthers',
+      date: '2027-05-23',
+      format: 'scramble',
+      startStyle: 'shotgun',
+      groups: [{ name: 'Waitlist 1', waitlist: true, players: [{ name: 'Bea', role: 'scorer' }] }],
+    });
+    if (!benchEvent.ok) throw new Error(benchEvent.error);
+    const wait = benchEvent.event.groups[0];
+    const waiting = wait?.players[0];
+    if (!wait || !waiting) throw new Error('wait');
+    const bench = events.join(benchEvent.event.code, { groupId: wait.id, playerId: waiting.id });
     if (!bench.ok) throw new Error('wait');
-    const posted = events.applyScore('SAMPLE', { organizer: null, guest: bench.token }, {
+    const posted = events.applyScore(benchEvent.event.code, { organizer: null, guest: bench.token }, {
       groupId: wait.id, playerId: waiting.id, hole: 1, strokes: 3, clientSeq: 1, idempotencyKey: 'waitlist-birdie',
     });
     expect(posted.ok).toBe(true);
-    const row = events.publicView('SAMPLE')?.rows.find((item) => item.groupId === wait.id);
+    const row = events.publicView(benchEvent.event.code)?.rows.find((item) => item.groupId === wait.id);
     expect(row?.waitlist).toBe(true);
     expect(row?.rank).toBeNull();
     expect(events.publicView('SAMPLE')?.rows.find((item) => item.name === 'Sample Team B')?.rank).toBe(1);

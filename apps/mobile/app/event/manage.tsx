@@ -198,7 +198,10 @@ export default function ManageEvent() {
       <BigButton label="Import teams" tone="navy" onPress={() => void importRoster()} />
       {importError ? <Note>{importError}</Note> : null}
       <BigButton label="Clear scores" tone="navy" onPress={() => void clearScores()} />
+      <BigButton label="Check-in desk" tone="navy" onPress={() => router.push(`/event/check-in?code=${code}`)} />
+      <BigButton label="Awards" tone="navy" onPress={() => router.push(`/event/awards?code=${code}`)} />
       <FieldLabel>Mulligan cap</FieldLabel>
+      <Note>Panthers Golf Classic is 4 mulligans per team. Not 2 per player.</Note>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Choice label="Per team" on={mulliganScope === 'team'} onPress={() => setMulliganScope('team')} />
         <Choice label="Per player" on={mulliganScope === 'player'} onPress={() => setMulliganScope('player')} />
