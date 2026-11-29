@@ -29,9 +29,9 @@ export function useLiveEventMark(hole: number): LiveMark | null {
         if (!stop) setMark(null);
         return;
       }
-      await flushEventOutbox();
       let event: PublicEvent | null = null;
       try {
+        await flushEventOutbox();
         event = await loadPublicEvent(session.code);
       } catch {
         event = null;

@@ -3,6 +3,7 @@ import { Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { eventRequest, joinLink, loadOrganizerToken, loadPublicEvent, POLL_MS } from '../../src/events/client';
 import { JoinQr } from '../../src/events/qr';
+import { startLabel } from '../../src/events/starts';
 import type { PublicEvent } from '../../src/events/types';
 import { BigButton, EventFrame, EventTitle, Note, inputStyle } from '../../src/events/ui';
 
@@ -45,10 +46,12 @@ export default function CheckInDesk() {
         if (!needle) return true;
         return group.name.toLowerCase().includes(needle) || group.players.some((player) => player.name.toLowerCase().includes(needle));
       }).map((group) => {
-        const scorer = group.players.find((player) => player.role === 'scorer' && player.claimed);
+        const scorer = group.players.find((player) => player.role === 'scorer' && player.claimed && player.name.trim());
+        const start = startLabel(group.startingHole, group.startWave);
         return (
           <View key={group.id} style={{ minHeight: 56, gap: 4 }}>
             <Text style={{ color: '#0B1F3A', fontSize: 18, fontWeight: '800' }}>{group.name}</Text>
+            {start ? <Text style={{ color: '#0B1F3A', fontSize: 16 }}>{`Starts ${start}`}</Text> : null}
             <Text style={{ color: '#0B1F3A', fontSize: 16 }}>{group.checkedIn ? 'Checked in' : 'Not checked in'}</Text>
             <Text style={{ color: '#0B1F3A', fontSize: 16 }}>{scorer ? `Scorer ${scorer.name}` : 'No scorer yet'}</Text>
             <BigButton label={group.checkedIn ? 'Undo check-in' : 'Check in'} tone={group.checkedIn ? 'navy' : 'lime'} onPress={() => void mark(group.id, !group.checkedIn)} />

@@ -3,7 +3,7 @@ import { buildDemoEvent } from './demo';
 import { inspectLogo } from './logos';
 import { courseByKey } from './courses';
 import { decideMulligan, mulliganLimit } from './mulligans';
-import { parseRosterCsv, publicPlayerName } from './teams-csv';
+import { parseRosterCsv, publicPlayerName, teamNameProblem } from './teams-csv';
 import { nextOpenStart, shotgunStarts } from './starts';
 import { holeStrokes, leaderboard } from './scoring';
 import { reviewSurvey } from './survey';
@@ -445,7 +445,12 @@ export function createEventStore(options: StoreOptions = {}) {
         if (!assigned) return { ok: false, status: 400, error: 'Starting holes are 1 to 18. The same hole can be shared.' };
         for (const start of assigned) {
           const group = event.groups.find((item) => item.id === start.groupId);
-          if (group) group.startingHole = start.hole;
+          if (!group) continue;
+          const finished = new Set(event.scores.filter((score) => score.groupId === group.id && score.strokes != null).map((score) => score.hole)).size >= HOLE_COUNT;
+          if (finished && group.startingHole !== start.hole) {
+            return { ok: false, status: 400, error: `${group.name} has finished. Leave their start.` };
+          }
+          group.startingHole = start.hole;
         }
       }
       put(event);
@@ -767,6 +772,11 @@ function appendTeam(event: StoredEvent, value: unknown, makeId: () => string): {
   const record = (typeof value === 'object' && value != null ? value : {}) as { name?: unknown; players?: unknown };
   const name = cleanName(record.name, 60);
   if (!name) return { ok: false, status: 400, error: 'Name the team.' };
+  const problem = teamNameProblem(name);
+  if (problem) return { ok: false, status: 400, error: problem };
+  if (event.groups.some((group) => group.name.toLowerCase() === name.toLowerCase())) {
+    return { ok: false, status: 400, error: 'That team name is already on the card.' };
+  }
   if (event.groups.length >= GROUP_MAX) return { ok: false, status: 400, error: 'This event already has its teams.' };
   const players = Array.isArray(record.players)
     ? record.players.flatMap((item) => {

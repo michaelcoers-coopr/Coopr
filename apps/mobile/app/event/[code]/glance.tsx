@@ -34,15 +34,19 @@ export default function CartGlanceScreen() {
   }, [code]);
   useEffect(() => {
     let stop = false;
+    let watch: Location.LocationSubscription | null = null;
     void Location.requestForegroundPermissionsAsync()
       .then(async (permission) => {
         if (!permission.granted || stop) return;
-        const position = await Location.getCurrentPositionAsync({});
-        if (!stop) setHere({ lat: position.coords.latitude, lon: position.coords.longitude });
+        watch = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 4, timeInterval: 2000 }, (position) => {
+          if (!stop) setHere({ lat: position.coords.latitude, lon: position.coords.longitude });
+        });
+        if (stop) watch.remove();
       })
       .catch(() => undefined);
     return () => {
       stop = true;
+      watch?.remove();
     };
   }, []);
   const joinedId = session?.code === code ? session.groupId : null;
@@ -65,8 +69,8 @@ export default function CartGlanceScreen() {
         </>
       ) : (
         <>
-          <Text style={{ color: '#0B1F3A', fontSize: 13, fontWeight: '800' }}>HOLE</Text>
-          <Text style={{ color: '#0B1F3A', fontFamily: display, fontSize: 64, lineHeight: 64 }}>{glance?.hole ?? '—'}</Text>
+          <Text style={{ color: '#0B1F3A', fontSize: 13, fontWeight: '800' }}>{glance?.finished ? 'ROUND' : 'HOLE'}</Text>
+          <Text style={{ color: '#0B1F3A', fontFamily: display, fontSize: glance?.finished ? 40 : 64, lineHeight: glance?.finished ? 44 : 64 }}>{glance?.finished ? 'FINISHED' : glance?.hole ?? '—'}</Text>
           <Text style={{ color: '#0B1F3A', fontSize: 18, fontWeight: '800' }}>{glance?.team ?? ''}</Text>
           {glance?.start ? <Note>{`Starts ${glance.start}`}</Note> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>

@@ -7,6 +7,7 @@ export const SESSION_KEY = 'coopr.event.session.v1';
 export const OUTBOX_KEY = 'coopr.event.outbox.v1';
 export const ORGANIZER_KEY = 'coopr.event.organizer.v1';
 export const SEQ_KEY = 'coopr.event.seq.v1';
+export const BOARD_CACHE_KEY = 'coopr.event.board.v1';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -154,8 +155,24 @@ export function outboxNote(store: StorageLike = storage()): string | null {
   return null;
 }
 
+export function rememberPublicEvent(event: PublicEvent, store: StorageLike = storage()): void {
+  const map = readJson<Record<string, PublicEvent>>(store, BOARD_CACHE_KEY) ?? {};
+  map[event.code.toUpperCase()] = event;
+  store.setItem(BOARD_CACHE_KEY, JSON.stringify(map));
+}
+
+export function cachedPublicEvent(code: string, store: StorageLike = storage()): PublicEvent | null {
+  const map = readJson<Record<string, PublicEvent>>(store, BOARD_CACHE_KEY) ?? {};
+  return map[code.toUpperCase()] ?? null;
+}
+
 export async function eventRequest(path: string, init?: { method?: string; token?: string | null; guest?: string | null; body?: unknown }): Promise<{ status: number; body: Record<string, unknown> }> {
-  const origin = eventOrigin();
+  let origin: string | null = null;
+  try {
+    origin = eventOrigin();
+  } catch {
+    return { status: 0, body: { error: 'The live board host is not set on this phone.' } };
+  }
   if (!origin) return { status: 0, body: { error: 'Scores stay on this phone until the event host is set.' } };
   try {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -214,8 +231,11 @@ export async function loadPublicEvent(code: string): Promise<PublicEvent | null>
   if (code.toUpperCase() === DEMO_CODE) await eventRequest('/v1/events/demo', { method: 'POST', body: {} });
   const result = await eventRequest(`/v1/events/${encodeURIComponent(code.toUpperCase())}`);
   const event = result.body.event;
-  if (result.status !== 200 || typeof event !== 'object' || event == null) return null;
-  return event as PublicEvent;
+  if (result.status === 200 && typeof event === 'object' && event != null) {
+    rememberPublicEvent(event as PublicEvent);
+    return event as PublicEvent;
+  }
+  return cachedPublicEvent(code);
 }
 
 export function sessionFromJoin(code: string, body: Record<string, unknown>): LiveSession | null {

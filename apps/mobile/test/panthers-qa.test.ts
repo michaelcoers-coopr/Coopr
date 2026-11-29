@@ -1,18 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { holeOverlay, ringCentroid } from '@coopr/engine';
-import { loadPlayCourse } from '../src/courses/pick';
 import { auburnHoleCard } from '../src/events/auburn-card';
 import { cartGlance, glanceAboveFold } from '../src/events/glance';
-import { glanceGreenYards } from '../src/events/green';
+import { glanceGreenYards, holeLine, pointAlongLine } from '../src/events/green';
 import { mulliganLine } from '../src/events/mulligans';
 import { contestWinnerLines } from '../src/events/scoring';
 import { currentPlayingHole } from '../src/events/shotgun';
 import { duplicateStartLabels, nextOpenStart } from '../src/events/starts';
 import { eventStamp } from '../src/events/stamp';
+import { cachedPublicEvent, rememberPublicEvent } from '../src/events/client';
 import { createEventStore } from '../src/events/store';
+import type { PublicEvent } from '../src/events/types';
 import { parseRosterCsv, publicPlayerName } from '../src/events/teams-csv';
 import { sampleLogo } from '../src/events/demo';
+
+function roster(count: number): string {
+  const lines = ['Team,P1 Name'];
+  for (let index = 1; index <= count; index += 1) lines.push(`Team ${index},Golfer ${index}`);
+  return lines.join('\n');
+}
 
 function store() {
   let n = 17;
@@ -68,20 +74,23 @@ describe('Panthers QA', () => {
     expect(read('../app/event/[code]/glance.tsx')).not.toContain('groups[0]');
   });
 
-  it('H3 returns estimated front center back on the hole and blank off it', () => {
-    const pilot = loadPlayCourse('auburn-golf-course');
-    const ring = holeOverlay(pilot.features, pilot.record.scorecard, 1).green?.rings[0];
-    const here = ring ? ringCentroid(ring) : null;
-    expect(here).not.toBeNull();
-    const on = glanceGreenYards('auburn-golf-course', 1, here);
-    expect(on?.estimated).toBe(true);
-    expect(on?.front).toEqual(expect.any(Number));
-    expect(on?.center).toEqual(expect.any(Number));
-    expect(on?.back).toEqual(expect.any(Number));
+  it('H3 shows the current hole from tee, fairway, and green, and blanks off the corridor', () => {
+    for (let hole = 1; hole <= 18; hole += 1) {
+      const line = holeLine('auburn-golf-course', hole);
+      expect(line.length).toBeGreaterThan(1);
+      for (const fraction of [0, 0.4, 0.6, 1]) {
+        const here = pointAlongLine(line, fraction);
+        const yards = glanceGreenYards('auburn-golf-course', hole, here);
+        expect(yards?.estimated, `hole ${hole} at ${fraction}`).toBe(true);
+        expect(yards?.front).toEqual(expect.any(Number));
+        expect(yards?.center).toEqual(expect.any(Number));
+        expect(yards?.back).toEqual(expect.any(Number));
+      }
+    }
     expect(glanceGreenYards('auburn-golf-course', 1, { lat: 47.6062, lon: -122.3321 })).toBeNull();
-    const other = holeOverlay(pilot.features, pilot.record.scorecard, 10).green?.rings[0];
-    const away = other ? ringCentroid(other) : null;
-    expect(glanceGreenYards('auburn-golf-course', 1, away)).toBeNull();
+    const tee = pointAlongLine(holeLine('auburn-golf-course', 1), 0);
+    expect(glanceGreenYards('auburn-golf-course', 1, tee && { lat: tee.lat + 0.02, lon: tee.lon })).toBeNull();
+    expect(read('../app/event/[code]/glance.tsx')).toContain('watchPositionAsync');
   });
 
   it('M1 puts a cart glance button on home, play, the round menu, and the live event sheet', () => {
@@ -188,7 +197,8 @@ describe('Panthers QA', () => {
       { startingHole: 12, startWave: 'B' },
     ])).toEqual(['12A']);
     expect(read('../app/event/manage.tsx')).toContain('Two teams share');
-    expect(read('../src/events/web-board.tsx')).toContain('Two teams share');
+    expect(read('../src/events/web-board.tsx')).not.toContain('Two teams share');
+    expect(read('../app/event/[code]/tv.tsx')).not.toContain('Two teams share');
   });
 
   it('L2 blocks a lock with a blank winner and lets the organizer unlock', () => {
@@ -247,5 +257,83 @@ describe('Panthers QA', () => {
     expect(mark).toContain('backgroundColor: ink.card');
     expect(read('../app/play.tsx')).toContain('<LogoMark');
     expect(read('../app/play.tsx')).not.toContain('source={{ uri: liveMark.logoUrl }}');
+  });
+
+  it('rejects an email or a phone number as a team name, and a duplicate name', () => {
+    const events = store();
+    const made = events.create({
+      name: 'Names',
+      charityName: 'Panthers',
+      date: '2027-05-23',
+      format: 'scramble',
+      startStyle: 'shotgun',
+      groups: [{ name: 'River', players: [{ name: 'Casey', role: 'scorer' }] }],
+    });
+    if (!made.ok) throw new Error(made.error);
+    expect(events.update(made.event.code, made.organizerToken, { addTeam: { name: 'late@example.com' } })).toMatchObject({ ok: false, status: 400 });
+    expect(events.update(made.event.code, made.organizerToken, { addTeam: { name: '253-555-0100' } })).toMatchObject({ ok: false, status: 400 });
+    expect(events.update(made.event.code, made.organizerToken, { addTeam: { name: 'river' } })).toMatchObject({ ok: false, status: 400 });
+    const added = events.update(made.event.code, made.organizerToken, { addTeam: { name: 'Late Team' } });
+    if (!added.ok) throw new Error(added.error);
+    expect(added.event.groups.map((group) => group.name)).toContain('Late Team');
+  });
+
+  it('warns when the starts are full and leaves a finished team on its start', () => {
+    const events = store();
+    const made = events.create({
+      name: 'Full',
+      charityName: 'Panthers',
+      date: '2027-05-23',
+      format: 'scramble',
+      startStyle: 'shotgun',
+      groups: [{ name: 'Open', players: [{ name: 'Casey', role: 'scorer' }] }],
+    });
+    if (!made.ok) throw new Error(made.error);
+    const imported = events.importTeams(made.event.code, made.organizerToken, roster(36));
+    if (!imported.ok) throw new Error(imported.error);
+    expect(nextOpenStart(imported.event.groups)).toBeNull();
+    const extra = events.update(made.event.code, made.organizerToken, { addTeam: { name: 'Late Team' } });
+    if (!extra.ok) throw new Error(extra.error);
+    expect(extra.event.groups.find((group) => group.name === 'Late Team')?.startingHole).toBeNull();
+    expect(read('../app/event/manage.tsx')).toContain('Set a start by hand');
+    const first = extra.event.groups[0];
+    const player = first?.players[0];
+    if (!first || !player) throw new Error('team');
+    for (let hole = 1; hole <= 18; hole += 1) {
+      const posted = events.applyScore(made.event.code, { organizer: made.organizerToken, guest: null }, {
+        groupId: first.id,
+        playerId: player.id,
+        hole,
+        strokes: 4,
+        clientSeq: hole,
+        idempotencyKey: `finish-hole-${hole}`,
+      });
+      expect(posted.ok).toBe(true);
+    }
+    expect(events.update(made.event.code, made.organizerToken, { starts: [{ groupId: first.id, hole: 4 }] })).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it('shows FINISHED for a full card and keeps a cached board when the host is down', () => {
+    const holes = Array.from({ length: 18 }, () => 4);
+    const glance = cartGlance(
+      {
+        groups: [{ id: 'g', name: 'Done', nameClaimed: true, waitlist: false, startingHole: 1, startWave: 'A', players: [{ id: 'p', name: '', role: 'scorer', claimed: false }] }],
+        rows: [{ key: 'g', groupId: 'g', playerId: null, name: 'Done', thru: 18, gross: 72, toPar: 1, rank: 1, waitlist: false, startingHole: 1, startWave: 'A', holes, mulligansUsed: 0, mulliganCap: 0 }],
+      } as PublicEvent,
+      'g',
+      'stamp',
+    );
+    expect(glance.finished).toBe(true);
+    expect(read('../app/event/[code]/glance.tsx')).toContain('FINISHED');
+    const saved: Record<string, string> = {};
+    const memory = { getItem: (key: string) => saved[key] ?? null, setItem: (key: string, value: string) => { saved[key] = value; } };
+    rememberPublicEvent({ code: 'LATE', name: 'Late', groups: [], rows: [] } as unknown as PublicEvent, memory);
+    expect(cachedPublicEvent('LATE', memory)?.name).toBe('Late');
+    expect(read('../app/event/check-in.tsx')).toContain('No scorer yet');
+    expect(read('../app/event/check-in.tsx')).toContain('Starts');
+    expect(read('../app/event/awards.tsx')).toContain('Save longest drive');
+    expect(read('../app/event/awards.tsx')).toContain('Save closest to the pin');
+    expect(read('../app/play.tsx')).toContain('minHeight: 56');
+    expect(read('../app/play.tsx')).toContain('sheetOpen ?');
   });
 });

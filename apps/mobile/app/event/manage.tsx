@@ -6,7 +6,7 @@ import { pickLogoFile } from '../../src/events/pick-logo';
 import { JoinQr } from '../../src/events/qr';
 import type { PublicEvent } from '../../src/events/types';
 import { mulliganLine } from '../../src/events/mulligans';
-import { duplicateStartLabels } from '../../src/events/starts';
+import { duplicateStartLabels, nextOpenStart } from '../../src/events/starts';
 import { SPONSOR_MENU } from '../../src/events/sponsor-menu';
 import { BigButton, Choice, EventFrame, EventTitle, FieldLabel, ink, inputStyle, LeaderboardTable, LogoFit, Note } from '../../src/events/ui';
 
@@ -195,6 +195,7 @@ export default function ManageEvent() {
       <Note>A late team keeps the scores already posted and takes the next open start.</Note>
       <TextInput accessibilityLabel="New team name" value={teamName} onChangeText={setTeamName} placeholder="Team name" placeholderTextColor={ink.muted} style={inputStyle} />
       <BigButton label="Add a team" tone="navy" onPress={() => void addTeam()} />
+      {event && nextOpenStart(event.groups) == null ? <Note>1A through 18B are full. Set a start by hand.</Note> : null}
       <Text accessibilityLabel={`Join code ${code}`} style={{ color: ink.navy, fontSize: 56, lineHeight: 64, fontWeight: '800', letterSpacing: 2 }}>{code}</Text>
       {link ? <JoinQr value={link} size={180} /> : null}
       <Note>{link}</Note>

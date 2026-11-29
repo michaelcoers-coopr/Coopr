@@ -67,7 +67,7 @@ export default function AwardsScreen() {
         <>
           <TextInput accessibilityLabel="Contest winner" value={winner} onChangeText={setWinner} placeholder="Winner name" placeholderTextColor="#3D4C60" style={inputStyle} />
           {holes.map((item) => (
-            <BigButton key={`save-${item.kind}-${item.hole}`} label={`Save hole ${item.hole}`} tone="navy" onPress={() => void save(item.kind, item.hole)} />
+            <BigButton key={`save-${item.kind}-${item.hole}`} label={item.kind === 'drive' ? `Save longest drive ${item.hole}` : `Save closest to the pin ${item.hole}`} tone="navy" onPress={() => void save(item.kind, item.hole)} />
           ))}
           <BigButton label="Lock results" onPress={() => void lock(true)} />
         </>

@@ -3,7 +3,7 @@ import { useDisplayFace } from '../design/display-font';
 import { mulliganLine } from './mulligans';
 import { contestLine, contestWinnerLines, formatToPar, tvLines } from './scoring';
 import { eventStamp } from './stamp';
-import { duplicateStartLabels, startLabel } from './starts';
+import { startLabel } from './starts';
 import { LogoMark } from './ui';
 import { SPONSOR_MENU } from './sponsor-menu';
 import type { PublicEvent } from './types';
@@ -27,10 +27,9 @@ export function WebBoard({ event }: { event: PublicEvent }) {
       {title ? <Text style={{ color: accent, fontSize: 18, fontWeight: '800' }}>{`Presented by ${title.name}`}</Text> : null}
       <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{[event.courseName, event.courseAddress, event.includesCart ? 'Golf and cart' : '', 'No handicaps'].filter(Boolean).join(' · ')}</Text>
       {event.mulliganMax > 0 ? <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{`${mulliganLine(event)} Prepaid with a coin or ticket. This board only counts them.`}</Text> : null}
-      {duplicateStartLabels(event.groups).length > 0 ? <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{`Two teams share ${duplicateStartLabels(event.groups).join(', ')}.`}</Text> : null}
+      {contestWinnerLines(event).length === 0 && closest ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{closest}</Text> : null}
+      {contestWinnerLines(event).length === 0 && drive ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{drive}</Text> : null}
       {contestWinnerLines(event).map((line) => <Text key={line} style={{ color: accent, fontSize: 16, fontWeight: '800' }}>{line}</Text>)}
-      {closest ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{closest}</Text> : null}
-      {drive ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{drive}</Text> : null}
       {cup ? <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{`Panther Cup presented by ${cup.name}`}</Text> : null}
       {partner ? (
         <View style={{ gap: 4 }}>

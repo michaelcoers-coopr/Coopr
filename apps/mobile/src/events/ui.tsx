@@ -5,7 +5,7 @@ import { font, touch } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
 import { contestWinnerLines, formatToPar, tvLines } from './scoring';
 import { eventStamp } from './stamp';
-import { duplicateStartLabels, startLabel } from './starts';
+import { startLabel } from './starts';
 import type { BoardRow, Logo, PublicEvent } from './types';
 
 export const ink = {
@@ -86,7 +86,6 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
       <Text style={styles.kicker}>{event.charityName}</Text>
       <Text style={styles.cardTitle}>{event.name}</Text>
       <Text style={styles.note}>{eventStamp(event)}</Text>
-      {duplicateStartLabels(event.groups).length > 0 ? <Text style={styles.note}>{`Two teams share ${duplicateStartLabels(event.groups).join(', ')}.`}</Text> : null}
       {contestWinnerLines(event).map((line) => <Text key={line} style={styles.note}>{line}</Text>)}
       <Text style={styles.note}>{`${event.courseName} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'}`}</Text>
       {board ? <LogoFit logo={board} height={36} /> : null}

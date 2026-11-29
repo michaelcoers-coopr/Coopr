@@ -1703,17 +1703,6 @@ export default function PlayScreen() {
               ) : null}
             </View>
           ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cart glance"
-            onPress={() => {
-              const joined = loadSession();
-              router.push(joined ? `/event/${joined.code}/glance` : '/event');
-            }}
-            style={styles.mulliganHit}
-          >
-            <Text style={styles.eventMarkText}>Cart glance</Text>
-          </Pressable>
           <View style={styles.grab}>
             <View {...sheetPan.panHandlers} style={styles.handleHit}>
               <View style={styles.handle} />
@@ -1725,6 +1714,19 @@ export default function PlayScreen() {
                   <Text style={styles.draftDismissText}>Dismiss</Text>
                 </Pressable>
               </View>
+            ) : null}
+            {sheetOpen ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cart glance"
+                onPress={() => {
+                  const joined = loadSession();
+                  router.push(joined ? `/event/${joined.code}/glance` : '/event');
+                }}
+                style={styles.cartGlance}
+              >
+                <Text style={styles.cartGlanceText}>Cart glance</Text>
+              </Pressable>
             ) : null}
             {sheetOpen ? <View style={styles.tabs}>
               {(['course', 'coach', 'stats'] as const).map((tab) => (
@@ -2508,6 +2510,8 @@ const styles = StyleSheet.create({
   eventLogo: { width: 72, height: 28 },
   eventMarkText: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, fontWeight: '700', flex: 1 },
   mulliganHit: { minHeight: 56, minWidth: 56, justifyContent: 'center', paddingHorizontal: 8 },
+  cartGlance: { minHeight: 56, minWidth: 56, marginHorizontal: 12, marginBottom: 8, borderRadius: 14, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
+  cartGlanceText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
   fullHole: { position: 'absolute', left: 12, zIndex: 5 },
   fullHoleFill: { minHeight: 36, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   fullHoleText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, fontWeight: font.semibold },

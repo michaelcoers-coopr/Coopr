@@ -58,6 +58,14 @@ function isEmail(value: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
 }
 
+/** A team name is not an email and not a phone number. Same bar as a contest winner. */
+export function teamNameProblem(name: string): string | null {
+  if (name.includes('@')) return 'The team name is not an email.';
+  const digits = name.replace(/\D/g, '');
+  if (digits.length >= 10) return 'The team name is not a phone number.';
+  return null;
+}
+
 /** Drop handicap notes such as "(hcp 9)" or "(12)" so they never become the public name. */
 export function publicPlayerName(value: string): string {
   return value
