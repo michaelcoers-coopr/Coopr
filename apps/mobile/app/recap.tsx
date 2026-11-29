@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { router, Stack } from 'expo-router';
+import { readArchive } from '../src/analysis/archive';
 import { loadPlayCourse } from '../src/courses/pick';
 import { eventRoundPars, parForHole } from '../src/events/card';
 import { RecapBody, type RecapHole } from '../src/design/recap-view';
@@ -7,7 +8,8 @@ import { useLocalStore } from '../src/local-store';
 import { Screen, Title } from '../src/ui';
 
 export default function RecapScreen() {
-  const { holes, putts, fairways, girs, startNewRound, courseKey, gameNote } = useLocalStore();
+  const { holes, putts, fairways, girs, startNewRound, courseKey, gameNote, roundId } = useLocalStore();
+  const savedNote = gameNote ?? readArchive().find((item) => item.id === roundId)?.gameNote ?? null;
   const card = loadPlayCourse(courseKey).record.scorecard;
   const eventPars = eventRoundPars();
   const rows: RecapHole[] = holes.map((strokes, index) => ({
@@ -45,7 +47,7 @@ export default function RecapScreen() {
       </Pressable>
       <Title>Round recap</Title>
       <RecapBody holes={rows} />
-      {gameNote ? <Text style={styles.game}>{gameNote}</Text> : null}
+      {savedNote ? <Text style={styles.game}>{savedNote}</Text> : null}
     </Screen>
   );
 }

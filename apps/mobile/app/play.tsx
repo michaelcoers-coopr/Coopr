@@ -79,13 +79,13 @@ import { useReduceMotion } from '../src/design/reduce-motion';
 import { ScoreDock } from '../src/design/score-dock';
 import { MARKED_TOAST_MS, SCORE_TOAST_MS, playChrome, thruHud } from '../src/design/round-chrome';
 import { coachOpenHeight, coachPeekHeight } from '../src/design/round-chrome';
-import { estimatedPick, starterAdvice } from '../src/clubs/starter';
+import { adviceLine, estimatedPick, starterAdvice } from '../src/clubs/starter';
 import { useBagScan } from '../src/bag-scan/session';
 import { lineLengthYards, PAST_STOCK_YARDS, playCamera, pointAtYards, teeWindowYards } from '../src/hole-fit';
 import { subscribeGps } from '../src/gps-fix';
 import { readWeather, type WeatherRead } from '../src/weather';
 import { flushEventOutbox, loadSession, postMulligan, queueEventScore } from '../src/events/client';
-import { finishBlocked, nextShotgunHole, shotgunOrder, viewerScoreMessage } from '../src/events/shotgun';
+import { acceptTeeSwitch, finishBlocked, nextShotgunHole, shotgunOrder, unscoredHoles, viewerScoreMessage } from '../src/events/shotgun';
 import { courseParsForRound, eventPar, eventRoundCard, eventRoundPars, parForHole } from '../src/events/card';
 import { useLiveEventMark } from '../src/events/live-mark';
 import { useLocalStore, type LandingResult } from '../src/local-store';
@@ -278,6 +278,7 @@ export default function PlayScreen() {
     courseKey: savedCourseKey,
     setRoundCourse,
     finished: roundFinished,
+    gameNote,
     setGameNote,
     startingHole,
     setStartingHole,
@@ -1176,8 +1177,9 @@ export default function PlayScreen() {
         namedClub.estimatedCarry ?? null,
       )
     : null;
-  const estimateLine = nearGreen ? 'Putter' : shotLine ?? (measuredCall ? null : starterAdvice(bag.clubs, shotShown, onGreen));
-  const peekLine = (measuredCall ? oneLiner || cardSentence : null) ?? estimateLine ?? cardSentence ?? EMPTY_BAG_ADVICE;
+  const shortAdvice = adviceLine(bag.clubs, shotShown, onGreen);
+  const estimateLine = shortAdvice ?? shotLine ?? (measuredCall ? null : starterAdvice(bag.clubs, shotShown, onGreen));
+  const peekLine = shortAdvice ?? (measuredCall ? oneLiner || cardSentence : null) ?? estimateLine ?? cardSentence ?? EMPTY_BAG_ADVICE;
   visibleCall.current = { line: estimateLine ?? cardSentence, clubId: shownId, clubLabel: shownLabel };
   const patternLine = patternCaption({
     onGreen,
@@ -1266,6 +1268,11 @@ export default function PlayScreen() {
     lastButtonNav.current = { dir, at: Date.now() };
     const next = nextShotgunHole(current, start ?? roundStart ?? 1, dir);
     if (next == null) {
+      const open = unscoredHoles(holes, start ?? roundStart ?? 1).filter((hole) => hole !== current);
+      if (dir === 'next' && open.length > 0) {
+        setCurrentHole(open[0] ?? current);
+        return;
+      }
       if (dir === 'next' && askFinish()) {
         finishRound();
         leaveRound();
@@ -1375,7 +1382,8 @@ export default function PlayScreen() {
   const playStart = loadSession() ? (liveMark?.startingHole ?? startingHole ?? roundStart ?? 1) : (startingHole ?? roundStart ?? 1);
   startRef.current = playStart;
   const lastInOrder = shotgunOrder(playStart)[17] ?? 18;
-  const finishingRound = hole.holeNumber === lastInOrder;
+  const holesLeft = unscoredHoles(holes, playStart).filter((number) => number !== hole.holeNumber);
+  const finishingRound = hole.holeNumber === lastInOrder && holesLeft.length === 0;
   const pendingHere = pendingScore?.hole === hole.holeNumber ? pendingScore.strokes : null;
   useEffect(() => {
     if (openedOnStart.current || liveMark?.startingHole == null) return;
@@ -1662,10 +1670,19 @@ export default function PlayScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Looks like you're on hole ${teeOffer}, switch?`}
-          onPress={() => { setCurrentHole(teeOffer); setTeeOffer(null); }}
-          style={[styles.courseSwitch, { position: 'absolute', left: 12, right: 12, top: chrome.plate.y + chrome.plate.h + 8, zIndex: 12 }]}
+          onPress={() => {
+            const plan = acceptTeeSwitch(holes, playStart, teeOffer);
+            if (plan.start !== playStart) {
+              startPicked.current = true;
+              setRoundStart(plan.start);
+              setStartingHole(plan.start);
+            }
+            setCurrentHole(plan.hole);
+            setTeeOffer(null);
+          }}
+          style={[styles.teeOffer, { top: chrome.plate.y + chrome.plate.h + 8 }]}
         >
-          <Text style={styles.eventMarkText}>{`Looks like you're on hole ${teeOffer}, switch?`}</Text>
+          <Text style={styles.teeOfferText}>{`Looks like you're on hole ${teeOffer}, switch?`}</Text>
         </Pressable>
       ) : null}
       <Animated.View testID="coach-sheet" style={[styles.sheet, sheetStyle, justYards ? { display: 'none' } : null, { bottom: coachBottom + toastLift + (sheetOpen ? keyboard : 0), zIndex: sheetOpen ? 8 : 2 }]}>
@@ -1980,7 +1997,7 @@ export default function PlayScreen() {
           style={[
             styles.clubChipWrap,
             windowWidth > windowHeight
-              ? { top: chrome.pill.y, left: chrome.pill.x + chrome.pill.w + 8, right: 8, maxHeight: 56, flexDirection: 'row', alignItems: 'center', paddingVertical: 0 }
+              ? { top: chrome.pill.y, left: chrome.pill.x + chrome.pill.w + 8, right: windowWidth - chrome.menu.x + 8, maxHeight: 56, flexDirection: 'row', alignItems: 'center', paddingVertical: 0 }
               : { bottom: Math.max(insets.bottom, 8) + chrome.actionHeight + chrome.coachPeek + 8, left: 8, right: 8 },
           ]}
         >
@@ -2147,8 +2164,8 @@ export default function PlayScreen() {
             }
             if (finish) {
               const openGame = readOpenFoursome();
+              const gameResult = openGame ? gameStanding(openGame).detail : gameNote;
               if (openGame) {
-                setGameNote(gameStanding(openGame).detail);
                 if (openGame.holes.some((item) => item.scores.some((score) => score.gross != null))) finishOpenFoursome(openGame, [], { recordRound: false });
                 else writeOpenFoursome(null);
               }
@@ -2161,9 +2178,10 @@ export default function PlayScreen() {
                   penalties: draft.penalties ?? 0,
                   fairway: draft.fairway,
                   gir: draft.gir,
+                  gameNote: gameResult,
                 });
               } else if (askFinish()) {
-                finishRound();
+                finishRound({ gameNote: gameResult });
               } else return;
               leaveRound();
             } else if (draft.strokes != null) leaveHole();
@@ -2447,6 +2465,8 @@ const styles = StyleSheet.create({
   sheetGlass: { flex: 1 },
   sheetFill: { flex: 1, minHeight: 0 },
   courseSwitch: { minHeight: 56, marginHorizontal: 12, marginTop: 8, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  teeOffer: { position: 'absolute', left: 12, right: 12, zIndex: 12, minHeight: 56, borderRadius: 14, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  teeOfferText: { color: '#FFFFFF', fontFamily: font.family, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   grab: { paddingTop: 0, paddingHorizontal: 12, paddingBottom: 0, zIndex: 4 },
   tipHit: { marginTop: 2 },
   tip: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, lineHeight: 18, fontWeight: font.semibold },

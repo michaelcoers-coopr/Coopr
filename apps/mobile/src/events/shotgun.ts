@@ -13,6 +13,17 @@ export function nextShotgunHole(current: number, start: number | null, dir: 'nex
   return index <= 0 ? null : order[index - 1] ?? null;
 }
 
+/**
+ * No score yet: the switch becomes the start, so the round is 18 holes ending on the hole before N.
+ * Scores already in: only the current hole moves. The original start still has to be played out.
+ */
+export function acceptTeeSwitch(scores: readonly (number | null)[], start: number, offer: number): { start: number; hole: number; last: number } {
+  const scored = scores.some((value) => value != null);
+  const nextStart = scored ? start : offer;
+  const order = shotgunOrder(nextStart);
+  return { start: nextStart, hole: offer, last: order[17] ?? 18 };
+}
+
 export function unscoredHoles(scores: readonly (number | null)[], start: number | null): number[] {
   return shotgunOrder(start).filter((hole) => scores[hole - 1] == null);
 }

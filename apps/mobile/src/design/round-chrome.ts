@@ -64,6 +64,18 @@ export function thruPreview(
   return thruHud(next, pars);
 }
 
+/** Landscape club row stops before the ASK button. */
+export function clubStripBox(input: { screenWidth: number; screenHeight: number; safe: Insets }): Box {
+  const chrome = playChrome({ screenWidth: input.screenWidth, screenHeight: input.screenHeight, safe: input.safe });
+  const landscape = input.screenWidth > input.screenHeight;
+  if (!landscape) {
+    return { x: 8, y: input.screenHeight - 200, w: input.screenWidth - 16, h: 56 };
+  }
+  const x = chrome.pill.x + chrome.pill.w + 8;
+  const right = chrome.menu.x - 8;
+  return { x, y: chrome.pill.y, w: Math.max(0, right - x), h: 56 };
+}
+
 /** The big center number sits in the top of the yardage plate. ASK must not cover it. */
 export function yardageCenterBox(plate: Box): Box {
   return { x: plate.x, y: plate.y, w: plate.w, h: Math.min(64, plate.h) };

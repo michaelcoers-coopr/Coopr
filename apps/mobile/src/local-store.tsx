@@ -217,10 +217,11 @@ interface LocalStore {
   setConditions: (patch: Partial<RoundConditions>) => void;
   startNewRound: () => void;
   /** Stores the open card in Past rounds without clearing the hole. */
-  finishRound: (patch?: { hole: number; strokes: number; putts: number | null; penalties: number; fairway: 'hit' | 'left' | 'right' | 'short' | 'long' | null; gir: boolean | null }) => void;
+  finishRound: (patch?: { hole?: number; strokes?: number; putts?: number | null; penalties?: number; fairway?: 'hit' | 'left' | 'right' | 'short' | 'long' | null; gir?: boolean | null; gameNote?: string | null }) => void;
   inProgress: boolean;
   /** The course this round is scored on. */
   courseKey: string | null;
+  roundId: string | null;
   setRoundCourse: (key: string) => void;
   /** True after Finish. Home does not resume, and a second Finish does not save again. */
   finished: boolean;
@@ -836,6 +837,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       },
       inProgress,
       courseKey,
+      roundId,
       setRoundCourse: (key: string) => setCourseKey(key),
       finished,
       gameNote,
@@ -848,11 +850,14 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         const id = roundId ?? freshRoundId();
         const eventCard = eventRoundCard();
         const played = roundCourse(eventCard ? courseKeyForName(eventCard.courseName) ?? courseKey : courseKey);
-        const nextHoles = patch ? holes.map((value, index) => (index === patch.hole - 1 ? patch.strokes : value)) : holes;
-        const nextPutts = patch ? putts.map((value, index) => (index === patch.hole - 1 ? patch.putts : value)) : putts;
-        const nextPenalties = patch ? penalties.map((value, index) => (index === patch.hole - 1 ? patch.penalties : value)) : penalties;
-        const nextFairways = patch ? fairways.map((value, index) => (index === patch.hole - 1 ? patch.fairway : value)) : fairways;
-        const nextGirs = patch ? girs.map((value, index) => (index === patch.hole - 1 ? patch.gir : value)) : girs;
+        const scored = patch?.hole != null && patch.strokes != null;
+        const note = patch?.gameNote ?? gameNote;
+        if (note) setGameNote(note);
+        const nextHoles = scored ? holes.map((value, index) => (index === patch!.hole! - 1 ? patch!.strokes! : value)) : holes;
+        const nextPutts = scored ? putts.map((value, index) => (index === patch!.hole! - 1 ? patch!.putts ?? null : value)) : putts;
+        const nextPenalties = scored ? penalties.map((value, index) => (index === patch!.hole! - 1 ? patch!.penalties ?? 0 : value)) : penalties;
+        const nextFairways = scored ? fairways.map((value, index) => (index === patch!.hole! - 1 ? patch!.fairway ?? null : value)) : fairways;
+        const nextGirs = scored ? girs.map((value, index) => (index === patch!.hole! - 1 ? patch!.gir ?? null : value)) : girs;
         const open = openRound({
           id,
           holes: nextHoles,
@@ -865,6 +870,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
           card: eventCard
             ? played.card.map((hole) => ({ ...hole, par: parForHole(hole.holeNumber, eventCard.pars, hole.par) }))
             : played.card,
+          gameNote: note,
         });
         if (!open) return;
         archiveRound(open);

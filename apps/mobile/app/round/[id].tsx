@@ -24,6 +24,7 @@ export default function RoundDetailScreen() {
       <Title>Round recap</Title>
       {round ? <Text style={styles.meta}>{`${round.playedOn} · ${round.courseName}`}</Text> : <Muted>That round is not on this phone.</Muted>}
       {round ? <RecapBody holes={holes} /> : null}
+      {round?.gameNote ? <Text style={styles.game}>{round.gameNote}</Text> : null}
     </Screen>
   );
 }
@@ -32,4 +33,5 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', minWidth: 44, minHeight: 44, justifyContent: 'center', paddingRight: 12 },
   backText: { color: '#0B1F3A', fontSize: 17, fontWeight: '700' },
   meta: { color: '#0B1F3A', fontSize: 16, fontWeight: '700' },
+  game: { color: '#0B1F3A', fontSize: 18, lineHeight: 24, fontWeight: '800' },
 });

@@ -118,6 +118,16 @@ export function estimatedPick(clubs: readonly ScanClub[], targetYards: number | 
   return { id: pick.id, label: pick.slot, line };
 }
 
+/** Inside this, a full-swing stock is the wrong number. On the green the call is the putter. */
+export const CHIP_YARDS = 40;
+
+/** One advice sentence. Putter on the green or inside 10 yards. A chip does not quote a full-swing carry. */
+export function adviceLine(clubs: readonly ScanClub[], targetYards: number | null, onGreen = false): string | null {
+  if (onGreen || (targetYards != null && targetYards <= 10)) return 'Putter';
+  if (targetYards != null && targetYards <= CHIP_YARDS) return `Chip, about ${Math.round(targetYards)} yards.`;
+  return starterAdvice(clubs, targetYards, false);
+}
+
 export function starterAdvice(clubs: readonly ScanClub[], targetYards: number | null, onGreen = false): string | null {
   if (onGreen || (targetYards != null && targetYards <= 10)) return 'Putter';
   const rows: EstimateClub[] = [];

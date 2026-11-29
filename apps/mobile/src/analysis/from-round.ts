@@ -23,6 +23,8 @@ export interface OpenRoundInput {
   girs?: readonly (boolean | null)[];
   /** Stable id. The same id archives once. */
   id?: string;
+  /** Nassau or other result, saved in the same write as the card. */
+  gameNote?: string | null;
 }
 
 /** A round the phone already stored. Nulls stay null. Nothing here is sample data. */
@@ -41,6 +43,7 @@ export interface StoredRound {
     fairway?: FairwayResult | null;
     gir?: boolean | null;
   }[];
+  gameNote?: string | null;
 }
 
 export interface StoredShot {
@@ -89,7 +92,13 @@ export function openRound(input: OpenRoundInput): StoredRound | null {
       gir: typeof gir === 'boolean' ? gir : null,
     };
   });
-  return { id: input.id && input.id !== 'open' ? input.id : 'open', playedOn: input.playedOn, courseName: input.courseName, holes };
+  return {
+    id: input.id && input.id !== 'open' ? input.id : 'open',
+    playedOn: input.playedOn,
+    courseName: input.courseName,
+    holes,
+    gameNote: input.gameNote?.trim() ? input.gameNote.trim() : null,
+  };
 }
 
 /** True when a scored hole left penalties blank. Analysis may still treat that blank as zero. */

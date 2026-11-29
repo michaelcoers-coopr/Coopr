@@ -73,7 +73,8 @@ function roundOf(value: unknown): StoredRound | null {
       gir: typeof hole.gir === 'boolean' ? hole.gir : null,
     });
   }
-  return { id: row.id, playedOn: row.playedOn, courseName: row.courseName, holes };
+  const gameNote = typeof row.gameNote === 'string' && row.gameNote.trim() ? row.gameNote.trim() : null;
+  return { id: row.id, playedOn: row.playedOn, courseName: row.courseName, holes, gameNote };
 }
 
 function foursomesOf(value: unknown): FoursomeSave[] {

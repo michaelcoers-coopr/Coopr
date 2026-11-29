@@ -93,6 +93,37 @@ export function chooseCourse(input: {
   return { key: selected.key, ask: false, nearestKey: nearest.key, yards: selected.yards };
 }
 
+/**
+ * Home preview. More than two miles from every course is off the course:
+ * keep the last course name, with no hole, or say to pick one.
+ */
+export function homePreview(input: { here: LatLon | null; selectedKey: string | null }): { key: string | null; offCourse: boolean; pill: string } {
+  const keys = playCourseKeys();
+  const selected = input.selectedKey && keys.includes(input.selectedKey) ? input.selectedKey : null;
+  const nameOf = (key: string) => {
+    const raw = loadPlayCourse(key).record.name;
+    return (/high cedars/i.test(raw) ? 'High Cedars Golf Club' : raw).toUpperCase();
+  };
+  if (!input.here) {
+    const key = selected ?? 'high-cedars-orting';
+    return { key, offCourse: false, pill: '' };
+  }
+  const nearest = keys
+    .map((key) => {
+      const pilot = loadPlayCourse(key);
+      if (pilot.record.latitude == null || pilot.record.longitude == null) return null;
+      return distanceYards(input.here!, { lat: pilot.record.latitude, lon: pilot.record.longitude });
+    })
+    .filter((yards): yards is number => yards != null)
+    .sort((a, b) => a - b)[0];
+  if (nearest != null && nearest > FAR_COURSE_YARDS) {
+    if (!selected) return { key: null, offCourse: true, pill: 'PICK A COURSE' };
+    return { key: selected, offCourse: true, pill: nameOf(selected) };
+  }
+  const choice = chooseCourse({ here: input.here, selectedKey: selected, eventKey: null });
+  return { key: choice.key, offCourse: false, pill: '' };
+}
+
 /** Blank when the phone is off the course, or the green is too far to be this hole. */
 export function toGreenYards(yards: number | null, courseYards: number | null): number | null {
   if (courseYards != null && courseYards > FAR_COURSE_YARDS) return null;
