@@ -1,5 +1,7 @@
 # Photo import
 
+LEGAL REVIEW: a bag photo taken in Add to bag stays on the phone and is not uploaded. A photo in Add from photos is sent to the extract server only when `EXPO_PUBLIC_EXTRACT_URL` is set, and the server is not asked to keep it. Counsel should confirm that split before a store build.
+
 Phase 1.5. The phone takes or picks a photo. A server reads it. Mike reviews every number, then the phone saves what he keeps.
 
 The vision key never ships in the app. This file does not contain a key, a token, or a host.
