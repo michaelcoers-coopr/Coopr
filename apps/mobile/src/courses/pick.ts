@@ -161,17 +161,24 @@ export function startHoleChoice(pilot: PlayPilot, here: LatLon | null): number {
 }
 
 /**
- * Offer a switch when standing on another tee.
- * Mid-round, only after the current hole is scored.
- * At round start, hole 1 can still be unscored.
+ * Offer a switch when GPS is on another hole's tee, within 30 yards, and that hole has no score.
+ * The current hole does not have to be scored first.
  */
-export function teeSwitchOffer(pilot: PlayPilot, here: LatLon | null, currentHole: number, currentScored: boolean, atRoundStart = false): number | null {
-  if (!here || (!currentScored && !atRoundStart)) return null;
+export function teeSwitchOffer(
+  pilot: PlayPilot,
+  here: LatLon | null,
+  currentHole: number,
+  _currentScored = false,
+  _atRoundStart = false,
+  scores?: readonly (number | null)[] | null,
+): number | null {
+  if (!here) return null;
   const rows = teeYards(pilot, here);
   const hereNow = rows.find((row) => row.hole === currentHole);
   const nearest = rows.slice().sort((a, b) => a.yards - b.yards)[0];
   if (!nearest || nearest.hole === currentHole || nearest.yards > START_TEE_YARDS) return null;
   if (hereNow && nearest.yards >= hereNow.yards) return null;
+  if (scores?.[nearest.hole - 1] != null) return null;
   return nearest.hole;
 }
 

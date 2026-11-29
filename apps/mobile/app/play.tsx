@@ -85,7 +85,7 @@ import { lineLengthYards, PAST_STOCK_YARDS, playCamera, pointAtYards, teeWindowY
 import { subscribeGps } from '../src/gps-fix';
 import { readWeather, type WeatherRead } from '../src/weather';
 import { flushEventOutbox, loadSession, postMulligan, queueEventScore } from '../src/events/client';
-import { acceptTeeSwitch, finishBlocked, nextShotgunHole, shotgunOrder, unscoredHoles, viewerScoreMessage } from '../src/events/shotgun';
+import { acceptTeeSwitch, finishBlocked, nextShotgunHole, nextUnscoredHole, readyToFinish, viewerScoreMessage } from '../src/events/shotgun';
 import { courseParsForRound, eventPar, eventRoundCard, eventRoundPars, parForHole } from '../src/events/card';
 import { useLiveEventMark } from '../src/events/live-mark';
 import { useLocalStore, type LandingResult } from '../src/local-store';
@@ -373,7 +373,7 @@ export default function PlayScreen() {
   useEffect(() => {
     if (!startPicked.current || eventCourseKey) return;
     const atRoundStart = holes.every((value) => value == null);
-    setTeeOffer(teeSwitchOffer(pilot, player, currentHole, holes[currentHole - 1] != null, atRoundStart));
+    setTeeOffer(teeSwitchOffer(pilot, player, currentHole, holes[currentHole - 1] != null, atRoundStart, holes));
   }, [player, currentHole, holes, eventCourseKey, pilot]);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -1266,19 +1266,15 @@ export default function PlayScreen() {
     const current = holeNo.current;
     const start = startRef.current;
     lastButtonNav.current = { dir, at: Date.now() };
-    const next = nextShotgunHole(current, start ?? roundStart ?? 1, dir);
-    if (next == null) {
-      const open = unscoredHoles(holes, start ?? roundStart ?? 1).filter((hole) => hole !== current);
-      if (dir === 'next' && open.length > 0) {
-        setCurrentHole(open[0] ?? current);
-        return;
-      }
-      if (dir === 'next' && askFinish()) {
-        finishRound();
-        leaveRound();
-      }
+    if (dir === 'next') {
+      const upcoming = nextUnscoredHole(current, start ?? roundStart ?? 1, holes);
+      if (upcoming == null) return;
+      setOpenHoles(null);
+      setCurrentHole(upcoming);
       return;
     }
+    const next = nextShotgunHole(current, start ?? roundStart ?? 1, dir);
+    if (next == null) return;
     setOpenHoles(null);
     setCurrentHole(next);
   };
@@ -1381,9 +1377,7 @@ export default function PlayScreen() {
   const liveMark = useLiveEventMark(hole?.holeNumber ?? 0);
   const playStart = loadSession() ? (liveMark?.startingHole ?? startingHole ?? roundStart ?? 1) : (startingHole ?? roundStart ?? 1);
   startRef.current = playStart;
-  const lastInOrder = shotgunOrder(playStart)[17] ?? 18;
-  const holesLeft = unscoredHoles(holes, playStart).filter((number) => number !== hole.holeNumber);
-  const finishingRound = hole.holeNumber === lastInOrder && holesLeft.length === 0;
+  const finishingRound = readyToFinish(hole.holeNumber, playStart, holes);
   const pendingHere = pendingScore?.hole === hole.holeNumber ? pendingScore.strokes : null;
   useEffect(() => {
     if (openedOnStart.current || liveMark?.startingHole == null) return;
@@ -1806,10 +1800,11 @@ export default function PlayScreen() {
                     keepToast.current = true;
                     setScoreToast({ label: scoreSavedLabel(strokes, par), at: Date.now() });
                     if (startRef.current != null) {
-                      if (nextShotgunHole(savedHole, startRef.current, 'next') == null && askFinish({ hole: savedHole, strokes })) {
+                      const played = holes.map((value, index) => (index === savedHole - 1 ? strokes : value));
+                      if (nextUnscoredHole(savedHole, startRef.current, played) == null && askFinish({ hole: savedHole, strokes })) {
                         finishRound({ hole: savedHole, strokes, putts: 0, penalties: 0, fairway: null, gir: null });
                         leaveRound();
-                      } else if (nextShotgunHole(savedHole, startRef.current, 'next') != null) leaveHole();
+                      } else if (nextUnscoredHole(savedHole, startRef.current, played) != null) leaveHole();
                     } else if (savedHole >= 18 && askFinish({ hole: savedHole, strokes })) {
                       finishRound({ hole: savedHole, strokes, putts: 0, penalties: 0, fairway: null, gir: null });
                       leaveRound();

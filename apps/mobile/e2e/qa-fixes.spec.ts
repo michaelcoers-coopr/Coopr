@@ -230,16 +230,26 @@ test('mute, club chips, and the layout notes from 75b6b7d', async ({ page }) => 
 
   await page.evaluate(() => {
     const raw = localStorage.getItem('coopr.round.v1');
-    const save = raw ? JSON.parse(raw) as { currentHole?: number; inProgress?: boolean } : {};
+    const save = raw ? JSON.parse(raw) as { currentHole?: number; inProgress?: boolean; holes?: Array<number | null> } : {};
     save.currentHole = 18;
     save.inProgress = true;
+    save.holes = Array.from({ length: 18 }, () => null);
+    localStorage.setItem('coopr.round.v1', JSON.stringify(save));
+  });
+  await page.reload();
+  await page.goto('/play');
+  await expect(page.getByTestId('hole-finish')).toHaveCount(0);
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('coopr.round.v1');
+    const save = raw ? JSON.parse(raw) as { currentHole?: number; holes?: Array<number | null> } : {};
+    save.currentHole = 18;
+    save.holes = Array.from({ length: 18 }, () => 4);
     localStorage.setItem('coopr.round.v1', JSON.stringify(save));
   });
   await page.reload();
   await page.goto('/play');
   await expect(page.getByTestId('hole-finish')).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId('hole-finish')).toHaveAttribute('role', 'button');
-  await expect(page.getByTestId('hole-finish-pill')).toHaveAttribute('role', 'button');
   const pillText = await page.getByTestId('hole-pill').innerText();
   expect(pillText).not.toMatch(/HCP/);
   const finishBox = await page.getByTestId('hole-finish').boundingBox();

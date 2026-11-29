@@ -82,15 +82,17 @@ export interface EstimateClub {
 export function estimatedAdvice(input: { clubs: readonly EstimateClub[]; targetYards: number | null; basis: string | null }): string | null {
   const playable = input.clubs.filter((club) => club.yards != null && Number.isFinite(club.yards));
   if (playable.length === 0) return null;
-  const basis = input.basis ?? 'All-player average';
   const target = input.targetYards;
   if (target == null || !Number.isFinite(target)) {
     const driver = playable.find((club) => club.code === 'DR') ?? playable[0]!;
-    return `Estimated. ${driver.label} carries about ${driver.yards}. ${basis}, not a measured shot.`;
+    return `Estimated. ${driver.label} carries about ${driver.yards}.`;
   }
-  const ranked = [...playable].sort((a, b) => Math.abs(a.yards! - target) - Math.abs(b.yards! - target) || a.label.localeCompare(b.label));
+  const longest = [...playable].sort((a, b) => (b.yards ?? 0) - (a.yards ?? 0) || a.label.localeCompare(b.label))[0]!;
+  if ((longest.yards ?? 0) < target) {
+    const left = Math.round(target - (longest.yards ?? 0));
+    return `${longest.label} carries about ${Math.round(longest.yards ?? 0)}, ${left} left after.`;
+  }
+  const ranked = [...playable].sort((a, b) => Math.abs((a.yards ?? 0) - target) - Math.abs((b.yards ?? 0) - target) || a.label.localeCompare(b.label));
   const pick = ranked[0]!;
-  const gap = Math.round(pick.yards! - target);
-  const relation = gap === 0 ? 'is about dead on' : gap > 0 ? `is about ${gap} long` : `is about ${Math.abs(gap)} short`;
-  return `Estimated. ${pick.label} ${relation} of ${Math.round(target)}. ${basis}, not a measured shot.`;
+  return `Estimated. ${pick.label} carries about ${Math.round(pick.yards ?? 0)}.`;
 }

@@ -28,6 +28,25 @@ export function unscoredHoles(scores: readonly (number | null)[], start: number 
   return shotgunOrder(start).filter((hole) => scores[hole - 1] == null);
 }
 
+/** The next hole in the round that does not have a score. Scored holes are skipped. Null when the card is full. */
+export function nextUnscoredHole(current: number, start: number | null, scores: readonly (number | null)[]): number | null {
+  const order = shotgunOrder(start);
+  const index = order.indexOf(current);
+  const from = index < 0 ? 0 : index;
+  for (let step = 1; step <= order.length; step += 1) {
+    const hole = order[(from + step) % order.length];
+    if (hole == null || hole === current) return null;
+    if (scores[hole - 1] == null) return hole;
+  }
+  return null;
+}
+
+/** Finish is on the hole in hand once it is the only one left, or the card is already full. */
+export function readyToFinish(current: number, start: number | null, scores: readonly (number | null)[]): boolean {
+  const open = unscoredHoles(scores, start);
+  return open.length === 0 || (open.length === 1 && open[0] === current);
+}
+
 export function finishBlocked(scores: readonly (number | null)[], start: number | null): { ok: true } | { ok: false; open: number[] } {
   const open = unscoredHoles(scores, start);
   if (open.length === 0) return { ok: true };

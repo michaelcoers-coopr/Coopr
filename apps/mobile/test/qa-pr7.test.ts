@@ -8,7 +8,7 @@ import { adviceLine, starterAdvice, starterBag, estimatedPick } from '../src/clu
 import { holeOverlay } from '@coopr/engine';
 import { scoreFoursome, type FoursomeSave } from '@coopr/games';
 import { chooseCourse, FAR_COURSE_YARDS, homePreview, loadPlayCourse, roundCourse, startHoleChoice, teeSwitchOffer, toGreenYards } from '../src/courses/pick';
-import { acceptTeeSwitch, nextShotgunHole, shotgunOrder } from '../src/events/shotgun';
+import { acceptTeeSwitch, nextShotgunHole, nextUnscoredHole, readyToFinish, shotgunOrder } from '../src/events/shotgun';
 import { isAskOnly, queueCaddieSheet, clearAskOnly } from '../src/caddie-open';
 import { boxesOverlap, clubStripBox, coachDockLayout, playChrome, yardageCenterBox, thruPreview } from '../src/design/round-chrome';
 import { finishOpenFoursome } from '../src/games/store';
@@ -109,7 +109,15 @@ describe('QA PR 7', () => {
       expect(startHoleChoice(auburn, down)).toBe(1);
       expect(teeSwitchOffer(auburn, down, 1, false)).toBeNull();
       expect(teeSwitchOffer(auburn, auburn10, 1, true)).toBe(10);
-      expect(teeSwitchOffer(auburn, auburn10, 1, false)).toBeNull();
+      expect(teeSwitchOffer(auburn, auburn10, 1, false)).toBe(10);
+      const scoredTen = Array.from({ length: 18 }, () => null as number | null);
+      scoredTen[9] = 4;
+      expect(teeSwitchOffer(auburn, auburn10, 4, false, false, scoredTen)).toBeNull();
+      const early = Array.from({ length: 18 }, () => null as number | null);
+      early[0] = 4;
+      early[1] = 4;
+      early[2] = 4;
+      expect(teeSwitchOffer(auburn, auburn10, 4, false, false, early)).toBe(10);
     }
   });
 
@@ -213,7 +221,7 @@ describe('QA PR 7', () => {
     expect(nextShotgunHole(18, 18, 'next')).toBe(1);
     expect(nextShotgunHole(17, 18, 'next')).toBeNull();
     const play = read('../app/play.tsx');
-    expect(play).toContain('hole.holeNumber === lastInOrder');
+    expect(play).toContain('readyToFinish(hole.holeNumber, playStart, holes)');
     expect(play).not.toContain('current >= 18');
     expect(play).toContain('startPicked.current = true');
     expect(play).toContain('setStartingHole(holeNo)');
@@ -351,7 +359,7 @@ describe('QA PR 7', () => {
     const ten = tee(10);
     expect(ten).toBeTruthy();
     if (ten) expect(teeSwitchOffer(auburn, ten, 1, false, true)).toBe(10);
-    expect(teeSwitchOffer(auburn, ten ?? { lat: 0, lon: 0 }, 1, false, false)).toBeNull();
+    expect(teeSwitchOffer(auburn, ten ?? { lat: 0, lon: 0 }, 4, false, false)).toBe(10);
     const seattle = chooseCourse({ here: { lat: 47.6062, lon: -122.3321 }, selectedKey: 'high-cedars-orting', eventKey: null });
     expect(seattle.ask).toBe(false);
     expect(seattle.key).toBe('high-cedars-orting');
@@ -377,6 +385,33 @@ describe('QA PR 7', () => {
     expect(isAskOnly()).toBe(false);
     expect(read('../app/play.tsx')).toContain('if (path === \'/play\' && !roundFinished && !isAskOnly()) markRoundStarted()');
     expect(read('../app/index.tsx')).toContain('clearAskOnly()');
+  });
+
+  it('advances only to unscored holes and finishes on the hole that completes the card', () => {
+    const scores = Array.from({ length: 18 }, () => null as number | null);
+    for (const hole of [1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18]) scores[hole - 1] = 4;
+    expect(nextUnscoredHole(18, 1, scores)).toBe(4);
+    expect(nextUnscoredHole(9, 1, scores)).toBe(4);
+    for (const hole of [4, 5, 6, 7, 8]) scores[hole - 1] = 4;
+    expect(nextUnscoredHole(8, 1, scores)).toBe(9);
+    expect(nextUnscoredHole(9, 1, scores)).toBeNull();
+    expect(readyToFinish(9, 1, scores)).toBe(true);
+    expect(readyToFinish(18, 1, scores)).toBe(false);
+    scores[8] = 4;
+    expect(nextUnscoredHole(9, 1, scores)).toBeNull();
+    expect(readyToFinish(9, 1, scores)).toBe(true);
+    expect(readyToFinish(18, 1, scores)).toBe(true);
+  });
+
+  it('states a full-shot carry without the average sentence', () => {
+    const bag = starterBag({ handicap: null, driverSpeed: null });
+    expect(adviceLine(bag, 383, false)).toBe('Driver carries about 210, 173 left after.');
+    expect(adviceLine(bag, 160, false)).toBe('Estimated. 5 iron carries about 160.');
+    expect(adviceLine(bag, 140, false)).toBe('Estimated. 7 iron carries about 140.');
+    expect(adviceLine(bag, 145, false)).toBe('Estimated. 6 iron carries about 150.');
+    expect(adviceLine(bag, 15, false)).toBe('Chip, about 15 yards.');
+    expect(adviceLine(bag, 15, true)).toBe('Putter');
+    expect(adviceLine(bag, 140, false)).not.toMatch(/All-player average|dead on|short of|long of/);
   });
 
   it('restarts an unscored round when the tee switch is accepted', () => {

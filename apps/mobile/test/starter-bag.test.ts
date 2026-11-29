@@ -29,7 +29,7 @@ describe('starter bag and fast entry', () => {
     expect(starterAdvice(both, 15)).toMatch(/^Estimated\./);
     const advice = starterAdvice(both, 150);
     expect(advice).toMatch(/^Estimated\./);
-    expect(advice).toMatch(/not a measured shot/);
+    expect(advice).not.toMatch(/All-player average/);
   });
 
   it('keeps a scanned club and skips that starter slot', () => {
