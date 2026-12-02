@@ -331,7 +331,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${sticker}. ${resume.detail}`}
-          onPress={() => router.push('/play')}
+          onPress={() => router.push('/courses')}
           style={({ pressed }) => [styles.sticker, pressed && !reduceMotion && styles.pressed]}
         >
           <Text style={[styles.stickerText, { fontFamily: display }]}>{sticker}</Text>

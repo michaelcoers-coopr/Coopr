@@ -16,7 +16,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.coopr.mobile",
-      "icon": "./assets/brand/icon.png"
+      "icon": "./assets/brand/icon.png",
+      "entitlements": {
+        "com.apple.developer.weatherkit": true
+      }
     },
     "android": {
       "package": "app.coopr.mobile",

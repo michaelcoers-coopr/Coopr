@@ -1,0 +1,2652 @@
+{
+ "id": "auburn-golf-course",
+ "name": "Auburn Golf Course",
+ "locality": "Auburn",
+ "region": "WA",
+ "address": "29630 Green River Rd SE, Auburn, WA 98092",
+ "par": 71,
+ "latitude": 47.3226,
+ "longitude": -122.2023,
+ "timezone": "America/Los_Angeles",
+ "osmTimestamp": "2026-12-01T02:04:36Z",
+ "attribution": {
+  "card": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.). https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf",
+  "layout": "Hole descriptions follow auburngolf.org/course-layout. Where that page disagrees with the 2022 card, the card is used.",
+  "osm": "© OpenStreetMap contributors, ODbL. Hole lines and green shapes from the Overpass extract 2026-12-01T02:04:36Z. https://www.openstreetmap.org/copyright",
+  "dem": "Tee-to-green elevation is USGS 3DEP bare earth. The slope adjustment is a rule of thumb, labeled Estimated."
+ },
+ "tees": [
+  {
+   "key": "blue",
+   "name": "Blue",
+   "totalYards": 6314,
+   "role": "Back"
+  },
+  {
+   "key": "white",
+   "name": "White",
+   "totalYards": 6034,
+   "role": "Middle"
+  },
+  {
+   "key": "gold",
+   "name": "Gold",
+   "totalYards": 5119,
+   "role": "Forward"
+  }
+ ],
+ "localNotes": [
+  {
+   "text": "A ball that hits the power lines must be replayed (printed local rule).",
+   "kind": "official"
+  },
+  {
+   "text": "Huge power lines cross the course.",
+   "kind": "press"
+  },
+  {
+   "text": "Power carts stay on paths on all par 3s (4, 8, 14, 16) and within 30 yards of tees and greens elsewhere.",
+   "kind": "official"
+  },
+  {
+   "text": "Free drops from barked areas, staked trees, ditches and cart paths unless marked as a penalty area.",
+   "kind": "official"
+  },
+  {
+   "text": "Front nine is flat and fairly plain; the back nine climbs the hillside and carries the round.",
+   "kind": "press"
+  },
+  {
+   "text": "Can get pretty muddy in winter.",
+   "kind": "press"
+  },
+  {
+   "text": "One review from a wet day: half of some fairways were mud and second shots suffered.",
+   "kind": "review"
+  },
+  {
+   "text": "Puget Sound wind: mostly S/SW in the wet season, light afternoon northerlies (8–15 mph) in summer. Each hole's note below says which way that blows on the hole (from its map bearing).",
+   "kind": "climate"
+  },
+  {
+   "text": "No full driving range (2018 review mentions a teaching area only). Warm up accordingly.",
+   "kind": "press"
+  },
+  {
+   "text": "Target pace on the card is 4:20 for 18 (about 15 minutes a hole).",
+   "kind": "official"
+  }
+ ],
+ "holes": [
+  {
+   "hole": 1,
+   "par": 4,
+   "strokeIndex": 7,
+   "yards": {
+    "blue": 380,
+    "white": 368,
+    "gold": 348
+   },
+   "bearingDeg": 208.3,
+   "bearingLabel": "SSW",
+   "tip": "Straight one. Trees both sides — find the short grass.",
+   "secret": "Approach is uphill to a new green; take a touch more club.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Straightaway, medium-length par 4 with trees lining both sides.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Second shot is slightly uphill to a medium, relatively flat green; the green was rebuilt in the latest renovation.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Fairway-to-green rise is about 7 ft on the elevation model.",
+     "kind": "dem"
+    },
+    {
+     "field": "trouble",
+     "text": "Bunkers sit on the right side through the drive zone.",
+     "kind": "map"
+    },
+    {
+     "field": "local",
+     "text": "No range: the 2018 reviewer called the first hole the place for a 'wayward tee shot'.",
+     "kind": "press"
+    }
+   ],
+   "elevationFt": 2.8,
+   "slopeAdjustYd": 1,
+   "lineYd": 368,
+   "greenDepthYd": 28,
+   "greenWidthYd": 25,
+   "frontFromLineEndYd": -16,
+   "backFromLineEndYd": 12,
+   "hazards": [
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 179,
+       "carry": 200
+      },
+      "white": {
+       "reach": 167,
+       "carry": 188
+      },
+      "gold": {
+       "reach": 147,
+       "carry": 168
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 206,
+       "carry": 231
+      },
+      "white": {
+       "reach": 194,
+       "carry": 219
+      },
+      "gold": {
+       "reach": 174,
+       "carry": 199
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 61,
+       "carry": 76
+      },
+      "white": {
+       "reach": 49,
+       "carry": 64
+      },
+      "gold": {
+       "reach": 29,
+       "carry": 44
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      130,
+      160
+     ],
+     "hazards_in_window": [
+      "bunker right 206–231"
+     ]
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      118,
+      148
+     ],
+     "hazards_in_window": [
+      "bunker right 194–219"
+     ]
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      98,
+      128
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "into you"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "cross, right to left"
+    }
+   ]
+  },
+  {
+   "hole": 2,
+   "par": 4,
+   "strokeIndex": 5,
+   "yards": {
+    "blue": 393,
+    "white": 380,
+    "gold": 370
+   },
+   "bearingDeg": 141.3,
+   "bearingLabel": "SE",
+   "tip": "Water left on the way in. OB long-left. Middle is money.",
+   "secret": "OB stakes sit well behind and left of this green — long-left is the dead miss.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Straightaway medium-length par 4, trees both sides.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "A small water hazard lies left of the fairway as you approach the green.",
+     "kind": "official"
+    },
+    {
+     "field": "dead_miss",
+     "text": "Long and left: out-of-bounds stakes sit well behind and to the left of the green.",
+     "kind": "official"
+    },
+    {
+     "field": "safe_miss",
+     "text": "Short-right of the green keeps you away from both the water and the OB.",
+     "kind": "inferred"
+    },
+    {
+     "field": "green",
+     "text": "Large, fairly flat green.",
+     "kind": "official"
+    }
+   ],
+   "elevationFt": -4.4,
+   "slopeAdjustYd": -1,
+   "lineYd": 383,
+   "greenDepthYd": 26,
+   "greenWidthYd": 24,
+   "frontFromLineEndYd": -11,
+   "backFromLineEndYd": 14,
+   "hazards": [],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      143,
+      173
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      130,
+      160
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      120,
+      150
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "cross, right to left"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "helping"
+    }
+   ]
+  },
+  {
+   "hole": 3,
+   "par": 4,
+   "strokeIndex": 15,
+   "yards": {
+    "blue": 355,
+    "white": 340,
+    "gold": 314
+   },
+   "bearingDeg": 316.8,
+   "bearingLabel": "NW",
+   "tip": "Two-tier green — pick the right level, not just the flag.",
+   "secret": "Upper tier is back-left, lower tier front-right; the green is wider than it looks.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Medium-short par 4 with a tree-lined fairway.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Wider than it appears from the fairway; two tiers — upper back-left, lower front-right.",
+     "kind": "official"
+    },
+    {
+     "field": "pins",
+     "text": "Back-left pin = upper tier: land it on top. Front-right pin = lower tier: anything long leaves a downhill putt off the tier.",
+     "kind": "inferred"
+    },
+    {
+     "field": "green",
+     "text": "Shallow and wide: about 20 yds deep by 39 wide on the map, so distance control matters more than line.",
+     "kind": "map"
+    },
+    {
+     "field": "wind",
+     "text": "Plays north-west; the typical wet-season S/SW wind comes across from the left and slightly behind.",
+     "kind": "climate"
+    }
+   ],
+   "elevationFt": -1.2,
+   "slopeAdjustYd": 0,
+   "lineYd": 320,
+   "greenDepthYd": 20,
+   "greenWidthYd": 39,
+   "frontFromLineEndYd": -8,
+   "backFromLineEndYd": 12,
+   "hazards": [],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      105,
+      135
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      90,
+      120
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      64,
+      94
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "cross, left to right"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "into you"
+    }
+   ]
+  },
+  {
+   "hole": 4,
+   "par": 3,
+   "strokeIndex": 9,
+   "yards": {
+    "blue": 217,
+    "white": 193,
+    "gold": 115
+   },
+   "bearingDeg": 139.2,
+   "bearingLabel": "SE",
+   "tip": "Long par 3. Pin back? Take plenty of club.",
+   "secret": "Wrong tier on this two-tier green = 'a difficult 2-putt' (the course's own words).",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Long par 3 (217 from the Blues).",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Large, two-tiered, undulating green.",
+     "kind": "official"
+    },
+    {
+     "field": "pins",
+     "text": "Take plenty of club if the pin is back; on the wrong tier a two-putt is hard.",
+     "kind": "official"
+    },
+    {
+     "field": "local",
+     "text": "Carts on the path on this par 3.",
+     "kind": "official"
+    }
+   ],
+   "elevationFt": -3.2,
+   "slopeAdjustYd": -1,
+   "lineYd": 197,
+   "greenDepthYd": 34,
+   "greenWidthYd": 26,
+   "frontFromLineEndYd": -17,
+   "backFromLineEndYd": 17,
+   "hazards": [],
+   "landing": null,
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "cross, right to left"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "helping"
+    }
+   ]
+  },
+  {
+   "hole": 5,
+   "par": 4,
+   "strokeIndex": 13,
+   "yards": {
+    "blue": 365,
+    "white": 355,
+    "gold": 342
+   },
+   "bearingDeg": 338.0,
+   "bearingLabel": "NNW",
+   "tip": "Dogleg right. Stay below the hole — putts from above are sneaky fast.",
+   "secret": "There's a hidden bunker guarding the left side of the green.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Medium-short dogleg right.",
+     "kind": "official"
+    },
+    {
+     "field": "shape",
+     "text": "Map turn ≈ 36° to the right.",
+     "kind": "map"
+    },
+    {
+     "field": "trouble",
+     "text": "OB fence well left of the fairway; trees line most of the right.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Green slopes noticeably upward front to back; a hidden bunker guards the left side.",
+     "kind": "official"
+    },
+    {
+     "field": "pins",
+     "text": "Try to stay below the pin — a putt from above can be sneaky fast.",
+     "kind": "official"
+    },
+    {
+     "field": "safe_miss",
+     "text": "Short of the green (below the hole) is the safe miss.",
+     "kind": "inferred"
+    }
+   ],
+   "elevationFt": -1.6,
+   "slopeAdjustYd": -1,
+   "lineYd": 339,
+   "greenDepthYd": 36,
+   "greenWidthYd": 28,
+   "frontFromLineEndYd": -17,
+   "backFromLineEndYd": 19,
+   "hazards": [
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 361,
+       "carry": 365
+      },
+      "white": {
+       "reach": 351,
+       "carry": 355
+      },
+      "gold": {
+       "reach": 338,
+       "carry": 342
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      115,
+      145
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      105,
+      135
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      92,
+      122
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "into you"
+    }
+   ]
+  },
+  {
+   "hole": 6,
+   "par": 4,
+   "strokeIndex": 1,
+   "yards": {
+    "blue": 417,
+    "white": 402,
+    "gold": 312
+   },
+   "bearingDeg": 30.4,
+   "bearingLabel": "NNE",
+   "tip": "Number 1 handicap. OB all the way left and long — bail right.",
+   "secret": "Lower tier is back-right behind a deep bunker; OB fence is behind the green too.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Longest par 4 on the course; stroke index 1 on the card.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Trees and an OB fence run the entire left side; another OB fence is behind the green.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Right side: trees and two large fairway bunkers reachable for most players from the tee.",
+     "kind": "official"
+    },
+    {
+     "field": "dead_miss",
+     "text": "Left (OB fence the whole way) or long (OB behind the green).",
+     "kind": "official"
+    },
+    {
+     "field": "safe_miss",
+     "text": "Right is the lesser evil — bunkers and trees, but in play.",
+     "kind": "inferred"
+    },
+    {
+     "field": "green",
+     "text": "Large, undulating green with a lower tier back-right protected by a deep greenside bunker.",
+     "kind": "official"
+    },
+    {
+     "field": "pins",
+     "text": "Back-right pin sits on the lower tier behind the deep bunker — the middle of the green is the smart number.",
+     "kind": "inferred"
+    }
+   ],
+   "elevationFt": -0.6,
+   "slopeAdjustYd": 0,
+   "lineYd": 393,
+   "greenDepthYd": 37,
+   "greenWidthYd": 27,
+   "frontFromLineEndYd": -17,
+   "backFromLineEndYd": 20,
+   "hazards": [
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 276,
+       "carry": 297
+      },
+      "white": {
+       "reach": 261,
+       "carry": 282
+      },
+      "gold": {
+       "reach": 171,
+       "carry": 192
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 246,
+       "carry": 271
+      },
+      "white": {
+       "reach": 231,
+       "carry": 256
+      },
+      "gold": {
+       "reach": 141,
+       "carry": 166
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 400,
+       "carry": 415
+      },
+      "white": {
+       "reach": 385,
+       "carry": 400
+      },
+      "gold": {
+       "reach": 295,
+       "carry": 310
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 417,
+       "carry": 417
+      },
+      "white": {
+       "reach": 402,
+       "carry": 402
+      },
+      "gold": {
+       "reach": 312,
+       "carry": 312
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      167,
+      197
+     ],
+     "hazards_in_window": [
+      "bunker right 246–271"
+     ]
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      152,
+      182
+     ],
+     "hazards_in_window": [
+      "bunker right 231–256"
+     ]
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      62,
+      92
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "cross, left to right"
+    }
+   ]
+  },
+  {
+   "hole": 7,
+   "par": 4,
+   "strokeIndex": 11,
+   "yards": {
+    "blue": 393,
+    "white": 388,
+    "gold": 369
+   },
+   "bearingDeg": 11.8,
+   "bearingLabel": "NNE",
+   "tip": "Inviting tee shot. Big fir left, two bunkers right.",
+   "secret": "A 2018 Seattle Times writer called this the most inviting drive of the day — then hooked it into one of the few trees.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Medium-long par 4, slight dogleg left.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "A large fir guards the left side of the fairway; trees and two large fairway bunkers on the right.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Large, undulating green; bunker front-left and another back-right.",
+     "kind": "official"
+    },
+    {
+     "field": "local",
+     "text": "A power line crosses near the start of the hole (replay rule applies).",
+     "kind": "map"
+    },
+    {
+     "field": "local",
+     "text": "'This has to be the most inviting driving hole we'll see all day' — said seconds before a snap-hook into a tree.",
+     "kind": "press"
+    }
+   ],
+   "elevationFt": -1.8,
+   "slopeAdjustYd": -1,
+   "lineYd": 351,
+   "greenDepthYd": 31,
+   "greenWidthYd": 24,
+   "frontFromLineEndYd": -14,
+   "backFromLineEndYd": 16,
+   "hazards": [
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 269,
+       "carry": 304
+      },
+      "white": {
+       "reach": 264,
+       "carry": 299
+      },
+      "gold": {
+       "reach": 245,
+       "carry": 280
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 234,
+       "carry": 259
+      },
+      "white": {
+       "reach": 229,
+       "carry": 254
+      },
+      "gold": {
+       "reach": 210,
+       "carry": 235
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 357,
+       "carry": 381
+      },
+      "white": {
+       "reach": 352,
+       "carry": 376
+      },
+      "gold": {
+       "reach": 333,
+       "carry": 357
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 393,
+       "carry": 393
+      },
+      "white": {
+       "reach": 388,
+       "carry": 388
+      },
+      "gold": {
+       "reach": 369,
+       "carry": 369
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 393,
+       "carry": 393
+      },
+      "white": {
+       "reach": 388,
+       "carry": 388
+      },
+      "gold": {
+       "reach": 369,
+       "carry": 369
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 68,
+       "carry": 98
+      },
+      "white": {
+       "reach": 63,
+       "carry": 93
+      },
+      "gold": {
+       "reach": 44,
+       "carry": 74
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      143,
+      173
+     ],
+     "hazards_in_window": [
+      "bunker right 234–259"
+     ]
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      138,
+      168
+     ],
+     "hazards_in_window": [
+      "bunker right 229–254"
+     ]
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      119,
+      149
+     ],
+     "hazards_in_window": [
+      "bunker right 245–280",
+      "bunker right 210–235"
+     ]
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "into you"
+    }
+   ]
+  },
+  {
+   "hole": 8,
+   "par": 3,
+   "strokeIndex": 17,
+   "yards": {
+    "blue": 151,
+    "white": 135,
+    "gold": 111
+   },
+   "bearingDeg": 80.1,
+   "bearingLabel": "E",
+   "tip": "Short par 3, two tiers. Bunker front-right, steep bank left.",
+   "secret": "Left is a big tree and a steep bank — the miss you can't get up and down from.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Relatively short par 3 (151 Blue).",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Large, undulating, two-tiered green.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Bunker protects the front-right; a large tree and steep bank on the left.",
+     "kind": "official"
+    },
+    {
+     "field": "dead_miss",
+     "text": "Left (tree and steep bank).",
+     "kind": "inferred"
+    },
+    {
+     "field": "local",
+     "text": "Carts on the path on this par 3.",
+     "kind": "official"
+    }
+   ],
+   "elevationFt": 0.8,
+   "slopeAdjustYd": 0,
+   "lineYd": 127,
+   "greenDepthYd": 32,
+   "greenWidthYd": 24,
+   "frontFromLineEndYd": -17,
+   "backFromLineEndYd": 15,
+   "hazards": [
+    {
+     "kind": "water",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 24,
+       "carry": 151
+      },
+      "white": {
+       "reach": 8,
+       "carry": 135
+      },
+      "gold": {
+       "reach": -16,
+       "carry": 111
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 122,
+       "carry": 139
+      },
+      "white": {
+       "reach": 106,
+       "carry": 123
+      },
+      "gold": {
+       "reach": 82,
+       "carry": 99
+      }
+     }
+    }
+   ],
+   "landing": null,
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "cross, right to left"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "cross, left to right"
+    }
+   ]
+  },
+  {
+   "hole": 9,
+   "par": 5,
+   "strokeIndex": 3,
+   "yards": {
+    "blue": 482,
+    "white": 472,
+    "gold": 403
+   },
+   "bearingDeg": 198.7,
+   "bearingLabel": "SSW",
+   "tip": "Short par 5, but the pond owns the front and left. Lay up.",
+   "secret": "A big maple blocks long hitters from going for it in two — the course expects a lay-up short of the pond.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Short but troublesome par 5.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Two bunkers on each side of the fairway, reachable from the tee for most hitters.",
+     "kind": "official"
+    },
+    {
+     "field": "risk",
+     "text": "A large maple blocks big hitters from reaching in two; most players lay up just short of the pond.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "The pond lines the entire front and left side of the green; the approach carries it.",
+     "kind": "official"
+    },
+    {
+     "field": "dead_miss",
+     "text": "Short or left of the green (pond).",
+     "kind": "official"
+    },
+    {
+     "field": "local",
+     "text": "Power lines cross the approach close to the green (replay rule).",
+     "kind": "map"
+    }
+   ],
+   "elevationFt": -7.5,
+   "slopeAdjustYd": -2,
+   "lineYd": 474,
+   "greenDepthYd": 38,
+   "greenWidthYd": 31,
+   "frontFromLineEndYd": -22,
+   "backFromLineEndYd": 17,
+   "hazards": [
+    {
+     "kind": "water",
+     "side": "crosses",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 390,
+       "carry": 482
+      },
+      "white": {
+       "reach": 380,
+       "carry": 472
+      },
+      "gold": {
+       "reach": 311,
+       "carry": 403
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 248,
+       "carry": 271
+      },
+      "white": {
+       "reach": 238,
+       "carry": 261
+      },
+      "gold": {
+       "reach": 169,
+       "carry": 192
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 252,
+       "carry": 282
+      },
+      "white": {
+       "reach": 242,
+       "carry": 272
+      },
+      "gold": {
+       "reach": 173,
+       "carry": 203
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 257,
+       "carry": 275
+      },
+      "white": {
+       "reach": 247,
+       "carry": 265
+      },
+      "gold": {
+       "reach": 178,
+       "carry": 196
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 226,
+       "carry": 239
+      },
+      "white": {
+       "reach": 216,
+       "carry": 229
+      },
+      "gold": {
+       "reach": 147,
+       "carry": 160
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 239,
+       "carry": 252
+      },
+      "white": {
+       "reach": 229,
+       "carry": 242
+      },
+      "gold": {
+       "reach": 160,
+       "carry": 173
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 325,
+       "carry": 340
+      },
+      "white": {
+       "reach": 315,
+       "carry": 330
+      },
+      "gold": {
+       "reach": 246,
+       "carry": 261
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 388,
+       "carry": 416
+      },
+      "white": {
+       "reach": 378,
+       "carry": 406
+      },
+      "gold": {
+       "reach": 309,
+       "carry": 337
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      232,
+      262
+     ],
+     "hazards_in_window": [
+      "bunker right 248–271",
+      "bunker left 252–282",
+      "bunker right 257–275",
+      "bunker right 226–239",
+      "bunker right 239–252"
+     ]
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      222,
+      252
+     ],
+     "hazards_in_window": [
+      "bunker right 238–261",
+      "bunker left 242–272",
+      "bunker right 247–265",
+      "bunker right 216–229",
+      "bunker right 229–242"
+     ]
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      153,
+      183
+     ],
+     "hazards_in_window": [
+      "bunker left 246–261"
+     ]
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "into you"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "cross, right to left"
+    }
+   ]
+  },
+  {
+   "hole": 10,
+   "par": 5,
+   "strokeIndex": 2,
+   "yards": {
+    "blue": 515,
+    "white": 508,
+    "gold": 420
+   },
+   "bearingDeg": 186.3,
+   "bearingLabel": "S",
+   "tip": "Longest hole. Wide but tree-lined — slight dogleg left.",
+   "secret": "New green, large and fairly flat, tilting from front-right to back-left.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Longest par 5 on the course; slight dogleg left; wide but tree-lined fairway.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Large, relatively flat green sloping slightly from front-right to back-left; rebuilt in the latest renovation.",
+     "kind": "official"
+    },
+    {
+     "field": "shape",
+     "text": "On the map the line turns about 38° left roughly 266 yds out, so the turn comes on the second shot, not the drive.",
+     "kind": "map"
+    },
+    {
+     "field": "green",
+     "text": "Deep and narrow: about 33 yds deep by 24 wide on the map. The number matters more than the line on the approach.",
+     "kind": "map"
+    },
+    {
+     "field": "wind",
+     "text": "Plays south, straight into the typical wet-season S/SW wind, so the longest hole plays even longer in winter.",
+     "kind": "climate"
+    }
+   ],
+   "elevationFt": 2.5,
+   "slopeAdjustYd": 1,
+   "lineYd": 518,
+   "greenDepthYd": 33,
+   "greenWidthYd": 24,
+   "frontFromLineEndYd": -16,
+   "backFromLineEndYd": 17,
+   "hazards": [],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      265,
+      295
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      258,
+      288
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      170,
+      200
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "into you"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "helping"
+    }
+   ]
+  },
+  {
+   "hole": 11,
+   "par": 4,
+   "strokeIndex": 12,
+   "yards": {
+    "blue": 320,
+    "white": 310,
+    "gold": 231
+   },
+   "bearingDeg": 110.6,
+   "bearingLabel": "ESE",
+   "tip": "Plays way uphill — about 80 ft. Take more club.",
+   "secret": "The elevation model shows the green ~80 ft above the tee — the hole plays much longer than the card.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Straight, short, uphill par 4.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Hazard left, OB right.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Elevated green sloping slightly back to front.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Green center sits ≈ 82 ft above the hole's start on the elevation model.",
+     "kind": "dem"
+    },
+    {
+     "field": "pins",
+     "text": "Back-to-front slope: below the hole is the uphill putt.",
+     "kind": "inferred"
+    },
+    {
+     "field": "local",
+     "text": "One Google reviewer: 'only one hole do I actively dislike (11)'.",
+     "kind": "review"
+    },
+    {
+     "field": "green",
+     "text": "A GolfPass reviewer: on 11–14 the slope of the hillside makes green-reading 'a whole new level'.",
+     "kind": "review"
+    }
+   ],
+   "elevationFt": 81.8,
+   "slopeAdjustYd": 27,
+   "lineYd": 282,
+   "greenDepthYd": 27,
+   "greenWidthYd": 34,
+   "frontFromLineEndYd": -12,
+   "backFromLineEndYd": 15,
+   "hazards": [],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      70,
+      100
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      60,
+      90
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      190,
+      215
+     ],
+     "leaves_to_center_yd": [
+      16,
+      41
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "cross, right to left"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "helping"
+    }
+   ]
+  },
+  {
+   "hole": 12,
+   "par": 5,
+   "strokeIndex": 4,
+   "yards": {
+    "blue": 487,
+    "white": 475,
+    "gold": 368
+   },
+   "bearingDeg": 359.4,
+   "bearingLabel": "N",
+   "tip": "OB right the whole way. Fairway kicks left toward trees.",
+   "secret": "Still climbing — about 45 ft tee to green on the elevation model.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Straightaway, medium-length par 5.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "OB fence and trees line the entire right side; OB long and left of the green too.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Fairway slopes slightly left toward trees; fairway bunkers catch shots short-left of the green.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Large green front to back, very undulating.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "≈ 45 ft climb tee to green center.",
+     "kind": "dem"
+    },
+    {
+     "field": "dead_miss",
+     "text": "Right (OB fence the full length) and long-left (OB).",
+     "kind": "official"
+    }
+   ],
+   "elevationFt": 45.0,
+   "slopeAdjustYd": 15,
+   "lineYd": 468,
+   "greenDepthYd": 34,
+   "greenWidthYd": 22,
+   "frontFromLineEndYd": -15,
+   "backFromLineEndYd": 19,
+   "hazards": [
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 442,
+       "carry": 459
+      },
+      "white": {
+       "reach": 430,
+       "carry": 447
+      },
+      "gold": {
+       "reach": 323,
+       "carry": 340
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 450,
+       "carry": 465
+      },
+      "white": {
+       "reach": 438,
+       "carry": 453
+      },
+      "gold": {
+       "reach": 331,
+       "carry": 346
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 421,
+       "carry": 436
+      },
+      "white": {
+       "reach": 409,
+       "carry": 424
+      },
+      "gold": {
+       "reach": 302,
+       "carry": 317
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 293,
+       "carry": 310
+      },
+      "white": {
+       "reach": 281,
+       "carry": 298
+      },
+      "gold": {
+       "reach": 174,
+       "carry": 191
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      237,
+      267
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      225,
+      255
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      118,
+      148
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "into you"
+    }
+   ]
+  },
+  {
+   "hole": 13,
+   "par": 4,
+   "strokeIndex": 8,
+   "yards": {
+    "blue": 385,
+    "white": 360,
+    "gold": 339
+   },
+   "bearingDeg": 184.6,
+   "bearingLabel": "S",
+   "tip": "Downhill dogleg left. Stay below the hole on the humpback.",
+   "secret": "Humpback green — get above the hole and the three-putt is waiting.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Short, downhill dogleg-left par 4.",
+     "kind": "official"
+    },
+    {
+     "field": "shape",
+     "text": "≈ 49 ft drop tee to green center on the elevation model.",
+     "kind": "dem"
+    },
+    {
+     "field": "trouble",
+     "text": "Trees and two fairway bunkers on the left.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Large, undulating, humpback-shaped green; stay below the hole or risk a three-putt.",
+     "kind": "official"
+    }
+   ],
+   "elevationFt": -48.8,
+   "slopeAdjustYd": -16,
+   "lineYd": 351,
+   "greenDepthYd": 31,
+   "greenWidthYd": 25,
+   "frontFromLineEndYd": -16,
+   "backFromLineEndYd": 15,
+   "hazards": [
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 54,
+       "carry": 69
+      },
+      "white": {
+       "reach": 29,
+       "carry": 44
+      },
+      "gold": {
+       "reach": 8,
+       "carry": 23
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 319,
+       "carry": 331
+      },
+      "white": {
+       "reach": 294,
+       "carry": 306
+      },
+      "gold": {
+       "reach": 273,
+       "carry": 285
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 332,
+       "carry": 343
+      },
+      "white": {
+       "reach": 307,
+       "carry": 318
+      },
+      "gold": {
+       "reach": 286,
+       "carry": 297
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      135,
+      165
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      110,
+      140
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      89,
+      119
+     ],
+     "hazards_in_window": []
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "into you"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "helping"
+    }
+   ]
+  },
+  {
+   "hole": 14,
+   "par": 3,
+   "strokeIndex": 18,
+   "yards": {
+    "blue": 185,
+    "white": 151,
+    "gold": 137
+   },
+   "bearingDeg": 345.3,
+   "bearingLabel": "NNW",
+   "tip": "OB left. Green breaks right to left — no flat putts.",
+   "secret": "'There are no flat putts on this tricky green.'",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Medium-length par 3.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "OB left.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Green slopes right to left; no flat putts.",
+     "kind": "official"
+    },
+    {
+     "field": "safe_miss",
+     "text": "Right side — away from the OB, and putts break back toward the middle.",
+     "kind": "inferred"
+    },
+    {
+     "field": "local",
+     "text": "Carts on the path on this par 3.",
+     "kind": "official"
+    }
+   ],
+   "elevationFt": -3.0,
+   "slopeAdjustYd": -1,
+   "lineYd": 155,
+   "greenDepthYd": 30,
+   "greenWidthYd": 20,
+   "frontFromLineEndYd": -14,
+   "backFromLineEndYd": 16,
+   "hazards": [],
+   "landing": null,
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "into you"
+    }
+   ]
+  },
+  {
+   "hole": 15,
+   "par": 4,
+   "strokeIndex": 14,
+   "yards": {
+    "blue": 366,
+    "white": 342,
+    "gold": 273
+   },
+   "bearingDeg": 345.9,
+   "bearingLabel": "NNW",
+   "tip": "Cliff hole. Club DOWN — through the corner is sand.",
+   "secret": "Tee sits 60+ ft above the fairway (≈ 90 ft above the green on the elevation model). Driver runs through the dogleg into the corner bunkers.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "'The cliff hole': medium-length par 4, sharp dogleg right, stunning view from the tee.",
+     "kind": "official"
+    },
+    {
+     "field": "shape",
+     "text": "Drop from tee to fairway is over 60 ft.",
+     "kind": "official"
+    },
+    {
+     "field": "shape",
+     "text": "≈ 93 ft drop from hole start to green center on the elevation model.",
+     "kind": "dem"
+    },
+    {
+     "field": "risk",
+     "text": "You may need to club down to avoid running through the fairway into one of the two bunkers at the corner.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Two-tiered green with a severe drop-off to a right-side pin.",
+     "kind": "official"
+    },
+    {
+     "field": "pins",
+     "text": "Right pin sits below a severe drop — aim at the fat side unless you can stop it.",
+     "kind": "inferred"
+    },
+    {
+     "field": "conditions",
+     "text": "In winter the course has moved everyone to the Gold tees at the bottom of the hill instead of the cliff top (one review).",
+     "kind": "review"
+    },
+    {
+     "field": "local",
+     "text": "One golfer: a 'slicer's dream' hit 'down a 50 foot hill blindly'; Seattle Times: the kind of shot you mention to friends.",
+     "kind": "review"
+    },
+    {
+     "field": "local",
+     "text": "Note: GolfPass's course blurb says there are no blind shots; golfers call this tee shot blind. Treat it as blind.",
+     "kind": "inferred"
+    }
+   ],
+   "elevationFt": -93.3,
+   "slopeAdjustYd": -31,
+   "lineYd": 316,
+   "greenDepthYd": 36,
+   "greenWidthYd": 26,
+   "frontFromLineEndYd": -15,
+   "backFromLineEndYd": 21,
+   "hazards": [
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 316,
+       "carry": 331
+      },
+      "white": {
+       "reach": 292,
+       "carry": 307
+      },
+      "gold": {
+       "reach": 223,
+       "carry": 238
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 285,
+       "carry": 304
+      },
+      "white": {
+       "reach": 261,
+       "carry": 280
+      },
+      "gold": {
+       "reach": 192,
+       "carry": 211
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 366,
+       "carry": 366
+      },
+      "white": {
+       "reach": 342,
+       "carry": 342
+      },
+      "gold": {
+       "reach": 273,
+       "carry": 273
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      116,
+      146
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      92,
+      122
+     ],
+     "hazards_in_window": []
+    },
+    "gold": {
+     "window_yd": [
+      190,
+      215
+     ],
+     "leaves_to_center_yd": [
+      58,
+      83
+     ],
+     "hazards_in_window": [
+      "bunker left 223–238",
+      "bunker left 192–211"
+     ]
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "into you"
+    }
+   ]
+  },
+  {
+   "hole": 16,
+   "par": 3,
+   "strokeIndex": 10,
+   "yards": {
+    "blue": 175,
+    "white": 155,
+    "gold": 101
+   },
+   "bearingDeg": 34.5,
+   "bearingLabel": "NE",
+   "tip": "Water front and left. Middle of the green, take your par.",
+   "secret": "The course itself says: play for the middle and hope for a par. Bunker right is the only dry miss.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Picturesque par 3 with hazards all around a large undulating green; waterfall backdrop.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Water front and left; a bunker guards the right.",
+     "kind": "official"
+    },
+    {
+     "field": "safe_miss",
+     "text": "Right (bunker) — the only miss that stays dry.",
+     "kind": "inferred"
+    },
+    {
+     "field": "dead_miss",
+     "text": "Short or left (water).",
+     "kind": "official"
+    },
+    {
+     "field": "local",
+     "text": "2018 reviewers: a pair of waterfalls; one of them hit a shot into the base of one.",
+     "kind": "press"
+    },
+    {
+     "field": "local",
+     "text": "Carts on the path on this par 3.",
+     "kind": "official"
+    }
+   ],
+   "elevationFt": -0.2,
+   "slopeAdjustYd": 0,
+   "lineYd": 152,
+   "greenDepthYd": 33,
+   "greenWidthYd": 29,
+   "frontFromLineEndYd": -18,
+   "backFromLineEndYd": 16,
+   "hazards": [
+    {
+     "kind": "water",
+     "side": "crosses",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 56,
+       "carry": 175
+      },
+      "white": {
+       "reach": 36,
+       "carry": 155
+      },
+      "gold": {
+       "reach": -18,
+       "carry": 101
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 175,
+       "carry": 175
+      },
+      "white": {
+       "reach": 155,
+       "carry": 155
+      },
+      "gold": {
+       "reach": 101,
+       "carry": 101
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 153,
+       "carry": 167
+      },
+      "white": {
+       "reach": 133,
+       "carry": 147
+      },
+      "gold": {
+       "reach": 79,
+       "carry": 93
+      }
+     }
+    }
+   ],
+   "landing": null,
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "cross, left to right"
+    }
+   ]
+  },
+  {
+   "hole": 17,
+   "par": 4,
+   "strokeIndex": 16,
+   "yards": {
+    "blue": 355,
+    "white": 335,
+    "gold": 297
+   },
+   "bearingDeg": 348.5,
+   "bearingLabel": "NNW",
+   "tip": "Short par 4. Big bunker left, pond short-right is reachable.",
+   "secret": "The small pond short-right of the green is in range from the tee — don't hit it 'just a bit more'.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Short, straightaway par 4.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "OB right; a large bunker guards the left side of the fairway.",
+     "kind": "official"
+    },
+    {
+     "field": "risk",
+     "text": "A small pond short and right of the green is reachable from the tee for many players.",
+     "kind": "official"
+    },
+    {
+     "field": "green",
+     "text": "Relatively easy to read, very little slope.",
+     "kind": "official"
+    },
+    {
+     "field": "shape",
+     "text": "Tee sits ≈ 25 ft above the green.",
+     "kind": "dem"
+    },
+    {
+     "field": "local",
+     "text": "Power lines cross the drive zone early (replay rule).",
+     "kind": "map"
+    }
+   ],
+   "elevationFt": -25.1,
+   "slopeAdjustYd": -8,
+   "lineYd": 323,
+   "greenDepthYd": 32,
+   "greenWidthYd": 20,
+   "frontFromLineEndYd": -16,
+   "backFromLineEndYd": 17,
+   "hazards": [
+    {
+     "kind": "water",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 283,
+       "carry": 314
+      },
+      "white": {
+       "reach": 263,
+       "carry": 294
+      },
+      "gold": {
+       "reach": 225,
+       "carry": 256
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 48,
+       "carry": 59
+      },
+      "white": {
+       "reach": 28,
+       "carry": 39
+      },
+      "gold": {
+       "reach": -10,
+       "carry": 1
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 275,
+       "carry": 289
+      },
+      "white": {
+       "reach": 255,
+       "carry": 269
+      },
+      "gold": {
+       "reach": 217,
+       "carry": 231
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 267,
+       "carry": 273
+      },
+      "white": {
+       "reach": 247,
+       "carry": 253
+      },
+      "gold": {
+       "reach": 209,
+       "carry": 215
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      105,
+      135
+     ],
+     "hazards_in_window": []
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      85,
+      115
+     ],
+     "hazards_in_window": [
+      "bunker left 255–269",
+      "bunker left 247–253"
+     ]
+    },
+    "gold": {
+     "window_yd": [
+      190,
+      215
+     ],
+     "leaves_to_center_yd": [
+      82,
+      107
+     ],
+     "hazards_in_window": [
+      "water right 225–256",
+      "bunker left 217–231",
+      "bunker left 209–215"
+     ]
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "helping"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "into you"
+    }
+   ]
+  },
+  {
+   "hole": 18,
+   "par": 4,
+   "strokeIndex": 6,
+   "yards": {
+    "blue": 373,
+    "white": 365,
+    "gold": 269
+   },
+   "bearingDeg": 184.6,
+   "bearingLabel": "S",
+   "tip": "Bunkers both sides, water right. Front-left of the green is wet.",
+   "secret": "The power lines cross right where a good drive lands — if you hit them, replay it, no penalty.",
+   "notes": [
+    {
+     "field": "shape",
+     "text": "Fairly straight par 4 with bunkers guarding both sides of the fairway.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Water hazard on the right is reachable from the tee for bigger hitters.",
+     "kind": "official"
+    },
+    {
+     "field": "trouble",
+     "text": "Another water hazard protects the left side and front of the green; a bunker protects the back.",
+     "kind": "official"
+    },
+    {
+     "field": "dead_miss",
+     "text": "Short-left of the green (water).",
+     "kind": "official"
+    },
+    {
+     "field": "safe_miss",
+     "text": "Middle-to-back of the green — but not over: back bunker.",
+     "kind": "inferred"
+    },
+    {
+     "field": "local",
+     "text": "Power lines cross the line of play in the drive zone (replay rule).",
+     "kind": "map"
+    }
+   ],
+   "elevationFt": -2.8,
+   "slopeAdjustYd": -1,
+   "lineYd": 348,
+   "greenDepthYd": 42,
+   "greenWidthYd": 32,
+   "frontFromLineEndYd": -22,
+   "backFromLineEndYd": 20,
+   "hazards": [
+    {
+     "kind": "water",
+     "side": "crosses",
+     "greenside": true,
+     "byTee": {
+      "blue": {
+       "reach": 323,
+       "carry": 373
+      },
+      "white": {
+       "reach": 315,
+       "carry": 365
+      },
+      "gold": {
+       "reach": 219,
+       "carry": 269
+      }
+     }
+    },
+    {
+     "kind": "water",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 222,
+       "carry": 318
+      },
+      "white": {
+       "reach": 214,
+       "carry": 310
+      },
+      "gold": {
+       "reach": 118,
+       "carry": 214
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 251,
+       "carry": 280
+      },
+      "white": {
+       "reach": 243,
+       "carry": 272
+      },
+      "gold": {
+       "reach": 147,
+       "carry": 176
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "right",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 241,
+       "carry": 249
+      },
+      "white": {
+       "reach": 233,
+       "carry": 241
+      },
+      "gold": {
+       "reach": 137,
+       "carry": 145
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 128,
+       "carry": 143
+      },
+      "white": {
+       "reach": 120,
+       "carry": 135
+      },
+      "gold": {
+       "reach": 24,
+       "carry": 39
+      }
+     }
+    },
+    {
+     "kind": "bunker",
+     "side": "left",
+     "greenside": false,
+     "byTee": {
+      "blue": {
+       "reach": 145,
+       "carry": 158
+      },
+      "white": {
+       "reach": 137,
+       "carry": 150
+      },
+      "gold": {
+       "reach": 41,
+       "carry": 54
+      }
+     }
+    }
+   ],
+   "landing": {
+    "blue": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      123,
+      153
+     ],
+     "hazards_in_window": [
+      "water right 222–318",
+      "bunker left 251–280",
+      "bunker right 241–249"
+     ]
+    },
+    "white": {
+     "window_yd": [
+      220,
+      250
+     ],
+     "leaves_to_center_yd": [
+      115,
+      145
+     ],
+     "hazards_in_window": [
+      "water right 214–310",
+      "bunker left 243–272",
+      "bunker right 233–241"
+     ]
+    },
+    "gold": {
+     "window_yd": [
+      190,
+      215
+     ],
+     "leaves_to_center_yd": [
+      54,
+      79
+     ],
+     "hazards_in_window": [
+      "water right 118–214"
+     ]
+    }
+   },
+   "windTypical": [
+    {
+     "season": "wet season (Oct–Mar)",
+     "effect": "into you"
+    },
+    {
+     "season": "summer afternoon",
+     "effect": "helping"
+    }
+   ]
+  }
+ ]
+}

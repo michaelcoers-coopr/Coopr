@@ -17,7 +17,7 @@ describe('home tee sheet', () => {
     expect(home).not.toContain('Coming to the TestFlight build.');
     expect(home).toContain('No rounds yet. Your first one lands here.');
     expect(home).toContain("router.push('/more')");
-    expect(home).toContain("router.push('/play')");
+    expect(home).toContain("router.push('/courses')");
     expect(home).toContain("router.push('/bag')");
     expect(home).toContain('labels={[]}');
     expect(home).toContain('coursePill(');
