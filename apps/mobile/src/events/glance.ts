@@ -33,24 +33,71 @@ export function formatGlancePar(value: number | null): string {
   return value > 0 ? `+${value}` : String(value);
 }
 
+export interface LocalCard {
+  /** Strokes on this phone. A null hole is left to the cached board. */
+  holes: readonly (number | null)[] | null;
+  /** The hole the play screen is standing on. */
+  currentHole: number | null;
+  outbox: readonly { hole: number; strokes: number | null; clientSeq: number }[];
+}
+
+/** Cached holes, then this phone's card, then the latest unsent score for each hole. */
+export function mergeHoleScores(
+  cached: readonly (number | null)[],
+  local: readonly (number | null)[] | null,
+  outbox: readonly { hole: number; strokes: number | null; clientSeq: number }[],
+): (number | null)[] {
+  const holes = Array.from({ length: 18 }, (_, index) => cached[index] ?? null);
+  if (local) {
+    for (let index = 0; index < 18; index += 1) {
+      const strokes = local[index];
+      if (strokes != null) holes[index] = strokes;
+    }
+  }
+  const pending = [...outbox].sort((a, b) => a.clientSeq - b.clientSeq);
+  for (const entry of pending) {
+    if (!Number.isInteger(entry.hole) || entry.hole < 1 || entry.hole > 18 || entry.strokes == null) continue;
+    holes[entry.hole - 1] = entry.strokes;
+  }
+  return holes;
+}
+
+function scoreLine(holes: readonly (number | null)[], pars: readonly number[]): { thru: number; gross: number; toPar: number | null } {
+  let thru = 0;
+  let gross = 0;
+  let parSum = 0;
+  for (let index = 0; index < 18; index += 1) {
+    const strokes = holes[index];
+    const par = pars[index];
+    if (strokes == null || par == null) continue;
+    thru += 1;
+    gross += strokes;
+    parSum += par;
+  }
+  return { thru, gross, toPar: thru === 0 ? null : gross - parSum };
+}
+
 /** One cart screen: the team's card and where they sit. The board is the next tap. */
-export function cartGlance(event: PublicEvent, groupId: string | null, stamp: string): CartGlance {
+export function cartGlance(event: PublicEvent, groupId: string | null, stamp: string, local?: LocalCard | null): CartGlance {
   const group = event.groups.find((item) => item.id === groupId) ?? null;
   const row: BoardRow | undefined = event.rows.find((item) => item.groupId === groupId && item.playerId == null) ?? event.rows.find((item) => item.groupId === groupId);
   const startHole = group?.startingHole ?? row?.startingHole ?? null;
-  const holes = row?.holes ?? [];
-  const finished = holes.length >= 18 && holes.every((strokes) => strokes != null);
+  const holes = mergeHoleScores(row?.holes ?? [], local?.holes ?? null, local?.outbox ?? []);
+  const finished = holes.every((strokes) => strokes != null);
+  const scored = scoreLine(holes, event.pars ?? []);
+  const standing = local?.currentHole != null && local.currentHole >= 1 && local.currentHole <= 18 ? local.currentHole : null;
+  const hole = finished ? currentPlayingHole(startHole, holes) : standing ?? currentPlayingHole(startHole, holes);
   return {
     eventName: event.name,
     stamp,
     team: group?.name ?? 'Team',
     start: startLabel(startHole, group?.startWave ?? row?.startWave ?? null),
-    hole: currentPlayingHole(startHole, holes),
+    hole,
     finished,
-    gross: row && row.thru > 0 ? row.gross : null,
-    toPar: formatGlancePar(row?.toPar ?? null),
+    gross: scored.thru > 0 ? scored.gross : null,
+    toPar: formatGlancePar(scored.toPar),
     rank: row?.rank == null ? '—' : String(row.rank),
-    thru: row?.thru ?? 0,
+    thru: scored.thru,
     boardLabel: 'Leaderboard',
   };
 }

@@ -77,7 +77,7 @@ import { Glass } from '../src/design/glass';
 import { ClubStrip, ThruBar } from '../src/design/signature-ui';
 import { useReduceMotion } from '../src/design/reduce-motion';
 import { ScoreDock } from '../src/design/score-dock';
-import { MARKED_TOAST_MS, SCORE_TOAST_MS, playChrome, thruHud } from '../src/design/round-chrome';
+import { MARKED_TOAST_MS, SCORE_TOAST_MS, cartGlanceBox, playChrome, thruHud } from '../src/design/round-chrome';
 import { coachOpenHeight, coachPeekHeight } from '../src/design/round-chrome';
 import { adviceLine, estimatedPick, starterAdvice } from '../src/clubs/starter';
 import { useBagScan } from '../src/bag-scan/session';
@@ -1563,7 +1563,6 @@ export default function PlayScreen() {
         </View>
       ) : null}
       <View
-        accessible={false}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
         testID="map-pan"
@@ -1572,7 +1571,6 @@ export default function PlayScreen() {
       />
       <Text
         testID="caddie-speech"
-        accessible={false}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={styles.speechProbe}
@@ -1639,6 +1637,17 @@ export default function PlayScreen() {
         {playsLikeText && !shortLandscape ? <Text style={styles.playsLike}>{playsLikeText}</Text> : null}
         </View>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Cart glance"
+        onPress={() => {
+          const joined = loadSession();
+          router.push(joined ? `/event/${joined.code}/glance` : '/event');
+        }}
+        style={[styles.cartGlance, { position: 'absolute', left: cartGlanceBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).x, top: cartGlanceBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).y, zIndex: 7 }]}
+      >
+        <Text style={styles.cartGlanceText}>{`Cart\nglance`}</Text>
+      </Pressable>
       {hazardYards != null ? (
         <View pointerEvents="box-none" style={[styles.hazardFloat, { top: insets.top + 210 }]}>
           <Glass radius={18} contentStyle={styles.hazardFill}>
@@ -1683,7 +1692,7 @@ export default function PlayScreen() {
       <Animated.View testID="coach-sheet" style={[styles.sheet, sheetStyle, justYards ? { display: 'none' } : null, { bottom: coachBottom + toastLift + (sheetOpen ? keyboard : 0), zIndex: sheetOpen ? 8 : 2 }]}>
         <Glass radius={28} style={styles.sheetGlass} contentStyle={styles.sheetFill}>
           <SheetBall reduceMotion={reduceMotion} compact />
-          {liveMark ? (
+          {sheetOpen && liveMark ? (
             <View style={styles.eventMark}>
               {liveMark.logoUrl ? <LogoMark logo={{ id: 'hole', name: liveMark.line, dataUrl: liveMark.logoUrl, slot: 'hole', hole: hole.holeNumber }} height={28} /> : null}
               <Text numberOfLines={1} style={styles.eventMarkText}>{liveMark.line}</Text>
@@ -1714,19 +1723,6 @@ export default function PlayScreen() {
                   <Text style={styles.draftDismissText}>Dismiss</Text>
                 </Pressable>
               </View>
-            ) : null}
-            {sheetOpen ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cart glance"
-                onPress={() => {
-                  const joined = loadSession();
-                  router.push(joined ? `/event/${joined.code}/glance` : '/event');
-                }}
-                style={styles.cartGlance}
-              >
-                <Text style={styles.cartGlanceText}>Cart glance</Text>
-              </Pressable>
             ) : null}
             {sheetOpen ? <View style={styles.tabs}>
               {(['course', 'coach', 'stats'] as const).map((tab) => (
@@ -2510,8 +2506,8 @@ const styles = StyleSheet.create({
   eventLogo: { width: 72, height: 28 },
   eventMarkText: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, fontWeight: '700', flex: 1 },
   mulliganHit: { minHeight: 56, minWidth: 56, justifyContent: 'center', paddingHorizontal: 8 },
-  cartGlance: { minHeight: 56, minWidth: 56, marginHorizontal: 12, marginBottom: 8, borderRadius: 14, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
-  cartGlanceText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  cartGlance: { width: 56, height: 56, minHeight: 56, minWidth: 56, borderRadius: 14, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
+  cartGlanceText: { color: '#FFFFFF', fontSize: 12, lineHeight: 14, fontWeight: '800', textAlign: 'center' },
   fullHole: { position: 'absolute', left: 12, zIndex: 5 },
   fullHoleFill: { minHeight: 36, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   fullHoleText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, fontWeight: font.semibold },

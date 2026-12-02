@@ -147,6 +147,13 @@ export function queueEventScore(hole: number, strokes: number | null, store: Sto
   return entry;
 }
 
+/** Unsent scores for this team. The latest tap for a hole is last. */
+export function localEventScores(code: string, groupId: string, store: StorageLike = storage()): { hole: number; strokes: number | null; clientSeq: number }[] {
+  return loadOutbox(store)
+    .filter((entry) => entry.eventCode.toUpperCase() === code.toUpperCase() && entry.groupId === groupId && entry.strokes != null)
+    .map((entry) => ({ hole: entry.hole, strokes: entry.strokes, clientSeq: entry.clientSeq }));
+}
+
 export function outboxNote(store: StorageLike = storage()): string | null {
   const items = loadOutbox(store);
   if (items.some((item) => item.status === 'conflict')) return 'Score held';

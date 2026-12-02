@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, touch } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
-import { contestWinnerLines, formatToPar, tvLines } from './scoring';
+import { boardIsFinal, contestWinnerLines, formatToPar, tvLines } from './scoring';
 import { eventStamp } from './stamp';
 import { startLabel } from './starts';
 import type { BoardRow, Logo, PublicEvent } from './types';
@@ -86,7 +86,7 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
       <Text style={styles.kicker}>{event.charityName}</Text>
       <Text style={styles.cardTitle}>{event.name}</Text>
       <Text style={styles.note}>{eventStamp(event)}</Text>
-      {contestWinnerLines(event).map((line) => <Text key={line} style={styles.note}>{line}</Text>)}
+      {boardIsFinal(event.rows) ? contestWinnerLines(event).map((line) => <Text key={line} style={styles.note}>{line}</Text>) : null}
       <Text style={styles.note}>{`${event.courseName} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'}`}</Text>
       {board ? <LogoFit logo={board} height={36} /> : null}
       {(() => {

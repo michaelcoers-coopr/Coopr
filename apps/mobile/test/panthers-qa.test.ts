@@ -9,6 +9,8 @@ import { currentPlayingHole } from '../src/events/shotgun';
 import { duplicateStartLabels, nextOpenStart } from '../src/events/starts';
 import { eventStamp } from '../src/events/stamp';
 import { cachedPublicEvent, rememberPublicEvent } from '../src/events/client';
+import { cartGlanceBox, playChrome, boxesOverlap } from '../src/design/round-chrome';
+import { boardIsFinal, COUNTBACK_NOTE, TV_PAGE, tvLines } from '../src/events/scoring';
 import { createEventStore } from '../src/events/store';
 import type { PublicEvent } from '../src/events/types';
 import { parseRosterCsv, publicPlayerName } from '../src/events/teams-csv';
@@ -333,7 +335,107 @@ describe('Panthers QA', () => {
     expect(read('../app/event/check-in.tsx')).toContain('Starts');
     expect(read('../app/event/awards.tsx')).toContain('Save longest drive');
     expect(read('../app/event/awards.tsx')).toContain('Save closest to the pin');
-    expect(read('../app/play.tsx')).toContain('minHeight: 56');
-    expect(read('../app/play.tsx')).toContain('sheetOpen ?');
+    expect(read('../app/play.tsx')).toContain('width: 56, height: 56');
+  });
+
+  it('uses the phone hole and the latest local score when the cached board is behind', () => {
+    const cached = Array.from({ length: 18 }, (_, index) => (index < 13 ? 4 : null));
+    const glance = cartGlance(
+      {
+        name: 'Panthers',
+        pars: Array.from({ length: 18 }, () => 4),
+        groups: [{ id: 'g', name: 'Cats', nameClaimed: true, waitlist: false, startingHole: 1, startWave: 'A', players: [] }],
+        rows: [{ key: 'g', groupId: 'g', playerId: null, name: 'Cats', thru: 13, gross: 52, toPar: 0, rank: 1, waitlist: false, startingHole: 1, startWave: 'A', holes: cached, mulligansUsed: 0, mulliganCap: 0 }],
+      } as PublicEvent,
+      'g',
+      'stamp',
+      {
+        holes: cached.map((strokes, index) => (index === 13 || index === 14 ? 5 : strokes)),
+        currentHole: 16,
+        outbox: [{ hole: 15, strokes: 5, clientSeq: 2 }],
+      },
+    );
+    expect(glance.hole).toBe(16);
+    expect(glance.thru).toBe(15);
+    expect(glance.finished).toBe(false);
+    expect(glance.gross).toBe(13 * 4 + 10);
+  });
+
+  it('lets a team be created with a placeholder scorer and a second claim watches', () => {
+    const events = store();
+    const made = events.create({
+      name: 'Bare',
+      charityName: 'Panthers',
+      date: '2027-05-23',
+      startTime: '07:30',
+      format: 'scramble',
+      startStyle: 'shotgun',
+      groups: [{ name: 'Open', players: [{ name: '', role: 'scorer' }] }],
+    });
+    if (!made.ok) throw new Error(made.error);
+    expect(made.event.groups[0]?.players[0]?.name).toBe('');
+    const group = made.event.groups[0];
+    const scorer = group?.players[0];
+    if (!group || !scorer) throw new Error('scorer');
+    const first = events.join(made.event.code, { groupId: group.id, playerId: scorer.id, playerName: 'Casey' });
+    if (!first.ok) throw new Error(first.error);
+    expect(first.role).toBe('scorer');
+    const second = events.join(made.event.code, { groupId: group.id, playerId: scorer.id, playerName: 'Quinn' });
+    if (!second.ok) throw new Error(second.error);
+    expect(second.role).toBe('viewer');
+  });
+
+  it('keeps Cart glance clear of the plate and the par dock on every phone width', () => {
+    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    for (const size of [
+      { width: 320, height: 568 },
+      { width: 375, height: 667 },
+      { width: 390, height: 844 },
+      { width: 414, height: 896 },
+      { width: 430, height: 932 },
+    ]) {
+      const chrome = playChrome({ screenWidth: size.width, screenHeight: size.height, safe });
+      const glance = cartGlanceBox({ screenWidth: size.width, screenHeight: size.height, safe });
+      const dock = { x: 0, y: size.height - 8 - chrome.actionHeight, w: size.width, h: chrome.actionHeight };
+      expect(glance.w, `${size.width}`).toBe(56);
+      expect(glance.h, `${size.width}`).toBe(56);
+      expect(boxesOverlap(glance, chrome.plate), `${size.width} plate`).toBe(false);
+      expect(boxesOverlap(glance, chrome.menu), `${size.width} ask`).toBe(false);
+      expect(boxesOverlap(glance, dock), `${size.width} dock`).toBe(false);
+      expect(glance.x + glance.w).toBeLessThanOrEqual(size.width);
+      expect(glance.y).toBeGreaterThanOrEqual(0);
+    }
+    expect(read('../app/event/[code]/glance.tsx')).toContain('getCurrentPositionAsync');
+    expect(read('../app/event/[code]/glance.tsx')).toContain('glance?.finished');
+  });
+
+  it('pages the TV under the top five and holds contest winners for the final board', () => {
+    const rows = Array.from({ length: 14 }, (_, index) => ({
+      key: `t${index}`,
+      groupId: `t${index}`,
+      playerId: null,
+      name: `T${index}`,
+      thru: 4,
+      gross: 16,
+      toPar: index,
+      rank: index + 1,
+      waitlist: false,
+      startingHole: 1,
+      holes: Array.from({ length: 18 }, (_, hole) => (hole < 4 ? 4 : null)),
+      mulligansUsed: 0,
+      mulliganCap: 0,
+    }));
+    const first = tvLines(rows, 0);
+    const next = tvLines(rows, 1);
+    expect(first.pinned).toHaveLength(5);
+    expect(first.spinning).toHaveLength(TV_PAGE);
+    expect(next.spinning[0]?.key).not.toBe(first.spinning[0]?.key);
+    expect(next.pinned.map((row) => row.key)).toEqual(first.pinned.map((row) => row.key));
+    expect(boardIsFinal(rows)).toBe(false);
+    const done = rows.map((row) => ({ ...row, thru: 18 }));
+    expect(boardIsFinal(done)).toBe(true);
+    expect(COUNTBACK_NOTE).toContain('holes 10');
+    expect(read('../app/event/[code]/tv.tsx')).toContain('lined.final');
+    expect(read('../src/events/web-board.tsx')).not.toContain('SPONSOR_MENU');
   });
 });

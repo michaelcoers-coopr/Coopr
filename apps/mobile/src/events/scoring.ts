@@ -165,21 +165,33 @@ export function leaderboard(event: Pick<StoredEvent, 'format' | 'groups' | 'scor
  * Before anyone posts, every team stays, ordered by starting hole.
  * After that, the top five stay put and only the rest rotate.
  */
-export function tvLines(rows: readonly BoardRow[], shift: number): { pinned: BoardRow[]; spinning: BoardRow[]; yetToStart: number; starting: boolean } {
+/** How many teams sit under the pinned five before the page turns. */
+export const TV_PAGE = 6;
+
+export const COUNTBACK_NOTE = 'Ties are broken on holes 10–18, then the last 6, the last 3, and the 18th.';
+
+/** Every playing team has posted 18 holes. Contest winners wait for this. */
+export function boardIsFinal(rows: readonly BoardRow[]): boolean {
+  const playing = rows.filter((row) => !row.waitlist);
+  if (playing.length === 0) return false;
+  return playing.every((row) => row.thru >= 18 || (row.holes != null && row.holes.length >= 18 && row.holes.every((strokes) => strokes != null)));
+}
+
+export function tvLines(rows: readonly BoardRow[], shift: number): { pinned: BoardRow[]; spinning: BoardRow[]; yetToStart: number; starting: boolean; final: boolean; page: number; pages: number } {
   const played = rows.some((row) => row.thru > 0 && !row.waitlist);
   if (!played) {
     const pinned = rows
       .filter((row) => !row.waitlist)
       .slice()
       .sort((a, b) => (a.startingHole ?? 99) - (b.startingHole ?? 99) || a.name.localeCompare(b.name));
-    return { pinned, spinning: [], yetToStart: 0, starting: true };
+    return { pinned, spinning: [], yetToStart: 0, starting: true, final: false, page: 0, pages: 0 };
   }
   const windowed = boardWindow(rows);
   const rest = windowed.rest;
-  const count = rest.length;
-  const start = count === 0 ? 0 : ((shift % count) + count) % count;
-  const spinning = count === 0 ? [] : [...rest.slice(start), ...rest.slice(0, start)];
-  return { pinned: windowed.pinned, spinning, yetToStart: windowed.yetToStart, starting: false };
+  const pages = Math.max(1, Math.ceil(rest.length / TV_PAGE));
+  const page = rest.length === 0 ? 0 : ((shift % pages) + pages) % pages;
+  const spinning = rest.slice(page * TV_PAGE, page * TV_PAGE + TV_PAGE);
+  return { pinned: windowed.pinned, spinning, yetToStart: windowed.yetToStart, starting: false, final: boardIsFinal(rows), page, pages };
 }
 
 export function boardWindow(rows: readonly BoardRow[]): { pinned: BoardRow[]; rest: BoardRow[]; yetToStart: number } {

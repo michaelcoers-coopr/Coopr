@@ -313,7 +313,7 @@ export function HoleMap(props: HoleMapProps) {
     >
       {photoBox && plate ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.photoLayer]}>
-          <Image accessible={false} source={plate.placeholder} fadeDuration={0} resizeMode="stretch" style={[styles.photoImage, photoBox]} />
+          <Image accessibilityElementsHidden importantForAccessibility="no-hide-descendants" source={plate.placeholder} fadeDuration={0} resizeMode="stretch" style={[styles.photoImage, photoBox]} />
           <Image
             accessible
             accessibilityLabel="Stylized aerial of this hole. Not current conditions."
@@ -324,13 +324,10 @@ export function HoleMap(props: HoleMapProps) {
           />
         </View>
       ) : null}
-      <Svg
+      <View
         style={styles.vectorOverlay}
-        width="100%"
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="xMidYMid meet"
-        onPress={(event) => {
+        onStartShouldSetResponder={() => true}
+        onResponderRelease={(event) => {
           const x = event.nativeEvent.locationX;
           const y = event.nativeEvent.locationY;
           if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -341,6 +338,13 @@ export function HoleMap(props: HoleMapProps) {
           }
           props.onTap(projection.toLatLon(x, y));
         }}
+      >
+      <Svg
+        pointerEvents="none"
+        width="100%"
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
       >
         {bleed ? (
           <Defs>
@@ -535,7 +539,7 @@ export function HoleMap(props: HoleMapProps) {
           </G>
         ) : null}
         {placed.dots.map((dot) => (
-          <G key={dot.id} accessible={false}>
+          <G key={dot.id}>
             <Circle cx={dot.at.x} cy={dot.at.y} r={GREEN_DOT / 2 + DOT_STROKE} fill="#0B1F3A" />
             <Circle cx={dot.at.x} cy={dot.at.y} r={GREEN_DOT / 2} fill="#FFFFFF" />
           </G>
@@ -548,7 +552,7 @@ export function HoleMap(props: HoleMapProps) {
               const x = dot.at.x - w / 2;
               const y = dot.at.y + 12;
               return (
-                <G accessible={false}>
+                <G>
                   <Rect x={x} y={y} width={w} height={28} rx={10} fill="rgba(11,31,58,0.92)" />
                   <MapText x={dot.at.x} y={y + 20} fill="#FFFFFF" fontSize={17} fontWeight="700" fontFamily={font.family} fontFeatureSettings='"tnum"' textAnchor="middle" style={mapLabelStyle}>
                     {flash.text}
@@ -617,6 +621,7 @@ export function HoleMap(props: HoleMapProps) {
         ) : null}
         {props.measure.length > 1 ? <Polyline points={pointsOf(props.measure, projection)} fill="none" stroke={colors.red} strokeWidth={3} /> : null}
       </Svg>
+      </View>
       <View pointerEvents="box-none" style={styles.dotHits}>
         {placed.dots.map((dot) => (
           <View

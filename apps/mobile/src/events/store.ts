@@ -257,9 +257,10 @@ export function createEventStore(options: StoreOptions = {}) {
         }
         const players = [];
         for (const player of group.players) {
+          if (!isRole(player.role)) return { ok: false, status: 400, error: 'Name each player.' };
           const named = playerName(player.name);
-          if (!named || !isRole(player.role)) return { ok: false, status: 400, error: 'Name each player.' };
-          players.push({ id: id(), name: named, role: player.role, token: null, claimed: false });
+          if (!named && player.role !== 'scorer') return { ok: false, status: 400, error: 'Name each player.' };
+          players.push({ id: id(), name: named ?? '', role: player.role, token: null, claimed: false });
         }
         if (players.filter((player) => player.role === 'scorer').length !== 1) {
           return { ok: false, status: 400, error: 'Each group needs one scorer.' };

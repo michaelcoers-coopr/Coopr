@@ -5,7 +5,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { LatLon } from '@coopr/domain';
 import { useDisplayFace } from '../../../src/design/display-font';
 import { auburnHoleCard } from '../../../src/events/auburn-card';
-import { loadPublicEvent, loadSession } from '../../../src/events/client';
+import { loadPublicEvent, loadSession, localEventScores } from '../../../src/events/client';
+import { useLocalStore } from '../../../src/local-store';
 import { cartGlance } from '../../../src/events/glance';
 import { glanceGreenYards } from '../../../src/events/green';
 import { eventStamp } from '../../../src/events/stamp';
@@ -19,6 +20,7 @@ export default function CartGlanceScreen() {
   const code = typeof params.code === 'string' ? params.code.toUpperCase() : '';
   const display = useDisplayFace();
   const session = loadSession();
+  const local = useLocalStore();
   const [event, setEvent] = useState<PublicEvent | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [here, setHere] = useState<LatLon | null>(null);
@@ -38,9 +40,13 @@ export default function CartGlanceScreen() {
     void Location.requestForegroundPermissionsAsync()
       .then(async (permission) => {
         if (!permission.granted || stop) return;
-        watch = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 4, timeInterval: 2000 }, (position) => {
+        const place = (position: Location.LocationObject) => {
           if (!stop) setHere({ lat: position.coords.latitude, lon: position.coords.longitude });
-        });
+        };
+        const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.BestForNavigation });
+        place(current);
+        if (stop) return;
+        watch = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 4, timeInterval: 2000 }, place);
         if (stop) watch.remove();
       })
       .catch(() => undefined);
@@ -51,7 +57,13 @@ export default function CartGlanceScreen() {
   }, []);
   const joinedId = session?.code === code ? session.groupId : null;
   const groupId = joinedId ?? picked;
-  const glance = event && groupId ? cartGlance(event, groupId, eventStamp(event)) : null;
+  const glance = event && groupId
+    ? cartGlance(event, groupId, eventStamp(event), {
+        holes: session?.code === code && local.inProgress ? local.holes : null,
+        currentHole: session?.code === code && local.inProgress ? local.currentHole : null,
+        outbox: localEventScores(code, groupId),
+      })
+    : null;
   const courseKey = courseKeyForName(event?.courseName);
   const yards = glance && courseKey ? glanceGreenYards(courseKey, glance.hole, here) : null;
   const card = glance && event?.courseName.includes('Auburn') ? auburnHoleCard(glance.hole) : null;
@@ -73,12 +85,16 @@ export default function CartGlanceScreen() {
           <Text style={{ color: '#0B1F3A', fontFamily: display, fontSize: glance?.finished ? 40 : 64, lineHeight: glance?.finished ? 44 : 64 }}>{glance?.finished ? 'FINISHED' : glance?.hole ?? '—'}</Text>
           <Text style={{ color: '#0B1F3A', fontSize: 18, fontWeight: '800' }}>{glance?.team ?? ''}</Text>
           {glance?.start ? <Note>{`Starts ${glance.start}`}</Note> : null}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Yard label="F" value={yards ? String(yards.front) : ''} face={display} />
-            <Yard label="C" value={yards ? String(yards.center) : ''} face={display} />
-            <Yard label="B" value={yards ? String(yards.back) : ''} face={display} />
-          </View>
-          <Note>{yards ? 'Estimated from the map. Not a survey.' : 'Front, center, and back stay blank until the phone is on this hole.'}</Note>
+          {glance?.finished ? null : (
+            <>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Yard label="F" value={yards ? String(yards.front) : ''} face={display} />
+                <Yard label="C" value={yards ? String(yards.center) : ''} face={display} />
+                <Yard label="B" value={yards ? String(yards.back) : ''} face={display} />
+              </View>
+              <Note>{yards ? 'Estimated from the map. Not a survey.' : 'Front, center, and back stay blank until the phone is on this hole.'}</Note>
+            </>
+          )}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Score label="GROSS" value={glance?.gross == null ? '—' : String(glance.gross)} face={display} />
             <Score label="TO PAR" value={glance?.toPar ?? '—'} face={display} tone={glance?.toPar.startsWith('+') ? '#C8102E' : '#0B1F3A'} />

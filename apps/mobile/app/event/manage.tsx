@@ -6,6 +6,7 @@ import { pickLogoFile } from '../../src/events/pick-logo';
 import { JoinQr } from '../../src/events/qr';
 import type { PublicEvent } from '../../src/events/types';
 import { mulliganLine } from '../../src/events/mulligans';
+import { teamNameProblem } from '../../src/events/teams-csv';
 import { duplicateStartLabels, nextOpenStart } from '../../src/events/starts';
 import { SPONSOR_MENU } from '../../src/events/sponsor-menu';
 import { BigButton, Choice, EventFrame, EventTitle, FieldLabel, ink, inputStyle, LeaderboardTable, LogoFit, Note } from '../../src/events/ui';
@@ -111,6 +112,11 @@ export default function ManageEvent() {
   };
 
   const addTeam = async () => {
+    const problem = teamNameProblem(teamName.trim());
+    if (problem) {
+      setError(problem);
+      return;
+    }
     const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, { method: 'PATCH', token, body: { addTeam: { name: teamName } } });
     if (result.status !== 200) setError(typeof result.body.error === 'string' ? result.body.error : 'The team did not save.');
     else {

@@ -182,3 +182,19 @@ export function playChrome(input: { screenWidth: number; screenHeight: number; s
     actionHeight: actionDockHeight(width, height),
   };
 }
+
+/** A 56px Cart glance beside the yardage plate, clear of Ask, the plate, and the par dock. */
+export function cartGlanceBox(input: { screenWidth: number; screenHeight: number; safe: Insets }): Box {
+  const chrome = playChrome(input);
+  const width = Number.isFinite(input.screenWidth) && input.screenWidth > 0 ? input.screenWidth : 393;
+  const size = 56;
+  const x = Math.min(chrome.plate.x + chrome.plate.w + 8, width - input.safe.right - 8 - size);
+  let y = chrome.plate.y;
+  const box = { x, y, w: size, h: size };
+  if (boxesOverlap(box, chrome.menu)) y = chrome.menu.y + chrome.menu.h + 8;
+  const placed = { x, y, w: size, h: size };
+  if (boxesOverlap(placed, chrome.plate)) {
+    return { x: chrome.pill.x, y: chrome.plate.y + chrome.plate.h + 8, w: size, h: size };
+  }
+  return placed;
+}

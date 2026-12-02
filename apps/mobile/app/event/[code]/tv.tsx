@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useDisplayFace } from '../../../src/design/display-font';
 import { loadPublicEvent, POLL_MS } from '../../../src/events/client';
-import { contestLine, contestWinnerLines, formatToPar, tvLines } from '../../../src/events/scoring';
+import { COUNTBACK_NOTE, contestLine, contestWinnerLines, formatToPar, tvLines } from '../../../src/events/scoring';
 import { startLabel } from '../../../src/events/starts';
 import { eventStamp } from '../../../src/events/stamp';
 import { LogoMark } from '../../../src/events/ui';
@@ -55,6 +55,7 @@ export default function TvBoard() {
   const closest = contestLine('Closest to the pin', event?.contests.closestToPin ?? []);
   const drive = contestLine('Longest drive', event?.contests.longestDrive ?? []);
   const logo = logos.length > 0 ? logos[logoIndex % logos.length] ?? null : null;
+  const winners = lined.final ? contestWinnerLines(event ?? { contestsLocked: false, contestAwards: [] }) : [];
   const ordered = [...lined.pinned, ...lined.spinning];
 
   return (
@@ -65,10 +66,12 @@ export default function TvBoard() {
         <Text style={{ color: navy, fontFamily: display, fontSize: 64, lineHeight: 68 }}>{event?.name ?? code}</Text>
         {event ? <Text style={{ color: navy, fontSize: 22, fontWeight: '800' }}>{eventStamp(event)}</Text> : null}
         {title ? <Text style={{ color: navy, fontSize: 22, fontWeight: '800' }}>{`Presented by ${title.name}`}</Text> : null}
-        {contestWinnerLines(event ?? { contestsLocked: false }).length === 0 && closest ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{closest}</Text> : null}
-        {contestWinnerLines(event ?? { contestsLocked: false }).length === 0 && drive ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{drive}</Text> : null}
+        {!lined.final && closest ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{closest}</Text> : null}
+        {!lined.final && drive ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{drive}</Text> : null}
         {logo ? <LogoMark logo={logo} height={64} /> : null}
-        {contestWinnerLines(event ?? { contestsLocked: false, contestAwards: [] }).map((line) => <Text key={line} style={{ color: navy, fontSize: 18, fontWeight: '800' }}>{line}</Text>)}
+        {winners.map((line) => <Text key={line} style={{ color: navy, fontSize: 18, fontWeight: '800' }}>{line}</Text>)}
+        {lined.final ? <Text style={{ color: navy, fontSize: 16, fontWeight: '700' }}>{COUNTBACK_NOTE}</Text> : null}
+        {lined.pages > 1 ? <Text style={{ color: navy, fontSize: 16, fontWeight: '800' }}>{`Page ${lined.page + 1} of ${lined.pages}`}</Text> : null}
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, gap: 8 }}>
         {lined.yetToStart > 0 ? <Text style={{ color: white, fontSize: 22, fontWeight: '800' }}>{`${lined.yetToStart} teams yet to start`}</Text> : null}

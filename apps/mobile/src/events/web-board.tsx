@@ -1,11 +1,10 @@
 import { Text, View } from 'react-native';
 import { useDisplayFace } from '../design/display-font';
 import { mulliganLine } from './mulligans';
-import { contestLine, contestWinnerLines, formatToPar, tvLines } from './scoring';
+import { contestLine, contestWinnerLines, formatToPar, tvLines, boardIsFinal } from './scoring';
 import { eventStamp } from './stamp';
 import { startLabel } from './starts';
 import { LogoMark } from './ui';
-import { SPONSOR_MENU } from './sponsor-menu';
 import type { PublicEvent } from './types';
 
 /** Public web board. The accent is the event's color. The phone app does not use this view. */
@@ -27,9 +26,9 @@ export function WebBoard({ event }: { event: PublicEvent }) {
       {title ? <Text style={{ color: accent, fontSize: 18, fontWeight: '800' }}>{`Presented by ${title.name}`}</Text> : null}
       <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{[event.courseName, event.courseAddress, event.includesCart ? 'Golf and cart' : '', 'No handicaps'].filter(Boolean).join(' · ')}</Text>
       {event.mulliganMax > 0 ? <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{`${mulliganLine(event)} Prepaid with a coin or ticket. This board only counts them.`}</Text> : null}
-      {contestWinnerLines(event).length === 0 && closest ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{closest}</Text> : null}
-      {contestWinnerLines(event).length === 0 && drive ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{drive}</Text> : null}
-      {contestWinnerLines(event).map((line) => <Text key={line} style={{ color: accent, fontSize: 16, fontWeight: '800' }}>{line}</Text>)}
+      {!boardIsFinal(event.rows) && closest ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{closest}</Text> : null}
+      {!boardIsFinal(event.rows) && drive ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{drive}</Text> : null}
+      {boardIsFinal(event.rows) ? contestWinnerLines(event).map((line) => <Text key={line} style={{ color: accent, fontSize: 16, fontWeight: '800' }}>{line}</Text>) : null}
       {cup ? <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{`Panther Cup presented by ${cup.name}`}</Text> : null}
       {partner ? (
         <View style={{ gap: 4 }}>
@@ -62,7 +61,6 @@ export function WebBoard({ event }: { event: PublicEvent }) {
           <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{event.friends.join(' · ')}</Text>
         </View>
       ) : null}
-      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13 }}>{`Sponsor menu, for reference only. ${SPONSOR_MENU.map((item) => `${item.label} ${item.price}`).join(' · ')}`}</Text>
     </View>
   );
 }
