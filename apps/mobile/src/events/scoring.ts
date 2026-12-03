@@ -170,11 +170,64 @@ export const TV_PAGE = 6;
 
 export const COUNTBACK_NOTE = 'Ties are broken on holes 10–18, then the last 6, the last 3, and the 18th.';
 
-/** Every playing team has posted 18 holes. Contest winners wait for this. */
+/** A team still on the course has posted at least one hole and has not finished. */
+function stillPlaying(row: BoardRow): boolean {
+  if (row.waitlist || row.thru <= 0) return false;
+  if (row.thru >= 18) return false;
+  if (row.holes != null && row.holes.length >= 18 && row.holes.every((strokes) => strokes != null)) return false;
+  return true;
+}
+
+/**
+ * Finished teams stay final when a late team is added with no score.
+ * A team that has started and not finished keeps the board open.
+ */
 export function boardIsFinal(rows: readonly BoardRow[]): boolean {
-  const playing = rows.filter((row) => !row.waitlist);
-  if (playing.length === 0) return false;
-  return playing.every((row) => row.thru >= 18 || (row.holes != null && row.holes.length >= 18 && row.holes.every((strokes) => strokes != null)));
+  const started = rows.filter((row) => !row.waitlist && row.thru > 0);
+  if (started.length === 0) return false;
+  return !started.some(stillPlaying);
+}
+
+/** Shared places read T1. A rank the countback separated stays a plain number. */
+export function rankLabel(rank: number | null, rows: readonly { rank: number | null }[]): string {
+  if (rank == null) return '–';
+  const tied = rows.some((row) => row !== undefined && row.rank === rank) && rows.filter((row) => row.rank === rank).length > 1;
+  return tied ? `T${rank}` : String(rank);
+}
+
+/** Header plus the pinned five and one full page fit this screen. */
+export function tvBoardMetrics(screenWidth: number, screenHeight: number): { pad: number; header: number; row: number; title: number; line: number; rank: number; name: number; score: number; rankWidth: number; scoreWidth: number; rows: number } {
+  const width = Number.isFinite(screenWidth) && screenWidth > 0 ? screenWidth : 1280;
+  const height = Number.isFinite(screenHeight) && screenHeight > 0 ? screenHeight : 720;
+  const rows = 5 + TV_PAGE;
+  const pad = Math.max(6, Math.round(Math.min(width, height) * 0.012));
+  const available = Math.max(rows * 20, height - pad * 2);
+  let header = Math.floor(available * 0.3);
+  let row = Math.floor((available - header) / rows);
+  while (pad * 2 + header + row * rows > height && header > 64) {
+    header -= 1;
+  }
+  while (pad * 2 + header + row * rows > height && row > 18) {
+    row -= 1;
+  }
+  const title = Math.max(16, Math.min(64, Math.floor(header * 0.26)));
+  const line = Math.max(11, Math.min(26, Math.floor((header - title) / 7)));
+  const rank = Math.max(14, Math.min(64, Math.floor(row * 0.62)));
+  const name = Math.max(12, Math.min(40, Math.floor(row * 0.38)));
+  const score = rank;
+  return {
+    pad,
+    header,
+    row,
+    title,
+    line,
+    rank,
+    name,
+    score,
+    rankWidth: Math.max(48, Math.round(rank * 1.8)),
+    scoreWidth: Math.max(56, Math.round(score * 2)),
+    rows,
+  };
 }
 
 export function tvLines(rows: readonly BoardRow[], shift: number): { pinned: BoardRow[]; spinning: BoardRow[]; yetToStart: number; starting: boolean; final: boolean; page: number; pages: number } {

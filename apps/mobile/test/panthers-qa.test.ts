@@ -4,13 +4,12 @@ import { auburnHoleCard } from '../src/events/auburn-card';
 import { cartGlance, glanceAboveFold } from '../src/events/glance';
 import { glanceGreenYards, holeLine, pointAlongLine } from '../src/events/green';
 import { mulliganLine } from '../src/events/mulligans';
-import { contestWinnerLines } from '../src/events/scoring';
+import { boardIsFinal, contestWinnerLines, COUNTBACK_NOTE, leaderboard, rankLabel, TV_PAGE, tvBoardMetrics, tvLines } from '../src/events/scoring';
 import { currentPlayingHole } from '../src/events/shotgun';
 import { duplicateStartLabels, nextOpenStart } from '../src/events/starts';
 import { eventStamp } from '../src/events/stamp';
 import { cachedPublicEvent, rememberPublicEvent } from '../src/events/client';
-import { cartGlanceBox, playChrome, boxesOverlap } from '../src/design/round-chrome';
-import { boardIsFinal, COUNTBACK_NOTE, TV_PAGE, tvLines } from '../src/events/scoring';
+import { boxesOverlap, cartGlanceBox, eventMarkBox, playChrome } from '../src/design/round-chrome';
 import { createEventStore } from '../src/events/store';
 import type { PublicEvent } from '../src/events/types';
 import { parseRosterCsv, publicPlayerName } from '../src/events/teams-csv';
@@ -404,7 +403,15 @@ describe('Panthers QA', () => {
       expect(boxesOverlap(glance, dock), `${size.width} dock`).toBe(false);
       expect(glance.x + glance.w).toBeLessThanOrEqual(size.width);
       expect(glance.y).toBeGreaterThanOrEqual(0);
+      const mark = eventMarkBox({ screenWidth: size.width, screenHeight: size.height, safe });
+      const sheetTop = size.height - 8 - chrome.actionHeight - 12 - chrome.coachPeek;
+      expect(mark.h, `${size.width} mark`).toBe(56);
+      expect(mark.y + mark.h, `${size.width} coach`).toBeLessThanOrEqual(sheetTop);
+      expect(boxesOverlap(mark, glance), `${size.width} glance`).toBe(false);
+      expect(boxesOverlap(mark, dock), `${size.width} dock`).toBe(false);
     }
+    expect(read('../app/play.tsx')).toContain('liveMark && !sheetOpen');
+    expect(read('../src/events/live-mark.ts')).toContain("You're only watching");
     expect(read('../app/event/[code]/glance.tsx')).toContain('getCurrentPositionAsync');
     expect(read('../app/event/[code]/glance.tsx')).toContain('glance?.finished');
   });
@@ -437,5 +444,50 @@ describe('Panthers QA', () => {
     expect(COUNTBACK_NOTE).toContain('holes 10');
     expect(read('../app/event/[code]/tv.tsx')).toContain('lined.final');
     expect(read('../src/events/web-board.tsx')).not.toContain('SPONSOR_MENU');
+    expect(read('../src/events/ui.tsx')).toContain('COUNTBACK_NOTE');
+    expect(read('../src/events/web-board.tsx')).toContain('COUNTBACK_NOTE');
+    const late = { ...done[0]!, key: 'late', groupId: 'late', name: 'Late', thru: 0, rank: null, holes: Array.from({ length: 18 }, () => null) };
+    expect(boardIsFinal([...done, late])).toBe(true);
+    for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160]] as const) {
+      const fit = tvBoardMetrics(width, height);
+      expect(fit.rows).toBe(5 + TV_PAGE);
+      expect(fit.pad * 2 + fit.header + fit.row * fit.rows, `${width}x${height}`).toBeLessThanOrEqual(height);
+    }
+  });
+
+  it('prints a shared place as T1 when the back nine does not split it', () => {
+    const pars = Array.from({ length: 18 }, () => 4);
+    const group = (id: string, name: string) => ({ id, name, players: [], waitlist: false, startingHole: 1, startWave: 'A' as const });
+    const shot = (groupId: string, hole: number, strokes: number) => ({
+      id: `${groupId}-${hole}`,
+      groupId,
+      playerId: 'p',
+      hole,
+      strokes,
+      clientSeq: 1,
+      idempotencyKey: `tie-${groupId}-${hole}`,
+      source: 'guest' as const,
+      writtenAt: '2027-05-23T00:00:00.000Z',
+    });
+    const tied = leaderboard({
+      format: 'scramble',
+      pars,
+      groups: [group('a', 'A'), group('b', 'B')],
+      scores: [1, 2].flatMap((id) => pars.map((_, index) => shot(id === 1 ? 'a' : 'b', index + 1, 4))),
+      tiebreak: 'back-nine',
+    });
+    expect(tied.map((row) => row.rank)).toEqual([1, 1]);
+    expect(rankLabel(1, tied)).toBe('T1');
+    const splitScores = pars.map((_, index) => shot('b', index + 1, index === 17 ? 5 : 4));
+    const split = leaderboard({
+      format: 'scramble',
+      pars,
+      groups: [group('a', 'A'), group('b', 'B')],
+      scores: [...pars.map((_, index) => shot('a', index + 1, 4)), ...splitScores],
+      tiebreak: 'back-nine',
+    });
+    expect(split.find((row) => row.groupId === 'a')?.rank).toBe(1);
+    expect(split.find((row) => row.groupId === 'b')?.rank).toBe(2);
+    expect(rankLabel(1, split)).toBe('1');
   });
 });

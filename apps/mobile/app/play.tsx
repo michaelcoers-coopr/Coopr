@@ -77,7 +77,7 @@ import { Glass } from '../src/design/glass';
 import { ClubStrip, ThruBar } from '../src/design/signature-ui';
 import { useReduceMotion } from '../src/design/reduce-motion';
 import { ScoreDock } from '../src/design/score-dock';
-import { MARKED_TOAST_MS, SCORE_TOAST_MS, cartGlanceBox, playChrome, thruHud } from '../src/design/round-chrome';
+import { MARKED_TOAST_MS, SCORE_TOAST_MS, cartGlanceBox, eventMarkBox, playChrome, thruHud } from '../src/design/round-chrome';
 import { coachOpenHeight, coachPeekHeight } from '../src/design/round-chrome';
 import { adviceLine, estimatedPick, starterAdvice } from '../src/clubs/starter';
 import { useBagScan } from '../src/bag-scan/session';
@@ -88,7 +88,7 @@ import { flushEventOutbox, loadSession, postMulligan, queueEventScore } from '..
 import { LogoMark } from '../src/events/ui';
 import { acceptTeeSwitch, finishBlocked, nextShotgunHole, nextUnscoredHole, readyToFinish, viewerScoreMessage } from '../src/events/shotgun';
 import { courseParsForRound, eventPar, eventRoundCard, eventRoundPars, parForHole } from '../src/events/card';
-import { useLiveEventMark } from '../src/events/live-mark';
+import { useLiveEventMark, type LiveMark } from '../src/events/live-mark';
 import { useLocalStore, type LandingResult } from '../src/local-store';
 import { useAskCoopr } from '../src/ask-coopr';
 import { caddieSpeaker, isSpeechMuted, speakSentences, subscribeSpeech } from '../src/speech/tts';
@@ -1399,6 +1399,7 @@ export default function PlayScreen() {
   const sheetTop = dockTop - openSheetH;
   const toastClearsPlate = sheetTop - toastH >= chrome.plate.y + chrome.plate.h + 4;
   const toastLift = scoreToast && toastClearsPlate ? toastH : 0;
+  const liveBox = eventMarkBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets });
   return (
     <View
       style={[styles.screen, noScroll]}
@@ -1670,6 +1671,11 @@ export default function PlayScreen() {
           <Text style={styles.eventMarkText}>{courseAsk ? `Near ${courseCall(loadPlayCourse(courseAsk).record.name)}. Tap to switch.` : courseCall(pilot.record.name)}</Text>
         </Pressable>
       ) : null}
+      {liveMark && !sheetOpen ? (
+        <View style={[styles.eventMarkFloat, { left: liveBox.x, top: liveBox.y, width: liveBox.w, height: liveBox.h }]}>
+          <EventLiveMark mark={liveMark} hole={hole.holeNumber} onMulligan={(message) => setScoreToast({ label: message, at: Date.now() })} />
+        </View>
+      ) : null}
       {teeOffer != null ? (
         <Pressable
           accessibilityRole="button"
@@ -1692,26 +1698,7 @@ export default function PlayScreen() {
       <Animated.View testID="coach-sheet" style={[styles.sheet, sheetStyle, justYards ? { display: 'none' } : null, { bottom: coachBottom + toastLift + (sheetOpen ? keyboard : 0), zIndex: sheetOpen ? 8 : 2 }]}>
         <Glass radius={28} style={styles.sheetGlass} contentStyle={styles.sheetFill}>
           <SheetBall reduceMotion={reduceMotion} compact />
-          {sheetOpen && liveMark ? (
-            <View style={styles.eventMark}>
-              {liveMark.logoUrl ? <LogoMark logo={{ id: 'hole', name: liveMark.line, dataUrl: liveMark.logoUrl, slot: 'hole', hole: hole.holeNumber }} height={28} /> : null}
-              <Text numberOfLines={1} style={styles.eventMarkText}>{liveMark.line}</Text>
-              {liveMark.mulligan ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mulligan ${liveMark.mulligan.used} of ${liveMark.mulligan.cap}`}
-                  onPress={() => {
-                    void postMulligan(hole.holeNumber).then((message) => {
-                      if (message) setScoreToast({ label: message, at: Date.now() });
-                    });
-                  }}
-                  style={styles.mulliganHit}
-                >
-                  <Text style={styles.eventMarkText}>{`Mulligan ${liveMark.mulligan.used}/${liveMark.mulligan.cap}`}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
+          {sheetOpen && liveMark ? <EventLiveMark mark={liveMark} hole={hole.holeNumber} onMulligan={(message) => setScoreToast({ label: message, at: Date.now() })} /> : null}
           <View style={styles.grab}>
             <View {...sheetPan.panHandlers} style={styles.handleHit}>
               <View style={styles.handle} />
@@ -2502,8 +2489,9 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 12, right: 112, zIndex: 6, gap: 4 },
   dockRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   askFloat: { position: 'absolute', zIndex: 10 },
-  eventMark: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 28 },
-  eventLogo: { width: 72, height: 28 },
+  eventMarkFloat: { position: 'absolute', zIndex: 6, borderRadius: 14, backgroundColor: 'rgba(4,10,24,0.92)', justifyContent: 'center' },
+  eventMark: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, minHeight: 56 },
+  eventLogo: { width: 72, height: 48 },
   eventMarkText: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, fontWeight: '700', flex: 1 },
   mulliganHit: { minHeight: 56, minWidth: 56, justifyContent: 'center', paddingHorizontal: 8 },
   cartGlance: { width: 56, height: 56, minHeight: 56, minWidth: 56, borderRadius: 14, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
@@ -2790,3 +2778,30 @@ const styles = StyleSheet.create({
   puttSign: { color: '#FFFFFF', fontSize: 22, lineHeight: 24, fontWeight: '700' },
   puttNum: { color: '#FFFFFF', fontSize: 40, lineHeight: 40, minWidth: 28, textAlign: 'center', fontVariant: ['tabular-nums'], fontWeight: '700' },
 });
+
+function EventLiveMark({ mark, hole, onMulligan }: { mark: LiveMark; hole: number; onMulligan: (message: string) => void }) {
+  return (
+    <View style={styles.eventMark}>
+      {mark.logoUrl ? (
+        <View style={styles.eventLogo}>
+          <LogoMark logo={{ id: 'hole', name: mark.line, dataUrl: mark.logoUrl, slot: 'hole', hole }} height={40} />
+        </View>
+      ) : null}
+      <Text numberOfLines={1} style={styles.eventMarkText}>{mark.line}</Text>
+      {mark.mulligan ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Mulligan ${mark.mulligan.used} of ${mark.mulligan.cap}`}
+          onPress={() => {
+            void postMulligan(hole).then((message) => {
+              if (message) onMulligan(message);
+            });
+          }}
+          style={styles.mulliganHit}
+        >
+          <Text style={styles.eventMarkText}>{`Mulligan ${mark.mulligan.used}/${mark.mulligan.cap}`}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}

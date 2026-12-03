@@ -198,3 +198,22 @@ export function cartGlanceBox(input: { screenWidth: number; screenHeight: number
   }
   return placed;
 }
+
+/** Sponsor line and mulligan, above the closed coach sheet. Clear of Cart glance. */
+export function eventMarkBox(input: { screenWidth: number; screenHeight: number; safe: Insets }): Box {
+  const chrome = playChrome(input);
+  const width = Number.isFinite(input.screenWidth) && input.screenWidth > 0 ? input.screenWidth : 393;
+  const height = Number.isFinite(input.screenHeight) && input.screenHeight > 0 ? input.screenHeight : 852;
+  const coachBottom = Math.max(input.safe.bottom, 8) + chrome.actionHeight + 12;
+  const sheetTop = height - coachBottom - chrome.coachPeek;
+  const h = 56;
+  const x = input.safe.left + 12;
+  let box: Box = { x, y: sheetTop - 8 - h, w: Math.max(120, width - input.safe.left - input.safe.right - 24), h };
+  const glance = cartGlanceBox(input);
+  if (boxesOverlap(box, glance) || boxesOverlap(box, chrome.plate) || boxesOverlap(box, chrome.menu)) {
+    const beside = glance.x - 8 - x;
+    if (beside >= 140) box = { x, y: glance.y, w: beside, h };
+  }
+  if (box.y < input.safe.top + 8) box = { ...box, y: input.safe.top + 8 };
+  return box;
+}

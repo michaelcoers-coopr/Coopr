@@ -1,4 +1,5 @@
 import type { BoardRow, PublicEvent } from './types';
+import { rankLabel } from './scoring';
 import { currentPlayingHole } from './shotgun';
 import { startLabel } from './starts';
 
@@ -96,7 +97,7 @@ export function cartGlance(event: PublicEvent, groupId: string | null, stamp: st
     finished,
     gross: scored.thru > 0 ? scored.gross : null,
     toPar: formatGlancePar(scored.toPar),
-    rank: row?.rank == null ? '—' : String(row.rank),
+    rank: rankLabel(row?.rank ?? null, event.rows).replace('–', '—'),
     thru: scored.thru,
     boardLabel: 'Leaderboard',
   };

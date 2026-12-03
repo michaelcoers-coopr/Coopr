@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useDisplayFace } from '../../../src/design/display-font';
 import { loadPublicEvent, POLL_MS } from '../../../src/events/client';
-import { COUNTBACK_NOTE, contestLine, contestWinnerLines, formatToPar, tvLines } from '../../../src/events/scoring';
+import { COUNTBACK_NOTE, contestLine, contestWinnerLines, formatToPar, rankLabel, tvBoardMetrics, tvLines } from '../../../src/events/scoring';
 import { startLabel } from '../../../src/events/starts';
 import { eventStamp } from '../../../src/events/stamp';
 import { LogoMark } from '../../../src/events/ui';
@@ -51,41 +51,44 @@ export default function TvBoard() {
   }, []);
 
   const accent = event?.accent ?? lime;
+  const { width, height } = useWindowDimensions();
+  const fit = tvBoardMetrics(width, height);
   const title = event?.logos.find((item) => item.slot === 'title') ?? null;
   const closest = contestLine('Closest to the pin', event?.contests.closestToPin ?? []);
   const drive = contestLine('Longest drive', event?.contests.longestDrive ?? []);
   const logo = logos.length > 0 ? logos[logoIndex % logos.length] ?? null : null;
   const winners = lined.final ? contestWinnerLines(event ?? { contestsLocked: false, contestAwards: [] }) : [];
-  const ordered = [...lined.pinned, ...lined.spinning];
+  const ordered = [...lined.pinned, ...lined.spinning].slice(0, fit.rows);
+  const detail = (row: (typeof ordered)[number]) => `${row.startingHole ? `Starts ${startLabel(row.startingHole, row.startWave)} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`;
 
   return (
     <View style={{ flex: 1, backgroundColor: navy }}>
       <Stack.Screen options={{ headerShown: false, title: 'TV' }} />
-      <View style={{ padding: 24, gap: 8, backgroundColor: accent }}>
-        <Text style={{ color: navy, fontSize: 18, fontWeight: '800', letterSpacing: 1 }}>{event?.charityName ?? 'LIVE'}</Text>
-        <Text style={{ color: navy, fontFamily: display, fontSize: 64, lineHeight: 68 }}>{event?.name ?? code}</Text>
-        {event ? <Text style={{ color: navy, fontSize: 22, fontWeight: '800' }}>{eventStamp(event)}</Text> : null}
-        {title ? <Text style={{ color: navy, fontSize: 22, fontWeight: '800' }}>{`Presented by ${title.name}`}</Text> : null}
-        {!lined.final && closest ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{closest}</Text> : null}
-        {!lined.final && drive ? <Text style={{ color: navy, fontSize: 18, fontWeight: '700' }}>{drive}</Text> : null}
-        {logo ? <LogoMark logo={logo} height={64} /> : null}
-        {winners.map((line) => <Text key={line} style={{ color: navy, fontSize: 18, fontWeight: '800' }}>{line}</Text>)}
-        {lined.final ? <Text style={{ color: navy, fontSize: 16, fontWeight: '700' }}>{COUNTBACK_NOTE}</Text> : null}
-        {lined.pages > 1 ? <Text style={{ color: navy, fontSize: 16, fontWeight: '800' }}>{`Page ${lined.page + 1} of ${lined.pages}`}</Text> : null}
+      <View style={{ height: fit.header, paddingHorizontal: fit.pad, backgroundColor: accent, justifyContent: 'center', overflow: 'hidden' }}>
+        <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '800', letterSpacing: 1 }}>{event?.charityName ?? 'LIVE'}</Text>
+        <Text numberOfLines={1} style={{ color: navy, fontFamily: display, fontSize: fit.title, lineHeight: fit.title }}>{event?.name ?? code}</Text>
+        {event ? <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '800' }}>{eventStamp(event)}</Text> : null}
+        {title ? <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '800' }}>{`Presented by ${title.name}`}</Text> : null}
+        {!lined.final && closest ? <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '700' }}>{closest}</Text> : null}
+        {!lined.final && drive ? <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '700' }}>{drive}</Text> : null}
+        {logo && fit.header >= 220 ? <LogoMark logo={logo} height={Math.max(16, fit.line)} /> : null}
+        {winners.map((line) => <Text key={line} numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '800' }}>{line}</Text>)}
+        {lined.final ? <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '700' }}>{COUNTBACK_NOTE}</Text> : null}
+        {lined.pages > 1 ? <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '800' }}>{`Page ${lined.page + 1} of ${lined.pages}`}</Text> : null}
+        {lined.yetToStart > 0 ? <Text numberOfLines={1} style={{ color: navy, fontSize: fit.line, fontWeight: '800' }}>{`${lined.yetToStart} teams yet to start`}</Text> : null}
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, gap: 8 }}>
-        {lined.yetToStart > 0 ? <Text style={{ color: white, fontSize: 22, fontWeight: '800' }}>{`${lined.yetToStart} teams yet to start`}</Text> : null}
+      <View style={{ height: fit.row * fit.rows, paddingHorizontal: fit.pad, justifyContent: 'flex-start' }}>
         {ordered.map((row) => (
-          <View key={row.key} style={{ minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Text style={{ width: 72, color: white, fontFamily: display, fontSize: 48, lineHeight: 52 }}>{row.rank ?? '–'}</Text>
+          <View key={row.key} style={{ height: fit.row, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ width: fit.rankWidth, color: white, fontFamily: display, fontSize: fit.rank, lineHeight: fit.rank + 2 }}>{rankLabel(row.rank, event?.rows ?? ordered)}</Text>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={2} style={{ color: white, fontSize: 32, lineHeight: 36, fontWeight: '800' }}>{row.name}</Text>
-              <Text style={{ color: white, fontSize: 18 }}>{`${row.startingHole ? `Starts ${startLabel(row.startingHole, row.startWave)} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>
+              <Text numberOfLines={1} style={{ color: white, fontSize: fit.name, lineHeight: fit.name + 2, fontWeight: '800' }}>{row.name}</Text>
+              <Text numberOfLines={1} style={{ color: white, fontSize: Math.max(11, fit.line - 2) }}>{detail(row)}</Text>
             </View>
-            <Text style={{ width: 120, textAlign: 'right', color: row.toPar != null && row.toPar > 0 ? '#C8102E' : row.toPar != null && row.toPar < 0 ? accent : white, fontFamily: display, fontSize: 56, lineHeight: 60 }}>{formatToPar(row.toPar)}</Text>
+            <Text style={{ width: fit.scoreWidth, textAlign: 'right', color: row.toPar != null && row.toPar > 0 ? '#C8102E' : row.toPar != null && row.toPar < 0 ? accent : white, fontFamily: display, fontSize: fit.score, lineHeight: fit.score + 2 }}>{formatToPar(row.toPar)}</Text>
           </View>
         ))}
-      </ScrollView>
+      </View>
     </View>
   );
 }

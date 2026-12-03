@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { useDisplayFace } from '../design/display-font';
 import { mulliganLine } from './mulligans';
-import { contestLine, contestWinnerLines, formatToPar, tvLines, boardIsFinal } from './scoring';
+import { contestLine, contestWinnerLines, COUNTBACK_NOTE, formatToPar, rankLabel, tvLines, boardIsFinal } from './scoring';
 import { eventStamp } from './stamp';
 import { startLabel } from './starts';
 import { LogoMark } from './ui';
@@ -29,6 +29,7 @@ export function WebBoard({ event }: { event: PublicEvent }) {
       {!boardIsFinal(event.rows) && closest ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{closest}</Text> : null}
       {!boardIsFinal(event.rows) && drive ? <Text style={{ color: accent, fontSize: 16, fontWeight: '700' }}>{drive}</Text> : null}
       {boardIsFinal(event.rows) ? contestWinnerLines(event).map((line) => <Text key={line} style={{ color: accent, fontSize: 16, fontWeight: '800' }}>{line}</Text>) : null}
+      {boardIsFinal(event.rows) ? <Text style={{ color: '#FFFFFF', fontSize: 14 }}>{COUNTBACK_NOTE}</Text> : null}
       {cup ? <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{`Panther Cup presented by ${cup.name}`}</Text> : null}
       {partner ? (
         <View style={{ gap: 4 }}>
@@ -43,7 +44,7 @@ export function WebBoard({ event }: { event: PublicEvent }) {
           <>
             {shown.map((row) => (
         <View key={row.key} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.16)', paddingTop: 8 }}>
-          <Text style={{ width: 36, color: accent, fontFamily: display, fontSize: 28 }}>{row.rank ?? '–'}</Text>
+          <Text style={{ width: 52, color: accent, fontFamily: display, fontSize: 28 }}>{rankLabel(row.rank, event.rows)}</Text>
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{row.name}</Text>
             <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14 }}>{`${row.startingHole ? `Starts ${startLabel(row.startingHole, row.startWave)} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>

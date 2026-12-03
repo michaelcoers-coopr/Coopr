@@ -46,7 +46,7 @@ export function useLiveEventMark(hole: number): LiveMark | null {
       const mulliganLogo = event?.logos.find((logo) => logo.slot === 'mulligan') ?? null;
       const row = event?.rows.find((item) => item.groupId === session.groupId) ?? null;
       const sync = outboxNote();
-      const watching = session.role === 'viewer' ? 'Watching' : null;
+      const watching = session.role === 'viewer' ? "You're only watching" : null;
       const names = [sponsor?.name, photo?.name].filter(Boolean);
       const line = [names.length > 0 ? names.join(' · ') : session.eventName, watching, sync].filter(Boolean).join(' · ');
       const group = event?.groups.find((item) => item.id === session.groupId) ?? null;
