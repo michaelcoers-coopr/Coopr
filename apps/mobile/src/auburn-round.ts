@@ -1,0 +1,19 @@
+import type { AuburnTee } from '@coopr/course';
+import { readDevice, updateDevice } from './device-store';
+import type { AuburnOpenRound } from './device/snapshot';
+
+export function readAuburnOpen(): AuburnOpenRound | null {
+  return readDevice().auburnOpen;
+}
+
+export function saveAuburnOpen(round: AuburnOpenRound): void {
+  updateDevice((snap) => ({ ...snap, auburnOpen: round }));
+}
+
+export function clearAuburnOpen(): void {
+  updateDevice((snap) => (snap.auburnOpen ? { ...snap, auburnOpen: null } : snap));
+}
+
+export function auburnTee(value: string | undefined): AuburnTee {
+  return value === 'blue' || value === 'gold' || value === 'white' ? value : 'white';
+}

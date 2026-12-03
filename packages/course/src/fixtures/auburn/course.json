@@ -232,7 +232,8 @@
      "season": "summer afternoon",
      "effect": "cross, right to left"
     }
-   ]
+   ],
+   "strokeIndexGold": 7
   },
   {
    "hole": 2,
@@ -326,7 +327,8 @@
      "season": "summer afternoon",
      "effect": "helping"
     }
-   ]
+   ],
+   "strokeIndexGold": 3
   },
   {
    "hole": 3,
@@ -420,7 +422,8 @@
      "season": "summer afternoon",
      "effect": "into you"
     }
-   ]
+   ],
+   "strokeIndexGold": 13
   },
   {
    "hole": 4,
@@ -475,7 +478,8 @@
      "season": "summer afternoon",
      "effect": "helping"
     }
-   ]
+   ],
+   "strokeIndexGold": 15
   },
   {
    "hole": 5,
@@ -594,7 +598,8 @@
      "season": "summer afternoon",
      "effect": "into you"
     }
-   ]
+   ],
+   "strokeIndexGold": 9
   },
   {
    "hole": 6,
@@ -779,7 +784,8 @@
      "season": "summer afternoon",
      "effect": "cross, left to right"
     }
-   ]
+   ],
+   "strokeIndexGold": 11
   },
   {
    "hole": 7,
@@ -995,7 +1001,8 @@
      "season": "summer afternoon",
      "effect": "into you"
     }
-   ]
+   ],
+   "strokeIndexGold": 5
   },
   {
    "hole": 8,
@@ -1094,7 +1101,8 @@
      "season": "summer afternoon",
      "effect": "cross, left to right"
     }
-   ]
+   ],
+   "strokeIndexGold": 17
   },
   {
    "hole": 9,
@@ -1360,7 +1368,8 @@
      "season": "summer afternoon",
      "effect": "cross, right to left"
     }
-   ]
+   ],
+   "strokeIndexGold": 1
   },
   {
    "hole": 10,
@@ -1454,7 +1463,8 @@
      "season": "summer afternoon",
      "effect": "helping"
     }
-   ]
+   ],
+   "strokeIndexGold": 2
   },
   {
    "hole": 11,
@@ -1558,7 +1568,8 @@
      "season": "summer afternoon",
      "effect": "helping"
     }
-   ]
+   ],
+   "strokeIndexGold": 14
   },
   {
    "hole": 12,
@@ -1734,7 +1745,8 @@
      "season": "summer afternoon",
      "effect": "into you"
     }
-   ]
+   ],
+   "strokeIndexGold": 4
   },
   {
    "hole": 13,
@@ -1881,7 +1893,8 @@
      "season": "summer afternoon",
      "effect": "helping"
     }
-   ]
+   ],
+   "strokeIndexGold": 8
   },
   {
    "hole": 14,
@@ -1941,7 +1954,8 @@
      "season": "summer afternoon",
      "effect": "into you"
     }
-   ]
+   ],
+   "strokeIndexGold": 18
   },
   {
    "hole": 15,
@@ -2116,7 +2130,8 @@
      "season": "summer afternoon",
      "effect": "into you"
     }
-   ]
+   ],
+   "strokeIndexGold": 12
   },
   {
    "hole": 16,
@@ -2239,7 +2254,8 @@
      "season": "summer afternoon",
      "effect": "cross, left to right"
     }
-   ]
+   ],
+   "strokeIndexGold": 16
   },
   {
    "hole": 17,
@@ -2422,7 +2438,8 @@
      "season": "summer afternoon",
      "effect": "into you"
     }
-   ]
+   ],
+   "strokeIndexGold": 10
   },
   {
    "hole": 18,
@@ -2646,7 +2663,8 @@
      "season": "summer afternoon",
      "effect": "helping"
     }
-   ]
+   ],
+   "strokeIndexGold": 6
   }
  ]
 }

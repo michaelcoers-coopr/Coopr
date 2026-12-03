@@ -1,17 +1,30 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { auburnCourse } from '@coopr/course';
 import { colors, font, type } from '@coopr/tokens';
-import { auburnRender } from '../../src/auburn-renders';
+import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { useDisplayFace } from '../../src/design/display-font';
 
 export default function AuburnIntro() {
   const display = useDisplayFace();
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const html = document.documentElement;
+    const body = document.body;
+    const previous = [html.style.overflow, body.style.overflow];
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = previous[0] ?? '';
+      body.style.overflow = previous[1] ?? '';
+    };
+  }, []);
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Image source={auburnRender(1)} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel="Auburn Golf Course, first hole" />
+      <FittedCover source={auburnRender(1)} label="Auburn Golf Course, first hole" />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.top}>
           <Text style={[styles.mark, { fontFamily: display }]}>COOPR</Text>
@@ -49,7 +62,7 @@ function Fact({ label, value, face }: { label: string; value: string; face: stri
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.navy },
+  root: { flex: 1, backgroundColor: colors.navy, overflow: 'hidden' },
   safe: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   mark: { color: colors.white, fontSize: 28, letterSpacing: 1 },

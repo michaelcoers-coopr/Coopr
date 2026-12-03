@@ -5,14 +5,13 @@ import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextIn
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { LatLon, MapFeature } from '@coopr/domain';
-import { buildTalkContext, holeOverlay, ringCentroid, roundProgress, shotBearing } from '@coopr/engine';
+import { buildTalkContext, roundProgress } from '@coopr/engine';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
 import { readArchive } from '../src/analysis/archive';
 import { homeRoundSummary } from '../src/analysis/home-rounds';
 import type { StoredRound } from '../src/analysis/from-round';
 import { subscribeDevice } from '../src/device-store';
-import { loadHighCedarsPilot } from '@coopr/course';
+import { auburnCourse } from '@coopr/course';
 import { colors, font, signal, type } from '@coopr/tokens';
 import { useReduceMotion } from '../src/design/reduce-motion';
 import { useDisplayFace } from '../src/design/display-font';
@@ -23,24 +22,21 @@ import { Glass } from '../src/design/glass';
 import { Pips } from '../src/design/signature-ui';
 import { SheetBall } from '../src/design/sheet-ball';
 import { SHEET_BALL_SCROLL_FADE, SHEET_BALL_TEXT } from '../src/design/sheet-ball-geometry';
-import { HoleMap } from '../src/hole-map';
-import { aerialPlate } from '../src/aerial/registry';
-import { VECTOR_TILE_SOURCE } from '../src/tile-source';
 import { useLocalStore } from '../src/local-store';
 import { readWeather, type WeatherRead } from '../src/weather';
+import { FittedCover, auburnRender } from '../src/auburn-renders';
+import { readAuburnOpen } from '../src/auburn-round';
 import { Crest } from '../src/ui';
 
-const pilot = loadHighCedarsPilot();
-const holeOne = holeOverlay(pilot.features, pilot.record.scorecard, 1);
-const holeOneCard = pilot.record.scorecard.find((item) => item.holeNumber === 1);
+const auburnHole = auburnCourse.holes[0];
 const HOME_CLOSED = 268;
 const HOME_OPEN = 540;
 const RAIL = 56;
 const SHEET_SPRING = { damping: 18, stiffness: 190, mass: 0.75 };
-function ringsOf(features: readonly MapFeature[]): LatLon[][] {
-  return features.flatMap((feature) => feature.rings.filter((ring) => ring.length >= 3).map((ring) => [...ring]));
+function pointAlong(lat: number, lon: number, bearingDeg: number) {
+  const rad = (bearingDeg * Math.PI) / 180;
+  return { lat: lat + Math.cos(rad) * 0.002, lon: lon + Math.sin(rad) * 0.002 };
 }
-
 function windCell(sky: WeatherRead | null): string {
   const mph = sky?.current?.windMph;
   if (mph == null || !Number.isFinite(mph)) return '—';
@@ -100,32 +96,33 @@ function foldBlocks(scroll: HTMLElement): { top: number; bottom: number }[] {
 }
 
 export default function HomeScreen() {
-  const { currentHole, score, clubs, displayName, onboarded, founderTools } = useLocalStore();
+  const { clubs, displayName, onboarded, founderTools } = useLocalStore();
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const scrimId = useId().replace(/:/g, '');
-  const hero = hypeHero({ name: displayName.trim(), course: pilot.record.name });
+  const openRound = readAuburnOpen();
+  const hero = hypeHero({ name: displayName.trim(), course: 'Auburn' });
   const [archive, setArchive] = useState<StoredRound[]>([]);
   const summary = homeRoundSummary(archive);
   const progress = roundProgress(summary.kept);
   const handicapLine = summary.disclaimer ? `${summary.handicap} ${summary.disclaimer}` : summary.handicap;
   const grossShown = summary.kept >= 3 && summary.lastKept?.gross != null ? String(summary.lastKept.gross) : '—';
   const inPlay = clubs.filter((club) => club.slot === 'in_play').length;
-  const cardHole = pilot.record.scorecard.find((item) => item.holeNumber === currentHole);
+  const auburnEntered = openRound?.strokes.filter((value) => value != null).length ?? 0;
+  const resumeHole = openRound?.hole ?? 1;
   const resume = resumeLine({
-    hole: currentHole,
-    holesEntered: score.holesEntered,
-    gross: score.holesEntered > 0 ? score.gross : null,
-    par: cardHole?.par ?? null,
+    hole: resumeHole,
+    holesEntered: auburnEntered,
+    gross: auburnEntered > 0 ? openRound?.strokes.reduce<number>((sum, value) => sum + (value ?? 0), 0) ?? null : null,
+    par: auburnHole?.par ?? 4,
+    course: 'Auburn',
   });
-  const started = score.holesEntered > 0;
+  const started = auburnEntered > 0;
   const sticker = started ? 'RESUME ROUND' : 'START ROUND';
-  const courseName = courseCall(pilot.record.name);
-  const pillLine = coursePill({ course: courseName, hole: 1, par: holeOneCard?.par ?? null });
-  const firstHole = started
-    ? `${currentHole}${cardHole?.par != null ? ` · PAR ${cardHole.par}` : ''}`
-    : `1${holeOneCard?.par != null ? ` · PAR ${holeOneCard.par}` : ''}`;
+  const courseName = courseCall('Auburn Golf Course');
+  const pillLine = coursePill({ course: 'Auburn', hole: resumeHole, par: auburnHole?.par ?? 4 });
+  const firstHole = started ? `${resumeHole} · PAR ${auburnHole?.par ?? 4}` : `1 · PAR ${auburnHole?.par ?? 4}`;
   const [mapH, setMapH] = useState(844);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -138,14 +135,12 @@ export default function HomeScreen() {
   const sheetScrollRef = useRef<ScrollViewInstance>(null);
   const sheetH = useSharedValue(HOME_CLOSED);
   const breathe = useSharedValue(1);
-  const bearing = shotBearing(holeOne.line);
+  const auburnStart = { lat: auburnCourse.latitude, lon: auburnCourse.longitude };
   const weather = skyLine(
     sky?.current
       ? { temperatureF: sky.current.temperatureF, windMph: sky.current.windMph, headwindMph: sky.headwindMph }
       : null,
   );
-  const plate = aerialPlate(pilot.courseKey, 1);
-
   useEffect(() => {
     if (!onboarded) router.replace('/onboard');
   }, [onboarded]);
@@ -165,12 +160,10 @@ export default function HomeScreen() {
   }, [breathe, reduceMotion]);
 
   useEffect(() => {
-    const at = holeOne.line[0];
-    if (!at) return;
+    const at = auburnStart;
     let cancel = false;
-    const ring = holeOne.green?.rings[0];
-    const greenCenter = ring ? ringCentroid(ring) : null;
-    void readWeather({ at, holeLine: holeOne.line, player: at, greenCenter }).then((read) => {
+    const line = auburnHole ? [at, pointAlong(at.lat, at.lon, auburnHole.bearingDeg)] : [at];
+    void readWeather({ at, holeLine: line, player: at, greenCenter: null }).then((read) => {
       if (!cancel) setSky(read);
     });
     return () => {
@@ -208,8 +201,8 @@ export default function HomeScreen() {
     const text = askDraft.trim();
     if (!text) return;
     setAskDraft('');
-    const holeNo = started ? currentHole : 1;
-    const par = (started ? cardHole?.par : holeOneCard?.par) ?? null;
+    const holeNo = started ? resumeHole : 1;
+    const par = auburnHole?.par ?? null;
     const context = buildTalkContext({
       hole: holeNo,
       par,
@@ -267,30 +260,7 @@ export default function HomeScreen() {
       <StatusBar style="light" />
       <Stack.Screen options={{ headerShown: false }} />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <HoleMap
-          bleed
-          height={mapH}
-          orient={bearing != null && holeOne.line[0] ? { bearing, origin: holeOne.line[0] } : null}
-          labels={[]}
-          line={holeOne.line}
-          fairways={ringsOf(holeOne.fairways)}
-          green={holeOne.green ? ringsOf([holeOne.green]) : []}
-          bunkers={ringsOf(holeOne.bunkers)}
-          hazards={ringsOf(holeOne.hazards)}
-          ellipse={null}
-          dispersionLine={[]}
-          measure={[]}
-          onTap={() => undefined}
-          rawLabel=""
-          playsLabel=""
-          aerial
-          imagery={VECTOR_TILE_SOURCE}
-          plate={plate}
-          showCredit={!sheetOpen}
-          creditLeft={14}
-          creditRight={88}
-          creditBottom={HOME_CLOSED + bottomInset + 20}
-        />
+        <FittedCover source={auburnRender(1)} label="Auburn Golf Course" />
       </View>
       <View pointerEvents="none" style={[styles.scrim, { top: insets.top }]}>
         <Svg width={360} height={420}>
@@ -331,7 +301,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${sticker}. ${resume.detail}`}
-          onPress={() => router.push('/courses')}
+          onPress={() => router.push(started ? '/auburn/play' : '/courses')}
           style={({ pressed }) => [styles.sticker, pressed && !reduceMotion && styles.pressed]}
         >
           <Text style={[styles.stickerText, { fontFamily: display }]}>{sticker}</Text>
@@ -438,7 +408,7 @@ export default function HomeScreen() {
                   ) : null}
                   <View style={styles.teeCard}>
                     <TeeRow label="COURSE" value={courseName.toUpperCase()} />
-                    <TeeRow label="TEES" value="WHITE" />
+                    <TeeRow label="TEES" value="BLUE · WHITE · GOLD" />
                     <TeeRow label={started ? 'NEXT HOLE' : 'FIRST HOLE'} value={firstHole} />
                     <TeeRow label="BAG" value={bagGlance(inPlay).toUpperCase()} />
                     <TeeRow label="WIND" value={windCell(sky)} />

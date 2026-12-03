@@ -41,9 +41,9 @@ export function holeSubline(input: { hole: number; par: number | null; tee?: str
 }
 
 /** Home card. A blank round is an invitation. A started round resumes. Handicap is never filled in. */
-export function resumeLine(input: { hole: number; holesEntered: number; gross: number | null; par?: number | null }): { title: string; detail: string } {
+export function resumeLine(input: { hole: number; holesEntered: number; gross: number | null; par?: number | null; course?: string }): { title: string; detail: string } {
   if (input.holesEntered <= 0) {
-    return { title: 'Play High Cedars', detail: holeSubline({ hole: input.hole, par: input.par ?? null }) };
+    return { title: `Play ${input.course ?? 'High Cedars'}`, detail: holeSubline({ hole: input.hole, par: input.par ?? null }) };
   }
   return {
     title: `Resume hole ${input.hole}`,

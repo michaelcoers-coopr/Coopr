@@ -6,9 +6,13 @@ export {
   estimatedPlaysLike,
   hazardLine,
   lowerScore,
+  drawerStops,
   moveDrawer,
   notesFor,
+  snapDrawer,
+  strokeIndexFor,
   teeYardageTotal,
+  windArrowDegrees,
   windOnHole,
 } from './auburn';
 export type { AuburnCourse, AuburnHole, AuburnTee, DrawerStop, HoleDistances } from './auburn';

@@ -42,7 +42,10 @@ export interface AuburnLanding {
 export interface AuburnHole {
   hole: number;
   par: number;
+  /** Men's handicap row on the March 2022 card. Blue and White share it. */
   strokeIndex: number;
+  /** Forward-tee handicap row on that card. It differs from the men's row on 11 holes. */
+  strokeIndexGold: number;
   yards: Record<AuburnTee, number>;
   bearingDeg: number;
   bearingLabel: string;
@@ -109,6 +112,42 @@ export function teeYardageTotal(tee: AuburnTee): number {
   return auburnCourse.holes.reduce((sum, hole) => sum + hole.yards[tee], 0);
 }
 
+/** Blue and White use the men's handicap. Gold uses the forward row printed under the Gold yards. */
+export function strokeIndexFor(hole: AuburnHole, tee: AuburnTee): number {
+  return tee === 'gold' ? hole.strokeIndexGold : hole.strokeIndex;
+}
+
+/** Peek stays short so the hole shows. Full is the screen, never taller than it. */
+export function drawerStops(screenHeight: number, peekHeight = 176): { peek: number; half: number; full: number } {
+  const full = Math.max(240, Math.round(screenHeight));
+  const peek = Math.min(Math.max(120, Math.round(peekHeight)), full);
+  const half = Math.min(full, Math.max(peek + 48, Math.round(full * 0.5)));
+  return { peek, half, full };
+}
+
+export function snapDrawer(height: number, stops: { peek: number; half: number; full: number }): DrawerStop {
+  const order: DrawerStop[] = ['peek', 'half', 'full'];
+  let best: DrawerStop = 'peek';
+  let gap = Number.POSITIVE_INFINITY;
+  for (const stop of order) {
+    const next = Math.abs(stops[stop] - height);
+    if (next < gap) {
+      gap = next;
+      best = stop;
+    }
+  }
+  return best;
+}
+
+/** 0 points up the screen, toward the green. Positive is clockwise, the way the wind is blowing. */
+export function windArrowDegrees(input: { windFromDeg: number; bearingDeg: number }): number {
+  const blowingToward = (input.windFromDeg + 180) % 360;
+  let delta = blowingToward - input.bearingDeg;
+  while (delta > 180) delta -= 360;
+  while (delta < -180) delta += 360;
+  return Math.round(delta);
+}
+
 export function moveDrawer(current: DrawerStop, action: 'expand' | 'collapse'): DrawerStop {
   const index = DRAWER_STOPS.indexOf(current);
   if (index < 0) return 'peek';
@@ -149,8 +188,10 @@ export interface EstimatedPlaysLike {
 }
 
 /**
- * Same coefficients as the shot plays-like model. A card hole can be longer than one shot,
- * so this does not use the 500-yard single-shot guard. The result is a model, not a measurement.
+ * Into the wind: 1% of the card yardage per mph of the headwind component.
+ * Helping wind: half of that, about 0.5% per mph. A crosswind is the component, not the full speed.
+ * A card hole can be longer than one shot, so this does not use the 500-yard single-shot guard.
+ * The result is a model, not a measurement.
  */
 export function estimatedPlaysLike(input: {
   rawYards: number;
@@ -169,7 +210,8 @@ export function estimatedPlaysLike(input: {
   if (input.headwindMph == null || !Number.isFinite(input.headwindMph)) missing.push('wind');
   else {
     const capped = Math.max(-80, Math.min(80, input.headwindMph));
-    let yards = input.rawYards * PLAYS_LIKE_RULES.windFractionPerMph * capped;
+    const fraction = capped >= 0 ? PLAYS_LIKE_RULES.windFractionPerMph : PLAYS_LIKE_RULES.windFractionPerMph / 2;
+    let yards = input.rawYards * fraction * capped;
     const cap = input.rawYards * PLAYS_LIKE_RULES.maxWindFraction;
     if (Math.abs(yards) > cap) yards = Math.sign(yards) * cap;
     wind = yards;

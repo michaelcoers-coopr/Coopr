@@ -17,14 +17,24 @@ export interface WeatherKitConfig {
   privateKeyPem: string;
 }
 
+export interface WeatherMark {
+  name: 'Apple Weather';
+  legalUrl: string;
+  /** Dark artwork for a light panel. Null when Apple did not return a logo. */
+  logoDarkUrl: string | null;
+  /** Light artwork for a dark panel. */
+  logoLightUrl: string | null;
+}
+
 export interface LiveSky {
   available: true;
   temperatureF: number;
   windMph: number;
+  windGustMph: number | null;
   windFromDeg: number;
   precipInPerHour: number | null;
   condition: string | null;
-  attribution: { name: 'Apple Weather'; legalUrl: string };
+  attribution: WeatherMark;
 }
 
 export function celsiusToFahrenheit(celsius: number): number {
@@ -72,23 +82,54 @@ export function decodeJwtPart(token: string, index: 0 | 1): Record<string, unkno
   return JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
 }
 
-export function parseWeatherKit(payload: unknown): LiveSky | { error: string } {
+function httpUrl(value: unknown): string | null {
+  return typeof value === 'string' && value.startsWith('https://') ? value : null;
+}
+
+/** Apple's attribution payload. Field names vary by the locale document, so several keys are accepted. */
+export function parseAttribution(payload: unknown): WeatherMark {
+  const row = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
+  const pick = (...keys: string[]) => {
+    for (const key of keys) {
+      const url = httpUrl(row[key]);
+      if (url) return url;
+    }
+    return null;
+  };
+  return {
+    name: 'Apple Weather',
+    legalUrl: pick('legalPage', 'legalPageURL') ?? WEATHERKIT_LEGAL_URL,
+    logoDarkUrl: pick('logoDark@3x', 'logoDark@2x', 'logoDark@1x', 'logoDarkURL', 'logoDark'),
+    logoLightUrl: pick('logoLight@3x', 'logoLight@2x', 'logoLight@1x', 'logoLightURL', 'logoLight'),
+  };
+}
+
+export function parseWeatherKit(payload: unknown, attribution: WeatherMark = parseAttribution(null)): LiveSky | { error: string } {
   if (typeof payload !== 'object' || payload === null) return { error: 'Weather was not JSON.' };
   const current = (payload as { currentWeather?: unknown }).currentWeather;
   if (typeof current !== 'object' || current === null) return { error: 'Weather had no current observation.' };
-  const row = current as { temperature?: unknown; windSpeed?: unknown; windDirection?: unknown; precipitationIntensity?: unknown; conditionCode?: unknown };
+  const row = current as {
+    temperature?: unknown;
+    windSpeed?: unknown;
+    windGust?: unknown;
+    windDirection?: unknown;
+    precipitationIntensity?: unknown;
+    conditionCode?: unknown;
+  };
   if (typeof row.temperature !== 'number' || typeof row.windSpeed !== 'number' || typeof row.windDirection !== 'number') {
     return { error: 'Weather left out temperature or wind.' };
   }
   const precip = typeof row.precipitationIntensity === 'number' && Number.isFinite(row.precipitationIntensity) ? millimetersPerHourToInches(row.precipitationIntensity) : null;
+  const gust = typeof row.windGust === 'number' && Number.isFinite(row.windGust) ? kilometersPerHourToMph(row.windGust) : null;
   return {
     available: true,
     temperatureF: celsiusToFahrenheit(row.temperature),
     windMph: kilometersPerHourToMph(row.windSpeed),
+    windGustMph: gust,
     windFromDeg: row.windDirection,
     precipInPerHour: precip,
     condition: typeof row.conditionCode === 'string' ? row.conditionCode : null,
-    attribution: { name: 'Apple Weather', legalUrl: WEATHERKIT_LEGAL_URL },
+    attribution,
   };
 }
 
@@ -125,8 +166,13 @@ export async function serveWeather(
   let lon = Number.NaN;
   try {
     const url = new URL(request.url);
-    lat = Number(url.searchParams.get('lat'));
-    lon = Number(url.searchParams.get('lon'));
+    const latRaw = url.searchParams.get('lat');
+    const lonRaw = url.searchParams.get('lon');
+    if (latRaw == null || lonRaw == null || latRaw.trim() === '' || lonRaw.trim() === '') {
+      return json(400, { available: false, reason: 'Weather needs a latitude and longitude.' });
+    }
+    lat = Number(latRaw);
+    lon = Number(lonRaw);
   } catch {
     return json(400, { available: false, reason: 'Weather needs a latitude and longitude.' });
   }
@@ -142,10 +188,22 @@ export async function serveWeather(
   if (!config) return json(200, { available: false, reason: 'WeatherKit is not configured.' });
   try {
     const token = buildWeatherKitJwt(config, Math.floor(now / 1000));
-    const endpoint = `https://weatherkit.apple.com/api/v1/weather/en/${lat}/${lon}?dataSets=currentWeather,forecastHourly&timezone=America/Los_Angeles`;
-    const response = await fetchImpl(endpoint, { headers: { authorization: `Bearer ${token}` } });
+    const headers = { authorization: `Bearer ${token}` };
+    const endpoint = `https://weatherkit.apple.com/api/v1/weather/en/${lat}/${lon}?dataSets=currentWeather&timezone=America/Los_Angeles`;
+    const [response, attributionResponse] = await Promise.all([
+      fetchImpl(endpoint, { headers }),
+      fetchImpl('https://weatherkit.apple.com/attribution/en', { headers }).catch(() => null),
+    ]);
     if (!response.ok) return json(200, { available: false, reason: 'Weather is unavailable.' });
-    const parsed = parseWeatherKit(await response.json());
+    let attribution = parseAttribution(null);
+    if (attributionResponse && attributionResponse.ok) {
+      try {
+        attribution = parseAttribution(await attributionResponse.json());
+      } catch {
+        attribution = parseAttribution(null);
+      }
+    }
+    const parsed = parseWeatherKit(await response.json(), attribution);
     if ('error' in parsed) return json(200, { available: false, reason: 'Weather is unavailable.' });
     const body = JSON.stringify(parsed);
     cache.set(key, { at: now, body });

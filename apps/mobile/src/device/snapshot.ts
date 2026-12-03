@@ -30,6 +30,14 @@ export interface DeviceSnapshot {
   lastFix: { id: FixId; strokesPer18: number } | null;
   foursome: FoursomeSave | null;
   foursomeHistory: FoursomeSave[];
+  /** In-progress Auburn round. Not a finished round, so the home dots ignore it. */
+  auburnOpen: AuburnOpenRound | null;
+}
+
+export interface AuburnOpenRound {
+  hole: number;
+  tee: 'blue' | 'white' | 'gold';
+  strokes: Array<number | null>;
 }
 
 export const MAX_ROUNDS = 40;
@@ -41,7 +49,25 @@ export function emptySettings(): DeviceSettings {
 }
 
 export function emptySnapshot(): DeviceSnapshot {
-  return { version: 1, bag: [], fit: { ...EMPTY_FIT }, settings: emptySettings(), rounds: [], lastFix: null, foursome: null, foursomeHistory: [] };
+  return { version: 1, bag: [], fit: { ...EMPTY_FIT }, settings: emptySettings(), rounds: [], lastFix: null, foursome: null, foursomeHistory: [], auburnOpen: null };
+}
+
+function auburnOpenOf(value: unknown): AuburnOpenRound | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as Record<string, unknown>;
+  const tee = row.tee === 'blue' || row.tee === 'white' || row.tee === 'gold' ? row.tee : null;
+  const hole = typeof row.hole === 'number' && row.hole >= 1 && row.hole <= 18 ? Math.round(row.hole) : null;
+  if (!tee || !hole || !Array.isArray(row.strokes) || row.strokes.length !== 18) return null;
+  const strokes: Array<number | null> = [];
+  for (const item of row.strokes) {
+    if (item == null) {
+      strokes.push(null);
+      continue;
+    }
+    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
+    strokes.push(item);
+  }
+  return { hole, tee, strokes };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {
@@ -129,6 +155,7 @@ export function parseSnapshot(raw: string | null): DeviceSnapshot {
       lastFix: fixOf(row.lastFix),
       foursome: parseFoursomeSave(row.foursome),
       foursomeHistory: foursomesOf(row.foursomeHistory).slice(-MAX_ROUNDS),
+      auburnOpen: auburnOpenOf(row.auburnOpen),
     };
   } catch {
     return emptySnapshot();

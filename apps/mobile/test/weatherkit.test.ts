@@ -27,6 +27,7 @@ describe('WeatherKit units', () => {
       currentWeather: {
         temperature: 10,
         windSpeed: 16,
+        windGust: 20,
         windDirection: 220,
         precipitationIntensity: 2.54,
         conditionCode: 'Rain',
@@ -36,6 +37,7 @@ describe('WeatherKit units', () => {
       available: true,
       temperatureF: 50,
       windMph: 9.9,
+      windGustMph: 12.4,
       windFromDeg: 220,
       precipInPerHour: 0.1,
       attribution: { name: 'Apple Weather', legalUrl: WEATHERKIT_LEGAL_URL },
@@ -91,23 +93,37 @@ describe('WeatherKit route', () => {
     const fetchImpl: typeof fetch = async (input, init) => {
       calls += 1;
       const target = String(input);
-      expect(target).toContain('https://weatherkit.apple.com/api/v1/weather/en/47.3226/-122.2023');
-      expect(target).toContain('dataSets=currentWeather,forecastHourly');
-      expect(target).toContain('timezone=America/Los_Angeles');
       const header = new Headers(init?.headers);
       expect(header.get('authorization')?.startsWith('Bearer ')).toBe(true);
+      if (target.includes('/attribution/')) {
+        return new Response(
+          JSON.stringify({
+            'logoDark@2x': 'https://weatherkit.apple.com/assets/logo-dark@2x.png',
+            legalPage: 'https://weatherkit.apple.com/legal-attribution.html',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      expect(target).toContain('https://weatherkit.apple.com/api/v1/weather/en/47.3226/-122.2023');
+      expect(target).toContain('dataSets=currentWeather');
+      expect(target).not.toContain('forecastHourly');
+      expect(target).toContain('timezone=America/Los_Angeles');
       return new Response(
-        JSON.stringify({ currentWeather: { temperature: 0, windSpeed: 0, windDirection: 180, precipitationIntensity: 0, conditionCode: 'Clear' } }),
+        JSON.stringify({ currentWeather: { temperature: 0, windSpeed: 0, windGust: 10, windDirection: 180, precipitationIntensity: 0, conditionCode: 'Clear' } }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       );
     };
     const first = await serveWeather(new Request('https://coopr.example/v1/weather?lat=47.3226&lon=-122.2023'), env, fetchImpl, 1_000);
     const body = await first.json();
     expect(body.temperatureF).toBe(32);
+    expect(body.windGustMph).toBe(6.2);
     expect(body.attribution.legalUrl).toBe(WEATHERKIT_LEGAL_URL);
+    expect(body.attribution.logoDarkUrl).toContain('logo-dark');
+    const blank = await serveWeather(new Request('https://coopr.example/v1/weather'), env, fetchImpl, 9_000);
+    expect(blank.status).toBe(400);
     const second = await serveWeather(new Request('https://coopr.example/v1/weather?lat=47.323&lon=-122.202'), env, fetchImpl, 1_000);
     expect(second.status).toBe(200);
-    expect(calls).toBe(1);
+    expect(calls).toBe(2);
     clearWeatherCache();
   });
 

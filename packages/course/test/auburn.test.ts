@@ -4,10 +4,13 @@ import {
   applyScore,
   auburnCourse,
   distancesForTee,
+  drawerStops,
   estimatedPlaysLike,
   hazardLine,
   lowerScore,
   moveDrawer,
+  snapDrawer,
+  strokeIndexFor,
   teeYardageTotal,
   windOnHole,
 } from '../src/auburn';
@@ -36,6 +39,10 @@ describe('Auburn 2022 card', () => {
     expect(hole1?.yards).toEqual({ blue: 380, white: 368, gold: 348 });
     expect(hole15?.par).toBe(4);
     expect(hole15?.strokeIndex).toBe(14);
+    expect(hole15?.strokeIndexGold).toBe(12);
+    expect(strokeIndexFor(hole15!, 'white')).toBe(14);
+    expect(strokeIndexFor(hole15!, 'gold')).toBe(12);
+    expect(auburnCourse.holes.filter((hole) => hole.strokeIndex !== hole.strokeIndexGold)).toHaveLength(11);
     expect(hole15?.yards).toEqual({ blue: 366, white: 342, gold: 273 });
     expect(hole18?.par).toBe(4);
     expect(hole18?.yards).toEqual({ blue: 373, white: 365, gold: 269 });
@@ -80,6 +87,18 @@ describe('Auburn 2022 card', () => {
     expect(played.label).toBe('Estimated');
     expect(played.missing).toEqual([]);
     expect(played.yards).toBe(345.1);
+    const hole15 = auburnCourse.holes[14]!;
+    const helping = windOnHole({ windFromDeg: 180, windMph: 14, bearingDeg: hole15.bearingDeg });
+    const downwind = estimatedPlaysLike({
+      rawYards: hole15.yards.white,
+      headwindMph: helping.headwindMph,
+      elevationFeet: hole15.elevationFt,
+      temperatureF: 75,
+    });
+    expect(helping.headwindMph).toBeLessThan(0);
+    expect(downwind.yards).toBeGreaterThan(280);
+    expect(downwind.yards).toBeLessThan(295);
+    expect(downwind.label).toBe('Estimated');
   });
 
   it('reads wind against the hole, not as a raw compass number', () => {
@@ -99,6 +118,18 @@ describe('Auburn 2022 card', () => {
 });
 
 describe('Auburn drawer', () => {
+  it('keeps full inside the screen and peek short enough to show the hole', () => {
+    for (const height of [568, 844, 932]) {
+      const stops = drawerStops(height);
+      expect(stops.full).toBeLessThanOrEqual(height);
+      expect(stops.peek).toBeLessThanOrEqual(176);
+      expect(stops.half).toBeGreaterThan(stops.peek);
+      expect(stops.half).toBeLessThan(stops.full);
+      expect(snapDrawer(stops.peek + 10, stops)).toBe('peek');
+      expect(snapDrawer(stops.full - 10, stops)).toBe('full');
+    }
+  });
+
   it('walks peek, half, and full without skipping or falling off the ends', () => {
     expect(moveDrawer('peek', 'expand')).toBe('half');
     expect(moveDrawer('half', 'expand')).toBe('full');
