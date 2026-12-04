@@ -224,11 +224,14 @@ describe('course factory phase 1', () => {
     assembled.holes[0]!.images.tactical!.sha256 = 'b'.repeat(64);
     assembled.holes[0]!.georef!.bindsToImageSha256 = 'b'.repeat(64);
     assembled.holes[0]!.georef!.visualApprovalSha256 = sha1;
+    assembled.holes[0]!.georef!.humanAlignment = true;
     const { course, issues } = reconcileDelivery(previous, assembled);
     expect(issues.filter((item) => item.id === 'V06')).toHaveLength(1);
     expect(issues[0]!.scope).toContain('hole 1');
     expect(course.holes[0]!.georef!.visualApprovalSha256).toBeNull();
+    expect(course.holes[0]!.georef!.humanAlignment).toBe(false);
     expect(course.holes[1]!.georef!.geographicApprovalSha256).toBe(sha2);
+    expect(course.holes[1]!.georef!.humanAlignment).toBe(false);
     const dir = mkdtempSync(join(tmpdir(), 'coopr-v06-'));
     try {
       writeFileSync(join(dir, 'registry.json'), 'valid\n');

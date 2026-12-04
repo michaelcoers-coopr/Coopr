@@ -4,9 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sha256 } from '../src/package/hash';
-import { applyOsmHazards, applyScorecard, addQuarantinedSource, importExternalPlate, initCourse, registerControls, writeMaster, type ControlInput, type ScorecardFile } from '../src/package/pipeline';
+import { assertMastersOutsideRepo, resolveDelivery } from '../src/package/masters';
+import { reconcileDelivery } from '../src/package/persist';
+import { applyOsmHazards, applyScorecard, addQuarantinedSource, importExternalPlate, initCourse, platesFromNames, registerControls, reviewPoints, writeMaster, type ControlInput, type ScorecardFile } from '../src/package/pipeline';
 import { publishCourses } from '../src/package/publish';
+import { renderImageModule, renderRegistryModule } from '../src/package/render-registry';
 import { validateCourse } from '../src/package/validate';
+import type { CoursePackage } from '../src/package/types';
 
 const root = join(import.meta.dirname, '../../..');
 
@@ -138,12 +142,14 @@ describe('course factory phase 2', () => {
         const thumb = join(dir, `${name}-thumb.jpg`);
         const report = join(dir, `${name}-report.json`);
         execFileSync('python3', [script, master, delivery, thumb, report, '500000']);
-        return { delivery, report: JSON.parse(readFileSync(report, 'utf8')) as { regenerated: string[]; visualScore: null; visualThreshold: number } };
+        return { delivery, report: JSON.parse(readFileSync(report, 'utf8')) as { regenerated: string[]; visualScore: null; visualThreshold: number; width: number; height: number } };
       };
       const firstA = run(masterA, 'hole-a');
       const firstB = run(masterB, 'hole-b');
       expect(firstA.report.visualScore).toBeNull();
       expect(firstA.report.visualThreshold).toBe(90);
+      expect(firstA.report.width).toBe(64);
+      expect(firstA.report.height).toBe(96);
       const shaA = sha256(readFileSync(firstA.delivery));
       const shaB = sha256(readFileSync(firstB.delivery));
       const secondA = run(masterA, 'hole-a');
@@ -175,5 +181,107 @@ describe('course factory phase 2', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('carries an imported plate into the built package and the generated image map', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-carry-'));
+    try {
+      const assembled = JSON.parse(readFileSync(join(root, 'courses/high-cedars/package.json'), 'utf8')) as CoursePackage;
+      const imported = importExternalPlate(assembled, {
+        mastersDir: dir,
+        assetId: 'high-cedars/masters/hole-01-cinematic.jpg',
+        bytes: jpeg('20, 40, 80'),
+        hole: 1,
+        view: 'cinematic',
+        deliveryFile: 'courses/high-cedars/delivery/hole-01-cinematic.jpg',
+        meta: { tool: 'ChatGPT', promptId: 'fixture', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: [] },
+      });
+      const { course, issues } = reconcileDelivery(imported.course, assembled);
+      expect(issues.filter((item) => item.scope.includes('cinematic'))).toEqual([]);
+      expect(course.holes[0]!.images.cinematic?.aiGenerated).toBe(true);
+      const report = validateCourse(course);
+      expect(report.holes[0]!.geographicOverlays).toBe(false);
+      expect(renderImageModule([course])).toContain('high-cedars:1:cinematic');
+      expect(renderRegistryModule([course])).toContain('"allowOverlays": false');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps review points when a plate is imported again and names a folder of plates', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-keep-'));
+    try {
+      const started = applyScorecard(initCourse('pipeline-sample', 'Pipeline Sample'), card());
+      const first = importExternalPlate(started, {
+        mastersDir: dir,
+        assetId: 'pipeline-sample/masters/hole-01-tactical.jpg',
+        bytes: jpeg('180, 40, 40'),
+        hole: 1,
+        view: 'tactical',
+        deliveryFile: 'courses/pipeline-sample/delivery/hole-01-tactical.jpg',
+        meta: { tool: 'ChatGPT', promptId: 'fixture', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: [] },
+      });
+      const marked = registerControls(first.course.holes[0]!, first.masterSha256, [
+        { name: 'bunker', lat: 47.12, lng: -122.24, expectedPx: [32, 48], usedInFit: false, independent: true, source: 'survey' },
+      ], { widthPx: 64, heightPx: 96, center: { lat: 47.12, lng: -122.24 }, matrix: { m00: 1, m01: 0, m10: 0, m11: 1 } });
+      first.course.holes[0] = marked;
+      const again = importExternalPlate(first.course, {
+        mastersDir: dir,
+        assetId: 'pipeline-sample/masters/hole-01-tactical-b.jpg',
+        bytes: jpeg('20, 80, 40'),
+        hole: 1,
+        view: 'tactical',
+        deliveryFile: 'courses/pipeline-sample/delivery/hole-01-tactical.jpg',
+        meta: { tool: 'ChatGPT', promptId: 'fixture-2', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: [] },
+      });
+      expect(again.course.holes[0]!.georef?.controlPoints.map((point) => point.name)).toEqual(['bunker']);
+      expect(reviewPoints(again.course.holes[0]!).length).toBe(1);
+      expect(platesFromNames(['hole-01-cinematic.jpg', 'notes.txt', 'hole-18-tactical.jpg'])).toEqual([
+        { hole: 1, view: 'cinematic', file: 'hole-01-cinematic.jpg' },
+        { hole: 18, view: 'tactical', file: 'hole-18-tactical.jpg' },
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('draws fit and hold-out markers with a pass or fail on the review sheet', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-sheet-'));
+    try {
+      const image = join(dir, 'plate.jpg');
+      const meta = join(dir, 'sheet.json');
+      const out = join(dir, 'review.png');
+      execFileSync('python3', ['-c', `from PIL import Image\nImage.new('RGB', (80, 80), (240, 240, 240)).save(${JSON.stringify(image)}, format='JPEG', quality=90)\n`]);
+      writeFileSync(meta, JSON.stringify({
+        title: 'Marker check',
+        points: [
+          { name: 'tee', independent: false, usedInFit: true, source: 'fit', expectedPx: [10, 10], observedPx: [10, 10], residualPx: 0, pass: true },
+          { name: 'bunker', independent: true, usedInFit: false, source: 'hold-out', expectedPx: [40, 40], observedPx: [60, 40], residualPx: 20, pass: false },
+        ],
+      }));
+      execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), image, out, meta]);
+      const colors = execFileSync('python3', ['-c', `
+from PIL import Image
+im = Image.open(${JSON.stringify(out)}).convert('RGB')
+print(im.size[1] > 80)
+print(im.getpixel((40, 40)))
+print(im.getpixel((60, 40)))
+print(im.getpixel((10, 10)))
+`], { encoding: 'utf8' });
+      const [taller, fitExpected, holdObserved, fitObserved] = colors.trim().split('\n');
+      expect(taller).toBe('True');
+      expect(fitExpected).toBe('(11, 31, 58)');
+      expect(holdObserved).toBe('(200, 16, 46)');
+      expect(fitObserved).toBe('(138, 201, 38)');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps an absolute delivery path and refuses a masters directory inside the repo', () => {
+    expect(resolveDelivery('/repo', '/tmp/plate.jpg')).toBe('/tmp/plate.jpg');
+    expect(resolveDelivery('/repo', 'courses/x.jpg')).toBe('/repo/courses/x.jpg');
+    expect(() => assertMastersOutsideRepo(root, root)).toThrow(/inside the repo/);
+    expect(() => assertMastersOutsideRepo('/tmp/coopr-masters', root)).not.toThrow();
   });
 });

@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { sha256 } from '../../packages/course/src/package/hash';
-import { MASTERS_DIR_ENV } from '../../packages/course/src/package/masters';
+import { assertMastersOutsideRepo, MASTERS_DIR_ENV, resolveDelivery } from '../../packages/course/src/package/masters';
 import {
   addQuarantinedSource,
   applyOsmHazards,
@@ -10,13 +10,15 @@ import {
   attachReviewSheet,
   importExternalPlate,
   initCourse,
+  platesFromNames,
   registerControls,
+  reviewPoints,
   writeMaster,
   type ControlInput,
   type ScorecardFile,
 } from '../../packages/course/src/package/pipeline';
 import { validateCourse } from '../../packages/course/src/package/validate';
-import type { CoursePackage, ImageryView } from '../../packages/course/src/package/types';
+import type { AiImportMeta, CoursePackage, ImageryView } from '../../packages/course/src/package/types';
 
 const root = process.cwd();
 const [command, ...rest] = process.argv.slice(2);
@@ -43,13 +45,72 @@ function writeCourse(course: CoursePackage) {
 function masters(): string {
   const dir = flag('--masters') ?? process.env[MASTERS_DIR_ENV];
   if (!dir) throw new Error('Set COOPR_MASTERS_DIR or pass --masters. Masters stay outside the repo.');
+  assertMastersOutsideRepo(dir, root);
   return resolve(dir);
 }
 
-const id = rest.find((arg) => !arg.startsWith('--') && arg !== flag('--root') && arg !== flag('--masters') && arg !== flag('--card') && arg !== flag('--osm') && arg !== flag('--source') && arg !== flag('--file') && arg !== flag('--meta') && arg !== flag('--hole') && arg !== flag('--view') && arg !== flag('--controls') && arg !== flag('--asset') && arg !== flag('--delivery'));
+function optimizeCourse(course: CoursePackage): string[] {
+  const regenerated: string[] = [];
+  for (const hole of course.holes) {
+    for (const image of Object.values(hole.images)) {
+      if (!image?.storage.assetId || image.storage.scheme !== 'file') continue;
+      const master = join(masters(), image.storage.assetId);
+      if (!existsSync(master)) continue;
+      const delivery = resolveDelivery(root, image.file);
+      const thumb = delivery.replace(/\.jpe?g$/, '-thumb.jpg');
+      const report = `${delivery}.opt.json`;
+      mkdirSync(dirname(delivery), { recursive: true });
+      execFileSync('python3', [join(root, 'scripts/courses/pillow_opt.py'), master, delivery, thumb, report, '800000']);
+      const body = JSON.parse(readFileSync(report, 'utf8')) as { regenerated: string[]; deliverySha256?: string; width?: number; height?: number };
+      if (body.deliverySha256) {
+        const bytes = readFileSync(delivery);
+        image.sha256 = body.deliverySha256;
+        image.bytes = bytes.length;
+        image.width = body.width ?? image.width;
+        image.height = body.height ?? image.height;
+        image.recipe = 'pillow-jpeg-q80-max1080@1';
+        image.derivedFromSha256 = sha256(readFileSync(master));
+        if (hole.georef?.bindsToImageSha256 === image.derivedFromSha256 && image.view === 'tactical') {
+          hole.georef.bindsToImageSha256 = image.sha256;
+          hole.georef.visualApprovalSha256 = null;
+          hole.georef.geographicApprovalSha256 = null;
+          hole.georef.humanAlignment = false;
+        }
+      }
+      regenerated.push(...body.regenerated);
+    }
+  }
+  return regenerated;
+}
+
+function writeSheet(course: CoursePackage, holeNumber: number, view: ImageryView, imageFile: string) {
+  const hole = course.holes.find((item) => item.hole === holeNumber);
+  if (!hole) return;
+  const sheet = join(dirname(coursePath(course.id)), 'review', `hole-${String(holeNumber).padStart(2, '0')}-${view}.png`);
+  const metaPath = join(dirname(sheet), `hole-${String(holeNumber).padStart(2, '0')}-${view}.json`);
+  mkdirSync(dirname(metaPath), { recursive: true });
+  writeFileSync(metaPath, JSON.stringify({ title: `${course.id} hole ${holeNumber} ${view}`, points: reviewPoints(hole), result: 'pending' }, null, 2));
+  const digest = execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), resolveDelivery(root, imageFile), sheet, metaPath], { encoding: 'utf8' }).trim();
+  const updated = attachReviewSheet(hole, view, digest);
+  course.holes = course.holes.map((item) => (item.hole === holeNumber ? updated : item));
+}
+
+function importOne(course: CoursePackage, plate: { hole: number; view: ImageryView; file: string; assetId?: string; delivery?: string }, meta: AiImportMeta): CoursePackage {
+  const asset = plate.assetId ?? `${course.id}/masters/hole-${String(plate.hole).padStart(2, '0')}-${plate.view}.jpg`;
+  const delivery = plate.delivery ?? `courses/${course.id}/delivery/hole-${String(plate.hole).padStart(2, '0')}-${plate.view}.jpg`;
+  return importExternalPlate(course, { mastersDir: masters(), assetId: asset, bytes: readFileSync(plate.file), hole: plate.hole, view: plate.view, deliveryFile: delivery, meta }).course;
+}
+
+const flagValues = new Set(['--root', '--masters', '--card', '--osm', '--source', '--file', '--meta', '--hole', '--view', '--controls', '--asset', '--delivery', '--manifest', '--dir'].flatMap((name) => {
+  const value = flag(name);
+  return value ? [value] : [];
+}));
+const id = rest.find((arg) => !arg.startsWith('--') && !flagValues.has(arg));
 
 if (!command || !id) {
-  console.error('Usage: pipeline-cli.ts <init|ingest-geo|ingest-imagery|import-ai|register|optimize> <id> [--masters dir]');
+  console.error('Usage: pipeline-cli.ts <init|ingest-geo|ingest-imagery|import-ai|register|optimize> <id>');
+  console.error('Batch import: courses:import-ai -- <id> --manifest plates.json');
+  console.error('         or: courses:import-ai -- <id> --dir ./plates --meta ai.json');
   process.exit(1);
 }
 
@@ -78,22 +139,26 @@ if (command === 'init') {
   writeCourse(course);
   console.log(`${saved.written ? 'wrote' : 'kept'} ${asset} ${saved.sha256}`);
 } else if (command === 'import-ai') {
-  const view = flag('--view') as ImageryView;
-  const hole = Number(flag('--hole'));
-  const file = flag('--file')!;
-  const meta = JSON.parse(readFileSync(flag('--meta')!, 'utf8'));
-  const asset = flag('--asset') ?? `${id}/masters/hole-${String(hole).padStart(2, '0')}-${view}.jpg`;
-  const delivery = flag('--delivery') ?? `courses/${id}/delivery/hole-${String(hole).padStart(2, '0')}-${view}.jpg`;
-  const imported = importExternalPlate(readCourse(id), { mastersDir: masters(), assetId: asset, bytes: readFileSync(file), hole, view, deliveryFile: delivery, meta });
-  const sheet = join(dirname(coursePath(id)), 'review', `hole-${String(hole).padStart(2, '0')}-${view}.png`);
-  const metaPath = join(dirname(sheet), 'sheet.json');
-  mkdirSync(dirname(metaPath), { recursive: true });
-  writeFileSync(metaPath, JSON.stringify({ title: `${id} hole ${hole} ${view}`, points: [], result: 'pending' }));
-  const digest = execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), file, sheet, metaPath], { encoding: 'utf8' }).trim();
-  const holeRow = attachReviewSheet(imported.course.holes.find((item) => item.hole === hole)!, view, digest);
-  imported.course.holes = imported.course.holes.map((item) => (item.hole === hole ? holeRow : item));
-  writeCourse(imported.course);
-  console.log(`imported ${id} hole ${hole} ${view} master ${imported.masterSha256} sheet ${digest} overlays=off`);
+  let course = readCourse(id);
+  const jobs: { hole: number; view: ImageryView; file: string; assetId?: string; delivery?: string }[] = [];
+  let meta: AiImportMeta;
+  if (flag('--manifest')) {
+    const body = JSON.parse(readFileSync(flag('--manifest')!, 'utf8')) as { meta: AiImportMeta; plates: typeof jobs };
+    meta = body.meta;
+    jobs.push(...body.plates);
+  } else if (flag('--dir')) {
+    const folder = flag('--dir')!;
+    meta = JSON.parse(readFileSync(flag('--meta')!, 'utf8')) as AiImportMeta;
+    for (const plate of platesFromNames(readdirSync(folder))) jobs.push({ ...plate, file: join(folder, plate.file) });
+  } else {
+    meta = JSON.parse(readFileSync(flag('--meta')!, 'utf8')) as AiImportMeta;
+    jobs.push({ hole: Number(flag('--hole')), view: flag('--view') as ImageryView, file: flag('--file')!, assetId: flag('--asset') ?? undefined, delivery: flag('--delivery') ?? undefined });
+  }
+  for (const job of jobs) course = importOne(course, job, meta);
+  const regenerated = optimizeCourse(course);
+  for (const job of jobs) writeSheet(course, job.hole, job.view, course.holes.find((item) => item.hole === job.hole)?.images[job.view]?.file ?? job.file);
+  writeCourse(course);
+  console.log(`imported ${jobs.length} plate${jobs.length === 1 ? '' : 's'} for ${id}; optimize regenerated ${regenerated.length}; overlays stay off until the alignment gate passes`);
 } else if (command === 'register') {
   const holeNumber = Number(flag('--hole'));
   const controls = JSON.parse(readFileSync(flag('--controls')!, 'utf8')) as { controls: ControlInput[]; frame: { widthPx: number; heightPx: number; center: { lat: number; lng: number }; matrix: { m00: number; m01: number; m10: number; m11: number } } | null };
@@ -103,32 +168,13 @@ if (command === 'init') {
   if (!image) throw new Error('No tactical plate to register.');
   const registered = registerControls(hole, image.sha256, controls.controls, controls.frame);
   course.holes = course.holes.map((item) => (item.hole === holeNumber ? registered : item));
+  writeSheet(course, holeNumber, 'tactical', image.file);
   writeCourse(course);
   const report = validateCourse(course);
   console.log(`registered hole ${holeNumber} overlays=${report.holes[holeNumber - 1]!.geographicOverlays} points=${controls.controls.length}`);
 } else if (command === 'optimize') {
   const course = readCourse(id);
-  const regenerated: string[] = [];
-  for (const hole of course.holes) {
-    for (const image of Object.values(hole.images)) {
-      if (!image?.storage.assetId || image.storage.scheme !== 'file') continue;
-      const master = join(masters(), image.storage.assetId);
-      if (!existsSync(master)) continue;
-      const delivery = join(root, image.file);
-      const thumb = delivery.replace(/\.jpg$/, '-thumb.jpg');
-      const report = delivery + '.opt.json';
-      execFileSync('python3', [join(root, 'scripts/courses/pillow_opt.py'), master, delivery, thumb, report, '800000']);
-      const body = JSON.parse(readFileSync(report, 'utf8')) as { regenerated: string[]; deliverySha256?: string };
-      if (body.deliverySha256) {
-        const bytes = readFileSync(delivery);
-        image.sha256 = body.deliverySha256;
-        image.bytes = bytes.length;
-        image.recipe = 'pillow-jpeg-q80-max1080@1';
-        image.derivedFromSha256 = sha256(readFileSync(master));
-      }
-      regenerated.push(...body.regenerated);
-    }
-  }
+  const regenerated = optimizeCourse(course);
   writeCourse(course);
   const summary = { id, regenerated, visualScore: null, visualThreshold: 90 };
   writeFileSync(join(dirname(coursePath(id)), 'optimization-report.json'), `${JSON.stringify(summary, null, 2)}\n`);

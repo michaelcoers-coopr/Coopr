@@ -43,6 +43,7 @@ def main() -> int:
         small = bounded(source, 270)
     plate.save(delivery, format="JPEG", quality=80, subsampling=2)
     small.save(thumb, format="JPEG", quality=70, subsampling=2)
+    width, height = plate.size
     if delivery.stat().st_size > max_bytes:
         delivery.unlink(missing_ok=True)
         thumb.unlink(missing_ok=True)
@@ -56,6 +57,8 @@ def main() -> int:
         "thumbSha256": sha256(thumb),
         "deliveryBytes": delivery.stat().st_size,
         "thumbBytes": thumb.stat().st_size,
+        "width": width,
+        "height": height,
     }, indent=2) + "\n")
     report_path.write_text(json.dumps({
         "recipe": RECIPE,
@@ -63,6 +66,8 @@ def main() -> int:
         "masterSha256": master_sha,
         "deliverySha256": sha256(delivery),
         "thumbSha256": sha256(thumb),
+        "width": width,
+        "height": height,
         "visualScore": None,
         "visualThreshold": 90,
         "autoApproved": False,

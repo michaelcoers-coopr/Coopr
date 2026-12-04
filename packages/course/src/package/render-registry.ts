@@ -75,8 +75,10 @@ export function renderImageModule(courses: readonly CoursePackage[]): string {
       for (const view of ['cinematic', 'tactical'] as const) {
         const image = hole.images[view];
         if (!image) continue;
-        const relative = image.file.replace(/^apps\/mobile\//, '');
-        requires.push(`  ${JSON.stringify(requireKey(course.id, hole.hole, view))}: require(${JSON.stringify(`../../../${relative}`)}),`);
+        const relative = image.file.startsWith('apps/mobile/')
+          ? `../../../${image.file.slice('apps/mobile/'.length)}`
+          : `../../../../../${image.file}`;
+        requires.push(`  ${JSON.stringify(requireKey(course.id, hole.hole, view))}: require(${JSON.stringify(relative)}),`);
       }
     }
   }

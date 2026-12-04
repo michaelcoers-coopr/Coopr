@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { featuresFromOverpass, type OverpassDocument } from '../osm';
+import { projectAffinePx } from './affine';
 import { sha256 } from './hash';
 import { masterPath, storageRef } from './masters';
 import { COURSE_SCHEMA, VISUAL_APPROVAL_MIN, type AiImportMeta, type CoursePackage, type HolePackage, type ImageryView, type ImageRecord } from './types';
@@ -262,9 +263,69 @@ export function importExternalPlate(course: CoursePackage, input: {
     derivedFromSha256: master.sha256,
     recipe: null,
   };
+  const priorPoints = hole.georef?.controlPoints ?? [];
+  const priorFrame = hole.georef;
   hole.images[input.view] = image;
-  if (input.view === 'tactical') hole.georef = null;
+  if (input.view === 'tactical' && priorFrame && priorPoints.length > 0) {
+    hole.georef = {
+      ...priorFrame,
+      bindsToImageSha256: master.sha256,
+      controlPoints: priorPoints,
+      visualApprovalSha256: null,
+      geographicApprovalSha256: null,
+      humanAlignment: false,
+    };
+    hole.featuresVerified = false;
+  } else if (input.view === 'tactical') hole.georef = null;
   return { course: next, masterSha256: master.sha256 };
+}
+
+export interface ReviewPoint {
+  name: string;
+  independent: boolean;
+  usedInFit: boolean;
+  source: string;
+  expectedPx: [number, number];
+  observedPx: [number, number];
+  residualPx: number;
+  pass: boolean;
+}
+
+/** Points already on the hole. Import and register draw these. They are not invented here. */
+export function reviewPoints(hole: HolePackage): ReviewPoint[] {
+  const geo = hole.georef;
+  if (!geo) return [];
+  return geo.controlPoints.map((point) => {
+    const observed = projectAffinePx(geo, point.lat, point.lng);
+    const residualPx = Math.hypot(observed.x - point.expectedPx[0], observed.y - point.expectedPx[1]);
+    return {
+      name: point.name,
+      independent: point.independent,
+      usedInFit: point.usedInFit,
+      source: point.independent ? 'hold-out' : 'fit',
+      expectedPx: [point.expectedPx[0], point.expectedPx[1]],
+      observedPx: [observed.x, observed.y],
+      residualPx,
+      pass: residualPx <= 0.25,
+    };
+  });
+}
+
+export interface BatchPlate {
+  hole: number;
+  view: ImageryView;
+  file: string;
+}
+
+/** `hole-01-cinematic.jpg` and `hole-1-tactical.jpeg`. */
+export function platesFromNames(names: readonly string[]): BatchPlate[] {
+  const plates: BatchPlate[] = [];
+  for (const name of names) {
+    const match = /hole-0*(\d{1,2})-(cinematic|tactical)\./i.exec(name);
+    if (!match) continue;
+    plates.push({ hole: Number(match[1]), view: match[2]!.toLowerCase() as ImageryView, file: name });
+  }
+  return plates.sort((a, b) => a.hole - b.hole || a.view.localeCompare(b.view));
 }
 
 /**

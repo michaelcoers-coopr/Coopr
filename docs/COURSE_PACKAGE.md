@@ -46,6 +46,10 @@ Commands, from the repo root. Masters go to `COOPR_MASTERS_DIR` or `--masters`, 
 - `npm run courses:ingest-geo -- <id> --card card.json [--osm overpass.json]`
 - `npm run courses:ingest-imagery -- <id> --source file.jpg --asset <id>/originals/file.jpg [--quarantine google-earth-stills]`
 - `npm run courses:import-ai -- <id> --hole 1 --view cinematic --file plate.jpg --meta ai.json`
+- `npm run courses:import-ai -- <id> --manifest plates.json`
+- `npm run courses:import-ai -- <id> --dir ./plates --meta ai.json`
+
+`plates.json` is `{ "meta": { "tool", "promptId", "generatedOn", "importedBy", "termsRef", "derivedFrom" }, "plates": [{ "hole": 1, "view": "cinematic", "file": "hole-01-cinematic.jpg" }] }`. A folder uses names like `hole-01-cinematic.jpg`. Import runs optimize immediately. An imported view is kept on the next `courses:build`. Overlays stay off. `COOPR_MASTERS_DIR` inside this repo is refused.
 - `npm run courses:register -- <id> --hole 1 --controls controls.json`
 - `npm run courses:optimize -- <id>`
 - `npm run courses:validate`

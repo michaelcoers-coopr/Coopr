@@ -1,4 +1,4 @@
-import type { CoursePackage, HolePackage, ImageryView, ValidationIssue } from './types';
+import type { CoursePackage, HolePackage, ImageRecord, ImageryView, ValidationIssue } from './types';
 
 const VIEWS: ImageryView[] = ['cinematic', 'tactical'];
 
@@ -6,12 +6,24 @@ function issue(scope: string, message: string): ValidationIssue {
   return { id: 'V06', severity: 'error', scope, message };
 }
 
-function voidBound(hole: HolePackage, sha: string) {
+function isImport(image: ImageRecord): boolean {
+  return image.aiGenerated === true || image.ai != null;
+}
+
+/** Drop every approval on a changed plate. A rebound georef no longer matches the old sha, so the clear cannot depend on that match. */
+function voidBound(hole: HolePackage, sha: string, view: ImageryView) {
   const geo = hole.georef;
   if (!geo) return;
-  if (geo.visualApprovalSha256 === sha) geo.visualApprovalSha256 = null;
-  if (geo.geographicApprovalSha256 === sha) geo.geographicApprovalSha256 = null;
-  if (geo.bindsToImageSha256 === sha) geo.humanAlignment = false;
+  if (view !== 'tactical') {
+    if (geo.visualApprovalSha256 === sha) geo.visualApprovalSha256 = null;
+    if (geo.geographicApprovalSha256 === sha) geo.geographicApprovalSha256 = null;
+    return;
+  }
+  geo.visualApprovalSha256 = null;
+  geo.geographicApprovalSha256 = null;
+  geo.humanAlignment = false;
+  const plate = hole.images.tactical;
+  if (plate?.alignmentReview) plate.alignmentReview = { ...plate.alignmentReview, result: 'pending', by: null };
 }
 
 /**
@@ -30,13 +42,21 @@ export function reconcileDelivery(previous: CoursePackage | null, assembled: Cou
     for (const view of VIEWS) {
       const next = hole.images[view];
       const prev = prior.images[view];
+      if (prev && isImport(prev) && (!next || prev.sha256 !== next.sha256)) {
+        hole.images[view] = JSON.parse(JSON.stringify(prev)) as ImageRecord;
+        if (view === 'tactical' && prior.georef?.bindsToImageSha256 === prev.sha256) {
+          hole.georef = JSON.parse(JSON.stringify(prior.georef));
+          hole.featuresVerified = prior.featuresVerified;
+        }
+        continue;
+      }
       if (prev && (!next || prev.sha256 !== next.sha256)) {
         changed.add(prev.sha256);
         issues.push(issue(
           `${course.id} hole ${hole.hole} ${view}`,
           `Delivery sha256 changed from ${prev.sha256} to ${next?.sha256 ?? 'missing'}. Approvals bound to the old file are void. Publication waits for a new approval.`,
         ));
-        voidBound(hole, prev.sha256);
+        voidBound(hole, prev.sha256, view);
         if (view === 'tactical') hole.featuresVerified = false;
         continue;
       }

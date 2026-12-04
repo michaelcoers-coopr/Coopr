@@ -1,3 +1,4 @@
+import { isAbsolute, resolve, sep } from 'node:path';
 import type { MasterScheme, StorageRef } from './types';
 
 /** Directory of originals and full-resolution masters. Outside git and outside the app bundle. */
@@ -28,6 +29,20 @@ export function storageRef(input: {
     provisional: input.provisional ?? input.scheme !== 'repo',
     note: input.note,
   };
+}
+
+/** A delivery path may already be absolute. Joining it onto the repo root must not prefix it again. */
+export function resolveDelivery(root: string, file: string): string {
+  return isAbsolute(file) ? file : `${root.replace(/[/\\]+$/, '')}/${file}`;
+}
+
+/** Masters live outside the git repo. A directory inside the repo is refused. */
+export function assertMastersOutsideRepo(mastersDir: string, repoRoot: string): void {
+  const master = resolve(mastersDir);
+  const repo = resolve(repoRoot);
+  if (master === repo || master.startsWith(repo + sep)) {
+    throw new Error(`COOPR_MASTERS_DIR ${master} is inside the repo. Point it outside git.`);
+  }
 }
 
 /** Local path for a file master. Null when the directory is unset or the id leaves that directory. */

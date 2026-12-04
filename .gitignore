@@ -1,6 +1,9 @@
 node_modules/
 dist/
 .course-staging-*/
+# Masters belong outside this repo. These names stay untracked if COOPR_MASTERS_DIR is pointed here.
+/masters/
+/courses-src/
 apps/mobile/dist/
 apps/mobile/dist-store/
 build/

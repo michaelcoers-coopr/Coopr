@@ -1,10 +1,26 @@
-"""Draw a review sheet from a supplied image and the points in a JSON file. No points are added."""
+"""Draw a review sheet. Markers and residuals come only from the JSON. No points are added."""
 import hashlib
 import json
 import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+NAVY = (11, 31, 58)
+LIME = (138, 201, 38)
+RED = (200, 16, 46)
+WHITE = (255, 255, 255)
+
+
+def marker(draw: ImageDraw.ImageDraw, xy: tuple[float, float], color: tuple[int, int, int], independent: bool) -> None:
+    x, y = xy
+    r = 7
+    if independent:
+        draw.ellipse((x - r, y - r, x + r, y + r), outline=color, width=3)
+    else:
+        draw.rectangle((x - r, y - r, x + r, y + r), outline=color, width=3)
+    draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=color)
+
 
 def main() -> int:
     image_path = Path(sys.argv[1])
@@ -16,29 +32,46 @@ def main() -> int:
         if scale < 1:
             plate = plate.resize((max(1, round(plate.width * scale)), max(1, round(plate.height * scale))), Image.Resampling.LANCZOS)
     points = list(meta.get("points") or [])
+    draw = ImageDraw.Draw(plate)
+    for point in points:
+        expected = point.get("expectedPx") or [0, 0]
+        observed = point.get("observedPx") or expected
+        color = LIME if point.get("pass") else RED
+        independent = bool(point.get("independent"))
+        marker(draw, (expected[0] * scale, expected[1] * scale), NAVY, independent)
+        marker(draw, (observed[0] * scale, observed[1] * scale), color, independent)
     lines = [
         meta.get("title") or "Alignment review",
-        "Result: pending. This sheet is not an approval.",
-        "Feature fidelity: unreviewed. It is separate from the fit.",
-        "Overlays stay off until independent checkpoints and a human review exist.",
+        "Status: PENDING — NOT APPROVED. This sheet is not an approval.",
+        "Feature fidelity is separate from the fit and stays unreviewed until a person records it.",
+        "Square = fit point. Circle = independent hold-out. Navy = expected. Lime = observed pass. Red = observed fail.",
         f"Points supplied: {len(points)}.",
     ]
     for point in points:
-        lines.append(f"{point.get('name')} source={point.get('source', 'supplied')} independent={point.get('independent')}")
+        expected = point.get("expectedPx") or ["?", "?"]
+        observed = point.get("observedPx") or ["?", "?"]
+        residual = point.get("residualPx")
+        residual_text = f"{residual:.2f}px" if isinstance(residual, (int, float)) else "n/a"
+        kind = "hold-out" if point.get("independent") else "fit"
+        verdict = "pass" if point.get("pass") else "fail"
+        lines.append(
+            f"{point.get('name')} {kind} expected {expected} observed {observed} residual {residual_text} {verdict}"
+        )
     if not points:
-        lines.append("No independent checkpoints were supplied. None were invented.")
-    height = plate.height + 24 + 18 * len(lines)
-    canvas = Image.new("RGB", (max(plate.width, 640), height), (255, 255, 255))
+        lines.append("No checkpoints were supplied. None were invented. Overlays stay off.")
+    height = plate.height + 28 + 16 * len(lines)
+    canvas = Image.new("RGB", (max(plate.width, 720), height), WHITE)
     canvas.paste(plate, (0, 0))
-    draw = ImageDraw.Draw(canvas)
+    ink = ImageDraw.Draw(canvas)
+    ink.rectangle((canvas.width - 280, 8, canvas.width - 8, 36), fill=RED)
+    ink.text((canvas.width - 270, 14), "PENDING — NOT APPROVED", fill=WHITE)
     y = plate.height + 8
     for line in lines:
-        draw.text((8, y), line, fill=(11, 31, 58))
-        y += 18
+        ink.text((8, y), line, fill=NAVY)
+        y += 16
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out, format="PNG")
-    digest = hashlib.sha256(out.read_bytes()).hexdigest()
-    print(digest)
+    print(hashlib.sha256(out.read_bytes()).hexdigest())
     return 0
 
 
