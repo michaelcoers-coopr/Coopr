@@ -1,0 +1,83 @@
+{
+  "hole": 18,
+  "par": 4,
+  "strokeIndex": {
+    "default": 6,
+    "byTee": {
+      "gold": 6
+    }
+  },
+  "yards": {
+    "blue": 373,
+    "white": 365,
+    "gold": 269
+  },
+  "bearingDeg": 184.6,
+  "elevationFt": -2.8,
+  "lineYd": 348,
+  "hazards": [
+    {
+      "kind": "water",
+      "side": "crosses",
+      "basis": "estimated"
+    },
+    {
+      "kind": "water",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "left",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "left",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "left",
+      "basis": "estimated"
+    }
+  ],
+  "unverified": [
+    "Front, back, and hazard distances are Estimated."
+  ],
+  "featuresVerified": false,
+  "images": {
+    "cinematic": {
+      "view": "cinematic",
+      "file": "apps/mobile/assets/courses/auburn/auburn-18.jpg",
+      "sha256": "04b9d4657550497a1a774b8c5a434968d3425d6bad2cc7a565d8ef0515e41db4",
+      "bytes": 368248,
+      "width": 1080,
+      "height": 1910,
+      "aiGenerated": false,
+      "captureDate": null,
+      "disclosure": "Illustrative, not a measuring surface.",
+      "provenanceRef": [
+        "auburn-illustration"
+      ],
+      "storage": {
+        "uri": "repo://apps/mobile/assets/courses/auburn/auburn-18.jpg",
+        "provisional": true,
+        "note": "V1 delivery file already in the repo. Masters are not stored here."
+      }
+    }
+  },
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": true,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

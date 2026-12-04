@@ -207,7 +207,7 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HolePicture course="high-cedars" hole={hole.hole} kind="cinematic" label={`Hole ${hole.hole} at High Cedars`} />}
+        background={<HolePicture course="high-cedars" hole={hole.hole} kind="tactical" label={`Hole ${hole.hole} at High Cedars`} />}
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}

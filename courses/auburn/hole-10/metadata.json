@@ -1,0 +1,52 @@
+{
+  "hole": 10,
+  "par": 5,
+  "strokeIndex": {
+    "default": 2,
+    "byTee": {
+      "gold": 2
+    }
+  },
+  "yards": {
+    "blue": 515,
+    "white": 508,
+    "gold": 420
+  },
+  "bearingDeg": 186.3,
+  "elevationFt": 2.5,
+  "lineYd": 518,
+  "hazards": [],
+  "unverified": [
+    "Front, back, and hazard distances are Estimated."
+  ],
+  "featuresVerified": false,
+  "images": {
+    "cinematic": {
+      "view": "cinematic",
+      "file": "apps/mobile/assets/courses/auburn/auburn-10.jpg",
+      "sha256": "a2cee0d2b61a1845b7adbffff7247d70bf4fbe185de34b0abbe26ebf6bb78eb4",
+      "bytes": 391124,
+      "width": 1080,
+      "height": 1910,
+      "aiGenerated": false,
+      "captureDate": null,
+      "disclosure": "Illustrative, not a measuring surface.",
+      "provenanceRef": [
+        "auburn-illustration"
+      ],
+      "storage": {
+        "uri": "repo://apps/mobile/assets/courses/auburn/auburn-10.jpg",
+        "provisional": true,
+        "note": "V1 delivery file already in the repo. Masters are not stored here."
+      }
+    }
+  },
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": true,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "coopr.course/1",
+  "delivery": "bundled-static-v1",
+  "version": "1.0.0",
+  "contentHash": "e52e9abc821485aa8720159719dde20acb80a7eb299ce8870d9d5929de0d6189",
+  "approval": {
+    "visual": null,
+    "geographic": null,
+    "legal": {
+      "commercialUse": "pending",
+      "reviewedBy": null,
+      "date": null
+    }
+  },
+  "id": "auburn",
+  "aliases": [],
+  "name": "Auburn Golf Course",
+  "locality": "Auburn",
+  "region": "WA",
+  "country": "US",
+  "location": {
+    "lat": 47.3226,
+    "lng": -122.2023,
+    "timezone": "America/Los_Angeles"
+  },
+  "holeCount": 18,
+  "par": 71,
+  "tees": [
+    {
+      "key": "blue",
+      "name": "Blue",
+      "totalYards": 6314
+    },
+    {
+      "key": "white",
+      "name": "White",
+      "totalYards": 6034
+    },
+    {
+      "key": "gold",
+      "name": "Gold",
+      "totalYards": 5119
+    }
+  ],
+  "discrepancies": [],
+  "public": true,
+  "synthetic": false,
+  "status": "shipped",
+  "provenance": [
+    {
+      "id": "google-earth-stills",
+      "role": "reference-still",
+      "attribution": "Google Earth reference stills",
+      "license": "unresolved",
+      "commercialUse": "denied",
+      "derivativeRestrictions": "Not for AI generation or distribution.",
+      "rightsState": "quarantined",
+      "quarantineReason": "Licence unresolved. Quarantined. Not for AI generation or distribution.",
+      "storage": {
+        "uri": "provisional://box/originals/auburn/flyover/",
+        "provisional": true,
+        "note": "Current box/export path. The durable store is not chosen."
+      }
+    },
+    {
+      "id": "auburn-card-2022",
+      "role": "scorecard",
+      "attribution": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.). https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf",
+      "license": "course card, use as recorded on the 2022 card",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Do not alter printed yardages.",
+      "rightsState": "unresolved",
+      "storage": {
+        "uri": "repo://packages/course/src/fixtures/auburn/course.json",
+        "provisional": true,
+        "note": "Shipped scorecard fixture."
+      }
+    },
+    {
+      "id": "auburn-illustration",
+      "role": "cinematic",
+      "attribution": "Illustration: Auburn GC",
+      "license": "existing app illustration",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Delivery JPEG only. No tactical registration.",
+      "rightsState": "unresolved",
+      "storage": {
+        "uri": "repo://apps/mobile/assets/courses/auburn/",
+        "provisional": true,
+        "note": "Shipped cinematic JPEGs."
+      }
+    }
+  ],
+  "attribution": {
+    "short": "Illustration: Auburn GC",
+    "long": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.). https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf"
+  }
+}

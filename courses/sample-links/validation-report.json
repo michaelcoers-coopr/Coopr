@@ -1,0 +1,371 @@
+{
+  "id": "sample-links",
+  "errors": [],
+  "warnings": [
+    {
+      "id": "L-commercial",
+      "severity": "warn",
+      "scope": "sample-links",
+      "message": "Commercial use is not approved. Release stays subject to source rights."
+    }
+  ],
+  "bytes": 0,
+  "holes": [
+    {
+      "hole": 1,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 2,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 3,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 4,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 5,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 6,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 7,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 8,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 9,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 10,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 11,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 12,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 13,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 14,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 15,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 16,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 17,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    },
+    {
+      "hole": 18,
+      "scorecard": true,
+      "cardYardage": true,
+      "manualDistance": true,
+      "cinematic": false,
+      "tactical": false,
+      "gps": false,
+      "geographicOverlays": false,
+      "hazardIntelligence": false,
+      "elevation": false,
+      "playsLike": false,
+      "strategy": false,
+      "personalizedClub": false,
+      "reasons": [
+        "Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.",
+        "Personalised club recommendations need measured player samples. Card yardage is not enough."
+      ]
+    }
+  ],
+  "course": {
+    "scorecard": true,
+    "cardYardage": true,
+    "manualDistance": true,
+    "cinematic": false,
+    "tactical": false,
+    "gps": false,
+    "geographicOverlays": false,
+    "hazardIntelligence": false,
+    "elevation": false,
+    "playsLike": false,
+    "strategy": false,
+    "personalizedClub": false
+  }
+}

@@ -1,0 +1,125 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { assembleSampleLinks } from '../src/package/assemble';
+import { stampVersion } from '../src/package/render-registry';
+import { validateCourse, validateLibrary } from '../src/package/validate';
+import type { CoursePackage, HolePackage } from '../src/package/types';
+
+function load(id: string): CoursePackage {
+  return JSON.parse(readFileSync(join(process.cwd(), 'courses', id, 'package.json'), 'utf8')) as CoursePackage;
+}
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+describe('course factory phase 1', () => {
+  const auburn = load('auburn');
+  const cedars = load('high-cedars');
+  const sample = load('sample-links');
+
+  it('keeps Auburn and High Cedars shippable and Sample Links private', () => {
+    const auburnReport = validateCourse(auburn);
+    const cedarsReport = validateCourse(cedars);
+    const sampleReport = validateCourse(sample);
+    expect(auburnReport.errors).toEqual([]);
+    expect(cedarsReport.errors).toEqual([]);
+    expect(sampleReport.errors).toEqual([]);
+    expect(sample.synthetic).toBe(true);
+    expect(sample.public).toBe(false);
+    expect(sample.status).toBe('draft');
+    expect(sampleReport.course.tactical).toBe(false);
+    expect(sampleReport.course.gps).toBe(false);
+    expect(auburnReport.course).toMatchObject({
+      scorecard: true, cardYardage: true, manualDistance: true, cinematic: true, tactical: false,
+      gps: false, geographicOverlays: false, playsLike: false, personalizedClub: false,
+    });
+    expect(cedarsReport.course).toMatchObject({
+      scorecard: true, cardYardage: true, tactical: true, cinematic: false,
+      gps: false, geographicOverlays: false, playsLike: false, personalizedClub: false,
+    });
+    expect(cedarsReport.warnings.some((item) => item.id === 'V03' && item.scope.includes('gold'))).toBe(true);
+    expect(auburnReport.warnings.some((item) => item.id === 'L-quarantine')).toBe(true);
+    expect(validateLibrary([auburn, cedars, sample]).filter((item) => item.severity === 'error')).toEqual([]);
+  });
+
+  it('does not bump a version when the package is rebuilt', () => {
+    const first = stampVersion(assembleSampleLinks(), null);
+    const second = stampVersion(assembleSampleLinks(), first);
+    expect(second.contentHash).toBe(first.contentHash);
+    expect(second.version).toBe(first.version);
+    const changed = clone(assembleSampleLinks());
+    changed.name = 'Sample Links revised';
+    const bumped = stampVersion(changed, first);
+    expect(bumped.contentHash).not.toBe(first.contentHash);
+    expect(bumped.version).toBe('1.0.1');
+  });
+
+  it('turns overlays on only with four independent hold-outs bound to the delivered sha256', () => {
+    const course = clone(cedars);
+    const hole = course.holes[0]!;
+    const image = hole.images.tactical!;
+    hole.featuresVerified = true;
+    hole.georef!.humanAlignment = true;
+    hole.georef!.geographicApprovalSha256 = image.sha256;
+    for (const point of hole.georef!.controlPoints) {
+      if (point.name !== 'tee' && point.name !== 'green_center') {
+        point.independent = true;
+        point.usedInFit = false;
+      }
+    }
+    expect(validateCourse(course).holes[0]!.geographicOverlays).toBe(false);
+    const pin = hole.georef!.controlPoints.find((point) => point.name === 'pin')!;
+    hole.georef!.controlPoints.push({ ...pin, name: 'bunker' });
+    expect(validateCourse(course).holes[0]!.geographicOverlays).toBe(true);
+    image.sha256 = '0'.repeat(64);
+    const rejected = validateCourse(course);
+    expect(rejected.holes[0]!.geographicOverlays).toBe(false);
+    expect(rejected.errors.some((item) => item.id === 'A01')).toBe(true);
+  });
+
+  it('rejects a quarantined source, a cinematic measurement plate, a duplicate file, and an over-budget course', () => {
+    const quarantined = clone(auburn);
+    quarantined.holes[0]!.images.cinematic!.provenanceRef.push('google-earth-stills');
+    expect(validateCourse(quarantined).errors.some((item) => item.id === 'L-quarantine')).toBe(true);
+
+    const cinematic = clone(cedars);
+    const tactical = cinematic.holes[0]!.images.tactical!;
+    cinematic.holes[0]!.images.cinematic = { ...tactical, view: 'cinematic' };
+    cinematic.holes[0]!.georef!.bindsToImageSha256 = tactical.sha256;
+    expect(validateCourse(cinematic).errors.some((item) => item.id === 'A07')).toBe(true);
+
+    const reused = clone(auburn);
+    reused.holes[1]!.images.cinematic!.sha256 = reused.holes[0]!.images.cinematic!.sha256;
+    expect(validateCourse(reused).errors.some((item) => item.id === 'V07')).toBe(true);
+
+    const heavy = clone(sample);
+    heavy.holes[0]!.images.cinematic = {
+      view: 'cinematic', file: 'missing.jpg', sha256: 'a'.repeat(64), bytes: 31 * 1024 * 1024,
+      width: 1, height: 1, aiGenerated: false, captureDate: null, disclosure: 'Illustrative.',
+      provenanceRef: ['sample-links-synthetic'], storage: heavy.provenance[0]!.storage,
+    };
+    expect(validateCourse(heavy).errors.some((item) => item.id === 'D-size')).toBe(true);
+  });
+
+  it('does not treat a bare coordinate or card yardage as GPS, plays-like, or a personal club', () => {
+    const course = clone(sample);
+    const hole: HolePackage = course.holes[0]!;
+    hole.gps = { lat: 47.1, lng: -122.2, provenance: '', validated: false };
+    expect(validateCourse(course).holes[0]!.gps).toBe(false);
+    hole.gps = { lat: 47.1, lng: -122.2, provenance: 'surveyed tee', validated: true };
+    hole.elevationFt = 120;
+    hole.playsLikeInputs = { elevation: true, wind: true, temperature: true };
+    hole.playerSampleSize = 8;
+    const ready = validateCourse(course).holes[0]!;
+    expect(ready.gps).toBe(true);
+    expect(ready.playsLike).toBe(true);
+    expect(ready.personalizedClub).toBe(true);
+    hole.playsLikeInputs.wind = false;
+    hole.playerSampleSize = 0;
+    const cardOnly = validateCourse(course).holes[0]!;
+    expect(cardOnly.playsLike).toBe(false);
+    expect(cardOnly.personalizedClub).toBe(false);
+  });
+});

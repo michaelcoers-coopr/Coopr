@@ -1,0 +1,64 @@
+{
+  "schema": "coopr.course/1",
+  "delivery": "bundled-static-v1",
+  "version": "1.0.0",
+  "contentHash": "b5c95258d0acf42285d2b1a9a8d8d16db97e15fa3ca6b25aec927ba5f099a161",
+  "approval": {
+    "visual": null,
+    "geographic": null,
+    "legal": {
+      "commercialUse": "pending",
+      "reviewedBy": null,
+      "date": null
+    }
+  },
+  "id": "sample-links",
+  "aliases": [],
+  "name": "Sample Links",
+  "locality": "Nowhere",
+  "region": "XX",
+  "country": "US",
+  "location": {
+    "lat": 0,
+    "lng": 0,
+    "timezone": "UTC"
+  },
+  "holeCount": 18,
+  "par": 72,
+  "tees": [
+    {
+      "key": "blue",
+      "name": "Blue",
+      "totalYards": 6597
+    },
+    {
+      "key": "white",
+      "name": "White",
+      "totalYards": 6237
+    }
+  ],
+  "discrepancies": [],
+  "public": false,
+  "synthetic": true,
+  "status": "draft",
+  "provenance": [
+    {
+      "id": "sample-links-synthetic",
+      "role": "fixture",
+      "attribution": "Synthetic fixture. Not a real course.",
+      "license": "test-only",
+      "commercialUse": "not-applicable",
+      "derivativeRestrictions": "Never publish.",
+      "rightsState": "approved",
+      "storage": {
+        "uri": "repo://packages/course/src/package/assemble.ts",
+        "provisional": true,
+        "note": "Generated in memory. No imagery."
+      }
+    }
+  ],
+  "attribution": {
+    "short": "Synthetic fixture",
+    "long": "Sample Links is synthetic and is not a real course."
+  }
+}

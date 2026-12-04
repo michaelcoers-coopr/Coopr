@@ -1,0 +1,154 @@
+{
+  "schema": "coopr.course/1",
+  "delivery": "bundled-static-v1",
+  "version": "1.0.0",
+  "contentHash": "1c6754cbb27cf8931e939a3bd641458ddc30463d106cbdbde37a909721203710",
+  "approval": {
+    "visual": null,
+    "geographic": null,
+    "legal": {
+      "commercialUse": "pending",
+      "reviewedBy": null,
+      "date": null
+    }
+  },
+  "id": "high-cedars",
+  "aliases": [
+    "high-cedars-orting",
+    "2d198fce-e499-4e5e-9372-5329346fa54d"
+  ],
+  "name": "High Cedars Golf Club",
+  "locality": "Orting",
+  "region": "WA",
+  "country": "US",
+  "location": {
+    "lat": 47.112254,
+    "lng": -122.238951,
+    "timezone": "America/Los_Angeles"
+  },
+  "holeCount": 18,
+  "par": 72,
+  "tees": [
+    {
+      "key": "blue",
+      "name": "Blue",
+      "totalYards": 6647,
+      "ratings": [
+        {
+          "course": 71.5,
+          "slope": 120,
+          "gender": "men"
+        }
+      ]
+    },
+    {
+      "key": "white",
+      "name": "White",
+      "totalYards": 6260,
+      "ratings": [
+        {
+          "course": 70.1,
+          "slope": 115,
+          "gender": "men"
+        },
+        {
+          "course": 75.5,
+          "slope": 127,
+          "gender": "women"
+        }
+      ]
+    },
+    {
+      "key": "gold",
+      "name": "Gold",
+      "totalYards": 5579,
+      "ratings": [
+        {
+          "course": 66.3,
+          "slope": 110,
+          "gender": "men"
+        },
+        {
+          "course": 71.5,
+          "slope": 118,
+          "gender": "women"
+        }
+      ]
+    },
+    {
+      "key": "red",
+      "name": "Red",
+      "totalYards": 5295,
+      "ratings": [
+        {
+          "course": 64.8,
+          "slope": 107,
+          "gender": "men"
+        },
+        {
+          "course": 70.5,
+          "slope": 115,
+          "gender": "women"
+        }
+      ]
+    }
+  ],
+  "discrepancies": [
+    {
+      "id": "gold-printed-total",
+      "tee": "gold",
+      "note": "The 2019 card prints Gold 5579. The hole digits sum to 5577. The two yards are not assigned."
+    }
+  ],
+  "public": true,
+  "synthetic": false,
+  "status": "shipped",
+  "provenance": [
+    {
+      "id": "hc-card-2019",
+      "role": "scorecard",
+      "attribution": "https://highcedars.com/scorecard/ (HC-Scorecard-inside-RESET, 2019)",
+      "license": "club scorecard",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Do not alter printed hole yardages.",
+      "rightsState": "unresolved",
+      "storage": {
+        "uri": "repo://packages/course/src/high-cedars-course.ts",
+        "provisional": true,
+        "note": "Card digits already in the app."
+      }
+    },
+    {
+      "id": "usda-naip-2023",
+      "role": "tactical",
+      "attribution": "Imagery: NAIP 2023",
+      "license": "USDA NAIP, US public domain",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Corrected tonal derivative of the 2023-08-16 scene. Not a new survey.",
+      "rightsState": "unresolved",
+      "storage": {
+        "uri": "provisional://export/hc-corrected/",
+        "provisional": true,
+        "note": "Corrected plates were exported into the repo as delivery JPEGs. The durable original store is not chosen."
+      }
+    },
+    {
+      "id": "osm-odbl",
+      "role": "geometry",
+      "attribution": "© OpenStreetMap contributors, ODbL",
+      "license": "ODbL 1.0",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Share-alike has not been reviewed by counsel.",
+      "rightsState": "unresolved",
+      "storage": {
+        "uri": "repo://packages/course/src/high-cedars.ts",
+        "provisional": true,
+        "note": "OSM extract already used by the app."
+      }
+    }
+  ],
+  "attribution": {
+    "short": "Imagery: NAIP 2023",
+    "long": "Imagery: USDA NAIP, 2023. Geometry © OpenStreetMap contributors, ODbL."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "hole": 3,
+  "par": 3,
+  "strokeIndex": {
+    "default": 3
+  },
+  "yards": {
+    "blue": 321,
+    "white": 301
+  },
+  "bearingDeg": null,
+  "elevationFt": null,
+  "lineYd": null,
+  "hazards": [],
+  "unverified": [
+    "Synthetic fixture. Not a real course."
+  ],
+  "featuresVerified": false,
+  "images": {},
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": false,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

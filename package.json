@@ -13,6 +13,8 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "courses:build": "vite-node scripts/courses/build.ts",
+    "courses:validate": "vite-node scripts/courses/validate.ts",
     "typecheck": "tsc -b && npm run typecheck -w @coopr/mobile",
     "bundle": "npm run bundle -w @coopr/mobile",
     "preview:publish": "npm run preview:publish -w @coopr/mobile"

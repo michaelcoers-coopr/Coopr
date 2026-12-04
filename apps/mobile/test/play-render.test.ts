@@ -47,6 +47,7 @@ vi.mock('../src/hole/shell', () => ({
 }));
 
 vi.mock('../src/hole/aerial', () => ({ HoleAerial: () => null }));
+vi.mock('../src/courses/generated/images', () => ({ COURSE_IMAGES: {} }));
 vi.mock('../src/auburn-renders', () => ({ FittedCover: () => null, auburnRender: () => 0 }));
 vi.mock('../src/analysis/archive', () => ({ archiveRound: () => undefined }));
 vi.mock('../src/auburn-weather', () => ({
