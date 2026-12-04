@@ -16,6 +16,7 @@ import {
   invertAerialPx,
   pointOnAerial,
   projectAerialPx,
+  verifiedAerialMarkers,
 } from '../src/aerial/project';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -123,6 +124,10 @@ describe('aerial affine', () => {
       expect(screen.x).toBeCloseTo(view.originX + px.x * view.scale, 5);
       expect(screen.y).toBeCloseTo(view.originY + px.y * view.scale, 5);
     }
+  });
+
+  it('does not treat registered pixels as verified tee and green markers', () => {
+    for (const geo of HIGH_CEDARS_AERIALS) expect(verifiedAerialMarkers(geo)).toBeNull();
   });
 
   it('treats the tee and green as on the picture and a distant fix as off it', () => {

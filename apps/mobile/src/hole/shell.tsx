@@ -25,6 +25,7 @@ export interface HoleShellProps {
   onRevert?: () => void;
   onHome?: () => void;
   onSelectHole?: (hole: number) => void;
+  onTools?: () => void;
   onPrevious?: () => void;
   onTee?: () => void;
   onExit: () => void;
@@ -134,8 +135,8 @@ export function HoleShell(props: HoleShellProps) {
             <Text style={[styles.hole, numerals]}>{props.hole}</Text>
           )}
           <View style={styles.cardCopy}>
-            <Text style={styles.meta}>{`PAR ${props.par}`}</Text>
-            <Text style={[styles.yards, numerals]}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
+            <Text style={styles.meta} numberOfLines={1}>{`PAR ${props.par}`}</Text>
+            <Text style={[styles.yards, numerals]} numberOfLines={1}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
           </View>
         </Frost>
         {props.onPrevious ? (
@@ -150,6 +151,14 @@ export function HoleShell(props: HoleShellProps) {
         ) : null}
       </View>
       {props.corner}
+      <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={() => setDrawer('half')} style={[styles.ask, { top: insets.top + 136 }]}>
+        <Text style={styles.topHitText}>Ask</Text>
+      </Pressable>
+      {props.onTools ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={props.onTools} style={[styles.ask, { top: insets.top + 200 }]}>
+          <Text style={styles.topHitText}>Tools</Text>
+        </Pressable>
+      ) : null}
       {toastOn && props.onRevert ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} style={[styles.toast, { top: insets.top + 72 }]}>
           <Text style={styles.toastText}>Undo</Text>
@@ -216,9 +225,9 @@ function Tap({ label, text, onPress, accent, face }: { label: string; text?: str
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.navy, overflow: 'hidden' },
-  topRow: { position: 'absolute', left: 10, right: 10, height: 56, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 5 },
-  card: { flex: 1, minWidth: 0, height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
-  cardCopy: { flex: 1, minWidth: 0 },
+  topRow: { position: 'absolute', left: 10, right: 10, minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, zIndex: 5 },
+  card: { flexGrow: 1, flexBasis: 220, minWidth: 220, height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
+  cardCopy: { flexGrow: 1, flexShrink: 0 },
   topHit: { width: 56, height: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   topHitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
   hole: { fontSize: 40, lineHeight: 40 },
@@ -228,8 +237,9 @@ const styles = StyleSheet.create({
   pickerHit: { width: 56, height: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   pickerClose: { minHeight: 56, minWidth: 120, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   pickerText: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
-  meta: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  yards: { fontSize: 28, lineHeight: 28 },
+  meta: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  yards: { color: colors.white, fontSize: 36, lineHeight: 36 },
+  ask: { position: 'absolute', left: 10, width: 56, height: 56, borderRadius: 16, backgroundColor: 'rgba(11,31,58,0.92)', alignItems: 'center', justifyContent: 'center', zIndex: 5 },
   toast: {
     position: 'absolute',
     alignSelf: 'center',
@@ -258,17 +268,17 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    backgroundColor: `rgba(255,255,255,0.94)`,
+    backgroundColor: 'rgba(11,31,58,0.92)',
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     overflow: 'hidden',
   },
   handleHit: { minHeight: 22, alignItems: 'center', justifyContent: 'center' },
-  handle: { width: 42, height: 4, borderRadius: 2, backgroundColor: 'rgba(11,31,58,0.28)' },
+  handle: { width: 42, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' },
   notes: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
   notesBody: { paddingHorizontal: 14, paddingBottom: 8 },
   row: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 6 },
-  hit: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  hit: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   hitAccent: { backgroundColor: '#8AC926' },
   hitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
   hitTextAccent: { color: colors.navy },

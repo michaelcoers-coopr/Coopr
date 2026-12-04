@@ -1,16 +1,29 @@
 import { type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { CARD_PLATE } from './model';
 
 /**
- * Light plate only. A native blur view composites above its siblings on iOS
- * and, once the dark Home glass has been on screen, can cover this plate with
- * an opaque blue field. The white plate is the whole surface.
+ * One dark blur for the on-course shell. Web uses a backdrop filter.
+ * Native uses a single BlurView. The navy wash sits above the blur and
+ * under the type, so the text is never painted by the blur view.
  */
 export function Frost({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.plate, style]}>{children}</View>;
+  return (
+    <View style={[styles.plate, style]}>
+      {Platform.OS === 'web' ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.webBlur]} />
+      ) : (
+        <BlurView pointerEvents="none" intensity={28} tint="dark" style={StyleSheet.absoluteFill} />
+      )}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wash]} />
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   plate: { overflow: 'hidden', backgroundColor: CARD_PLATE },
+  wash: { backgroundColor: CARD_PLATE },
+  webBlur: { backgroundColor: 'transparent', backdropFilter: 'blur(18px)' } as ViewStyle,
 });

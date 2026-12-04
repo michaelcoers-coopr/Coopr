@@ -280,7 +280,7 @@ export default function PlayScreen() {
     if (!bridged.current) return;
     const open = readHighCedarsOpen();
     if (!open && holes.every((value) => value == null)) return;
-    saveHighCedarsOpen({ hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null) });
+    saveHighCedarsOpen({ hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: open?.id ?? `high-cedars-${Date.now()}` });
   }, [currentHole, holes]);
   const [player, setPlayer] = useState<LatLon | null>(null);
   const [sky, setSky] = useState<WeatherRead | null>(null);

@@ -1,29 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { highCedarsCourse } from '../src/high-cedars-course';
 import { buildPlayLines } from '../src/lines';
-import { playOnLine, presentCaddie } from '../src/caddie-view';
+import { presentCaddie } from '../src/caddie-view';
 
 const quiet = { headwindMph: null, temperatureF: null };
 
+function view(holeNumber: number) {
+  const hole = highCedarsCourse.holes[holeNumber - 1]!;
+  const lines = buildPlayLines(hole, 'white', quiet);
+  return presentCaddie(lines, { par: hole.par, lineYards: hole.lineMissing ? null : hole.lineYd, greenYards: hole.greenMissing ? null : hole.yards.white });
+}
+
 describe('caddie presentation', () => {
-  it('drops a target off the mapped line', () => {
-    expect(playOnLine({ lineYards: null, greenYards: 170, targetYards: 170 })).toBe(false);
-    expect(playOnLine({ lineYards: 173, greenYards: 170, targetYards: 8 })).toBe(false);
-    expect(playOnLine({ lineYards: 526, greenYards: 514, targetYards: 600 })).toBe(false);
-    expect(playOnLine({ lineYards: 526, greenYards: 514, targetYards: 214 })).toBe(true);
+  it('keeps only the green on the par 3 8th and drops the short water', () => {
+    const shown = view(8);
+    expect(shown.plays.map((play) => play.carryYards)).toEqual([170]);
+    expect(shown.plays.map((play) => play.id)).toEqual(['balanced']);
+    expect(shown.notice).toBeNull();
   });
 
-  it('suppresses the short targets on High Cedars 8 and 18', () => {
-    for (const number of [8, 18]) {
-      const hole = highCedarsCourse.holes[number - 1]!;
-      const lines = buildPlayLines(hole, 'white', quiet);
-      const view = presentCaddie(lines, { lineYards: hole.lineYd, greenYards: hole.yards.white });
-      expect(view.plays.some((play) => play.carryYards < hole.lineYd / 8)).toBe(false);
-      expect(view.plays.some((play) => play.carryYards > hole.yards.white)).toBe(false);
-      if (number === 8) expect(view.plays.find((play) => play.id === 'conservative')?.carryYards ?? 0).not.toBe(8);
+  it('refuses tee targets that are the green or a pitch on 15, 16, and 18', () => {
+    for (const number of [15, 16, 18]) {
+      const shown = view(number);
+      expect(shown.notice).toBe('Insufficient data');
+      expect(shown.plays).toEqual([]);
     }
-    const eight = highCedarsCourse.holes[7]!;
-    const eightView = presentCaddie(buildPlayLines(eight, 'white', quiet), { lineYards: eight.lineYd, greenYards: eight.yards.white });
-    expect(eightView.plays.map((play) => play.title)).not.toContain('Conservative');
+  });
+
+  it('says insufficient data when the hole line is missing', () => {
+    const shown = presentCaddie(
+      [{ id: 'balanced', target: 'Center', reason: 'Center', carryYards: 400, carryLabel: 'Card', playsLikeYards: null, hazard: null }],
+      { par: 4, lineYards: null, greenYards: 400 },
+    );
+    expect(shown.notice).toBe('Insufficient data');
+    expect(shown.plays).toEqual([]);
   });
 });

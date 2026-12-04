@@ -46,6 +46,17 @@ export function aerialPhotoCredit(): readonly string[] {
   return [AERIAL_IMAGERY_CREDIT, AERIAL_CREDIT_SHORT, AERIAL_DISCLOSURE];
 }
 
+export const AERIAL_MARKER_SKIPPED = 'Tee and green markers are off. The registry has no verified points.';
+
+/** Dots are drawn only when the registry marks the tee and green verified. Registered pixels are not enough. */
+export function verifiedAerialMarkers(geo: AerialGeoref): { tee: { x: number; y: number }; green: { x: number; y: number } } | null {
+  if ((geo as AerialGeoref & { verified?: boolean }).verified !== true) return null;
+  return {
+    tee: { x: geo.teePx[0], y: geo.teePx[1] },
+    green: { x: geo.greenPx[0], y: geo.greenPx[1] },
+  };
+}
+
 /** quality.json flags green_partly_hidden_by_trees on these holes only. */
 const TREE_HIDDEN_HOLES = new Set([3, 7]);
 

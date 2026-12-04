@@ -28,9 +28,20 @@ export function navyOnFrostContrast(): number {
   return contrastRatio(NAVY, frostBackingOverBlack());
 }
 
-/** Navy ink. The dark-glass palette (white type, dark blur) does not belong on this plate. */
-export const CARD_INK = '#0B1F3A';
-export const CARD_PLATE = `rgba(255,255,255,${FROST_ALPHA})`;
+/** White yardage on the dark on-course plate. Home stays on the light tokens. */
+export const CARD_INK = '#FFFFFF';
+export const CARD_PLATE = 'rgba(11,31,58,0.92)';
+
+/** White over the plate washed onto a white photograph. The worst case for the dark glass. */
+export function whiteOnCourseContrast(): number {
+  const alpha = 0.92;
+  const overWhite = {
+    r: Math.round(11 * alpha + 255 * (1 - alpha)),
+    g: Math.round(31 * alpha + 255 * (1 - alpha)),
+    b: Math.round(58 * alpha + 255 * (1 - alpha)),
+  };
+  return contrastRatio({ r: 255, g: 255, b: 255 }, overWhite);
+}
 
 /**
  * Hole and yard type. A CSS font stack from Home is refused: React Native's

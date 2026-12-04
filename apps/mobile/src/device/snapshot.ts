@@ -40,6 +40,7 @@ export interface HighCedarsOpenRound {
   hole: number;
   tee: 'blue' | 'white' | 'gold' | 'red';
   strokes: Array<number | null>;
+  id?: string;
 }
 
 export interface AuburnOpenRound {
@@ -93,7 +94,8 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
     if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
     strokes.push(item);
   }
-  return { hole, tee, strokes };
+  const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;
+  return { hole, tee, strokes, id };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {

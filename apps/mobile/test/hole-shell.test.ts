@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { font, play } from '@coopr/tokens';
 import { drawerStops } from '@coopr/course';
-import { CARD_INK, CARD_PLATE, cardNumeralStyle, changeHoleLabel, courseShare, markScore, navyOnFrostContrast, revertScore, scoreChipTap, strokesForTap } from '../src/hole/model';
+import { CARD_INK, CARD_PLATE, cardNumeralStyle, changeHoleLabel, courseShare, markScore, revertScore, scoreChipTap, strokesForTap, whiteOnCourseContrast } from '../src/hole/model';
 
 describe('course-first hole shell', () => {
-  it('keeps navy on the frost at least 7:1, including over a black hole', () => {
-    expect(navyOnFrostContrast()).toBeGreaterThanOrEqual(7);
+  it('keeps white yardage on the dark plate at least 7:1, even over a white photo', () => {
+    expect(whiteOnCourseContrast()).toBeGreaterThanOrEqual(7);
   });
 
   it('scores in one tap relative to par and can undo back to the previous number', () => {
@@ -37,16 +37,16 @@ describe('course-first hole shell', () => {
     expect(revertScore(strokes, mark)).toEqual([null, null]);
   });
 
-  it('keeps hole numerals navy on the frost, never the dark-glass face', () => {
+  it('keeps hole numerals white on the dark plate', () => {
     const loaded = cardNumeralStyle('BebasNeue');
     const fallen = cardNumeralStyle(font.family);
+    expect(loaded.color).toBe('#FFFFFF');
     expect(loaded.color).toBe(CARD_INK);
     expect(loaded.backgroundColor).toBe('transparent');
     expect(loaded.fontFamily).toBe('BebasNeue');
     expect(fallen.fontFamily).toBe('sans-serif');
-    expect(fallen.color).not.toBe(play.ink);
-    expect(CARD_PLATE.startsWith('rgba(255,255,255,')).toBe(true);
-    expect(CARD_PLATE).not.toContain('4,10,24');
+    expect(CARD_PLATE.startsWith('rgba(11,31,58,')).toBe(true);
+    expect(play.ink).not.toBe(loaded.color);
   });
 
   it('leaves at least 55% of a short phone for the course when peek is capped', () => {
