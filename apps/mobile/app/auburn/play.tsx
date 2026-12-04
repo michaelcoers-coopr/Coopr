@@ -12,20 +12,20 @@ import {
   estimatedPlaysLike,
   hazardLine,
   hazardsForTee,
-  holePlan,
   notesFor,
   playTitle,
+  presentCaddie,
   selectPlayLine,
   strokeIndexFor,
   windArrowDegrees,
   windOnHole,
 } from '@coopr/course';
 import { colors, font, type as typeScale } from '@coopr/tokens';
+import { calendarDate } from '@coopr/games';
 import { archiveRound } from '../../src/analysis/archive';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
-import { HoleOverlay } from '../../src/hole/overlay';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
@@ -91,12 +91,12 @@ export default function AuburnPlay() {
     elevationFeet: hole.elevationFt,
     temperatureF: sky.available ? sky.temperatureF : null,
   });
-  const plan = holePlan(hole.hole);
   const playLines = buildPlayLines(hole, tee, {
     headwindMph: wind?.headwindMph ?? null,
     temperatureF: sky.available ? sky.temperatureF : null,
   });
-  const selectedLine = playLines.find((item) => item.id === lineId) ?? null;
+  const caddie = presentCaddie(playLines, { lineYards: hole.lineYd, greenYards: distances.center });
+  const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
   const calledClub = clubCall(distances.center, hazardsForTee(hole, tee));
   const scored = strokes.filter((value) => value != null).length;
   const toPar = auburnCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
@@ -123,7 +123,7 @@ export default function AuburnPlay() {
     try {
       archiveRound({
         id: `auburn-${Date.now()}`,
-        playedOn: new Date().toISOString().slice(0, 10),
+        playedOn: calendarDate(new Date()),
         courseName: auburnCourse.name,
         holes: auburnCourse.holes.map((item, index) => ({
           number: item.hole,
@@ -175,18 +175,7 @@ export default function AuburnPlay() {
         hole={hole.hole}
         par={hole.par}
         yardage={distances.center}
-        overlay={plan ? (
-          <HoleOverlay
-            line={plan.line}
-            green={plan.green}
-            selected={selectedLine}
-            centerYards={distances.center}
-            frontYards={distances.front}
-            backYards={distances.back}
-            windMph={sky.available ? sky.windMph : null}
-            windDegrees={arrow}
-          />
-        ) : null}
+        onSelectHole={(number) => setHoleNumber(number)}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
         revision={revision}
@@ -210,13 +199,14 @@ export default function AuburnPlay() {
           <View>
             {calledClub ? <Text style={styles.tip}>{calledClub}</Text> : null}
             <View style={styles.plays}>
-              {playLines.map((item) => (
+              {caddie.notice ? <Text style={styles.body}>{caddie.notice}</Text> : null}
+              {caddie.plays.map((item) => (
                 <Pressable
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityLabel={playTitle(item.id)}
                   accessibilityState={{ selected: item.id === lineId }}
-                  onPress={() => setLineId(selectPlayLine(lineId, item.id, playLines.map((line) => line.id)))}
+                  onPress={() => setLineId(selectPlayLine(lineId, item.id, caddie.plays.map((line) => line.id)))}
                   style={[styles.play, item.id === lineId && styles.lineOn]}
                 >
                   <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
@@ -228,7 +218,7 @@ export default function AuburnPlay() {
               <Text style={styles.body} numberOfLines={2}>
                 {`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}${selectedLine.playsLikeYards != null ? ` · Plays like ${selectedLine.playsLikeYards} Estimated` : ''}`}
               </Text>
-            ) : playLines[0] ? <Text style={styles.body} numberOfLines={2}>{playLines[0].target}</Text> : null}
+            ) : null}
             <Text style={styles.tip}>{hole.tip}</Text>
             <Text style={styles.section}>CADDIE</Text>
             <Text style={styles.body}>{hole.secret}</Text>

@@ -5,21 +5,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   type HighCedarsTee,
   type PlayLineId,
-  buildPlayLines,
   highCedarsCourse,
-  highCedarsPlan,
   highCedarsStrokeIndex,
-  planFromLatLon,
+  presentCaddie,
+  buildPlayLines,
   playTitle,
   selectPlayLine,
-  windArrowDegrees,
   windOnHole,
 } from '@coopr/course';
 import { colors, font, type as typeScale } from '@coopr/tokens';
+import { calendarDate } from '@coopr/games';
 import { archiveRound } from '../../src/analysis/archive';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
 import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
-import { HoleOverlay } from '../../src/hole/overlay';
+import { HoleAerial } from '../../src/hole/aerial';
+import { useLocalStore } from '../../src/local-store';
+import { shareHighCedarsRound } from '../../src/round-bridge';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
@@ -29,7 +30,8 @@ const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
 /** High Cedars uses the same hole shell as Auburn. The picture is the mapped plan. There is no photo set. */
 export default function CedarsPlay() {
   const insets = useSafeAreaInsets();
-  const saved = useRef(readHighCedarsOpen()).current;
+  const store = useLocalStore();
+  const saved = useRef(shareHighCedarsRound(readHighCedarsOpen(), { hole: store.currentHole, strokes: store.holes })).current;
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
   const [tee, setTee] = useState<HighCedarsTee>(saved?.tee ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
@@ -70,18 +72,20 @@ export default function CedarsPlay() {
   useEffect(() => {
     if (!ready || done) return;
     saveHighCedarsOpen({ hole: holeNumber, tee, strokes });
-  }, [ready, done, holeNumber, tee, strokes]);
+    strokes.forEach((value, index) => {
+      if ((store.holes[index] ?? null) !== value) store.setStrokes(index + 1, value);
+    });
+    if (store.currentHole !== holeNumber) store.setCurrentHole(holeNumber);
+  }, [ready, done, holeNumber, tee, strokes, store]);
 
   const hole = highCedarsCourse.holes[holeNumber - 1];
   if (!hole) return null;
-  const plan = highCedarsPlan(hole.hole);
-  const drawn = plan ? planFromLatLon(plan.line, plan.green) : null;
   const wind = sky.available && hole.bearingDeg != null
     ? windOnHole({ windFromDeg: sky.windFromDeg, windMph: sky.windMph, bearingDeg: hole.bearingDeg })
     : null;
-  const arrow = sky.available && hole.bearingDeg != null ? windArrowDegrees({ windFromDeg: sky.windFromDeg, bearingDeg: hole.bearingDeg }) : 0;
   const playLines = buildPlayLines(hole, tee, { headwindMph: wind?.headwindMph ?? null, temperatureF: sky.available ? sky.temperatureF : null });
-  const selectedLine = playLines.find((item) => item.id === lineId) ?? null;
+  const caddie = presentCaddie(playLines, { lineYards: hole.lineMissing ? null : hole.lineYd, greenYards: hole.greenMissing ? null : hole.yards[tee] });
+  const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
   const scored = strokes.filter((value) => value != null).length;
   const toPar = highCedarsCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
 
@@ -104,7 +108,7 @@ export default function CedarsPlay() {
     try {
       archiveRound({
         id: `high-cedars-${Date.now()}`,
-        playedOn: new Date().toISOString().slice(0, 10),
+        playedOn: calendarDate(new Date()),
         courseName: highCedarsCourse.name,
         holes: highCedarsCourse.holes.map((item, index) => ({
           number: item.hole,
@@ -151,22 +155,11 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<View style={styles.ground} />}
+        background={<HoleAerial hole={hole.hole} label={`Hole ${hole.hole} at High Cedars`} />}
         hole={hole.hole}
         par={hole.par}
         yardage={hole.yards[tee]}
-        overlay={drawn && drawn.green.length > 2 ? (
-          <HoleOverlay
-            line={drawn.line}
-            green={drawn.green}
-            selected={selectedLine}
-            centerYards={hole.yards[tee]}
-            frontYards={null}
-            backYards={null}
-            windMph={sky.available ? sky.windMph : null}
-            windDegrees={arrow}
-          />
-        ) : null}
+        onSelectHole={(number) => setHoleNumber(number)}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
         revision={revision}
@@ -184,14 +177,15 @@ export default function CedarsPlay() {
         ) : null}
         notes={
           <View>
+            {caddie.notice ? <Text style={styles.body}>{caddie.notice}</Text> : null}
             <View style={styles.plays}>
-              {playLines.map((item) => (
+              {caddie.plays.map((item) => (
                 <Pressable
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityLabel={playTitle(item.id)}
                   accessibilityState={{ selected: item.id === lineId }}
-                  onPress={() => setLineId(selectPlayLine(lineId, item.id, playLines.map((line) => line.id)))}
+                  onPress={() => setLineId(selectPlayLine(lineId, item.id, caddie.plays.map((line) => line.id)))}
                   style={[styles.play, item.id === lineId && styles.lineOn]}
                 >
                   <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
@@ -205,6 +199,9 @@ export default function CedarsPlay() {
             {highCedarsCourse.holes.map((item, index) => (
               <Text key={item.hole} style={styles.body}>{`${item.hole} · par ${item.par} · ${strokes[index] == null ? '—' : strokes[index]}`}</Text>
             ))}
+            <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={() => { saveHighCedarsOpen({ hole: holeNumber, tee, strokes }); router.push('/play'); }} style={styles.primary}>
+              <Text style={styles.primaryText}>Full tools: GPS, voice, shot marks</Text>
+            </Pressable>
             <Text style={styles.body}>{`Tee · ${tee}`}</Text>
             <Text style={styles.body}>{sky.available ? `Apple Weather · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph` : 'Weather unavailable'}</Text>
           </View>
@@ -215,7 +212,7 @@ export default function CedarsPlay() {
           <View style={styles.sheet}>
             {highCedarsCourse.tees.map((item) => (
               <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
-                <Text style={styles.body}>{`${item.name} · ${item.totalYards.toLocaleString('en-US')}`}</Text>
+                <Text style={styles.body}>{`${item.name} · ${item.totalYards.toLocaleString('en-US')}${item.womenRating ? ` · Women ${item.womenRating.course}/${item.womenRating.slope}` : ''}${item.menRating ? ` · Men ${item.menRating.course}/${item.menRating.slope}` : ''}`}</Text>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Close tees" onPress={() => setTeesOpen(false)} style={styles.primary}>

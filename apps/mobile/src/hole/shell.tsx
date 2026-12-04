@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { drawerStops, moveDrawer, snapDrawer, type DrawerStop } from '@coopr/course';
 import { colors, font } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
+import { useReduceMotion } from '../design/reduce-motion';
 import { Frost } from './frost';
 import { cardNumeralStyle, changeHoleLabel, scoreChipTap, type ScoreMark, type ScoreTap, strokesForTap } from './model';
 
@@ -23,6 +24,7 @@ export interface HoleShellProps {
   revision?: ScoreMark | null;
   onRevert?: () => void;
   onHome?: () => void;
+  onSelectHole?: (hole: number) => void;
   onPrevious?: () => void;
   onTee?: () => void;
   onExit: () => void;
@@ -44,6 +46,8 @@ function buzz(kind: 'score' | 'undo' | 'next') {
 /** One hole screen for every course. The picture is the screen. Numbers sit on glass. Notes stay in the drawer. */
 export function HoleShell(props: HoleShellProps) {
   const display = useDisplayFace();
+  const reduceMotion = useReduceMotion();
+  const [picker, setPicker] = useState(false);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [drawer, setDrawer] = useState<DrawerStop>('peek');
@@ -60,10 +64,14 @@ export function HoleShell(props: HoleShellProps) {
   stopsRef.current = stops;
 
   useEffect(() => {
+    if (reduceMotion) {
+      setHoleOpacity(1);
+      return;
+    }
     setHoleOpacity(0.45);
     const id = setTimeout(() => setHoleOpacity(1), 160);
     return () => clearTimeout(id);
-  }, [props.hole]);
+  }, [props.hole, reduceMotion]);
 
   useEffect(() => {
     if (!props.revision || props.revision.hole !== props.hole) {
@@ -118,7 +126,13 @@ export function HoleShell(props: HoleShellProps) {
           </Pressable>
         ) : null}
         <Frost style={styles.card}>
-          <Text style={[styles.hole, numerals]}>{props.hole}</Text>
+          {props.onSelectHole ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => setPicker(true)} style={styles.holeHit}>
+              <Text style={[styles.hole, numerals]}>{props.hole}</Text>
+            </Pressable>
+          ) : (
+            <Text style={[styles.hole, numerals]}>{props.hole}</Text>
+          )}
           <View style={styles.cardCopy}>
             <Text style={styles.meta}>{`PAR ${props.par}`}</Text>
             <Text style={[styles.yards, numerals]}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
@@ -165,6 +179,29 @@ export function HoleShell(props: HoleShellProps) {
           {drawer === 'peek' ? <Tap label="More notes" text="Notes" onPress={() => setDrawer('half')} /> : <Tap label="Fewer notes" text="Less" onPress={() => setDrawer((value) => moveDrawer(value, 'collapse'))} />}
         </View>
       </View>
+      {picker && props.onSelectHole ? (
+        <View style={styles.pickerScrim}>
+          <View style={styles.picker}>
+            {Array.from({ length: 18 }, (_, index) => index + 1).map((number) => (
+              <Pressable
+                key={number}
+                accessibilityRole="button"
+                accessibilityLabel={`Hole ${number}`}
+                onPress={() => {
+                  props.onSelectHole?.(number);
+                  setPicker(false);
+                }}
+                style={styles.pickerHit}
+              >
+                <Text style={styles.pickerText}>{number}</Text>
+              </Pressable>
+            ))}
+            <Pressable accessibilityRole="button" accessibilityLabel="Close holes" onPress={() => setPicker(false)} style={styles.pickerClose}>
+              <Text style={styles.pickerText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -185,6 +222,12 @@ const styles = StyleSheet.create({
   topHit: { width: 56, height: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   topHitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
   hole: { fontSize: 40, lineHeight: 40 },
+  holeHit: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  pickerScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(11,31,58,0.45)', justifyContent: 'flex-end' },
+  picker: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
+  pickerHit: { width: 56, height: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  pickerClose: { minHeight: 56, minWidth: 120, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  pickerText: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
   meta: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   yards: { fontSize: 28, lineHeight: 28 },
   toast: {

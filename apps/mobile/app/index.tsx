@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildTalkContext } from '@coopr/engine';
-import { auburnCourse, highCedarsCourse, windOnHole } from '@coopr/course';
+import { auburnCourse, windOnHole } from '@coopr/course';
 import { colors, font, type } from '@coopr/tokens';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
 import { readArchive } from '../src/analysis/archive';
@@ -38,6 +38,7 @@ export default function HomeScreen() {
   const { displayName, onboarded } = useLocalStore();
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
   const openRound = readAuburnOpen();
   const cedarsRound = readHighCedarsOpen();
   const who = displayName.trim();
@@ -51,7 +52,6 @@ export default function HomeScreen() {
   const pillLine = coursePill({ course: 'Auburn', hole: resumeHole, par: auburnHole?.par ?? 4 });
   const versus = openRound ? toPar(openRound.strokes) : null;
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
-  const [cedarsSky, setCedarsSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
   const [askOn, setAskOn] = useState(false);
   const [askDraft, setAskDraft] = useState('');
   const [askReply, setAskReply] = useState<string | null>(null);
@@ -75,9 +75,6 @@ export default function HomeScreen() {
     let cancel = false;
     void readCourseWeather(auburnCourse.latitude, auburnCourse.longitude).then((next) => {
       if (!cancel) setSky(next);
-    });
-    void readCourseWeather(highCedarsCourse.latitude, highCedarsCourse.longitude).then((next) => {
-      if (!cancel) setCedarsSky(next);
     });
     return () => {
       cancel = true;
@@ -114,8 +111,8 @@ export default function HomeScreen() {
     <View style={styles.screen}>
       <StatusBar style="dark" />
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 88 }}>
-        <View style={styles.hero}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 150 }}>
+        <View style={[styles.hero, screenHeight < 700 ? styles.heroShort : null]}>
           <FittedCover source={auburnRender(openRound?.hole ?? 1)} label="Auburn Golf Course" />
         </View>
         <View style={styles.body}>
@@ -149,9 +146,11 @@ export default function HomeScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={styles.primary}>
               <Text style={styles.primaryText}>High Cedars</Text>
             </Pressable>
-            <Text style={styles.meta}>{cedarsSky.available ? `Apple Weather · ${Math.round(cedarsSky.temperatureF)}° · ${Math.round(cedarsSky.windMph)} mph` : 'Waiting on the sky'}</Text>
           </View>
-          <Text style={styles.meta}>{weather ?? 'Waiting on the sky'}</Text>
+          <Text style={styles.meta}>{weather}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={() => router.push('/play')} style={styles.secondary}>
+            <Text style={styles.secondaryText}>Full tools: GPS, voice, shot marks</Text>
+          </Pressable>
           <Text style={styles.kicker}>ROUNDS</Text>
           {rows.length === 0 ? <Text style={styles.meta}>No rounds yet. Your first one lands here.</Text> : null}
           {rows.map((row) => (
@@ -220,6 +219,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   hero: { height: 220, backgroundColor: colors.navy },
+  heroShort: { height: 112 },
   body: { padding: 16, gap: 10 },
   who: { color: colors.navy, fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   card: { backgroundColor: colors.white, borderRadius: 24, padding: 16, gap: 8, borderWidth: 1, borderColor: colors.line },
