@@ -14,6 +14,7 @@ import {
   hazardsForTee,
   holePlan,
   notesFor,
+  playTitle,
   selectPlayLine,
   strokeIndexFor,
   windArrowDegrees,
@@ -112,6 +113,11 @@ export default function AuburnPlay() {
     setRevision(null);
   };
 
+  const goHome = () => {
+    saveAuburnOpen({ hole: holeNumber, tee, strokes });
+    router.replace('/');
+  };
+
   const finish = () => {
     try {
       archiveRound({
@@ -141,14 +147,14 @@ export default function AuburnPlay() {
     const gross = strokes.reduce<number>((sum, value) => sum + (value ?? 0), 0);
     return (
       <View style={styles.root}>
-        <Stack.Screen options={{ headerShown: false }} />
+        <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
         <FittedCover source={auburnRender(18)} label="Auburn, 18th hole" />
         <View style={[styles.summaryWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
             <Text style={[styles.summaryTitle, { fontFamily: display }]}>AUBURN</Text>
             <Text style={[styles.gross, { fontFamily: display }]}>{scored > 0 ? String(gross) : '—'}</Text>
             <Text style={styles.sub}>{`${toPar === 0 ? 'E' : toPar > 0 ? `+${toPar}` : toPar} · ${scored} holes`}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/courses')} style={styles.primary}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.primary}>
               <Text style={styles.primaryText}>Exit</Text>
             </Pressable>
           </View>
@@ -159,7 +165,7 @@ export default function AuburnPlay() {
 
   return (
     <View style={styles.root}>
-      <Stack.Screen options={{ headerShown: false }} />
+      <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
         background={<FittedCover source={auburnRender(hole.hole)} label={`Hole ${hole.hole} at Auburn`} />}
         hole={hole.hole}
@@ -183,6 +189,7 @@ export default function AuburnPlay() {
         onRevert={revert}
         onPrevious={() => setHoleNumber((value) => Math.max(1, value - 1))}
         onTee={() => setTeesOpen(true)}
+        onHome={goHome}
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
@@ -203,12 +210,12 @@ export default function AuburnPlay() {
                 <Pressable
                   key={item.id}
                   accessibilityRole="button"
-                  accessibilityLabel={item.id}
+                  accessibilityLabel={playTitle(item.id)}
                   accessibilityState={{ selected: item.id === lineId }}
                   onPress={() => setLineId(selectPlayLine(lineId, item.id, playLines.map((line) => line.id)))}
                   style={[styles.play, item.id === lineId && styles.lineOn]}
                 >
-                  <Text style={styles.playName} numberOfLines={1}>{item.id}</Text>
+                  <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
                   <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
                 </Pressable>
               ))}
@@ -258,7 +265,7 @@ export default function AuburnPlay() {
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             <Text style={styles.body}>Scores stay on this phone.</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Leave round" onPress={() => { saveAuburnOpen({ hole: holeNumber, tee, strokes }); router.replace('/courses'); }} style={styles.primary}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Leave round" onPress={goHome} style={styles.primary}>
               <Text style={styles.primaryText}>Leave round</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Keep playing" onPress={() => setConfirmExit(false)} style={styles.secondary}>

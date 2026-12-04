@@ -21,6 +21,7 @@ export interface HoleShellProps {
   /** Last score, including after the player has walked on. */
   revision?: ScoreMark | null;
   onRevert?: () => void;
+  onHome?: () => void;
   onPrevious?: () => void;
   onTee?: () => void;
   onExit: () => void;
@@ -92,6 +93,11 @@ export function HoleShell(props: HoleShellProps) {
       {props.background}
       {props.overlay}
       <View style={[styles.topRow, { top: insets.top + 8 }]}>
+        {props.onHome ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.topHit}>
+            <Text style={styles.topHitText}>Home</Text>
+          </Pressable>
+        ) : null}
         <Frost style={styles.card}>
           <Text style={[styles.hole, numerals]}>{props.hole}</Text>
           <View style={styles.cardCopy}>

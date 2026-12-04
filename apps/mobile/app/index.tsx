@@ -4,26 +4,21 @@ import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildTalkContext } from '@coopr/engine';
-import { auburnCourse } from '@coopr/course';
+import { auburnCourse, windOnHole } from '@coopr/course';
 import { colors, font, type } from '@coopr/tokens';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
 import { readArchive } from '../src/analysis/archive';
 import { formatToPar, homeRoundSummary } from '../src/analysis/home-rounds';
 import type { StoredRound } from '../src/analysis/from-round';
 import { subscribeDevice } from '../src/device-store';
-import { coursePill, skyLine } from '../src/design/home-copy';
+import { coursePill } from '../src/design/home-copy';
 import { useDisplayFace } from '../src/design/display-font';
 import { useLocalStore } from '../src/local-store';
-import { readWeather, type WeatherRead } from '../src/weather';
+import { readAuburnWeather, type CourseWeather } from '../src/auburn-weather';
 import { FittedCover, auburnRender } from '../src/auburn-renders';
 import { readAuburnOpen } from '../src/auburn-round';
 
 const auburnHole = auburnCourse.holes[0];
-
-function pointAlong(lat: number, lon: number, bearingDeg: number) {
-  const rad = (bearingDeg * Math.PI) / 180;
-  return { lat: lat + Math.cos(rad) * 0.002, lon: lon + Math.sin(rad) * 0.002 };
-}
 
 function toPar(strokes: readonly (number | null)[]): number | null {
   let sum = 0;
@@ -53,16 +48,15 @@ export default function HomeScreen() {
   const holeWord = started ? 'NEXT HOLE' : 'FIRST HOLE';
   const pillLine = coursePill({ course: 'Auburn', hole: resumeHole, par: auburnHole?.par ?? 4 });
   const versus = openRound ? toPar(openRound.strokes) : null;
-  const [sky, setSky] = useState<WeatherRead | null>(null);
+  const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
   const [askOn, setAskOn] = useState(false);
   const [askDraft, setAskDraft] = useState('');
   const [askReply, setAskReply] = useState<string | null>(null);
   const [askSample, setAskSample] = useState(false);
-  const weather = skyLine(
-    sky?.current
-      ? { temperatureF: sky.current.temperatureF, windMph: sky.current.windMph, headwindMph: sky.headwindMph }
-      : null,
-  );
+  const wind = sky.available && auburnHole
+    ? windOnHole({ windFromDeg: sky.windFromDeg, windMph: sky.windMph, bearingDeg: auburnHole.bearingDeg })
+    : null;
+  const weather = sky.available ? `Apple Weather · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph` : 'Waiting on the sky';
 
   useEffect(() => {
     if (!onboarded) router.replace('/onboard');
@@ -75,11 +69,9 @@ export default function HomeScreen() {
   }, []);
 
   useEffect(() => {
-    const at = { lat: auburnCourse.latitude, lon: auburnCourse.longitude };
     let cancel = false;
-    const line = auburnHole ? [at, pointAlong(at.lat, at.lon, auburnHole.bearingDeg)] : [at];
-    void readWeather({ at, holeLine: line, player: at, greenCenter: null }).then((read) => {
-      if (!cancel) setSky(read);
+    void readAuburnWeather().then((next) => {
+      if (!cancel) setSky(next);
     });
     return () => {
       cancel = true;
@@ -97,10 +89,10 @@ export default function HomeScreen() {
       par,
       atTee: !started,
       gpsYards: null,
-      headwindMph: sky?.headwindMph ?? null,
-      elevationFeet: sky?.elevationFeet ?? null,
-      temperatureF: sky?.current?.temperatureF ?? null,
-      windMph: sky?.current?.windMph ?? null,
+      headwindMph: wind?.headwindMph ?? null,
+      elevationFeet: auburnHole?.elevationFt ?? null,
+      temperatureF: sky.available ? sky.temperatureF : null,
+      windMph: sky.available ? sky.windMph : null,
       profiles: [],
       cardLine: par == null ? `Hole ${holeNo}` : `Hole ${holeNo}, par ${par}`,
     });
@@ -141,9 +133,7 @@ export default function HomeScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={styles.primary}>
                 <Text style={styles.primaryText}>Auburn</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="High Cedars" onPress={() => router.push('/courses')} style={styles.secondary}>
-                <Text style={styles.secondaryText}>High Cedars</Text>
-              </Pressable>
+              <Text style={styles.soon}>High Cedars · Coming soon</Text>
             </View>
           )}
           <Text style={styles.meta}>{weather ?? 'Waiting on the sky'}</Text>
@@ -186,6 +176,9 @@ export default function HomeScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Foursome games" onPress={() => router.push('/games')} style={styles.secondary}>
             <Text style={styles.secondaryText}>Foursome games</Text>
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Courses" onPress={() => router.push('/courses')} style={styles.secondary}>
+            <Text style={styles.secondaryText}>Courses</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Bag" onPress={() => router.push('/bag')} style={styles.secondary}>
             <Text style={styles.secondaryText}>Bag</Text>
           </Pressable>
@@ -218,6 +211,7 @@ const styles = StyleSheet.create({
   kicker: { color: colors.muted, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
   course: { color: colors.navy, fontSize: 42, lineHeight: 46 },
   meta: { color: colors.navy, fontFamily: font.family, fontSize: 17, lineHeight: 24 },
+  soon: { color: colors.muted, fontFamily: font.family, fontSize: 15, lineHeight: 20 },
   tileDisclaimer: { color: colors.muted, fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   primary: { minHeight: 56, borderRadius: 16, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: colors.white, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },

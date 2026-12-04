@@ -11,7 +11,9 @@ describe('home tee sheet', () => {
     expect(home).toContain('RESUME ROUND');
     expect(home).toContain('START ROUND');
     expect(home).toContain('Auburn');
-    expect(home).toContain('High Cedars');
+    expect(home).toContain('High Cedars · Coming soon');
+    expect(home).toContain('readAuburnWeather');
+    expect(home).not.toContain('readWeather(');
     expect(home).toContain('Waiting on the sky');
     expect(home).toContain('Foursome games');
     expect(home).toContain("router.push('/games')");
@@ -32,5 +34,10 @@ describe('home tee sheet', () => {
     expect(home).not.toContain('White tees');
     expect(home).not.toContain('57°');
     expect(home).not.toContain('2 mph');
+    const play = readFileSync(join(here, '../app/auburn/play.tsx'), 'utf8');
+    expect(play).toContain("router.replace('/')");
+    expect(play).not.toContain("router.replace('/courses')");
+    expect(play).toContain('playTitle(');
+    expect(play).toContain('onHome={goHome}');
   });
 });

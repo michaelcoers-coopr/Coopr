@@ -28,8 +28,8 @@ export default function AuburnIntro() {
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.top}>
           <Text style={[styles.mark, { fontFamily: display }]}>COOPR</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}>
-            <Text style={styles.backText}>Back</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={() => router.replace('/')} style={styles.back}>
+            <Text style={styles.backText}>Home</Text>
           </Pressable>
         </View>
         <View style={styles.card}>
@@ -42,7 +42,7 @@ export default function AuburnIntro() {
             <Fact label="WHITE" value="6,034" face={display} />
             <Fact label="GOLD" value="5,119" face={display} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn/play')} style={styles.play}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.replace('/auburn/play')} style={styles.play}>
             <Text style={styles.playText}>Play Auburn</Text>
           </Pressable>
           <Text style={styles.credit}>© OpenStreetMap contributors · ODbL</Text>
@@ -67,8 +67,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   mark: { color: colors.white, fontSize: 28, letterSpacing: 1 },
   back: {
-    minWidth: 56,
-    minHeight: 56,
+    width: 56,
+    height: 56,
     paddingHorizontal: 16,
     borderRadius: 16,
     backgroundColor: 'rgba(247,245,242,0.92)',

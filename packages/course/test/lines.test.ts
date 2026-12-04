@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { auburnCourse } from '../src/auburn';
-import { besideTheLine, buildPlayLines, clubCall, hazardsForTee, holePlan, rankedHazards, selectPlayLine } from '../src/lines';
+import { besideTheLine, buildPlayLines, clubCall, hazardsForTee, holePlan, playTitle, rankedHazards, selectPlayLine } from '../src/lines';
 
 const quiet = { headwindMph: null, temperatureF: null };
 
 describe('caddie lines', () => {
+  it('titles the three plays for the button', () => {
+    expect(playTitle('conservative')).toBe('Conservative');
+    expect(playTitle('balanced')).toBe('Balanced');
+    expect(playTitle('aggressive')).toBe('Aggressive');
+  });
+
   it('selects only a line that was actually built', () => {
     expect(selectPlayLine(null, 'balanced', ['balanced'])).toBe('balanced');
     expect(selectPlayLine('balanced', 'aggressive', ['balanced'])).toBe('balanced');

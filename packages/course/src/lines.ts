@@ -6,6 +6,17 @@ import geometry from './fixtures/auburn/geometry.json';
 export const PLAY_LINES = ['conservative', 'balanced', 'aggressive'] as const;
 export type PlayLineId = (typeof PLAY_LINES)[number];
 
+const PLAY_TITLES: Record<PlayLineId, string> = {
+  conservative: 'Conservative',
+  balanced: 'Balanced',
+  aggressive: 'Aggressive',
+};
+
+/** The button reads a title. The stored id stays lowercase. */
+export function playTitle(id: PlayLineId): string {
+  return PLAY_TITLES[id];
+}
+
 export interface PlayHazard {
   kind: string;
   side: 'left' | 'right' | 'front' | 'back';
