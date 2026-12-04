@@ -30,7 +30,9 @@ describe('imported plates survive courses:build', () => {
       copyFileSync(join(repo, 'courses/high-cedars/package.json'), join(work, 'courses/high-cedars/package.json'));
       mkdirSync(plates, { recursive: true });
       for (const [index, file] of ['hole1.jpg', 'hole2.jpg', 'hole3.jpg'].entries()) {
-        copyFileSync(join(repo, 'apps/mobile/assets/aerials/corrected', file), join(plates, `hole-0${index + 1}-cinematic.jpg`));
+        const source = join(repo, 'apps/mobile/assets/aerials/corrected', file);
+        const dest = join(plates, `hole-0${index + 1}-cinematic.jpg`);
+        execFileSync('python3', ['-c', `from PIL import Image\nim = Image.open(${JSON.stringify(source)})\nim.putpixel((0, 0), (${index + 1}, 2, 3))\nim.save(${JSON.stringify(dest)}, format='JPEG', quality=80)\n`]);
       }
       const metaPath = join(work, 'ai.json');
       writeFileSync(metaPath, JSON.stringify(meta));
@@ -43,15 +45,13 @@ describe('imported plates survive courses:build', () => {
       expect(cinematic.width).toBeGreaterThan(0);
       expect(cinematic.height).toBeGreaterThan(0);
       expect(cinematic.sha256).toBe(sha256(delivery));
-      expect(cinematic.sha256).not.toBe(sha256(readFileSync(join(plates, 'hole-01-cinematic.jpg'))));
+      expect(cinematic.sha256).toBe(sha256(readFileSync(join(plates, 'hole-01-cinematic.jpg'))));
       run(['scripts/courses/pipeline-cli.ts', 'import-ai', 'high-cedars', '--root', courses, '--masters', masters, '--dir', plates, '--meta', metaPath]);
       run(['scripts/courses/build.ts', '--root', courses]);
-      const images = readFileSync(join(work, 'apps/mobile/src/courses/generated/images.ts'), 'utf8');
-      const registry = readFileSync(join(work, 'apps/mobile/src/courses/generated/registry.ts'), 'utf8');
-      for (const hole of [1, 2, 3]) {
-        expect(images).toContain(`high-cedars:${hole}:cinematic`);
-        expect(registry).toContain(`high-cedars`);
-      }
+      const hidden = readFileSync(join(work, 'apps/mobile/src/courses/generated/images.ts'), 'utf8');
+      expect(hidden).not.toContain('high-cedars:1:cinematic');
+      const report = readFileSync(join(courses, 'high-cedars/validation-report.json'), 'utf8');
+      expect(report).toContain('V-unapproved');
       const published = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
       expect(published.provenance.some((item) => item.id === 'high-cedars-cinematic-import')).toBe(true);
       for (const hole of [0, 1, 2]) {
@@ -59,6 +59,13 @@ describe('imported plates survive courses:build', () => {
         expect(plate.provenanceRef).toContain('high-cedars-cinematic-import');
         expect(plate.aiGenerated).toBe(true);
       }
+      run(['scripts/courses/approve.ts', 'high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--visual', '--by', 'mike', '--note', 'accepted for the test', '--date', '2026-12-04']);
+      run(['scripts/courses/build.ts', '--root', courses]);
+      const images = readFileSync(join(work, 'apps/mobile/src/courses/generated/images.ts'), 'utf8');
+      const registry = readFileSync(join(work, 'apps/mobile/src/courses/generated/registry.ts'), 'utf8');
+      expect(images).toContain('high-cedars:1:cinematic');
+      expect(images).not.toContain('high-cedars:2:cinematic');
+      expect(registry).toContain('Illustration: AI-generated (ChatGPT)');
       expect(registry).toMatch(/"cinematic": \{[^}]*"allowOverlays": false/);
     } finally {
       rmSync(work, { recursive: true, force: true });

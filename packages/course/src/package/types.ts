@@ -148,6 +148,28 @@ export interface DocumentedDiscrepancy {
   note: string;
 }
 
+export interface PlateApproval {
+  hole: number;
+  view: ImageryView;
+  sha256: string;
+  gate: 'visual' | 'geographic' | 'alignment';
+  score: number | null;
+  by: string;
+  date: string;
+  note: string;
+  /** True for the shipped Auburn illustration and High Cedars NAIP plates. */
+  baseline: boolean;
+}
+
+/** An imported plate that is not the live image. Pending and rejected plates stay here. */
+export interface PlateCandidate {
+  hole: number;
+  view: ImageryView;
+  sha256: string;
+  state: 'pending' | 'rejected';
+  image: ImageRecord;
+}
+
 export interface CoursePackage {
   schema: typeof COURSE_SCHEMA;
   id: string;
@@ -173,6 +195,10 @@ export interface CoursePackage {
     geographic: { approvedBy: string | null; date: string | null; assetSha256: string | null; engineering: boolean; humanAlignment: boolean } | null;
     legal: { commercialUse: CommercialUse; reviewedBy: string | null; date: string | null } | null;
   };
+  /** Per plate, keyed by hole, view, gate, and exact sha256. Older approvals stay when a new one is added. */
+  plateApprovals: PlateApproval[];
+  /** Imports that must not replace a live approved plate. */
+  candidates: PlateCandidate[];
   provenance: SourceRights[];
   attribution: { short: string; long: string };
   holes: HolePackage[];

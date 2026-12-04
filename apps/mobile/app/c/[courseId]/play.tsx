@@ -1,16 +1,23 @@
-import { useState } from 'react';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { caddieSummary, presentCaddie } from '@coopr/course';
 import { colors, font, signal } from '@coopr/tokens';
+import { archiveRound } from '../../../src/analysis/archive';
+import { readCourseWeather } from '../../../src/auburn-weather';
 import { COURSE_CARDS } from '../../../src/courses/generated/scorecards';
 import { clearCourseOpen, readCourseOpen, saveCourseOpen } from '../../../src/course-round';
 import { useDisplayFace } from '../../../src/design/display-font';
+import { courseFixturesEnabled, courseIsPlayable, dedicatedPlayPath } from '../../../src/imagery/access';
 import { HolePicture } from '../../../src/imagery/picture';
+import { resolveHoleImagery } from '../../../src/imagery/resolve';
 import { ViewSelector } from '../../../src/imagery/selector';
 import { persistedView, viewChoice, type ImageryView } from '../../../src/imagery/views';
 import { markScore, revertScore, type ScoreMark } from '../../../src/hole/model';
 import { roundRecap, toParLabel } from '../../../src/hole/recap';
 import { HoleShell } from '../../../src/hole/shell';
+import { shouldArchiveRound } from '../../../src/round-bridge';
 
 const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
 
@@ -22,17 +29,43 @@ function cardFor(courseId: string) {
 export default function CoursePlay() {
   const params = useLocalSearchParams<{ courseId: string; fixture?: string }>();
   const courseId = params.courseId;
-  const fixture = params.fixture === 'views';
+  const fixture = params.fixture === 'views' && courseFixturesEnabled();
   const id = typeof courseId === 'string' ? courseId : '';
+  const dedicated = dedicatedPlayPath(id);
   const card = cardFor(id);
   const display = useDisplayFace();
+  const insets = useSafeAreaInsets();
   const saved = readCourseOpen(id);
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
   const [strokes, setStrokes] = useState<Array<number | null>>(saved?.strokes ?? EMPTY);
   const [picked, setPicked] = useState<ImageryView | null>(null);
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [done, setDone] = useState(false);
-  if (!card || (!card.public && card.id !== 'sample-links')) {
+  const [weather, setWeather] = useState('Unavailable');
+  const archived = useRef(false);
+  useEffect(() => {
+    if (!card || card.lat == null || card.lng == null) return;
+    let live = true;
+    readCourseWeather(card.lat, card.lng).then((sky) => {
+      if (live) setWeather(sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable');
+    }).catch(() => { if (live) setWeather('Unavailable'); });
+    return () => { live = false; };
+  }, [card]);
+  useEffect(() => {
+    if (!done || !card || archived.current || !shouldArchiveRound(strokes)) return;
+    archived.current = true;
+    archiveRound({
+      id: `${card.id}-${Date.now()}`,
+      playedOn: new Date().toISOString().slice(0, 10),
+      courseName: card.name,
+      holes: card.holes.map((item) => ({
+        number: item.hole, par: item.par, yards: item.yards, strokeIndex: null,
+        strokes: strokes[item.hole - 1] ?? null, putts: null, penalties: null, fairway: null, gir: null,
+      })),
+    });
+  }, [done, card, strokes]);
+  if (dedicated) return <Redirect href={dedicated} />;
+  if (!card || !courseIsPlayable(card)) {
     return (
       <View style={styles.missing}>
         <Text style={styles.missingText}>This course is not available.</Text>
@@ -67,7 +100,12 @@ export default function CoursePlay() {
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
         background={<HolePicture course={pictureCourse} hole={hole.hole} kind={view} label={fixture ? `TEST FIXTURE - not approved. Hole ${hole.hole}` : `Hole ${hole.hole} at ${card.name}`} />}
-        overlay={<ViewSelector choice={choice} selected={view} onSelect={setPicked} />}
+        overlay={(
+          <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+            {fixture ? <Text style={[styles.fixture, { top: insets.top + 232 }]}>TEST FIXTURE - not approved</Text> : null}
+            <ViewSelector choice={choice} selected={view} onSelect={setPicked} />
+          </View>
+        )}
         courseName={card.name}
         hole={hole.hole}
         par={hole.par}
@@ -75,8 +113,9 @@ export default function CoursePlay() {
         yardage={hole.yards}
         yardageSource="Card"
         playsLike={null}
-        weatherLabel="Unavailable"
-        caddieLine="Set your distance for club advice."
+        weatherLabel={weather}
+        caddieLine={caddieSummary(presentCaddie([], { par: hole.par, lineYards: null, greenYards: hole.yards }))}
+        credit={view ? resolveHoleImagery(pictureCourse, hole.hole, view).attribution : ''}
         strokes={strokes[hole.hole - 1] ?? null}
         revision={revision}
         onRevert={() => {
@@ -105,6 +144,7 @@ export default function CoursePlay() {
 
 const styles = StyleSheet.create({
   play: { flex: 1, backgroundColor: colors.navy },
+  fixture: { position: 'absolute', left: 16, right: 16, textAlign: 'center', backgroundColor: colors.navy, color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '700', paddingHorizontal: 10, paddingVertical: 8 },
   missing: { flex: 1, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', padding: 24 },
   title: { color: colors.white, fontSize: 40 },
   gross: { color: colors.white, fontSize: 72 },

@@ -253,6 +253,13 @@ export function validateCourse(course: CoursePackage): ValidationReport {
   if (course.approval.visual?.score != null && course.approval.visual.score < VISUAL_APPROVAL_MIN) {
     push(issue('V-visual', 'error', course.id, `Visual score ${course.approval.visual.score} is below ${VISUAL_APPROVAL_MIN}.`));
   }
+  for (const hole of course.holes) {
+    for (const image of Object.values(hole.images)) {
+      if (!image?.aiGenerated) continue;
+      const approved = (course.plateApprovals ?? []).some((item) => item.gate === 'visual' && item.hole === hole.hole && item.view === image.view && item.sha256 === image.sha256 && (item.score ?? 0) >= 90);
+      if (!approved) push(issue('V-unapproved', 'warn', `${course.id} hole ${hole.hole} ${image.view}`, `Imported plate ${image.sha256.slice(0, 12)} is not visually approved. Players are not offered it.`));
+    }
+  }
   if (course.approval.legal?.commercialUse !== 'approved') {
     push(issue('L-commercial', 'warn', course.id, 'Commercial use is not approved. Release stays subject to source rights.'));
   }

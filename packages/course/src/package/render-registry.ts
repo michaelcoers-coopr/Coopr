@@ -1,5 +1,6 @@
 import type { CoursePackage, ImageryView } from './types';
 import { sha256, stableStringify } from './hash';
+import { plateVisuallyApproved } from './persist';
 import { plateRegistration, validateCourse } from './validate';
 
 export { sha256, stableStringify } from './hash';
@@ -40,13 +41,13 @@ export function renderRegistryModule(courses: readonly CoursePackage[]): string 
         const registration = view === 'tactical' ? plateRegistration(hole, ready.geographicOverlays) : 'none';
         images[view] = {
           sha256: image.sha256,
-          attribution: course.provenance.find((item) => image.provenanceRef.includes(item.id))?.attribution ?? course.attribution.short,
+          attribution: image.ai ? `Illustration: AI-generated (${image.ai.tool})` : course.provenance.find((item) => image.provenanceRef.includes(item.id))?.attribution ?? course.attribution.short,
           date: image.captureDate,
           source: course.provenance.find((item) => image.provenanceRef.includes(item.id))?.role ?? view,
           metric: registration === 'validated' || registration === 'framing-only',
           registration,
           allowOverlays: registration === 'validated',
-          visuallyApproved: course.approval.visual?.assetSha256 === image.sha256 && (course.approval.visual?.score ?? 0) >= 90,
+          visuallyApproved: plateVisuallyApproved(course, hole.hole, view, image.sha256),
           usesLegacyAerial: /\/aerials\/corrected\/hole\d+\.jpg$/.test(image.file),
         };
       }
@@ -100,6 +101,8 @@ export function renderScorecardModule(courses: readonly CoursePackage[]): string
       holeCount: course.holeCount,
       par: course.par,
       teeName: tee?.name ?? 'Tee',
+      lat: course.location.lat,
+      lng: course.location.lng,
       holes: course.holes.map((hole) => ({
         hole: hole.hole,
         par: hole.par,

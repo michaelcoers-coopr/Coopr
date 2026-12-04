@@ -10,6 +10,27 @@ function isImport(image: ImageRecord): boolean {
   return image.aiGenerated === true || image.ai != null;
 }
 
+export function plateVisuallyApproved(course: CoursePackage, hole: number, view: ImageryView, sha256: string): boolean {
+  return (course.plateApprovals ?? []).some((item) => item.gate === 'visual' && item.hole === hole && item.view === view && item.sha256 === sha256 && (item.score ?? 0) >= 90);
+}
+
+/** Players see a shipped plate until an imported plate is visually approved. */
+export function playerCourse(stored: CoursePackage, assembled: CoursePackage | null): CoursePackage {
+  if (!assembled) return stored;
+  const next = JSON.parse(JSON.stringify(stored)) as CoursePackage;
+  for (const hole of next.holes) {
+    const shipped = assembled.holes.find((item) => item.hole === hole.hole);
+    for (const view of VIEWS) {
+      const image = hole.images[view];
+      if (!image || !isImport(image) || plateVisuallyApproved(stored, hole.hole, view, image.sha256)) continue;
+      const fallback = shipped?.images[view];
+      if (fallback) hole.images[view] = fallback;
+      else delete hole.images[view];
+    }
+  }
+  return next;
+}
+
 function carryProvenance(course: CoursePackage, previous: CoursePackage, image: ImageRecord) {
   for (const ref of image.provenanceRef) {
     if (course.provenance.some((item) => item.id === ref)) continue;
@@ -99,5 +120,13 @@ export function reconcileDelivery(previous: CoursePackage | null, assembled: Cou
       : previous.approval.geographic;
   }
   if (previous.approval.legal) course.approval.legal = previous.approval.legal;
+  course.candidates = JSON.parse(JSON.stringify(previous.candidates ?? [])) as CoursePackage['candidates'];
+  const kept = (previous.plateApprovals ?? []).filter((item) => !changed.has(item.sha256));
+  const added = (assembled.plateApprovals ?? []).filter((item) => {
+    if (changed.has(item.sha256) || kept.some((prior) => prior.hole === item.hole && prior.view === item.view && prior.gate === item.gate && prior.sha256 === item.sha256)) return false;
+    const shipped = assembled.holes.find((hole) => hole.hole === item.hole)?.images[item.view];
+    return shipped?.sha256 === item.sha256;
+  });
+  course.plateApprovals = [...kept, ...added];
   return { course, issues };
 }

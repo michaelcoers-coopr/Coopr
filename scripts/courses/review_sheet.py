@@ -50,7 +50,8 @@ def main() -> int:
         meta.get("title") or "Alignment review",
         "Status: PENDING - NOT APPROVED. This sheet is not an approval.",
         "Feature fidelity is separate from the fit and stays unreviewed until a person records it.",
-        "Square = fit point. Circle = independent hold-out. Navy = expected. Lime = observed pass. Red = observed fail.",
+        "Square = fit point. Circle = independent hold-out.",
+        "Navy = expected. Lime = observed pass. Red = observed fail.",
         f"Points supplied: {len(points)}.",
     ]
     for point in points:

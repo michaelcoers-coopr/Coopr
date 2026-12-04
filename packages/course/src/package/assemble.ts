@@ -49,7 +49,7 @@ function image(view: 'cinematic' | 'tactical', fact: AssetFact, provenanceRef: s
   };
 }
 
-function base(id: string, name: string): Pick<CoursePackage, 'schema' | 'id' | 'name' | 'delivery' | 'version' | 'contentHash' | 'approval'> {
+function base(id: string, name: string): Pick<CoursePackage, 'schema' | 'id' | 'name' | 'delivery' | 'version' | 'contentHash' | 'approval' | 'plateApprovals' | 'candidates'> {
   return {
     schema: COURSE_SCHEMA,
     id,
@@ -58,7 +58,18 @@ function base(id: string, name: string): Pick<CoursePackage, 'schema' | 'id' | '
     version: '1.0.0',
     contentHash: '',
     approval: { visual: null, geographic: null, legal: { commercialUse: 'pending', reviewedBy: null, date: null } },
+    plateApprovals: [],
+    candidates: [],
   };
+}
+
+export function withBaselineApprovals(course: CoursePackage, view: 'cinematic' | 'tactical', note: string): CoursePackage {
+  const plateApprovals = course.holes.flatMap((hole) => {
+    const image = hole.images[view];
+    if (!image) return [];
+    return [{ hole: hole.hole, view, sha256: image.sha256, gate: 'visual' as const, score: 90, by: 'baseline', date: '2026-12-04', note, baseline: true }];
+  });
+  return { ...course, plateApprovals };
 }
 
 export function assembleAuburn(facts: Record<number, AssetFact>): CoursePackage {

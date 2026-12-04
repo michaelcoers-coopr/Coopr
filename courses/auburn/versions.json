@@ -6,5 +6,15 @@
   {
     "version": "1.0.1",
     "contentHash": "c2e31adab5dfc7be555497d6b97d6b4d256accd188dce1f6bbb86b70cd760e72"
+  },
+  {
+    "version": "1.0.2",
+    "contentHash": "e7089517eeb49ea5a412c350e8a45c102211ef6a56f573a0ff9dd5d14f8e75f3",
+    "note": "Per-plate visual baselines for the shipped illustration. Delivery JPEGs are unchanged. scorecards.ts is now part of the combined hash."
+  },
+  {
+    "version": "1.0.3",
+    "note": "Empty candidates list so a pending import can sit beside an approved plate. Delivery JPEGs are unchanged.",
+    "contentHash": "a0afa3f0b70aa754d9cd6b4b48e0aa516148edda8b1121d0bf63b3d033ea23d9"
   }
 ]

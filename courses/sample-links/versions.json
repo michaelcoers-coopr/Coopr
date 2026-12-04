@@ -6,5 +6,15 @@
   {
     "version": "1.0.1",
     "contentHash": "447fc60a923cbfb7c1a434247b952e5c8ebc59615dc473d675f7223a8071722f"
+  },
+  {
+    "version": "1.0.2",
+    "contentHash": "03082377b2698ccdac8b79f59da8f0b5d2763963f816c77a03eb4c32eeff3264",
+    "note": "Empty plateApprovals list so the package matches the per-plate approval shape. Synthetic draft. scorecards.ts is now part of the combined hash."
+  },
+  {
+    "version": "1.0.3",
+    "contentHash": "2a7e8662cc7ebd5c86c2e48370e1c559c30f10ab68c3f787f0af024c7b0ec2a4",
+    "note": "Empty candidates list. Synthetic draft, not a public course."
   }
 ]

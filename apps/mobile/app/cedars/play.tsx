@@ -20,6 +20,7 @@ import { archiveRound } from '../../src/analysis/archive';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
 import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
 import { HolePicture } from '../../src/imagery/picture';
+import { resolveHoleImagery } from '../../src/imagery/resolve';
 import { ViewSelector } from '../../src/imagery/selector';
 import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
 import { useLocalStore } from '../../src/local-store';
@@ -235,7 +236,7 @@ export default function CedarsPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit={aerialHoleCreditLine()}
+        credit={resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
         strategy={
           <View style={styles.plays}>
             {caddie.plays.map((item) => (

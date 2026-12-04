@@ -33,8 +33,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "shipped",
     "public": true,
     "synthetic": false,
-    "version": "1.0.1",
-    "contentHash": "c2e31adab5dfc7be555497d6b97d6b4d256accd188dce1f6bbb86b70cd760e72",
+    "version": "1.0.3",
+    "contentHash": "a0afa3f0b70aa754d9cd6b4b48e0aa516148edda8b1121d0bf63b3d033ea23d9",
     "holeCount": 18,
     "attribution": "Illustration: Auburn GC",
     "holes": [
@@ -49,7 +49,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -65,7 +65,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -81,7 +81,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -97,7 +97,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -113,7 +113,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -129,7 +129,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -145,7 +145,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -161,7 +161,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -177,7 +177,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -193,7 +193,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -209,7 +209,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -225,7 +225,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -241,7 +241,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -257,7 +257,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -273,7 +273,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -289,7 +289,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -305,7 +305,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -321,7 +321,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": false,
             "registration": "none",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": false
           }
         }
@@ -338,8 +338,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "shipped",
     "public": true,
     "synthetic": false,
-    "version": "1.0.1",
-    "contentHash": "688e264c50d62df1d31eca6919f23abbfe4bd9176ef04db25daa58f458bf1369",
+    "version": "1.0.3",
+    "contentHash": "6e681dc39f23cfd853684ce9814c7a1b21d8f344239ffa41baa27836bcda7393",
     "holeCount": 18,
     "attribution": "Imagery: NAIP 2023",
     "holes": [
@@ -354,7 +354,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -370,7 +370,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -386,7 +386,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -402,7 +402,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -418,7 +418,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -434,7 +434,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -450,7 +450,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -466,7 +466,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -482,7 +482,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -498,7 +498,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -514,7 +514,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -530,7 +530,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -546,7 +546,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -562,7 +562,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -578,7 +578,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -594,7 +594,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -610,7 +610,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -626,7 +626,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "metric": true,
             "registration": "framing-only",
             "allowOverlays": false,
-            "visuallyApproved": false,
+            "visuallyApproved": true,
             "usesLegacyAerial": true
           }
         }
@@ -640,8 +640,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "draft",
     "public": false,
     "synthetic": true,
-    "version": "1.0.1",
-    "contentHash": "447fc60a923cbfb7c1a434247b952e5c8ebc59615dc473d675f7223a8071722f",
+    "version": "1.0.3",
+    "contentHash": "2a7e8662cc7ebd5c86c2e48370e1c559c30f10ab68c3f787f0af024c7b0ec2a4",
     "holeCount": 18,
     "attribution": "Synthetic fixture",
     "holes": [

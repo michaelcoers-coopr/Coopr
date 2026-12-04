@@ -26,6 +26,7 @@ import { calendarDate } from '@coopr/games';
 import { archiveRound } from '../../src/analysis/archive';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { HolePicture } from '../../src/imagery/picture';
+import { resolveHoleImagery } from '../../src/imagery/resolve';
 import { ViewSelector } from '../../src/imagery/selector';
 import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
@@ -225,7 +226,7 @@ export default function AuburnPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit="Illustration: Auburn GC"
+        credit={resolveHoleImagery('auburn', hole.hole, persistedView(viewChoice('auburn', hole.hole), picked) ?? 'cinematic').attribution || 'Illustration: Auburn GC'}
         strategy={
           <View style={styles.plays}>
             {caddie.plays.map((item) => (

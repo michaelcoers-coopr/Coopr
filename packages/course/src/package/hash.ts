@@ -22,6 +22,7 @@ export function sha256(text: string | Buffer): string {
 export const COMBINED_HASH_INPUTS = [
   'apps/mobile/src/courses/generated/registry.ts',
   'apps/mobile/src/courses/generated/images.ts',
+  'apps/mobile/src/courses/generated/scorecards.ts',
   'courses/registry.json',
   'courses/auburn/package.json',
   'courses/auburn/manifest.json',

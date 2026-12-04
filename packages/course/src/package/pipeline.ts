@@ -4,7 +4,8 @@ import { featuresFromOverpass, type OverpassDocument } from '../osm';
 import { projectAffinePx } from './affine';
 import { sha256 } from './hash';
 import { masterPath, storageRef } from './masters';
-import { COURSE_SCHEMA, VISUAL_APPROVAL_MIN, type AiImportMeta, type CoursePackage, type HolePackage, type ImageryView, type ImageRecord } from './types';
+import { plateVisuallyApproved } from './persist';
+import { COURSE_SCHEMA, VISUAL_APPROVAL_MIN, type AiImportMeta, type CoursePackage, type CourseStatus, type HolePackage, type ImageryView, type ImageRecord } from './types';
 
 export const OPTIMIZE_RECIPE = 'pillow-jpeg-q80-box1080x1920@2';
 
@@ -20,6 +21,8 @@ export interface ScorecardFile {
   tees: { key: string; name: string; totalYards?: number }[];
   holes: { hole: number; par: number; strokeIndex: number; yards: Record<string, number>; bearingDeg?: number | null; elevationFt?: number | null }[];
   discrepancies?: { id: string; tee?: string; note: string }[];
+  status?: CourseStatus;
+  synthetic?: boolean;
 }
 
 export interface ControlInput {
@@ -77,6 +80,8 @@ export function initCourse(id: string, name: string, holeCount: 9 | 18 = 18): Co
     attribution: { short: name, long: `${name} is a draft package.` },
     holes: Array.from({ length: holeCount }, (_, index) => emptyHole(index + 1)),
     delivery: 'bundled-static-v1',
+    plateApprovals: [],
+    candidates: [],
   };
 }
 
@@ -105,6 +110,9 @@ export function applyScorecard(course: CoursePackage, card: ScorecardFile): Cour
     hole.playsLikeInputs.elevation = hole.elevationFt != null;
     hole.unverified = hole.unverified.filter((item) => item !== 'Scorecard has not been ingested.');
   }
+  if (card.status) next.status = card.status;
+  if (typeof card.synthetic === 'boolean') next.synthetic = card.synthetic;
+  if (next.synthetic) next.public = false;
   next.provenance = next.provenance.filter((item) => item.id !== `${course.id}-scorecard`);
   next.provenance.push({
     id: `${course.id}-scorecard`,
@@ -265,6 +273,13 @@ export function importExternalPlate(course: CoursePackage, input: {
   };
   const priorPoints = hole.georef?.controlPoints ?? [];
   const priorFrame = hole.georef;
+  const active = hole.images[input.view];
+  if (active && plateVisuallyApproved(next, input.hole, input.view, active.sha256)) {
+    image.file = input.deliveryFile.replace(/\.jpe?g$/, `-${master.sha256.slice(0, 12)}.jpg`);
+    const held = (next.candidates ?? []).filter((item) => !(item.hole === input.hole && item.view === input.view && item.sha256 === image.sha256));
+    next.candidates = [...held, { hole: input.hole, view: input.view, sha256: image.sha256, state: 'pending', image }];
+    return { course: next, masterSha256: master.sha256 };
+  }
   hole.images[input.view] = image;
   if (input.view === 'tactical' && priorFrame && priorPoints.length > 0) {
     hole.georef = {

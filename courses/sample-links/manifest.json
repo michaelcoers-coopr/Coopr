@@ -1,7 +1,7 @@
 {
   "id": "sample-links",
-  "version": "1.0.1",
-  "contentHash": "447fc60a923cbfb7c1a434247b952e5c8ebc59615dc473d675f7223a8071722f",
+  "version": "1.0.3",
+  "contentHash": "2a7e8662cc7ebd5c86c2e48370e1c559c30f10ab68c3f787f0af024c7b0ec2a4",
   "delivery": "bundled-static-v1",
   "files": [],
   "bytes": 0

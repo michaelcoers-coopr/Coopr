@@ -1,0 +1,1589 @@
+{
+  "schema": "coopr.course/1",
+  "id": "auburn",
+  "name": "Auburn Golf Course",
+  "delivery": "bundled-static-v1",
+  "version": "1.0.3",
+  "contentHash": "a0afa3f0b70aa754d9cd6b4b48e0aa516148edda8b1121d0bf63b3d033ea23d9",
+  "approval": {
+    "visual": null,
+    "geographic": null,
+    "legal": {
+      "commercialUse": "pending",
+      "reviewedBy": null,
+      "date": null
+    }
+  },
+  "plateApprovals": [
+    {
+      "hole": 1,
+      "view": "cinematic",
+      "sha256": "b1fa5cdc522f03e8f16a6728e10a064e28cda83783890b02ce5b7d63fe244509",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 2,
+      "view": "cinematic",
+      "sha256": "9fa384f03a9443ac20bb8af07c54c78437e151d1b1183c8e2caf90fe223d5bb4",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 3,
+      "view": "cinematic",
+      "sha256": "7fea74ac8522eb27606bd9d1d577a8b1a941f02fce1699851f362bb45a47cc82",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 4,
+      "view": "cinematic",
+      "sha256": "7a225a4d3dfe504a9b7913943b6c60619fac638d3897795d6097d0e3c81a26e1",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 5,
+      "view": "cinematic",
+      "sha256": "e32400baf55049458f178db046f2f484984296f275028de7ec12214530146048",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 6,
+      "view": "cinematic",
+      "sha256": "7b7cdd14b7c56ed2bcebf39f1af2ab76f1f70f6911a74f394d030578c063c8c8",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 7,
+      "view": "cinematic",
+      "sha256": "4ce9421f0ea6a82b3a0f4e174731c486a954f6e4900f053f9a53009916682faf",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 8,
+      "view": "cinematic",
+      "sha256": "656deb027178338d764743f7e065404f99b936e94478a3389e0bd8bcdbb70e48",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 9,
+      "view": "cinematic",
+      "sha256": "7668cc28d1c81abb845d1e45f3db25da614360b47a1e8d99b6aaf066c546205d",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 10,
+      "view": "cinematic",
+      "sha256": "a2cee0d2b61a1845b7adbffff7247d70bf4fbe185de34b0abbe26ebf6bb78eb4",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 11,
+      "view": "cinematic",
+      "sha256": "49a4ffda9331f2de4a3a9d4a9e5fceb06e3027b9611683ccd7ce9917fe0b6d14",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 12,
+      "view": "cinematic",
+      "sha256": "01766e0cebb5f08b195be77d68aa799494e953ddf418aa396d35dd54463987fd",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 13,
+      "view": "cinematic",
+      "sha256": "659a27c9be034cd5220e089b1d94ed35a2124c7eb39de31f12d40b3fd27c0a82",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 14,
+      "view": "cinematic",
+      "sha256": "b8896cb49d0aa486bd235e0258071958374e18f9a4e94f4d64f386f69c283fa2",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 15,
+      "view": "cinematic",
+      "sha256": "3452e81bd8b540e46851348969192876993aa8b75d330192d85325fdf7a1cfd5",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 16,
+      "view": "cinematic",
+      "sha256": "3416977c587aa1c1f5b2df4173c9be0e37aadf4e7f21fa63b4b0c5b4b5c1f0bc",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 17,
+      "view": "cinematic",
+      "sha256": "7fa7f9cef8de4da20c85920ad96ec41de7fd8f37546cc8772a9a2ffd0f3cc40f",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 18,
+      "view": "cinematic",
+      "sha256": "04b9d4657550497a1a774b8c5a434968d3425d6bad2cc7a565d8ef0515e41db4",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    }
+  ],
+  "candidates": [],
+  "aliases": [],
+  "locality": "Auburn",
+  "region": "WA",
+  "country": "US",
+  "location": {
+    "lat": 47.3226,
+    "lng": -122.2023,
+    "timezone": "America/Los_Angeles"
+  },
+  "holeCount": 18,
+  "par": 71,
+  "tees": [
+    {
+      "key": "blue",
+      "name": "Blue",
+      "totalYards": 6314
+    },
+    {
+      "key": "white",
+      "name": "White",
+      "totalYards": 6034
+    },
+    {
+      "key": "gold",
+      "name": "Gold",
+      "totalYards": 5119
+    }
+  ],
+  "discrepancies": [],
+  "public": true,
+  "synthetic": false,
+  "status": "shipped",
+  "provenance": [
+    {
+      "id": "google-earth-stills",
+      "role": "reference-still",
+      "attribution": "Google Earth reference stills",
+      "license": "unresolved",
+      "commercialUse": "denied",
+      "derivativeRestrictions": "Not for AI generation or distribution.",
+      "rightsState": "quarantined",
+      "quarantineReason": "Licence unresolved. Quarantined. Not for AI generation or distribution.",
+      "storage": {
+        "assetId": "auburn/google-earth-stills",
+        "sourceRef": "google-earth-stills",
+        "version": "unrecorded",
+        "sha256": null,
+        "scheme": "file",
+        "uri": "coopr-master://file/auburn/google-earth-stills",
+        "provisional": true,
+        "note": "Originals live under COOPR_MASTERS_DIR, outside git and the app bundle. An r2 locator would use this same asset id. Not fetched."
+      }
+    },
+    {
+      "id": "auburn-card-2022",
+      "role": "scorecard",
+      "attribution": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.). https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf",
+      "license": "course card, use as recorded on the 2022 card",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Do not alter printed yardages.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "packages/course/src/fixtures/auburn/course.json",
+        "sourceRef": "auburn-card-2022",
+        "version": "2022",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://packages/course/src/fixtures/auburn/course.json",
+        "provisional": false,
+        "note": "Shipped scorecard fixture."
+      }
+    },
+    {
+      "id": "auburn-illustration",
+      "role": "cinematic",
+      "attribution": "Illustration: Auburn GC",
+      "license": "existing app illustration",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Delivery JPEG only. No tactical registration.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "apps/mobile/assets/courses/auburn",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/courses/auburn",
+        "provisional": false,
+        "note": "Shipped cinematic JPEGs. Per-hole sha256 is on the image record."
+      }
+    }
+  ],
+  "attribution": {
+    "short": "Illustration: Auburn GC",
+    "long": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.). https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf"
+  },
+  "holes": [
+    {
+      "hole": 1,
+      "par": 4,
+      "strokeIndex": {
+        "default": 7,
+        "byTee": {
+          "gold": 7
+        }
+      },
+      "yards": {
+        "blue": 380,
+        "white": 368,
+        "gold": 348
+      },
+      "bearingDeg": 208.3,
+      "elevationFt": 2.8,
+      "lineYd": 368,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-1.jpg",
+          "sha256": "b1fa5cdc522f03e8f16a6728e10a064e28cda83783890b02ce5b7d63fe244509",
+          "bytes": 373576,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-1.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "b1fa5cdc522f03e8f16a6728e10a064e28cda83783890b02ce5b7d63fe244509",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-1.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 2,
+      "par": 4,
+      "strokeIndex": {
+        "default": 5,
+        "byTee": {
+          "gold": 3
+        }
+      },
+      "yards": {
+        "blue": 393,
+        "white": 380,
+        "gold": 370
+      },
+      "bearingDeg": 141.3,
+      "elevationFt": -4.4,
+      "lineYd": 383,
+      "hazards": [],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-2.jpg",
+          "sha256": "9fa384f03a9443ac20bb8af07c54c78437e151d1b1183c8e2caf90fe223d5bb4",
+          "bytes": 382521,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-2.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "9fa384f03a9443ac20bb8af07c54c78437e151d1b1183c8e2caf90fe223d5bb4",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-2.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 3,
+      "par": 4,
+      "strokeIndex": {
+        "default": 15,
+        "byTee": {
+          "gold": 13
+        }
+      },
+      "yards": {
+        "blue": 355,
+        "white": 340,
+        "gold": 314
+      },
+      "bearingDeg": 316.8,
+      "elevationFt": -1.2,
+      "lineYd": 320,
+      "hazards": [],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-3.jpg",
+          "sha256": "7fea74ac8522eb27606bd9d1d577a8b1a941f02fce1699851f362bb45a47cc82",
+          "bytes": 347438,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-3.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7fea74ac8522eb27606bd9d1d577a8b1a941f02fce1699851f362bb45a47cc82",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-3.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 4,
+      "par": 3,
+      "strokeIndex": {
+        "default": 9,
+        "byTee": {
+          "gold": 15
+        }
+      },
+      "yards": {
+        "blue": 217,
+        "white": 193,
+        "gold": 115
+      },
+      "bearingDeg": 139.2,
+      "elevationFt": -3.2,
+      "lineYd": 197,
+      "hazards": [],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-4.jpg",
+          "sha256": "7a225a4d3dfe504a9b7913943b6c60619fac638d3897795d6097d0e3c81a26e1",
+          "bytes": 394356,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-4.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7a225a4d3dfe504a9b7913943b6c60619fac638d3897795d6097d0e3c81a26e1",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-4.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 5,
+      "par": 4,
+      "strokeIndex": {
+        "default": 13,
+        "byTee": {
+          "gold": 9
+        }
+      },
+      "yards": {
+        "blue": 365,
+        "white": 355,
+        "gold": 342
+      },
+      "bearingDeg": 338,
+      "elevationFt": -1.6,
+      "lineYd": 339,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-5.jpg",
+          "sha256": "e32400baf55049458f178db046f2f484984296f275028de7ec12214530146048",
+          "bytes": 383730,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-5.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "e32400baf55049458f178db046f2f484984296f275028de7ec12214530146048",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-5.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 6,
+      "par": 4,
+      "strokeIndex": {
+        "default": 1,
+        "byTee": {
+          "gold": 11
+        }
+      },
+      "yards": {
+        "blue": 417,
+        "white": 402,
+        "gold": 312
+      },
+      "bearingDeg": 30.4,
+      "elevationFt": -0.6,
+      "lineYd": 393,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-6.jpg",
+          "sha256": "7b7cdd14b7c56ed2bcebf39f1af2ab76f1f70f6911a74f394d030578c063c8c8",
+          "bytes": 380578,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-6.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7b7cdd14b7c56ed2bcebf39f1af2ab76f1f70f6911a74f394d030578c063c8c8",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-6.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 7,
+      "par": 4,
+      "strokeIndex": {
+        "default": 11,
+        "byTee": {
+          "gold": 5
+        }
+      },
+      "yards": {
+        "blue": 393,
+        "white": 388,
+        "gold": 369
+      },
+      "bearingDeg": 11.8,
+      "elevationFt": -1.8,
+      "lineYd": 351,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-7.jpg",
+          "sha256": "4ce9421f0ea6a82b3a0f4e174731c486a954f6e4900f053f9a53009916682faf",
+          "bytes": 354327,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-7.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "4ce9421f0ea6a82b3a0f4e174731c486a954f6e4900f053f9a53009916682faf",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-7.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 8,
+      "par": 3,
+      "strokeIndex": {
+        "default": 17,
+        "byTee": {
+          "gold": 17
+        }
+      },
+      "yards": {
+        "blue": 151,
+        "white": 135,
+        "gold": 111
+      },
+      "bearingDeg": 80.1,
+      "elevationFt": 0.8,
+      "lineYd": 127,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-8.jpg",
+          "sha256": "656deb027178338d764743f7e065404f99b936e94478a3389e0bd8bcdbb70e48",
+          "bytes": 366655,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-8.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "656deb027178338d764743f7e065404f99b936e94478a3389e0bd8bcdbb70e48",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-8.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 9,
+      "par": 5,
+      "strokeIndex": {
+        "default": 3,
+        "byTee": {
+          "gold": 1
+        }
+      },
+      "yards": {
+        "blue": 482,
+        "white": 472,
+        "gold": 403
+      },
+      "bearingDeg": 198.7,
+      "elevationFt": -7.5,
+      "lineYd": 474,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "crosses",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-9.jpg",
+          "sha256": "7668cc28d1c81abb845d1e45f3db25da614360b47a1e8d99b6aaf066c546205d",
+          "bytes": 367759,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-9.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7668cc28d1c81abb845d1e45f3db25da614360b47a1e8d99b6aaf066c546205d",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-9.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 10,
+      "par": 5,
+      "strokeIndex": {
+        "default": 2,
+        "byTee": {
+          "gold": 2
+        }
+      },
+      "yards": {
+        "blue": 515,
+        "white": 508,
+        "gold": 420
+      },
+      "bearingDeg": 186.3,
+      "elevationFt": 2.5,
+      "lineYd": 518,
+      "hazards": [],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-10.jpg",
+          "sha256": "a2cee0d2b61a1845b7adbffff7247d70bf4fbe185de34b0abbe26ebf6bb78eb4",
+          "bytes": 391124,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-10.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "a2cee0d2b61a1845b7adbffff7247d70bf4fbe185de34b0abbe26ebf6bb78eb4",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-10.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 11,
+      "par": 4,
+      "strokeIndex": {
+        "default": 12,
+        "byTee": {
+          "gold": 14
+        }
+      },
+      "yards": {
+        "blue": 320,
+        "white": 310,
+        "gold": 231
+      },
+      "bearingDeg": 110.6,
+      "elevationFt": 81.8,
+      "lineYd": 282,
+      "hazards": [],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-11.jpg",
+          "sha256": "49a4ffda9331f2de4a3a9d4a9e5fceb06e3027b9611683ccd7ce9917fe0b6d14",
+          "bytes": 334147,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-11.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "49a4ffda9331f2de4a3a9d4a9e5fceb06e3027b9611683ccd7ce9917fe0b6d14",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-11.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 12,
+      "par": 5,
+      "strokeIndex": {
+        "default": 4,
+        "byTee": {
+          "gold": 4
+        }
+      },
+      "yards": {
+        "blue": 487,
+        "white": 475,
+        "gold": 368
+      },
+      "bearingDeg": 359.4,
+      "elevationFt": 45,
+      "lineYd": 468,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-12.jpg",
+          "sha256": "01766e0cebb5f08b195be77d68aa799494e953ddf418aa396d35dd54463987fd",
+          "bytes": 400899,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-12.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "01766e0cebb5f08b195be77d68aa799494e953ddf418aa396d35dd54463987fd",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-12.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 13,
+      "par": 4,
+      "strokeIndex": {
+        "default": 8,
+        "byTee": {
+          "gold": 8
+        }
+      },
+      "yards": {
+        "blue": 385,
+        "white": 360,
+        "gold": 339
+      },
+      "bearingDeg": 184.6,
+      "elevationFt": -48.8,
+      "lineYd": 351,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-13.jpg",
+          "sha256": "659a27c9be034cd5220e089b1d94ed35a2124c7eb39de31f12d40b3fd27c0a82",
+          "bytes": 380823,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-13.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "659a27c9be034cd5220e089b1d94ed35a2124c7eb39de31f12d40b3fd27c0a82",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-13.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 14,
+      "par": 3,
+      "strokeIndex": {
+        "default": 18,
+        "byTee": {
+          "gold": 18
+        }
+      },
+      "yards": {
+        "blue": 185,
+        "white": 151,
+        "gold": 137
+      },
+      "bearingDeg": 345.3,
+      "elevationFt": -3,
+      "lineYd": 155,
+      "hazards": [],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-14.jpg",
+          "sha256": "b8896cb49d0aa486bd235e0258071958374e18f9a4e94f4d64f386f69c283fa2",
+          "bytes": 394145,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-14.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "b8896cb49d0aa486bd235e0258071958374e18f9a4e94f4d64f386f69c283fa2",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-14.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 15,
+      "par": 4,
+      "strokeIndex": {
+        "default": 14,
+        "byTee": {
+          "gold": 12
+        }
+      },
+      "yards": {
+        "blue": 366,
+        "white": 342,
+        "gold": 273
+      },
+      "bearingDeg": 345.9,
+      "elevationFt": -93.3,
+      "lineYd": 316,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-15.jpg",
+          "sha256": "3452e81bd8b540e46851348969192876993aa8b75d330192d85325fdf7a1cfd5",
+          "bytes": 355810,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-15.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "3452e81bd8b540e46851348969192876993aa8b75d330192d85325fdf7a1cfd5",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-15.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 16,
+      "par": 3,
+      "strokeIndex": {
+        "default": 10,
+        "byTee": {
+          "gold": 16
+        }
+      },
+      "yards": {
+        "blue": 175,
+        "white": 155,
+        "gold": 101
+      },
+      "bearingDeg": 34.5,
+      "elevationFt": -0.2,
+      "lineYd": 152,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "crosses",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-16.jpg",
+          "sha256": "3416977c587aa1c1f5b2df4173c9be0e37aadf4e7f21fa63b4b0c5b4b5c1f0bc",
+          "bytes": 278299,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-16.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "3416977c587aa1c1f5b2df4173c9be0e37aadf4e7f21fa63b4b0c5b4b5c1f0bc",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-16.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 17,
+      "par": 4,
+      "strokeIndex": {
+        "default": 16,
+        "byTee": {
+          "gold": 10
+        }
+      },
+      "yards": {
+        "blue": 355,
+        "white": 335,
+        "gold": 297
+      },
+      "bearingDeg": 348.5,
+      "elevationFt": -25.1,
+      "lineYd": 323,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-17.jpg",
+          "sha256": "7fa7f9cef8de4da20c85920ad96ec41de7fd8f37546cc8772a9a2ffd0f3cc40f",
+          "bytes": 405184,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-17.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7fa7f9cef8de4da20c85920ad96ec41de7fd8f37546cc8772a9a2ffd0f3cc40f",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-17.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 18,
+      "par": 4,
+      "strokeIndex": {
+        "default": 6,
+        "byTee": {
+          "gold": 6
+        }
+      },
+      "yards": {
+        "blue": 373,
+        "white": 365,
+        "gold": 269
+      },
+      "bearingDeg": 184.6,
+      "elevationFt": -2.8,
+      "lineYd": 348,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "crosses",
+          "basis": "estimated"
+        },
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ],
+      "unverified": [
+        "Front, back, and hazard distances are Estimated."
+      ],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "apps/mobile/assets/courses/auburn/auburn-18.jpg",
+          "sha256": "04b9d4657550497a1a774b8c5a434968d3425d6bad2cc7a565d8ef0515e41db4",
+          "bytes": 368248,
+          "width": 1080,
+          "height": 1910,
+          "aiGenerated": false,
+          "captureDate": null,
+          "disclosure": "Illustrative, not a measuring surface.",
+          "provenanceRef": [
+            "auburn-illustration"
+          ],
+          "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-18.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "04b9d4657550497a1a774b8c5a434968d3425d6bad2cc7a565d8ef0515e41db4",
+            "scheme": "repo",
+            "uri": "repo://apps/mobile/assets/courses/auburn/auburn-18.jpg",
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+          }
+        }
+      },
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": true,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    }
+  ]
+}

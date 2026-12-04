@@ -3,8 +3,8 @@
   "id": "auburn",
   "name": "Auburn Golf Course",
   "delivery": "bundled-static-v1",
-  "version": "1.0.1",
-  "contentHash": "c2e31adab5dfc7be555497d6b97d6b4d256accd188dce1f6bbb86b70cd760e72",
+  "version": "1.0.3",
+  "contentHash": "a0afa3f0b70aa754d9cd6b4b48e0aa516148edda8b1121d0bf63b3d033ea23d9",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -14,6 +14,207 @@
       "date": null
     }
   },
+  "plateApprovals": [
+    {
+      "hole": 1,
+      "view": "cinematic",
+      "sha256": "b1fa5cdc522f03e8f16a6728e10a064e28cda83783890b02ce5b7d63fe244509",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 2,
+      "view": "cinematic",
+      "sha256": "9fa384f03a9443ac20bb8af07c54c78437e151d1b1183c8e2caf90fe223d5bb4",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 3,
+      "view": "cinematic",
+      "sha256": "7fea74ac8522eb27606bd9d1d577a8b1a941f02fce1699851f362bb45a47cc82",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 4,
+      "view": "cinematic",
+      "sha256": "7a225a4d3dfe504a9b7913943b6c60619fac638d3897795d6097d0e3c81a26e1",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 5,
+      "view": "cinematic",
+      "sha256": "e32400baf55049458f178db046f2f484984296f275028de7ec12214530146048",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 6,
+      "view": "cinematic",
+      "sha256": "7b7cdd14b7c56ed2bcebf39f1af2ab76f1f70f6911a74f394d030578c063c8c8",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 7,
+      "view": "cinematic",
+      "sha256": "4ce9421f0ea6a82b3a0f4e174731c486a954f6e4900f053f9a53009916682faf",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 8,
+      "view": "cinematic",
+      "sha256": "656deb027178338d764743f7e065404f99b936e94478a3389e0bd8bcdbb70e48",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 9,
+      "view": "cinematic",
+      "sha256": "7668cc28d1c81abb845d1e45f3db25da614360b47a1e8d99b6aaf066c546205d",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 10,
+      "view": "cinematic",
+      "sha256": "a2cee0d2b61a1845b7adbffff7247d70bf4fbe185de34b0abbe26ebf6bb78eb4",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 11,
+      "view": "cinematic",
+      "sha256": "49a4ffda9331f2de4a3a9d4a9e5fceb06e3027b9611683ccd7ce9917fe0b6d14",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 12,
+      "view": "cinematic",
+      "sha256": "01766e0cebb5f08b195be77d68aa799494e953ddf418aa396d35dd54463987fd",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 13,
+      "view": "cinematic",
+      "sha256": "659a27c9be034cd5220e089b1d94ed35a2124c7eb39de31f12d40b3fd27c0a82",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 14,
+      "view": "cinematic",
+      "sha256": "b8896cb49d0aa486bd235e0258071958374e18f9a4e94f4d64f386f69c283fa2",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 15,
+      "view": "cinematic",
+      "sha256": "3452e81bd8b540e46851348969192876993aa8b75d330192d85325fdf7a1cfd5",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 16,
+      "view": "cinematic",
+      "sha256": "3416977c587aa1c1f5b2df4173c9be0e37aadf4e7f21fa63b4b0c5b4b5c1f0bc",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 17,
+      "view": "cinematic",
+      "sha256": "7fa7f9cef8de4da20c85920ad96ec41de7fd8f37546cc8772a9a2ffd0f3cc40f",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    },
+    {
+      "hole": 18,
+      "view": "cinematic",
+      "sha256": "04b9d4657550497a1a774b8c5a434968d3425d6bad2cc7a565d8ef0515e41db4",
+      "gate": "visual",
+      "score": 90,
+      "by": "baseline",
+      "date": "2026-12-04",
+      "note": "Shipped Auburn illustration. Approved baseline.",
+      "baseline": true
+    }
+  ],
+  "candidates": [],
   "aliases": [],
   "locality": "Auburn",
   "region": "WA",

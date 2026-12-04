@@ -22,6 +22,9 @@
     "courses:import-ai": "vite-node scripts/courses/pipeline-cli.ts import-ai",
     "courses:register": "vite-node scripts/courses/pipeline-cli.ts register",
     "courses:optimize": "vite-node scripts/courses/pipeline-cli.ts optimize",
+    "courses:approve": "vite-node scripts/courses/approve.ts",
+    "courses:approvals": "vite-node scripts/courses/approvals.ts",
+    "courses:revoke": "vite-node scripts/courses/revoke.ts",
     "typecheck": "tsc -b && npm run typecheck -w @coopr/mobile",
     "bundle": "npm run bundle -w @coopr/mobile",
     "preview:publish": "npm run preview:publish -w @coopr/mobile"

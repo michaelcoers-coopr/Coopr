@@ -1,6 +1,7 @@
 """Write a delivery JPEG and a thumbnail from an immutable master. Skip work when the recipe matches."""
 import hashlib
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -54,7 +55,10 @@ def main() -> int:
     with Image.open(master) as source:
         plate, scale = fit_box(source)
         small, _thumb_scale = fit_box(source, 270, 480)
-    plate.save(delivery, format="JPEG", quality=80, subsampling=2)
+    if scale == 1 and master.suffix.lower() in {'.jpg', '.jpeg'}:
+        shutil.copyfile(master, delivery)
+    else:
+        plate.save(delivery, format="JPEG", quality=80, subsampling=2)
     small.save(thumb, format="JPEG", quality=70, subsampling=2)
     width, height = plate.size
     if delivery.stat().st_size > max_bytes:

@@ -21,9 +21,10 @@ export function ViewSelector({ choice, selected, onSelect }: { choice: ViewChoic
           return (
             <Pressable
               key={view}
-              accessibilityRole="button"
+              accessibilityRole="tab"
               accessibilityLabel={LABEL[view]}
               accessibilityState={{ selected: on }}
+              aria-selected={on}
               onPress={() => onSelect(view)}
               style={[styles.hit, on ? styles.on : null]}
             >

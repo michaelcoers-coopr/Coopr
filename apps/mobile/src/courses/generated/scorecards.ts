@@ -9,6 +9,8 @@ export const COURSE_CARDS = [
     "holeCount": 18,
     "par": 71,
     "teeName": "Blue",
+    "lat": 47.3226,
+    "lng": -122.2023,
     "holes": [
       {
         "hole": 1,
@@ -111,6 +113,8 @@ export const COURSE_CARDS = [
     "holeCount": 18,
     "par": 72,
     "teeName": "Blue",
+    "lat": 47.112254,
+    "lng": -122.238951,
     "holes": [
       {
         "hole": 1,
@@ -213,6 +217,8 @@ export const COURSE_CARDS = [
     "holeCount": 18,
     "par": 72,
     "teeName": "Blue",
+    "lat": 0,
+    "lng": 0,
     "holes": [
       {
         "hole": 1,

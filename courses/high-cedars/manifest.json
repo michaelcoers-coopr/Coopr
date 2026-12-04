@@ -1,7 +1,7 @@
 {
   "id": "high-cedars",
-  "version": "1.0.1",
-  "contentHash": "688e264c50d62df1d31eca6919f23abbfe4bd9176ef04db25daa58f458bf1369",
+  "version": "1.0.3",
+  "contentHash": "6e681dc39f23cfd853684ce9814c7a1b21d8f344239ffa41baa27836bcda7393",
   "delivery": "bundled-static-v1",
   "files": [
     {

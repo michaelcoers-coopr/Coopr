@@ -87,6 +87,29 @@ function optimizeCourse(course: CoursePackage): string[] {
       regenerated.push(...body.regenerated);
     }
   }
+  for (const candidate of course.candidates ?? []) {
+    const image = candidate.image;
+    if (!image.storage.assetId || image.storage.scheme !== 'file') continue;
+    const master = join(masters(), image.storage.assetId);
+    if (!existsSync(master)) continue;
+    const delivery = outputFile(image.file);
+    const thumb = delivery.replace(/\.jpe?g$/, '-thumb.jpg');
+    const report = `${delivery}.opt.json`;
+    mkdirSync(dirname(delivery), { recursive: true });
+    execFileSync('python3', [join(root, 'scripts/courses/pillow_opt.py'), master, delivery, thumb, report, '800000']);
+    const body = JSON.parse(readFileSync(report, 'utf8')) as { regenerated: string[]; deliverySha256?: string; width?: number; height?: number };
+    if (body.deliverySha256) {
+      const bytes = readFileSync(delivery);
+      image.sha256 = body.deliverySha256;
+      candidate.sha256 = body.deliverySha256;
+      image.bytes = bytes.length;
+      image.width = body.width && body.width > 0 ? body.width : image.width;
+      image.height = body.height && body.height > 0 ? body.height : image.height;
+      image.recipe = 'pillow-jpeg-q80-box1080x1920@2';
+      image.derivedFromSha256 = sha256(readFileSync(master));
+    }
+    regenerated.push(...body.regenerated);
+  }
   return regenerated;
 }
 
@@ -107,6 +130,11 @@ function writeSheet(course: CoursePackage, holeNumber: number, view: ImageryView
     pixelSpace: rendered ?? null,
   }, null, 2));
   const digest = execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), outputFile(imageFile), sheet, metaPath], { encoding: 'utf8' }).trim();
+  const candidate = (course.candidates ?? []).find((item) => item.hole === holeNumber && item.view === view && item.state === 'pending' && item.image.file === imageFile);
+  if (candidate) {
+    candidate.image.alignmentReview = { by: null, date: null, sheetSha256: digest, result: 'pending', featureFidelity: candidate.image.alignmentReview?.featureFidelity ?? 'unreviewed' };
+    return;
+  }
   const updated = attachReviewSheet(hole, view, digest);
   course.holes = course.holes.map((item) => (item.hole === holeNumber ? updated : item));
 }
@@ -174,7 +202,11 @@ if (command === 'init') {
   }
   for (const job of jobs) course = importOne(course, job, meta);
   const regenerated = optimizeCourse(course);
-  for (const job of jobs) writeSheet(course, job.hole, job.view, course.holes.find((item) => item.hole === job.hole)?.images[job.view]?.file ?? job.file);
+  for (const job of jobs) {
+    const pending = (course.candidates ?? []).filter((item) => item.hole === job.hole && item.view === job.view && item.state === 'pending');
+    const file = pending.at(-1)?.image.file ?? course.holes.find((item) => item.hole === job.hole)?.images[job.view]?.file ?? job.file;
+    writeSheet(course, job.hole, job.view, file);
+  }
   writeCourse(course);
   console.log(`imported ${jobs.length} plate${jobs.length === 1 ? '' : 's'} for ${id}; optimize regenerated ${regenerated.length}; overlays stay off until the alignment gate passes`);
 } else if (command === 'register') {

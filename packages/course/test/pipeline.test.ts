@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { projectAffinePx } from '../src/package/affine';
 import { sha256 } from '../src/package/hash';
 import { assertMastersOutsideRepo, resolveDelivery } from '../src/package/masters';
-import { reconcileDelivery } from '../src/package/persist';
+import { playerCourse, reconcileDelivery } from '../src/package/persist';
 import { applyOsmHazards, applyScorecard, addQuarantinedSource, importExternalPlate, initCourse, platesFromNames, registerControls, reviewPoints, writeMaster, type ControlInput, type ScorecardFile } from '../src/package/pipeline';
 import { publishCourses } from '../src/package/publish';
 import { renderImageModule, renderRegistryModule } from '../src/package/render-registry';
@@ -203,6 +203,7 @@ describe('course factory phase 2', () => {
       const report = validateCourse(course);
       expect(report.holes[0]!.geographicOverlays).toBe(false);
       expect(renderImageModule([course])).toContain('high-cedars:1:cinematic');
+      expect(renderImageModule([playerCourse(course, assembled)])).not.toContain('high-cedars:1:cinematic');
       expect(renderRegistryModule([course])).toContain('"allowOverlays": false');
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -315,13 +316,16 @@ print(im.getpixel((10, 10)))
         execFileSync('python3', ['-c', `from PIL import Image\nImage.new('RGB', (${size}), (20, 40, 80)).save(${JSON.stringify(master)}, format='JPEG', quality=80)\n`]);
         const report = join(dir, `${name}.json`);
         execFileSync('python3', [script, master, join(dir, `${name}.jpg`), join(dir, `${name}-thumb.jpg`), report, '5000000']);
-        return JSON.parse(readFileSync(report, 'utf8')) as { width: number; height: number; recipe: string };
+        const reportBody = JSON.parse(readFileSync(report, 'utf8')) as { width: number; height: number; recipe: string; masterSha256: string; deliverySha256: string };
+        return reportBody;
       };
       const fitted = check('780, 1688', 'existing');
       const large = check('2160, 3840', 'large');
       expect(fitted.recipe).toBe('pillow-jpeg-q80-box1080x1920@2');
       expect(fitted.width).toBe(780);
       expect(fitted.height).toBe(1688);
+      expect(fitted.deliverySha256).toBe(fitted.masterSha256);
+      expect(large.deliverySha256).not.toBe(large.masterSha256);
       expect(large.width).toBeLessThanOrEqual(1080);
       expect(large.height).toBeLessThanOrEqual(1920);
       expect(large.width).toBeGreaterThan(0);

@@ -1,10 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { HIGH_CEDARS_AERIAL_ROWS } from '../../apps/mobile/src/aerial/high-cedars-georef';
-import { assembleAuburn, assembleHighCedars, assembleSampleLinks, type AssetFact, type GeorefRow } from '../../packages/course/src/package/assemble';
+import { assembleAuburn, assembleHighCedars, assembleSampleLinks, withBaselineApprovals, type AssetFact, type GeorefRow } from '../../packages/course/src/package/assemble';
 import { COMBINED_HASH_ENCODING, COMBINED_HASH_INPUTS, combinedBuildHash, sha256 } from '../../packages/course/src/package/hash';
 import { commitStaged, publicationErrors } from '../../packages/course/src/package/publish';
-import { reconcileDelivery } from '../../packages/course/src/package/persist';
+import { publishApprovedCandidates } from '../../packages/course/src/package/approvals';
+import { playerCourse, reconcileDelivery } from '../../packages/course/src/package/persist';
 import { renderImageModule, renderRegistryModule, renderScorecardModule, stampVersion } from '../../packages/course/src/package/render-registry';
 import { checkDeliveredFiles, validateCourse } from '../../packages/course/src/package/validate';
 import type { CoursePackage } from '../../packages/course/src/package/types';
@@ -57,19 +58,26 @@ function readBytes(file: string): Buffer | null {
   return null;
 }
 
-const assembled = [
-  assembleAuburn(facts((hole) => `apps/mobile/assets/courses/auburn/auburn-${hole}.jpg`)),
-  assembleHighCedars(facts((hole) => `apps/mobile/assets/aerials/corrected/hole${hole}.jpg`), HIGH_CEDARS_AERIAL_ROWS as unknown as GeorefRow[]),
-  assembleSampleLinks(),
-];
-const reconciled = assembled.map((course) => reconcileDelivery(readPrevious(course.id), course));
+const adapters = new Map<string, CoursePackage>([
+  ['auburn', withBaselineApprovals(assembleAuburn(facts((hole) => `apps/mobile/assets/courses/auburn/auburn-${hole}.jpg`)), 'cinematic', 'Shipped Auburn illustration. Approved baseline.')],
+  ['high-cedars', withBaselineApprovals(assembleHighCedars(facts((hole) => `apps/mobile/assets/aerials/corrected/hole${hole}.jpg`), HIGH_CEDARS_AERIAL_ROWS as unknown as GeorefRow[]), 'tactical', 'Shipped High Cedars NAIP aerial. Approved baseline.')],
+  ['sample-links', assembleSampleLinks()],
+]);
+const discovered = readdirSync(coursesDir).filter((name) => existsSync(join(coursesDir, name, 'package.json'))).sort();
+const assembled = discovered.flatMap((id) => {
+  if (adapters.has(id)) return [adapters.get(id)!];
+  const stored = JSON.parse(readFileSync(join(coursesDir, id, 'package.json'), 'utf8')) as CoursePackage;
+  if (stored.status === 'draft') return [];
+  return [stored];
+});
+const reconciled = assembled.map((course) => reconcileDelivery(readPrevious(course.id), adapters.get(course.id) ?? course));
 const keptBack = reconciled.flatMap((item) => item.issues);
 if (keptBack.length > 0) {
   for (const error of keptBack) console.error(`ERROR ${error.id} ${error.scope}: ${error.message}`);
   console.error('courses:build refused to publish. A changed delivery file needs a new approval.');
   process.exit(1);
 }
-const courses = reconciled.map((item) => stampVersion(item.course, readPrevious(item.course.id)));
+const courses = reconciled.map((item) => stampVersion(publishApprovedCandidates(item.course), readPrevious(item.course.id)));
 const diskIssues = courses.flatMap((course) => checkDeliveredFiles(course, readBytes).issues);
 const errors = publicationErrors(courses, diskIssues);
 if (errors.length > 0) {
@@ -105,8 +113,9 @@ for (const course of courses) {
 files.set('courses/registry.json', json(courses.map((course) => ({
   id: course.id, version: course.version, contentHash: course.contentHash, status: course.status, public: course.public, synthetic: course.synthetic,
 }))));
-files.set('apps/mobile/src/courses/generated/registry.ts', renderRegistryModule(courses));
-files.set('apps/mobile/src/courses/generated/images.ts', renderImageModule(courses));
+const playerFacing = courses.map((course) => playerCourse(course, adapters.get(course.id) ?? null));
+files.set('apps/mobile/src/courses/generated/registry.ts', renderRegistryModule(playerFacing));
+files.set('apps/mobile/src/courses/generated/images.ts', renderImageModule(playerFacing));
 files.set('apps/mobile/src/courses/generated/scorecards.ts', renderScorecardModule(courses));
 const hash = combinedBuildHash(COMBINED_HASH_INPUTS.map((path) => ({ path, body: files.get(path) ?? '' })));
 files.set('courses/build-proof.json', json({
