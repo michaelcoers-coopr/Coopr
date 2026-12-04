@@ -198,23 +198,26 @@ export default function AuburnPlay() {
         notes={
           <View>
             {calledClub ? <Text style={styles.tip}>{calledClub}</Text> : null}
-            {selectedLine ? <Text style={styles.tip}>{selectedLine.target}</Text> : playLines[0] ? <Text style={styles.tip}>{playLines[0].target}</Text> : null}
-            {playLines.map((item) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={item.id}
-                accessibilityState={{ selected: item.id === lineId }}
-                onPress={() => setLineId(selectPlayLine(lineId, item.id, playLines.map((line) => line.id)))}
-                style={[styles.line, item.id === lineId && styles.lineOn]}
-              >
-                <Text style={styles.tip}>{item.id}</Text>
-                <Text style={styles.body}>{item.reason}</Text>
-                <Text style={styles.body}>{`${item.carryYards} ${item.carryLabel === 'Estimated' ? 'Estimated' : 'card'}`}</Text>
-                {item.playsLikeYards != null ? <Text style={styles.body}>{`Plays like ${item.playsLikeYards} Estimated`}</Text> : null}
-                {item.hazard ? <Text style={styles.body}>{item.hazard}</Text> : null}
-              </Pressable>
-            ))}
+            <View style={styles.plays}>
+              {playLines.map((item) => (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.id}
+                  accessibilityState={{ selected: item.id === lineId }}
+                  onPress={() => setLineId(selectPlayLine(lineId, item.id, playLines.map((line) => line.id)))}
+                  style={[styles.play, item.id === lineId && styles.lineOn]}
+                >
+                  <Text style={styles.playName} numberOfLines={1}>{item.id}</Text>
+                  <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {selectedLine ? (
+              <Text style={styles.body} numberOfLines={2}>
+                {`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}${selectedLine.playsLikeYards != null ? ` · Plays like ${selectedLine.playsLikeYards} Estimated` : ''}`}
+              </Text>
+            ) : playLines[0] ? <Text style={styles.body} numberOfLines={2}>{playLines[0].target}</Text> : null}
             <Text style={styles.tip}>{hole.tip}</Text>
             <Text style={styles.section}>CADDIE</Text>
             <Text style={styles.body}>{hole.secret}</Text>
@@ -273,7 +276,10 @@ const styles = StyleSheet.create({
   appleChip: { position: 'absolute', right: 10, minWidth: 56, minHeight: 56, maxWidth: 112, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.78)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   appleMark: { width: 88, height: 28 },
   appleText: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  line: { minHeight: 56, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, marginTop: 6, backgroundColor: 'rgba(255,255,255,0.9)' },
+  plays: { flexDirection: 'row', gap: 6, marginTop: 6 },
+  play: { flex: 1, minHeight: 56, borderRadius: 14, paddingHorizontal: 6, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center' },
+  playName: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
+  playYards: { color: colors.navy, fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
   lineOn: { borderWidth: 2, borderColor: '#8AC926' },
   tip: { color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '700' },
   section: { color: colors.muted, fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { auburnCourse } from '../src/auburn';
-import { buildPlayLines, clubCall, hazardsForTee, holePlan, selectPlayLine } from '../src/lines';
+import { besideTheLine, buildPlayLines, clubCall, hazardsForTee, holePlan, rankedHazards, selectPlayLine } from '../src/lines';
 
 const quiet = { headwindMph: null, temperatureF: null };
 
@@ -22,20 +22,35 @@ describe('caddie lines', () => {
     expect(clubCall(lines[0]!.carryYards, [])).toBeNull();
   });
 
-  it('uses the mapped bunker reach and carry on the first hole, marked estimated', () => {
+  it('ranks hole 1 by the fairway bunker, not the one beside the tee', () => {
     const hole = auburnCourse.holes[0]!;
-    const hazards = hazardsForTee(hole, 'white');
+    const ranked = rankedHazards(hole, 'white');
+    const teeSide = hazardsForTee(hole, 'white').find((hazard) => hazard.reach === 49);
+    expect(teeSide?.offLineYd).toBe(40);
+    expect(besideTheLine(teeSide?.offLineYd ?? null, teeSide?.reach ?? 0)).toBe(false);
+    expect(ranked[0]?.reach).toBe(167);
+    expect(ranked[0]?.carry).toBe(188);
+    expect(ranked.some((hazard) => hazard.reach === 49)).toBe(false);
     const lines = buildPlayLines(hole, 'white', quiet);
-    const conservative = lines.find((line) => line.id === 'conservative');
-    const aggressive = lines.find((line) => line.id === 'aggressive');
-    expect(hazards[0]?.reach).toBeGreaterThan(0);
-    expect(conservative?.carryYards).toBe(Math.round(hazards[0]!.reach));
-    expect(conservative?.carryLabel).toBe('Estimated');
-    expect(conservative?.hazard).toContain('bunker');
-    expect(aggressive?.carryYards).toBe(Math.round(hazards[0]!.carry));
-    expect(aggressive?.carryLabel).toBe('Estimated');
+    expect(lines.find((line) => line.id === 'conservative')?.carryYards).toBe(167);
+    expect(lines.find((line) => line.id === 'conservative')?.carryLabel).toBe('Estimated');
+    expect(lines.find((line) => line.id === 'aggressive')?.carryYards).toBe(188);
     expect(lines.find((line) => line.id === 'balanced')?.carryYards).toBe(368);
+    expect(lines.find((line) => line.id === 'balanced')?.carryLabel).toBe('Card');
     expect(holePlan(1)?.green.length).toBeGreaterThan(3);
-    expect(holePlan(1)?.line.length).toBeGreaterThan(1);
+  });
+
+  it('ranks hole 15 by the left fairway bunker, not a tree or the green', () => {
+    const hole = auburnCourse.holes[14]!;
+    const ranked = rankedHazards(hole, 'white');
+    expect(ranked[0]?.kind).toBe('bunker');
+    expect(ranked[0]?.side).toBe('left');
+    expect(ranked[0]?.reach).toBe(261);
+    expect(ranked[0]?.offLineYd).toBe(13);
+    expect(ranked.some((hazard) => hazard.kind === 'trees')).toBe(false);
+    expect(ranked.some((hazard) => hazard.reach >= 342)).toBe(false);
+    const lines = buildPlayLines(hole, 'white', quiet);
+    expect(lines.find((line) => line.id === 'conservative')?.carryYards).toBe(261);
+    expect(lines.find((line) => line.id === 'aggressive')?.hazard).toContain('left');
   });
 });
