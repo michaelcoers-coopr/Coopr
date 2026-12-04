@@ -42,7 +42,7 @@ def main() -> int:
         marker(draw, (observed[0] * scale, observed[1] * scale), color, independent)
     lines = [
         meta.get("title") or "Alignment review",
-        "Status: PENDING — NOT APPROVED. This sheet is not an approval.",
+        "Status: PENDING - NOT APPROVED. This sheet is not an approval.",
         "Feature fidelity is separate from the fit and stays unreviewed until a person records it.",
         "Square = fit point. Circle = independent hold-out. Navy = expected. Lime = observed pass. Red = observed fail.",
         f"Points supplied: {len(points)}.",
@@ -52,19 +52,23 @@ def main() -> int:
         observed = point.get("observedPx") or ["?", "?"]
         residual = point.get("residualPx")
         residual_text = f"{residual:.2f}px" if isinstance(residual, (int, float)) else "n/a"
+        expected = [round(value, 1) if isinstance(value, (int, float)) else value for value in expected]
+        observed = [round(value, 1) if isinstance(value, (int, float)) else value for value in observed]
         kind = "hold-out" if point.get("independent") else "fit"
         verdict = "pass" if point.get("pass") else "fail"
         lines.append(
             f"{point.get('name')} {kind} expected {expected} observed {observed} residual {residual_text} {verdict}"
         )
-    if not points:
+    if meta.get("note"):
+        lines.append(str(meta["note"]))
+    elif not points:
         lines.append("No checkpoints were supplied. None were invented. Overlays stay off.")
     height = plate.height + 28 + 16 * len(lines)
     canvas = Image.new("RGB", (max(plate.width, 720), height), WHITE)
     canvas.paste(plate, (0, 0))
     ink = ImageDraw.Draw(canvas)
     ink.rectangle((canvas.width - 280, 8, canvas.width - 8, 36), fill=RED)
-    ink.text((canvas.width - 270, 14), "PENDING — NOT APPROVED", fill=WHITE)
+    ink.text((canvas.width - 270, 14), "PENDING - NOT APPROVED", fill=WHITE)
     y = plate.height + 8
     for line in lines:
         ink.text((8, y), line, fill=NAVY)

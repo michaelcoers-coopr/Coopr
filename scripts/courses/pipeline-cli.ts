@@ -42,6 +42,13 @@ function writeCourse(course: CoursePackage) {
   writeFileSync(path, `${JSON.stringify(course, null, 2)}\n`);
 }
 
+function outputFile(file: string): string {
+  if (file.startsWith('/')) return file;
+  const coursesRoot = flag('--root');
+  if (coursesRoot && file.startsWith('courses/')) return join(resolve(coursesRoot), file.slice('courses/'.length));
+  return resolveDelivery(root, file);
+}
+
 function masters(): string {
   const dir = flag('--masters') ?? process.env[MASTERS_DIR_ENV];
   if (!dir) throw new Error('Set COOPR_MASTERS_DIR or pass --masters. Masters stay outside the repo.');
@@ -56,7 +63,7 @@ function optimizeCourse(course: CoursePackage): string[] {
       if (!image?.storage.assetId || image.storage.scheme !== 'file') continue;
       const master = join(masters(), image.storage.assetId);
       if (!existsSync(master)) continue;
-      const delivery = resolveDelivery(root, image.file);
+      const delivery = outputFile(image.file);
       const thumb = delivery.replace(/\.jpe?g$/, '-thumb.jpg');
       const report = `${delivery}.opt.json`;
       mkdirSync(dirname(delivery), { recursive: true });
@@ -66,8 +73,8 @@ function optimizeCourse(course: CoursePackage): string[] {
         const bytes = readFileSync(delivery);
         image.sha256 = body.deliverySha256;
         image.bytes = bytes.length;
-        image.width = body.width ?? image.width;
-        image.height = body.height ?? image.height;
+        image.width = body.width && body.width > 0 ? body.width : image.width;
+        image.height = body.height && body.height > 0 ? body.height : image.height;
         image.recipe = 'pillow-jpeg-q80-max1080@1';
         image.derivedFromSha256 = sha256(readFileSync(master));
         if (hole.georef?.bindsToImageSha256 === image.derivedFromSha256 && image.view === 'tactical') {
@@ -86,11 +93,20 @@ function optimizeCourse(course: CoursePackage): string[] {
 function writeSheet(course: CoursePackage, holeNumber: number, view: ImageryView, imageFile: string) {
   const hole = course.holes.find((item) => item.hole === holeNumber);
   if (!hole) return;
+  const image = hole.images[view];
+  const rendered = image && image.width > 0 && image.height > 0 ? { width: image.width, height: image.height } : undefined;
+  const points = reviewPoints(hole, view, rendered);
   const sheet = join(dirname(coursePath(course.id)), 'review', `hole-${String(holeNumber).padStart(2, '0')}-${view}.png`);
   const metaPath = join(dirname(sheet), `hole-${String(holeNumber).padStart(2, '0')}-${view}.json`);
   mkdirSync(dirname(metaPath), { recursive: true });
-  writeFileSync(metaPath, JSON.stringify({ title: `${course.id} hole ${holeNumber} ${view}`, points: reviewPoints(hole), result: 'pending' }, null, 2));
-  const digest = execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), resolveDelivery(root, imageFile), sheet, metaPath], { encoding: 'utf8' }).trim();
+  writeFileSync(metaPath, JSON.stringify({
+    title: `${course.id} hole ${holeNumber} ${view}`,
+    points,
+    result: 'pending',
+    note: view === 'cinematic' ? 'no georef, illustrative' : `Pixel space: rendered delivery ${rendered?.width ?? 'georef'}x${rendered?.height ?? 'georef'}. Residuals are in that space.`,
+    pixelSpace: rendered ?? null,
+  }, null, 2));
+  const digest = execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), outputFile(imageFile), sheet, metaPath], { encoding: 'utf8' }).trim();
   const updated = attachReviewSheet(hole, view, digest);
   course.holes = course.holes.map((item) => (item.hole === holeNumber ? updated : item));
 }
@@ -115,6 +131,8 @@ if (!command || !id) {
 }
 
 if (command === 'init') {
+  const mastersDir = flag('--masters') ?? process.env[MASTERS_DIR_ENV];
+  if (mastersDir) assertMastersOutsideRepo(mastersDir, root);
   if (existsSync(coursePath(id))) {
     console.error(`${id} already has a package. Init will not overwrite it.`);
     process.exit(1);

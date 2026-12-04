@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { HIGH_CEDARS_AERIAL_ROWS } from '../../apps/mobile/src/aerial/high-cedars-georef';
 import { assembleAuburn, assembleHighCedars, assembleSampleLinks, type AssetFact, type GeorefRow } from '../../packages/course/src/package/assemble';
 import { COMBINED_HASH_ENCODING, COMBINED_HASH_INPUTS, combinedBuildHash, sha256 } from '../../packages/course/src/package/hash';
@@ -9,7 +9,10 @@ import { renderImageModule, renderRegistryModule, stampVersion } from '../../pac
 import { checkDeliveredFiles, validateCourse } from '../../packages/course/src/package/validate';
 import type { CoursePackage } from '../../packages/course/src/package/types';
 
-const root = process.cwd();
+const repoRoot = process.cwd();
+const coursesArg = process.argv.indexOf('--root');
+const coursesDir = coursesArg >= 0 ? resolve(process.argv[coursesArg + 1] ?? '') : join(repoRoot, 'courses');
+const publishRoot = coursesArg >= 0 ? dirname(coursesDir) : repoRoot;
 
 function jpegSize(buf: Buffer): { width: number; height: number } {
   let offset = 2;
@@ -25,7 +28,7 @@ function jpegSize(buf: Buffer): { width: number; height: number } {
 }
 
 function fact(file: string): AssetFact {
-  const buf = readFileSync(join(root, file));
+  const buf = readFileSync(join(repoRoot, file));
   const size = jpegSize(buf);
   return { file, sha256: sha256(buf), bytes: buf.length, width: size.width, height: size.height };
 }
@@ -41,14 +44,17 @@ function json(value: unknown): string {
 }
 
 function readPrevious(id: string): CoursePackage | null {
-  const path = join(root, 'courses', id, 'package.json');
+  const path = join(coursesDir, id, 'package.json');
   if (!existsSync(path)) return null;
   return JSON.parse(readFileSync(path, 'utf8')) as CoursePackage;
 }
 
 function readBytes(file: string): Buffer | null {
-  const path = join(root, file);
-  return existsSync(path) ? readFileSync(path) : null;
+  const published = join(publishRoot, file);
+  if (existsSync(published)) return readFileSync(published);
+  const repoFile = join(repoRoot, file);
+  if (repoFile !== published && existsSync(repoFile)) return readFileSync(repoFile);
+  return null;
 }
 
 const assembled = [
@@ -87,7 +93,7 @@ for (const course of courses) {
   files.set(`${dir}/manifest.json`, json({
     id: course.id, version: course.version, contentHash: course.contentHash, delivery: course.delivery, files: listed, bytes: report.bytes,
   }));
-  const versionsPath = join(root, dir, 'versions.json');
+  const versionsPath = join(publishRoot, dir, 'versions.json');
   const versions = existsSync(versionsPath) ? JSON.parse(readFileSync(versionsPath, 'utf8')) as { version: string; contentHash: string }[] : [];
   if (!versions.some((item) => item.contentHash === course.contentHash)) {
     versions.push({ version: course.version, contentHash: course.contentHash });
@@ -109,5 +115,5 @@ files.set('courses/build-proof.json', json({
   hash,
   supersedes: '44523452 hashed a different file list, including build-proof.json, before the typed registry was written. It is not a digest of the committed tree.',
 }));
-commitStaged(root, [...files].map(([path, body]) => ({ path, body })));
+commitStaged(publishRoot, [...files].map(([path, body]) => ({ path, body })));
 console.log(`combined ${hash}`);

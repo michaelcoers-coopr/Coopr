@@ -1,4 +1,4 @@
-import type { CoursePackage, HolePackage, ImageRecord, ImageryView, ValidationIssue } from './types';
+import type { CoursePackage, HolePackage, ImageRecord, ImageryView, SourceRights, ValidationIssue } from './types';
 
 const VIEWS: ImageryView[] = ['cinematic', 'tactical'];
 
@@ -8,6 +8,14 @@ function issue(scope: string, message: string): ValidationIssue {
 
 function isImport(image: ImageRecord): boolean {
   return image.aiGenerated === true || image.ai != null;
+}
+
+function carryProvenance(course: CoursePackage, previous: CoursePackage, image: ImageRecord) {
+  for (const ref of image.provenanceRef) {
+    if (course.provenance.some((item) => item.id === ref)) continue;
+    const source = previous.provenance.find((item) => item.id === ref);
+    if (source) course.provenance.push(JSON.parse(JSON.stringify(source)) as SourceRights);
+  }
 }
 
 /** Drop every approval on a changed plate. A rebound georef no longer matches the old sha, so the clear cannot depend on that match. */
@@ -44,6 +52,7 @@ export function reconcileDelivery(previous: CoursePackage | null, assembled: Cou
       const prev = prior.images[view];
       if (prev && isImport(prev) && (!next || prev.sha256 !== next.sha256)) {
         hole.images[view] = JSON.parse(JSON.stringify(prev)) as ImageRecord;
+        carryProvenance(course, previous, prev);
         if (view === 'tactical' && prior.georef?.bindsToImageSha256 === prev.sha256) {
           hole.georef = JSON.parse(JSON.stringify(prior.georef));
           hole.featuresVerified = prior.featuresVerified;

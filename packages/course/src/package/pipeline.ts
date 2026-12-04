@@ -291,22 +291,34 @@ export interface ReviewPoint {
   pass: boolean;
 }
 
-/** Points already on the hole. Import and register draw these. They are not invented here. */
-export function reviewPoints(hole: HolePackage): ReviewPoint[] {
+/**
+ * Checkpoints for one sheet. A cinematic plate has no georef of its own.
+ * Residuals are in the rendered image's pixel space: georef pixels are scaled
+ * by rendered/georef. The pass limit scales with that same factor (0.25 georef px).
+ */
+export function reviewPoints(hole: HolePackage, view: ImageryView = 'tactical', rendered?: { width: number; height: number }): ReviewPoint[] {
+  if (view !== 'tactical') return [];
   const geo = hole.georef;
-  if (!geo) return [];
+  if (!geo || geo.widthPx <= 0 || geo.heightPx <= 0) return [];
+  const destW = rendered && rendered.width > 0 ? rendered.width : geo.widthPx;
+  const destH = rendered && rendered.height > 0 ? rendered.height : geo.heightPx;
+  const sx = destW / geo.widthPx;
+  const sy = destH / geo.heightPx;
+  const limit = 0.25 * Math.max(Math.abs(sx), Math.abs(sy));
   return geo.controlPoints.map((point) => {
     const observed = projectAffinePx(geo, point.lat, point.lng);
-    const residualPx = Math.hypot(observed.x - point.expectedPx[0], observed.y - point.expectedPx[1]);
+    const expectedPx: [number, number] = [point.expectedPx[0] * sx, point.expectedPx[1] * sy];
+    const observedPx: [number, number] = [observed.x * sx, observed.y * sy];
+    const residualPx = Math.hypot(observedPx[0] - expectedPx[0], observedPx[1] - expectedPx[1]);
     return {
       name: point.name,
       independent: point.independent,
       usedInFit: point.usedInFit,
       source: point.independent ? 'hold-out' : 'fit',
-      expectedPx: [point.expectedPx[0], point.expectedPx[1]],
-      observedPx: [observed.x, observed.y],
+      expectedPx,
+      observedPx,
       residualPx,
-      pass: residualPx <= 0.25,
+      pass: residualPx <= limit,
     };
   });
 }

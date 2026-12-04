@@ -34,7 +34,19 @@ def main() -> int:
     if sidecar.exists() and delivery.exists() and thumb.exists():
         previous = json.loads(sidecar.read_text())
         if previous.get("masterSha256") == master_sha and previous.get("recipe") == RECIPE:
-            report_path.write_text(json.dumps({"recipe": RECIPE, "regenerated": [], "masterSha256": master_sha, "visualScore": None, "visualThreshold": 90}))
+            with Image.open(delivery) as existing:
+                width, height = existing.size
+            report_path.write_text(json.dumps({
+                "recipe": RECIPE,
+                "regenerated": [],
+                "masterSha256": master_sha,
+                "deliverySha256": sha256(delivery),
+                "width": width,
+                "height": height,
+                "visualScore": None,
+                "visualThreshold": 90,
+                "autoApproved": False,
+            }))
             return 0
     delivery.parent.mkdir(parents=True, exist_ok=True)
     thumb.parent.mkdir(parents=True, exist_ok=True)

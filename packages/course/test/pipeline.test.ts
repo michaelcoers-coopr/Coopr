@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { projectAffinePx } from '../src/package/affine';
 import { sha256 } from '../src/package/hash';
 import { assertMastersOutsideRepo, resolveDelivery } from '../src/package/masters';
 import { reconcileDelivery } from '../src/package/persist';
@@ -273,6 +274,33 @@ print(im.getpixel((10, 10)))
       expect(fitExpected).toBe('(11, 31, 58)');
       expect(holdObserved).toBe('(200, 16, 46)');
       expect(fitObserved).toBe('(138, 201, 38)');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('scales checkpoints onto a downscaled plate and does not give a cinematic sheet the tactical georef', () => {
+    const frame = { widthPx: 200, heightPx: 100, center: { lat: 47.12, lng: -122.24 }, matrix: { m00: 1, m01: 0, m10: 0, m11: 1 } };
+    const hit = projectAffinePx(frame, 47.12, -122.24);
+    const hole = registerControls(applyScorecard(initCourse('pipeline-sample', 'Pipeline Sample'), card()).holes[0]!, 'a'.repeat(64), [
+      { name: 'center', lat: 47.12, lng: -122.24, expectedPx: [hit.x, hit.y], usedInFit: true, independent: false, source: 'survey' },
+    ], frame);
+    const scaled = reviewPoints(hole, 'tactical', { width: 80, height: 40 });
+    expect(hit.x).toBeGreaterThan(80);
+    expect(scaled[0]!.expectedPx[0]).toBeCloseTo(hit.x * 80 / 200, 5);
+    expect(scaled[0]!.expectedPx[0]).toBeLessThan(80);
+    expect(scaled[0]!.residualPx).toBeCloseTo(0, 5);
+    expect(reviewPoints(hole, 'cinematic', { width: 80, height: 40 })).toEqual([]);
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-downscale-'));
+    try {
+      const image = join(dir, 'plate.jpg');
+      const meta = join(dir, 'sheet.json');
+      const out = join(dir, 'review.png');
+      execFileSync('python3', ['-c', `from PIL import Image\nImage.new('RGB', (80, 40), (240, 240, 240)).save(${JSON.stringify(image)}, format='JPEG', quality=95)\n`]);
+      writeFileSync(meta, JSON.stringify({ title: 'Downscaled', points: scaled, note: 'Pixel space: rendered delivery 80x40.' }));
+      execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), image, out, meta]);
+      const pixel = execFileSync('python3', ['-c', `from PIL import Image\nim=Image.open(${JSON.stringify(out)}).convert('RGB')\nprint(im.getpixel((round(${scaled[0]!.expectedPx[0]}), round(${scaled[0]!.expectedPx[1]}))))\n`], { encoding: 'utf8' }).trim();
+      expect(pixel).toBe('(138, 201, 38)');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
