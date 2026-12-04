@@ -42,22 +42,20 @@ export interface CaddieView {
   notice: string | null;
 }
 
-/** One line for the dock. A real tee play, or an honest gap. Never a made-up target. */
+export const CADDIE_DISTANCE_PROMPT = 'Set your distance for club advice.';
+
+/** One line for the dock. A real tee play, or the honest prompt. Never a made-up target. */
 export function caddieSummary(view: CaddieView): string {
   const tee = view.plays.find((play) => play.id !== 'balanced');
   if (tee) return `${tee.title} · ${tee.carryYards} ${tee.carryLabel}`;
   if (view.notice) return view.notice;
-  if (view.plays.some((play) => play.id === 'balanced')) return 'Card distance to the green';
-  return 'No card distance for this tee.';
+  return CADDIE_DISTANCE_PROMPT;
 }
 
-function strategyGap(input: { lineYards: number | null; greenYards: number | null }, dropped: readonly PlayLine[]): string {
-  const parts = ['No strategy for this tee yet.'];
-  if (input.greenYards != null && input.greenYards > 0) parts.push('The card distance to the green still applies.');
+function strategyGap(_input: { lineYards: number | null; greenYards: number | null }, dropped: readonly PlayLine[]): string {
   const hazard = dropped.map((line) => line.hazard).find((item): item is string => item != null && item.length > 0);
-  if (hazard) parts.push(`Known hazard: ${hazard}.`);
-  else if (input.lineYards == null) parts.push('This hole has no mapped line.');
-  return parts.join(' ');
+  if (hazard) return `No tee strategy. Hazard: ${hazard}.`;
+  return 'No tee strategy. Card distance still applies.';
 }
 
 function toView(line: PlayLine): CaddiePlayView {

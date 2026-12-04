@@ -175,8 +175,18 @@ describe('hole screen elementFromPoint', () => {
           if (birdie.missing || birdie.h < 56 || birdie.owner !== 'Birdie') failures.push(`${course} ${size.width} Birdie ${JSON.stringify(birdie)}`);
           await read(`(${HIT_SCRIPT}).click('Birdie')`);
           await new Promise((resolve) => setTimeout(resolve, 40));
-          const undo = await read(`(${HIT_SCRIPT}).probe('Undo')`) as { missing?: boolean; h: number; owner: string | null; missing?: boolean };
+          const undo = await read(`(${HIT_SCRIPT}).probe('Undo')`) as { missing?: boolean; h: number; owner: string | null };
           if (undo.missing || undo.h < 56 || undo.owner !== 'Undo') failures.push(`${course} ${size.width} Undo ${JSON.stringify(undo)}`);
+          const overlap = await read(`(() => {
+            const box = (label) => { const el = document.querySelector('[aria-label="' + label + '"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom }; };
+            const hit = (a, b) => a && b && a.x < b.r && a.r > b.x && a.y < b.b && a.b > b.y;
+            const undoBox = box('Undo');
+            const yard = [...document.querySelectorAll('*')].find((el) => el.childNodes.length === 1 && el.textContent === 'CARD YARDS');
+            const yardBox = yard ? yard.parentElement.getBoundingClientRect() : null;
+            const yardRect = yardBox ? { x: yardBox.left, y: yardBox.top, r: yardBox.right, b: yardBox.bottom } : null;
+            return { yard: hit(undoBox, yardRect), caddie: hit(undoBox, box('COOPR caddie')), dock: hit(undoBox, box('Score')) };
+          })()`) as { yard: boolean; caddie: boolean; dock: boolean };
+          if (overlap.yard || overlap.caddie || overlap.dock) failures.push(`${course} ${size.width} Undo overlaps ${JSON.stringify(overlap)}`);
           await read(`(${HIT_SCRIPT}).click('Undo')`);
           const undoGone = await read(`!document.querySelector('[aria-label="Undo"]')`) as boolean;
           if (!undoGone) failures.push(`${course} ${size.width} Undo stayed after the tap`);
@@ -184,12 +194,22 @@ describe('hole screen elementFromPoint', () => {
           await read(`(${HIT_SCRIPT}).click('Ask')`);
           const asked = await read(`document.body.innerText.includes('Close caddie') || !!document.querySelector('[aria-label="Typed ask"]')`) as boolean;
           if (!asked) failures.push(`${course} ${size.width} Ask did not open the caddie`);
+          if (size.width === 320) {
+            const send = await read(`(() => { const el = document.querySelector('[aria-label="Send question"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; })()`) as { x: number; r: number; w: number; h: number } | null;
+            if (!send || send.x < 0 || send.r > 320 || send.w < 56 || send.h < 56) failures.push(`${course} 320 Send ${JSON.stringify(send)}`);
+          }
           await read(`(${HIT_SCRIPT}).click('Close caddie')`);
           await read(`(${HIT_SCRIPT}).click('Score')`);
           await read(`(${HIT_SCRIPT}).click('Birdie')`);
           await read(`(${HIT_SCRIPT}).click('Next hole')`);
           const changeName = await read(`[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')).find((label) => (label || '').startsWith('Change hole')) || ''`) as string;
           if (changeName !== 'Change hole 1 score') failures.push(`${course} ${size.width} change named "${changeName}"`);
+          await read(`(${HIT_SCRIPT}).click(${JSON.stringify(changeName)})`);
+          await new Promise((resolve) => setTimeout(resolve, 80));
+          const editing = await read(`!!document.querySelector('[aria-label="Cancel"]')`) as boolean;
+          const editedHole = await read(`(document.querySelector('[aria-label="Change tee"]') || {}).innerText || ''`) as string;
+          if (!editing || !editedHole.includes('HOLE 01')) failures.push(`${course} ${size.width} edit sheet ${editing} "${editedHole}"`);
+          await read(`(${HIT_SCRIPT}).click('Cancel')`);
           await read(`(${HIT_SCRIPT}).click('Choose hole')`);
           const closeHoles = await read(`(${HIT_SCRIPT}).probe('Close holes')`) as { missing?: boolean; h: number; owner: string | null };
           if (closeHoles.missing || closeHoles.h < 56 || closeHoles.owner !== 'Close holes') failures.push(`${course} ${size.width} Close ${JSON.stringify(closeHoles)}`);

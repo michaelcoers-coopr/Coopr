@@ -55,6 +55,16 @@ describe('course-first hole shell', () => {
     expect(imageryShare(932)).toBeGreaterThanOrEqual(0.6);
   });
 
+  it('keeps the yardage scrim and the caddie wash at least 7:1 for white type over a white photo', () => {
+    const white = { r: 255, g: 255, b: 255 };
+    const scrim = { r: Math.round(4 * 0.88 + 255 * 0.12), g: Math.round(10 * 0.88 + 255 * 0.12), b: Math.round(24 * 0.88 + 255 * 0.12) };
+    const card = { r: Math.round(4 * 0.92 + 255 * 0.08), g: Math.round(10 * 0.92 + 255 * 0.08), b: Math.round(24 * 0.92 + 255 * 0.08) };
+    const lime = { r: 138, g: 201, b: 38 };
+    expect(contrastRatio(white, scrim)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(lime, scrim)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(white, card)).toBeGreaterThanOrEqual(7);
+  });
+
   it('keeps dock labels at least 7:1 on the solid buttons', () => {
     const navy = { r: 11, g: 31, b: 58 };
     const white = { r: 255, g: 255, b: 255 };

@@ -48,7 +48,7 @@ export function aerialPhotoCredit(): readonly string[] {
 
 /** One line for the hole picture. The drawer covers it. */
 export function aerialHoleCreditLine(): string {
-  return AERIAL_IMAGERY_CREDIT;
+  return 'Imagery: NAIP 2023';
 }
 
 export const AERIAL_MARKER_SKIPPED = 'Tee and green markers are off. The registry has no verified points.';

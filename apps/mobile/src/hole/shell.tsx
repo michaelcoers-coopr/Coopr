@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -65,6 +65,7 @@ export function HoleShell(props: HoleShellProps) {
   const [strategyOpen, setStrategyOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [holeOpacity, setHoleOpacity] = useState(1);
+  const scoreOnHole = useRef<number | null>(null);
   const numerals = cardNumeralStyle(display);
   const sourceLabel = SOURCE[props.yardageSource];
   const changeLabel = props.revision && props.onRevert ? changeHoleLabel(props.revision, props.hole) : null;
@@ -83,8 +84,13 @@ export function HoleShell(props: HoleShellProps) {
   }, [props.hole, reduceMotion]);
 
   useEffect(() => {
-    setScoring(false);
     setStrategyOpen(false);
+    if (scoreOnHole.current === props.hole) {
+      scoreOnHole.current = null;
+      setScoring(true);
+      return;
+    }
+    setScoring(false);
   }, [props.hole]);
 
   const commit = (tap: ScoreTap) => {
@@ -101,8 +107,12 @@ export function HoleShell(props: HoleShellProps) {
 
   const editMarkedHole = () => {
     if (!props.revision) return;
+    if (props.revision.hole === props.hole) {
+      setScoring(true);
+      return;
+    }
+    scoreOnHole.current = props.revision.hole;
     props.onSelectHole?.(props.revision.hole);
-    setScoring(true);
   };
 
   return (
@@ -124,34 +134,36 @@ export function HoleShell(props: HoleShellProps) {
         <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => props.onSelectHole && setPicker(true)} style={styles.chip}>
           <Text style={styles.chipText}>HOLES ▾</Text>
         </Pressable>
+        {sameHoleUndo ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} style={styles.chip}>
+            <Text style={styles.chipText}>Undo</Text>
+          </Pressable>
+        ) : null}
+        {changeLabel ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={editMarkedHole} style={styles.chip}>
+            <Text style={styles.chipText}>{`Hole ${props.revision?.hole}`}</Text>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Apple Weather" onPress={props.onWeather} style={styles.chip}>
           <Text style={styles.chipKicker}>Weather</Text>
           <Text style={styles.chipText} numberOfLines={1}>{props.weatherLabel}</Text>
         </Pressable>
       </View>
       <View style={styles.yard} pointerEvents="none">
-        <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>
-          {props.yardage == null ? '—' : String(props.yardage)}
-        </Text>
-        <Text style={styles.source}>{sourceLabel.toUpperCase()}</Text>
-        {props.playsLike != null ? (
-          <Text style={styles.plays} accessibilityLabel="Plays like">{`Plays like ${Math.round(props.playsLike)} Estimated`}</Text>
-        ) : null}
+        <View style={styles.yardScrim}>
+          <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>
+            {props.yardage == null ? '—' : String(props.yardage)}
+          </Text>
+          <Text style={styles.source}>{sourceLabel.toUpperCase()}</Text>
+          {props.playsLike != null ? (
+            <Text style={styles.plays} accessibilityLabel="Plays like">{`Plays like ${Math.round(props.playsLike)} Estimated`}</Text>
+          ) : null}
+        </View>
       </View>
       {props.credit ? <Text style={[styles.credit, { top: insets.top + 128 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-        {sameHoleUndo ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} style={styles.undo}>
-            <Text style={styles.undoText}>Undo</Text>
-          </Pressable>
-        ) : null}
-        {changeLabel ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={editMarkedHole} style={styles.undo}>
-            <Text style={styles.undoText}>{`Edit hole ${props.revision?.hole}`}</Text>
-          </Pressable>
-        ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="COOPR caddie" onPress={() => setStrategyOpen(true)}>
-          <Frost style={styles.caddie}>
+          <Frost wash="rgba(4,10,24,0.92)" style={styles.caddie}>
             <View style={styles.rule} />
             <View style={styles.caddieCopy}>
               <Text style={styles.kicker}>COOPR CADDIE</Text>
@@ -180,7 +192,7 @@ export function HoleShell(props: HoleShellProps) {
         <View style={styles.modal} accessibilityViewIsModal>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{`Hole ${props.hole} score`}</Text>
+            <Text style={styles.sheetTitle}>{`Hole ${props.hole} score${props.strokes == null ? '' : ` · ${props.strokes}`}`}</Text>
             <View style={styles.keys}>
               <Key label="Birdie" onPress={() => commit('birdie')} />
               <Key label="Par" onPress={() => commit('par')} />
@@ -286,19 +298,18 @@ const styles = StyleSheet.create({
   chipKicker: { color: 'rgba(255,255,255,0.7)', fontFamily: font.family, fontSize: 10, fontWeight: '700' },
   chipText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
   yard: { position: 'absolute', left: 0, right: 0, bottom: 168, zIndex: 3, alignItems: 'center' },
+  yardScrim: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(4,10,24,0.88)' },
   yards: { color: colors.white, textShadowColor: 'rgba(4,10,24,0.85)', textShadowRadius: 12 },
   source: { color: '#8AC926', fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 1.4, marginTop: 2, textShadowColor: 'rgba(4,10,24,0.75)', textShadowRadius: 6 },
   plays: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '700', marginTop: 2 },
-  credit: { position: 'absolute', left: 12, maxWidth: '48%', zIndex: 3, color: 'rgba(255,255,255,0.92)', fontFamily: font.family, fontSize: 11, fontWeight: '700', textShadowColor: 'rgba(4,10,24,0.85)', textShadowRadius: 4 },
+  credit: { position: 'absolute', left: 12, zIndex: 3, color: colors.white, fontFamily: font.family, fontSize: 11, lineHeight: 16, fontWeight: '700', backgroundColor: 'rgba(4,10,24,0.88)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
   bottom: { position: 'absolute', left: 10, right: 10, bottom: 0, zIndex: 4, gap: 8 },
-  undo: { alignSelf: 'center', minWidth: 56, minHeight: 56, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
-  undoText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
   caddie: { minHeight: 56, borderRadius: 16, paddingVertical: 8, paddingRight: 12, paddingLeft: 0, flexDirection: 'row', alignItems: 'center' },
   rule: { width: 4, alignSelf: 'stretch', backgroundColor: '#8AC926', borderTopLeftRadius: 16, borderBottomLeftRadius: 16, marginRight: 10 },
   caddieCopy: { flex: 1 },
-  kicker: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  kicker: { color: colors.white, fontFamily: font.family, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   caddieLine: { color: colors.white, fontFamily: font.family, fontSize: 15, fontWeight: '700' },
-  more: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 12, fontWeight: '600', marginTop: 2 },
+  more: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '700', marginTop: 2 },
   chevron: { color: colors.white, fontSize: 22, fontWeight: '700', marginLeft: 8 },
   dock: { flexDirection: 'row', gap: 8 },
   dockHit: { flex: 1, minHeight: 56, borderRadius: 16, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },

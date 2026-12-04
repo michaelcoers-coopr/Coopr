@@ -8,7 +8,7 @@ import { CARD_PLATE } from './model';
  * Native uses a single BlurView. The navy wash sits above the blur and
  * under the type, so the text is never painted by the blur view.
  */
-export function Frost({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Frost({ children, style, wash = CARD_PLATE }: { children?: ReactNode; style?: StyleProp<ViewStyle>; wash?: string }) {
   return (
     <View style={[styles.plate, style]}>
       {Platform.OS === 'web' ? (
@@ -16,7 +16,7 @@ export function Frost({ children, style }: { children?: ReactNode; style?: Style
       ) : (
         <BlurView pointerEvents="none" intensity={28} tint="dark" style={StyleSheet.absoluteFill} />
       )}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wash]} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wash, { backgroundColor: wash }]} />
       {children}
     </View>
   );

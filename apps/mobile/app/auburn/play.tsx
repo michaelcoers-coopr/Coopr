@@ -221,7 +221,7 @@ export default function AuburnPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit="Auburn Golf Course hole illustration"
+        credit="Illustration: Auburn GC"
         strategy={
           <View style={styles.plays}>
             {caddie.plays.map((item) => (
