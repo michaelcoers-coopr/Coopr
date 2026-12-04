@@ -9,6 +9,8 @@ import { cardNumeralStyle, changeHoleLabel, scoreChipTap, type ScoreMark, type S
 
 export interface HoleShellProps {
   background: ReactNode;
+  /** Drawn over the hole. Must not take taps. */
+  overlay?: ReactNode;
   hole: number;
   par: number;
   /** Yardage to the pin. Null when the card has no number. */
@@ -88,6 +90,7 @@ export function HoleShell(props: HoleShellProps) {
   return (
     <View style={styles.root}>
       {props.background}
+      {props.overlay}
       <View style={[styles.topRow, { top: insets.top + 8 }]}>
         <Frost style={styles.card}>
           <Text style={[styles.hole, numerals]}>{props.hole}</Text>
@@ -194,7 +197,7 @@ const styles = StyleSheet.create({
   },
   handleHit: { minHeight: 22, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 42, height: 4, borderRadius: 2, backgroundColor: 'rgba(11,31,58,0.28)' },
-  notes: { flex: 1 },
+  notes: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
   notesBody: { paddingHorizontal: 14, paddingBottom: 8 },
   row: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 6 },
   hit: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
