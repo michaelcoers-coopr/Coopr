@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { drawerStops, moveDrawer, snapDrawer, type DrawerStop } from '@coopr/course';
+import { colors, font } from '@coopr/tokens';
+import { useDisplayFace } from '../design/display-font';
+import { Frost } from './frost';
+import { type ScoreTap, strokesForTap } from './model';
+
+export interface HoleShellProps {
+  background: ReactNode;
+  hole: number;
+  par: number;
+  /** Yardage to the pin. Null when the card has no number. */
+  yardage: number | null;
+  corner?: ReactNode;
+  strokes: number | null;
+  onScore: (next: number | null) => void;
+  onExit: () => void;
+  onNext: () => void;
+  nextLabel: string;
+  notes: ReactNode;
+}
+
+const UNDO_MS = 5000;
+
+/** One hole screen for every course. The picture is the screen. Numbers sit on glass. Notes stay in the drawer. */
+export function HoleShell(props: HoleShellProps) {
+  const display = useDisplayFace();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [drawer, setDrawer] = useState<DrawerStop>('peek');
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+  const [undo, setUndo] = useState<{ value: number | null } | null>(null);
+  const dragStart = useRef(0);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const peekNeed = height < 700 ? 160 : 220;
+  const stops = drawerStops(height, peekNeed);
+  const shown = dragHeight ?? stops[drawer];
+  const shownRef = useRef(shown);
+  const stopsRef = useRef(stops);
+  shownRef.current = shown;
+  stopsRef.current = stops;
+
+  useEffect(() => () => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+  }, []);
+
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        dragStart.current = shownRef.current;
+      },
+      onPanResponderMove: (_, gesture) => {
+        const next = Math.min(stopsRef.current.full, Math.max(stopsRef.current.peek, dragStart.current - gesture.dy));
+        setDragHeight(next);
+      },
+      onPanResponderRelease: (_, gesture) => {
+        setDrawer(snapDrawer(dragStart.current - gesture.dy - gesture.vy * 140, stopsRef.current));
+        setDragHeight(null);
+      },
+      onPanResponderTerminate: () => setDragHeight(null),
+    }),
+  ).current;
+
+  const commit = (tap: ScoreTap) => {
+    const previous = props.strokes;
+    props.onScore(strokesForTap(previous, props.par, tap));
+    setUndo({ value: previous });
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS);
+  };
+
+  const restore = () => {
+    if (!undo) return;
+    props.onScore(undo.value);
+    setUndo(null);
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+  };
+
+  return (
+    <View style={styles.root}>
+      {props.background}
+      <Frost style={[styles.card, { top: insets.top + 8 }]}>
+        <Text style={[styles.hole, { fontFamily: display }]}>{props.hole}</Text>
+        <View>
+          <Text style={styles.meta}>{`PAR ${props.par}`}</Text>
+          <Text style={[styles.yards, { fontFamily: display }]}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
+        </View>
+      </Frost>
+      {props.corner}
+      {undo ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={restore} style={[styles.toast, { top: insets.top + 84 }]}>
+          <Text style={styles.toastText}>Undo</Text>
+        </Pressable>
+      ) : null}
+      <View style={[styles.drawer, { height: shown, bottom: Math.max(insets.bottom, 0) }]}>
+        <View {...pan.panHandlers} accessibilityLabel="Drag notes">
+          <View style={styles.handleHit}><View style={styles.handle} /></View>
+        </View>
+        {drawer !== 'peek' ? <ScrollView style={styles.notes} contentContainerStyle={styles.notesBody}>{props.notes}</ScrollView> : null}
+        <View style={styles.row}>
+          <Tap label="Birdie" onPress={() => commit('birdie')} />
+          <Tap label="Par" onPress={() => commit('par')} />
+          <Tap label="Bogey" onPress={() => commit('bogey')} />
+          <Tap label="Lower score" text="−" onPress={() => commit('down')} />
+          <Tap label="Raise score" text="+" onPress={() => commit('up')} />
+        </View>
+        <View style={styles.row}>
+          <Tap label="Exit" onPress={props.onExit} />
+          <Tap label="Score" text={props.strokes == null ? 'Score' : String(props.strokes)} accent face={display} onPress={() => commit('par')} />
+          <Tap label={props.nextLabel} text={props.nextLabel === 'Finish' ? 'Finish' : 'Next'} onPress={props.onNext} />
+          {drawer === 'peek' ? <Tap label="More notes" text="Notes" onPress={() => setDrawer('half')} /> : <Tap label="Fewer notes" text="Less" onPress={() => setDrawer((value) => moveDrawer(value, 'collapse'))} />}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Tap({ label, text, onPress, accent, face }: { label: string; text?: string; onPress: () => void; accent?: boolean; face?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.hit, accent && styles.hitAccent]}>
+      <Text style={[styles.hitText, accent && styles.hitTextAccent, face ? { fontFamily: face, fontSize: 22 } : null]} numberOfLines={1}>{text ?? label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.navy, overflow: 'hidden' },
+  card: {
+    position: 'absolute',
+    left: 10,
+    right: 132,
+    minHeight: 72,
+    maxHeight: 76,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+  },
+  hole: { color: colors.navy, fontSize: 48, lineHeight: 48 },
+  meta: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  yards: { color: colors.navy, fontSize: 36, lineHeight: 36 },
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    minHeight: 56,
+    minWidth: 88,
+    paddingHorizontal: 18,
+    borderRadius: 16,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toastText: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
+  drawer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    backgroundColor: `rgba(255,255,255,0.94)`,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    overflow: 'hidden',
+  },
+  handleHit: { minHeight: 22, alignItems: 'center', justifyContent: 'center' },
+  handle: { width: 42, height: 4, borderRadius: 2, backgroundColor: 'rgba(11,31,58,0.28)' },
+  notes: { flex: 1 },
+  notesBody: { paddingHorizontal: 14, paddingBottom: 8 },
+  row: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 6 },
+  hit: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  hitAccent: { backgroundColor: '#8AC926' },
+  hitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
+  hitTextAccent: { color: colors.navy },
+});
