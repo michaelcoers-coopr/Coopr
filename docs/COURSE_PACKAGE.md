@@ -26,7 +26,9 @@ A coordinate in range is not verified GPS. It needs provenance and `validated: t
 
 ## Views
 
-`resolveHoleImagery` returns the requested view. A missing plate is unavailable. It is never filled by the other view under the requested label. High Cedars has a tactical plate and no cinematic plate. Auburn has a cinematic plate and no tactical plate. The High Cedars play screen asks for tactical, which is the plate it draws.
+A view is offered only when its plate is visually approved. Caddie's Eye is the default when an approved cinematic plate exists. Otherwise the default is the approved tactical plate, or the only approved view. The selector appears only when the hole has two or more distinct approved views. The same sha256 is never offered as two views. The player's choice persists onto the next hole when that hole still has the chosen view. When it does not, the hole uses its own default. A missing or unapproved view is not filled with the other image under the requested label. `resolveHoleImagery` reports that view unavailable.
+
+Shipped Auburn illustrations and High Cedars NAIP aerials are approved baselines. Auburn therefore defaults to Caddie's Eye, and High Cedars defaults to Tactical. Neither shows a selector until a second, different, approved view exists.
 
 ## Rights
 

@@ -2,11 +2,16 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { sha256 } from '../src/package/hash';
 import type { CoursePackage } from '../src/package/types';
 
 const repo = join(import.meta.dirname, '../../..');
+const created: string[] = [];
+
+afterAll(() => {
+  for (const dir of created) rmSync(dir, { recursive: true, force: true });
+});
 
 function jpeg(dir: string, name: string, color: string): string {
   const file = join(dir, name);
@@ -18,18 +23,13 @@ describe('public course CLI', () => {
   it('imports, approves, rejects, and replaces through npm scripts', () => {
     const work = mkdtempSync(join(tmpdir(), 'coopr-cli-'));
     const masters = mkdtempSync(join(tmpdir(), 'coopr-cli-masters-'));
+    created.push(work, masters);
     const courses = join(work, 'courses');
-    const lines: string[] = [];
-    const run = (script: string, args: string[]) => {
-      const command = `npm run ${script} -- ${args.join(' ')}`;
-      const out = execFileSync('npm', ['run', script, '--', ...args], {
-        cwd: repo,
-        encoding: 'utf8',
-        env: { ...process.env, COOPR_MASTERS_DIR: masters },
-      });
-      lines.push(`$ ${command}`, out.trim(), '');
-      return out;
-    };
+    const run = (script: string, args: string[]) => execFileSync('npm', ['run', script, '--', ...args], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { ...process.env, COOPR_MASTERS_DIR: masters },
+    });
     try {
       mkdirSync(join(courses, 'high-cedars'), { recursive: true });
       writeFileSync(join(courses, 'high-cedars/package.json'), readFileSync(join(repo, 'courses/high-cedars/package.json')));
@@ -65,8 +65,6 @@ describe('public course CLI', () => {
       expect(images).toContain('high-cedars:1:cinematic');
       expect(shipped).not.toContain('sample-links');
       expect(readFileSync(join(work, 'apps/mobile/src/courses/generated/registry.shipped.ts'), 'utf8')).not.toContain('sample-links');
-      mkdirSync('/cursor/stores/self/ws00-p3/loop2', { recursive: true });
-      writeFileSync('/cursor/stores/self/ws00-p3/loop2/cli-lifecycle.txt', `${lines.join('\n')}\n`);
     } finally {
       rmSync(work, { recursive: true, force: true });
       rmSync(masters, { recursive: true, force: true });
