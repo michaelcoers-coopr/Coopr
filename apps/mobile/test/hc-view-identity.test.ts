@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { clampHole, resolveHoleImagery } from '../src/imagery/resolve';
+import { viewChoice } from '../src/imagery/views';
 
 const root = join(import.meta.dirname, '../../..');
 const before = JSON.parse(readFileSync(join(root, 'courses/regression/resolver-before-14fd6d3.json'), 'utf8')) as {
@@ -32,6 +33,9 @@ describe('High Cedars view identity', () => {
       expect(tactical.metric).toBe(true);
       expect(tactical.registration).toBe('framing-only');
       expect(tactical.allowOverlays).toBe(false);
+      expect(cinematic.sha256).not.toBe(tactical.sha256);
+      expect(viewChoice('high-cedars', hole).showSelector).toBe(false);
+      expect(viewChoice('high-cedars', hole).defaultView).toBe('tactical');
     }
   });
 
