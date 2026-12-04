@@ -4,11 +4,17 @@ import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   type AuburnTee,
+  type PlayLineId,
   auburnCourse,
+  buildPlayLines,
+  clubCall,
   distancesForTee,
   estimatedPlaysLike,
   hazardLine,
+  hazardsForTee,
+  holePlan,
   notesFor,
+  selectPlayLine,
   strokeIndexFor,
   windArrowDegrees,
   windOnHole,
@@ -18,6 +24,7 @@ import { archiveRound } from '../../src/analysis/archive';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
+import { HoleOverlay } from '../../src/hole/overlay';
 import { HoleShell } from '../../src/hole/shell';
 import { useDisplayFace } from '../../src/design/display-font';
 
@@ -35,6 +42,7 @@ export default function AuburnPlay() {
   const [strokes, setStrokes] = useState<Array<number | null>>(saved?.strokes ?? EMPTY);
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
+  const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
 
   useEffect(() => {
@@ -79,6 +87,13 @@ export default function AuburnPlay() {
     elevationFeet: hole.elevationFt,
     temperatureF: sky.available ? sky.temperatureF : null,
   });
+  const plan = holePlan(hole.hole);
+  const playLines = buildPlayLines(hole, tee, {
+    headwindMph: wind?.headwindMph ?? null,
+    temperatureF: sky.available ? sky.temperatureF : null,
+  });
+  const selectedLine = playLines.find((item) => item.id === lineId) ?? null;
+  const calledClub = clubCall(distances.center, hazardsForTee(hole, tee));
   const scored = strokes.filter((value) => value != null).length;
   const toPar = auburnCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
 
@@ -139,6 +154,18 @@ export default function AuburnPlay() {
         hole={hole.hole}
         par={hole.par}
         yardage={distances.center}
+        overlay={plan ? (
+          <HoleOverlay
+            line={plan.line}
+            green={plan.green}
+            selected={selectedLine}
+            centerYards={distances.center}
+            frontYards={distances.front}
+            backYards={distances.back}
+            windMph={sky.available ? sky.windMph : null}
+            windDegrees={arrow}
+          />
+        ) : null}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
         onExit={() => setConfirmExit(true)}
@@ -155,6 +182,24 @@ export default function AuburnPlay() {
         ) : null}
         notes={
           <View>
+            {calledClub ? <Text style={styles.tip}>{calledClub}</Text> : null}
+            {selectedLine ? <Text style={styles.tip}>{selectedLine.target}</Text> : playLines[0] ? <Text style={styles.tip}>{playLines[0].target}</Text> : null}
+            {playLines.map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={item.id}
+                accessibilityState={{ selected: item.id === lineId }}
+                onPress={() => setLineId(selectPlayLine(lineId, item.id, playLines.map((line) => line.id)))}
+                style={[styles.line, item.id === lineId && styles.lineOn]}
+              >
+                <Text style={styles.tip}>{item.id}</Text>
+                <Text style={styles.body}>{item.reason}</Text>
+                <Text style={styles.body}>{`${item.carryYards} ${item.carryLabel === 'Estimated' ? 'Estimated' : 'card'}`}</Text>
+                {item.playsLikeYards != null ? <Text style={styles.body}>{`Plays like ${item.playsLikeYards} Estimated`}</Text> : null}
+                {item.hazard ? <Text style={styles.body}>{item.hazard}</Text> : null}
+              </Pressable>
+            ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Previous hole" disabled={hole.hole === 1} onPress={() => setHoleNumber((value) => Math.max(1, value - 1))} style={styles.secondary}>
               <Text style={styles.secondaryText}>Previous hole</Text>
             </Pressable>
@@ -218,6 +263,8 @@ const styles = StyleSheet.create({
   appleChip: { position: 'absolute', right: 10, minWidth: 56, minHeight: 56, maxWidth: 112, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.78)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   appleMark: { width: 88, height: 28 },
   appleText: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  line: { minHeight: 56, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, marginTop: 6, backgroundColor: 'rgba(255,255,255,0.9)' },
+  lineOn: { borderWidth: 2, borderColor: '#8AC926' },
   tip: { color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '700' },
   section: { color: colors.muted, fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },
   body: { color: colors.navy, fontFamily: font.family, fontSize: 15, lineHeight: 20, marginTop: 4 },
