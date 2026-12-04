@@ -63,7 +63,7 @@ export default function MoreScreen() {
       />
       <Button label={unit === 'yd' ? 'Showing yards' : 'Showing meters'} tone="ghost" onPress={() => setUnit(unit === 'yd' ? 'm' : 'yd')} />
       <Card>
-        <Muted>Auburn Golf Course is the championship round. High Cedars is not in this build yet. The earlier map round is still on this phone for the founder tools. Plays-like can be switched off here.</Muted>
+        <Muted>Auburn and High Cedars are both on this phone. Plays-like can be switched off here.</Muted>
         <Muted>{AERIAL_CREDIT}</Muted>
         <Muted>Every hole uses a stylized 2023 aerial. It is not a true-colour photo and not current conditions. Sample numbers stay labeled Sample.</Muted>
         <Muted>{AI_ATTRIBUTION}</Muted>

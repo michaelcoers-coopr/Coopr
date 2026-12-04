@@ -12,10 +12,9 @@ export function weatherUrl(): string | null {
   return null;
 }
 
-export async function readAuburnWeather(fetchImpl: typeof fetch = fetch): Promise<CourseWeather> {
+export async function readCourseWeather(latitude: number, longitude: number, fetchImpl: typeof fetch = fetch): Promise<CourseWeather> {
   const origin = weatherUrl();
   if (origin == null) return { available: false, reason: 'Weather is unavailable.' };
-  const { latitude, longitude } = auburnCourse;
   try {
     const response = await fetchImpl(`${origin}/v1/weather?lat=${latitude}&lon=${longitude}`);
     if (!response.ok) return { available: false, reason: 'Weather is unavailable.' };
@@ -28,4 +27,9 @@ export async function readAuburnWeather(fetchImpl: typeof fetch = fetch): Promis
   } catch {
     return { available: false, reason: 'Weather is unavailable.' };
   }
+}
+
+export async function readAuburnWeather(fetchImpl: typeof fetch = fetch): Promise<CourseWeather> {
+  const { latitude, longitude } = auburnCourse;
+  return readCourseWeather(latitude, longitude, fetchImpl);
 }

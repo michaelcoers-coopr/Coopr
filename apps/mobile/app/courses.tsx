@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { Stack, router } from 'expo-router';
-import { auburnCourse } from '@coopr/course';
-import { colors, font, signal, type } from '@coopr/tokens';
+import { auburnCourse, highCedarsCourse } from '@coopr/course';
+import { colors, font, type } from '@coopr/tokens';
 import { useDisplayFace } from '../src/design/display-font';
 import { Card, Muted, Screen, Title } from '../src/ui';
 
@@ -11,7 +11,7 @@ export default function Courses() {
     <Screen>
       <Stack.Screen options={{ title: 'Courses', headerShown: true }} />
       <Title>Courses</Title>
-      <Muted>Panthers championship. Auburn is the round on this phone.</Muted>
+      <Muted>Auburn and High Cedars. Both use the card for yardages.</Muted>
       <Card>
         <Text style={styles.kicker}>PLAYABLE</Text>
         <Text style={[styles.name, { fontFamily: display }]}>AUBURN</Text>
@@ -22,17 +22,12 @@ export default function Courses() {
         </Pressable>
       </Card>
       <Card>
-        <Text style={styles.kicker}>NOT IN THIS BUILD</Text>
+        <Text style={styles.kicker}>PLAYABLE</Text>
         <Text style={[styles.name, { fontFamily: display }]}>HIGH CEDARS</Text>
-        <Text style={styles.place}>Orting, WA</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="High Cedars coming soon"
-          accessibilityState={{ disabled: true }}
-          disabled
-          style={styles.soon}
-        >
-          <Text style={styles.soonText}>Coming soon</Text>
+        <Text style={styles.place}>{`${highCedarsCourse.locality}, ${highCedarsCourse.region}`}</Text>
+        <Text style={styles.meta}>Par 72 · Blue 6,647 · White 6,260 · Gold 5,577 · Red 5,295</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={styles.play}>
+          <Text style={styles.playText}>Play High Cedars</Text>
         </Pressable>
       </Card>
     </Screen>
@@ -53,15 +48,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   playText: { color: colors.white, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
-  soon: {
-    minHeight: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-    backgroundColor: colors.bg,
-  },
-  soonText: { color: signal.hazard, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
 });

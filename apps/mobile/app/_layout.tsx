@@ -66,6 +66,8 @@ export default function RootLayout() {
           >
             <Stack.Screen name="auburn/index" options={{ headerShown: false, headerBackVisible: false }} />
             <Stack.Screen name="auburn/play" options={{ headerShown: false, headerBackVisible: false }} />
+            <Stack.Screen name="cedars/index" options={{ headerShown: false, headerBackVisible: false }} />
+            <Stack.Screen name="cedars/play" options={{ headerShown: false, headerBackVisible: false }} />
             <Stack.Screen name="bag" options={{ headerShown: false, contentStyle: { backgroundColor: '#0B1F3A' } }} />
             <Stack.Screen name="analysis" options={{ headerShown: false, contentStyle: { backgroundColor: '#0B1F3A' } }} />
             <Stack.Screen name="games" options={{ headerShown: false, contentStyle: { backgroundColor: '#0B1F3A' } }} />

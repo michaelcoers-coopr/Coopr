@@ -11,8 +11,9 @@ describe('home tee sheet', () => {
     expect(home).toContain('RESUME ROUND');
     expect(home).toContain('START ROUND');
     expect(home).toContain('Auburn');
-    expect(home).toContain('High Cedars · Coming soon');
-    expect(home).toContain('readAuburnWeather');
+    expect(home).toContain('Play High Cedars');
+    expect(home).toContain('readCourseWeather');
+    expect(home).not.toContain('Coming soon');
     expect(home).not.toContain('readWeather(');
     expect(home).toContain('Waiting on the sky');
     expect(home).toContain('Foursome games');

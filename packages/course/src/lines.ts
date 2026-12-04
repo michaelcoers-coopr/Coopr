@@ -1,6 +1,5 @@
 import { recommend, strategicTargetFor, type Hazard as CaddieHazard } from '@coopr/engine';
-import type { AuburnHole, AuburnTee } from './auburn';
-import { distancesForTee, estimatedPlaysLike } from './auburn';
+import { estimatedPlaysLike } from './auburn';
 import geometry from './fixtures/auburn/geometry.json';
 
 export const PLAY_LINES = ['conservative', 'balanced', 'aggressive'] as const;
@@ -60,6 +59,39 @@ interface GeomHole {
 
 const geomHoles = (geometry as unknown as { holes: Record<string, GeomHole> }).holes;
 
+/** What the three plays need. Auburn and High Cedars both satisfy it. */
+export interface LineHazard<Tee extends string> {
+  kind: string;
+  side: string;
+  offLineYd?: number | null;
+  byTee: Partial<Record<Tee, { reach: number; carry: number }>>;
+}
+
+export interface LineHole<Tee extends string> {
+  hole: number;
+  elevationFt: number | null;
+  lineYd: number;
+  frontFromLineEndYd: number | null;
+  backFromLineEndYd: number | null;
+  yards: Record<Tee, number>;
+  hazards: readonly LineHazard<Tee>[];
+}
+
+function positiveYard(value: number): number | null {
+  if (!Number.isFinite(value) || value <= 0 || value > 800) return null;
+  return Math.round(value);
+}
+
+function playDistances<Tee extends string>(hole: LineHole<Tee>, tee: Tee): { center: number; front: number | null; back: number | null } {
+  const center = hole.yards[tee];
+  const shift = center - hole.lineYd;
+  return {
+    center,
+    front: hole.frontFromLineEndYd == null ? null : positiveYard(hole.lineYd + hole.frontFromLineEndYd + shift),
+    back: hole.backFromLineEndYd == null ? null : positiveYard(hole.lineYd + hole.backFromLineEndYd + shift),
+  };
+}
+
 function sideOf(value: string): PlayHazard['side'] | null {
   if (value === 'left' || value === 'right' || value === 'front' || value === 'back') return value;
   if (value === 'crosses') return 'front';
@@ -102,24 +134,24 @@ function offsetsFor(holeNumber: number, rows: readonly { kind: string; side: str
   return offsets;
 }
 
-export function hazardsForTee(hole: AuburnHole, tee: AuburnTee): PlayHazard[] {
+export function hazardsForTee<Tee extends string>(hole: LineHole<Tee>, tee: Tee): PlayHazard[] {
   const rows: PlayHazard[] = [];
   for (const hazard of hole.hazards) {
     const span = hazard.byTee[tee];
     const side = sideOf(hazard.side);
     if (!span || !side) continue;
     if (!Number.isFinite(span.reach) || !Number.isFinite(span.carry) || span.carry <= 0 || span.reach <= 0) continue;
-    rows.push({ kind: hazard.kind, side, reach: span.reach, carry: span.carry, offLineYd: null });
+    rows.push({ kind: hazard.kind, side, reach: span.reach, carry: span.carry, offLineYd: hazard.offLineYd ?? null });
   }
-  const offsets = offsetsFor(hole.hole, rows);
+  const offsets = rows.some((row) => row.offLineYd != null) ? rows.map((row) => row.offLineYd) : offsetsFor(hole.hole, rows);
   return rows
-    .map((row, index) => ({ ...row, offLineYd: offsets[index] ?? null }))
+    .map((row, index) => ({ ...row, offLineYd: row.offLineYd ?? offsets[index] ?? null }))
     .sort((a, b) => a.reach - b.reach);
 }
 
 /** Hazards a shot at this tee actually meets: beside the line, and short of the green. */
-export function rankedHazards(hole: AuburnHole, tee: AuburnTee): PlayHazard[] {
-  const center = distancesForTee(hole, tee).center;
+export function rankedHazards<Tee extends string>(hole: LineHole<Tee>, tee: Tee): PlayHazard[] {
+  const center = hole.yards[tee];
   return hazardsForTee(hole, tee).filter((hazard) => besideTheLine(hazard.offLineYd, hazard.reach) && hazard.reach < center);
 }
 
@@ -132,7 +164,7 @@ function hazardName(row: PlayHazard | undefined): string | null {
   return `${row.kind} ${row.side}`;
 }
 
-function playsLike(yards: number, hole: AuburnHole, headwindMph: number | null, temperatureF: number | null): number | null {
+function playsLike<Tee extends string>(yards: number, hole: LineHole<Tee>, headwindMph: number | null, temperatureF: number | null): number | null {
   const played = estimatedPlaysLike({
     rawYards: yards,
     headwindMph,
@@ -146,12 +178,12 @@ function playsLike(yards: number, hole: AuburnHole, headwindMph: number | null, 
  * Three plays, or fewer when the map has nothing to separate them.
  * No club is named here. `clubCall` stays empty until a measured sample exists.
  */
-export function buildPlayLines(
-  hole: AuburnHole,
-  tee: AuburnTee,
+export function buildPlayLines<Tee extends string>(
+  hole: LineHole<Tee>,
+  tee: Tee,
   input: { headwindMph: number | null; temperatureF: number | null },
 ): PlayLine[] {
-  const distances = distancesForTee(hole, tee);
+  const distances = playDistances(hole, tee);
   const center = distances.center;
   const rows = rankedHazards(hole, tee);
   const first = rows[0];
@@ -211,10 +243,9 @@ export function selectPlayLine(current: PlayLineId | null, tapped: PlayLineId, a
   return tapped;
 }
 
-export function holePlan(holeNumber: number): { line: PlanPoint[]; green: PlanPoint[] } | null {
-  const hole = geomHoles[String(holeNumber)];
-  if (!hole || hole.line.length < 2 || hole.green.length < 3) return null;
-  const points = [...hole.line, ...hole.green];
+export function planFromLatLon(line: readonly [number, number][], green: readonly [number, number][]): { line: PlanPoint[]; green: PlanPoint[] } | null {
+  if (line.length < 2) return null;
+  const points = [...line, ...green];
   const lats = points.map((point) => point[0]);
   const lons = points.map((point) => point[1]);
   const minLat = Math.min(...lats);
@@ -223,11 +254,17 @@ export function holePlan(holeNumber: number): { line: PlanPoint[]; green: PlanPo
   const maxLon = Math.max(...lons);
   const latSpan = maxLat - minLat || 1;
   const lonSpan = maxLon - minLon || 1;
-  const project = (pair: [number, number]): PlanPoint => ({
+  const project = (pair: readonly [number, number]): PlanPoint => ({
     x: ((pair[1] - minLon) / lonSpan) * 100,
     y: ((maxLat - pair[0]) / latSpan) * 100,
   });
-  return { line: hole.line.map(project), green: hole.green.map(project) };
+  return { line: line.map(project), green: green.map(project) };
+}
+
+export function holePlan(holeNumber: number): { line: PlanPoint[]; green: PlanPoint[] } | null {
+  const hole = geomHoles[String(holeNumber)];
+  if (!hole || hole.green.length < 3) return null;
+  return planFromLatLon(hole.line, hole.green);
 }
 
 /** Point along the mapped line at a fraction of its segments. Null when the line is missing. */

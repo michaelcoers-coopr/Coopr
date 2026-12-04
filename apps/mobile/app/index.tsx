@@ -4,7 +4,7 @@ import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildTalkContext } from '@coopr/engine';
-import { auburnCourse, windOnHole } from '@coopr/course';
+import { auburnCourse, highCedarsCourse, windOnHole } from '@coopr/course';
 import { colors, font, type } from '@coopr/tokens';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
 import { readArchive } from '../src/analysis/archive';
@@ -14,7 +14,8 @@ import { subscribeDevice } from '../src/device-store';
 import { coursePill } from '../src/design/home-copy';
 import { useDisplayFace } from '../src/design/display-font';
 import { useLocalStore } from '../src/local-store';
-import { readAuburnWeather, type CourseWeather } from '../src/auburn-weather';
+import { readCourseWeather, type CourseWeather } from '../src/auburn-weather';
+import { readHighCedarsOpen } from '../src/cedars-round';
 import { FittedCover, auburnRender } from '../src/auburn-renders';
 import { readAuburnOpen } from '../src/auburn-round';
 
@@ -38,6 +39,7 @@ export default function HomeScreen() {
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const openRound = readAuburnOpen();
+  const cedarsRound = readHighCedarsOpen();
   const who = displayName.trim();
   const [archive, setArchive] = useState<StoredRound[]>([]);
   const summary = homeRoundSummary(archive);
@@ -49,6 +51,7 @@ export default function HomeScreen() {
   const pillLine = coursePill({ course: 'Auburn', hole: resumeHole, par: auburnHole?.par ?? 4 });
   const versus = openRound ? toPar(openRound.strokes) : null;
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
+  const [cedarsSky, setCedarsSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
   const [askOn, setAskOn] = useState(false);
   const [askDraft, setAskDraft] = useState('');
   const [askReply, setAskReply] = useState<string | null>(null);
@@ -70,8 +73,11 @@ export default function HomeScreen() {
 
   useEffect(() => {
     let cancel = false;
-    void readAuburnWeather().then((next) => {
+    void readCourseWeather(auburnCourse.latitude, auburnCourse.longitude).then((next) => {
       if (!cancel) setSky(next);
+    });
+    void readCourseWeather(highCedarsCourse.latitude, highCedarsCourse.longitude).then((next) => {
+      if (!cancel) setCedarsSky(next);
     });
     return () => {
       cancel = true;
@@ -114,6 +120,13 @@ export default function HomeScreen() {
         </View>
         <View style={styles.body}>
           {who ? <Text style={styles.who}>{who}</Text> : null}
+          {cedarsRound ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Resume High Cedars" onPress={() => router.push('/cedars/play')} style={styles.card}>
+              <Text style={styles.kicker}>RESUME ROUND</Text>
+              <Text style={[styles.course, { fontFamily: display }]}>High Cedars</Text>
+              <Text style={styles.meta}>{`Hole ${cedarsRound.hole}`}</Text>
+            </Pressable>
+          ) : null}
           {openRound ? (
             <Pressable
               accessibilityRole="button"
@@ -126,16 +139,18 @@ export default function HomeScreen() {
               <Text style={styles.meta}>{`Hole ${openRound.hole}`}</Text>
               {versus != null ? <Text style={styles.meta}>{formatToPar(versus)}</Text> : null}
             </Pressable>
-          ) : (
-            <View style={styles.card}>
-              <Text style={styles.kicker}>START ROUND</Text>
-              <Text style={styles.meta}>{holeWord}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={styles.primary}>
-                <Text style={styles.primaryText}>Auburn</Text>
-              </Pressable>
-              <Text style={styles.soon}>High Cedars · Coming soon</Text>
-            </View>
-          )}
+          ) : null}
+          <View style={styles.card}>
+            <Text style={styles.kicker}>START ROUND</Text>
+            <Text style={styles.meta}>{holeWord}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={styles.primary}>
+              <Text style={styles.primaryText}>Auburn</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={styles.primary}>
+              <Text style={styles.primaryText}>High Cedars</Text>
+            </Pressable>
+            <Text style={styles.meta}>{cedarsSky.available ? `Apple Weather · ${Math.round(cedarsSky.temperatureF)}° · ${Math.round(cedarsSky.windMph)} mph` : 'Waiting on the sky'}</Text>
+          </View>
           <Text style={styles.meta}>{weather ?? 'Waiting on the sky'}</Text>
           <Text style={styles.kicker}>ROUNDS</Text>
           {rows.length === 0 ? <Text style={styles.meta}>No rounds yet. Your first one lands here.</Text> : null}
