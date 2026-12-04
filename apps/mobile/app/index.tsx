@@ -111,8 +111,8 @@ export default function HomeScreen() {
     <View style={styles.screen}>
       <StatusBar style="dark" />
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 150 }}>
-        <View style={[styles.hero, screenHeight < 700 ? styles.heroShort : null]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}>
+        <View style={[styles.hero, screenHeight < 700 || cedarsRound || openRound ? styles.heroShort : null]}>
           <FittedCover source={auburnRender(openRound?.hole ?? 1)} label="Auburn Golf Course" />
         </View>
         <View style={styles.body}>
@@ -143,12 +143,14 @@ export default function HomeScreen() {
           <View style={styles.card}>
             <Text style={styles.kicker}>START ROUND</Text>
             <Text style={styles.meta}>{holeWord}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={styles.primary}>
-              <Text style={styles.primaryText}>Auburn</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={styles.primary}>
-              <Text style={styles.primaryText}>High Cedars</Text>
-            </Pressable>
+            <View style={styles.playRow}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={[styles.primary, styles.playHit]}>
+                <Text style={styles.primaryText}>Auburn</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={[styles.primary, styles.playHit]}>
+                <Text style={styles.primaryText}>High Cedars</Text>
+              </Pressable>
+            </View>
           </View>
           <Text style={styles.meta}>{weather}</Text>
           <Text style={styles.kicker}>ROUNDS</Text>
@@ -228,6 +230,8 @@ const styles = StyleSheet.create({
   meta: { color: colors.navy, fontFamily: font.family, fontSize: 17, lineHeight: 24 },
   soon: { color: colors.muted, fontFamily: font.family, fontSize: 15, lineHeight: 20 },
   tileDisclaimer: { color: colors.muted, fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  playRow: { flexDirection: 'row', gap: 8 },
+  playHit: { flex: 1 },
   primary: { minHeight: 56, borderRadius: 16, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: colors.white, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
   secondary: { minHeight: 56, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },

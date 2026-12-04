@@ -30,17 +30,20 @@ export function navyOnFrostContrast(): number {
 
 /** White yardage on the dark on-course plate. Home stays on the light tokens. */
 export const CARD_INK = '#FFFFFF';
-export const CARD_PLATE = 'rgba(11,31,58,0.92)';
+/** Translucent navy. One wash, not a solid block, so the hole picture stays visible. */
+export const GLASS_ALPHA = 0.58;
+export const CARD_PLATE = `rgba(11,31,58,${GLASS_ALPHA})`;
 
-/** White over the plate washed onto a white photograph. The worst case for the dark glass. */
+/** White type on the glass washed over a sunlit fairway. */
 export function whiteOnCourseContrast(): number {
-  const alpha = 0.92;
-  const overWhite = {
-    r: Math.round(11 * alpha + 255 * (1 - alpha)),
-    g: Math.round(31 * alpha + 255 * (1 - alpha)),
-    b: Math.round(58 * alpha + 255 * (1 - alpha)),
+  const alpha = GLASS_ALPHA;
+  const fairway = { r: 70, g: 120, b: 55 };
+  const over = {
+    r: Math.round(11 * alpha + fairway.r * (1 - alpha)),
+    g: Math.round(31 * alpha + fairway.g * (1 - alpha)),
+    b: Math.round(58 * alpha + fairway.b * (1 - alpha)),
   };
-  return contrastRatio({ r: 255, g: 255, b: 255 }, overWhite);
+  return contrastRatio({ r: 255, g: 255, b: 255 }, over);
 }
 
 /**

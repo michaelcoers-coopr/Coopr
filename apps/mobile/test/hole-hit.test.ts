@@ -4,7 +4,8 @@ import { createServer, type Server } from 'node:http';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { chromeOverlaps, holeChromeLayout, HOLE_HIT, type ChromeBox } from '../src/hole/chrome';
+import { changeHoleLabel, markScore } from '../src/hole/model';
+import { resolveHoleImagery } from '../src/imagery/resolve';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '../dist');
 const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((path) => existsSync(path));
@@ -15,43 +16,16 @@ const SIZES = [
   { width: 430, height: 932 },
 ];
 
-function visible(chrome: ReturnType<typeof holeChromeLayout>, undo: boolean): Array<[string, ChromeBox]> {
-  const rows: Array<[string, ChromeBox]> = [
-    ['plate', chrome.plate],
-    ['home', chrome.home],
-    ['prev', chrome.prev],
-    ['tee', chrome.tee],
-    ['weather', chrome.weather],
-    ['ask', chrome.ask],
-    ['tools', chrome.tools],
-  ];
-  if (undo) rows.push(['undo', chrome.undo]);
-  return rows;
-}
-
 describe('hole chrome hits', () => {
-  it('keeps every control at 56px and clear of the others at 320, 390, and 430', () => {
-    for (const size of SIZES) {
-      for (const undo of [false, true]) {
-        const chrome = holeChromeLayout({ screenWidth: size.width, insetTop: 0 });
-        const boxes = visible(chrome, undo);
-        for (const [name, box] of boxes) {
-          expect(box.height, `${size.width} ${name}`).toBeGreaterThanOrEqual(HOLE_HIT);
-          if (name !== 'plate' && name !== 'weather' && name !== 'undo') expect(box.width, `${size.width} ${name}`).toBe(HOLE_HIT);
-          expect(box.x, name).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width, name).toBeLessThanOrEqual(size.width);
-        }
-        expect(chrome.plate.width, `${size.width} plate`).toBeGreaterThanOrEqual(220);
-        for (let left = 0; left < boxes.length; left += 1) {
-          for (let right = left + 1; right < boxes.length; right += 1) {
-            expect(chromeOverlaps(boxes[left]![1], boxes[right]![1]), `${size.width} ${boxes[left]![0]} over ${boxes[right]![0]}`).toBe(false);
-          }
-        }
-        const toolsBottom = chrome.tools.y + chrome.tools.height;
-        const peek = size.height < 700 ? 160 : 220;
-        expect(toolsBottom, `${size.width} tools under drawer`).toBeLessThan(size.height - peek);
-      }
-    }
+  it('names the hole that can still be corrected', () => {
+    expect(changeHoleLabel(markScore(12, 4), 3)).toBe('Change hole 12 score');
+    expect(changeHoleLabel(markScore(12, 4), 12)).toBeNull();
+  });
+
+  it('allows overlays only on a registered metric plate', () => {
+    expect(resolveHoleImagery('high-cedars', 8, 'tactical').allowOverlays).toBe(true);
+    expect(resolveHoleImagery('high-cedars', 8, 'cinematic').registration).toBe('validated');
+    expect(resolveHoleImagery('auburn', 3, 'tactical')).toMatchObject({ metric: false, allowOverlays: false, registration: 'none' });
   });
 });
 
@@ -166,7 +140,7 @@ describe('hole screen elementFromPoint', () => {
     const seed = JSON.stringify({ version: 1, settings: { onboarded: true, voice: 'chirpy', handsFree: false, callouts: false, displayName: 'Mike' } });
     await cdp.send('Page.enable', {}, session);
     await cdp.send('Runtime.enable', {}, session);
-    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('coopr.device.v1', ${JSON.stringify(seed)});` }, session);
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.clear(); localStorage.setItem('coopr.device.v1', ${JSON.stringify(seed)});` }, session);
     const failures: string[] = [];
     try {
       for (const course of ['cedars', 'auburn']) {
@@ -179,35 +153,47 @@ describe('hole screen elementFromPoint', () => {
             const result = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, session);
             return (result.result as { value?: unknown }).value;
           };
-          const names = ['Change tee', 'Previous hole', 'Next hole', 'Ask', 'Full tools: GPS, voice, shot marks', 'Exit'];
+          const card = await read(`document.body.innerText.includes('CARD YARDS')`) as boolean;
+          if (!card) failures.push(`${course} ${size.width} missing card yards label`);
+          const names = ['Change tee', 'Previous hole', 'Next hole', 'Score', 'Full tools: GPS, voice, shot marks', 'Exit', 'COOPR caddie'];
           for (const name of names) {
             const hit = await read(`(${HIT_SCRIPT}).probe(${JSON.stringify(name)})`) as { missing?: boolean; w: number; h: number; owner: string | null };
             if (hit.missing || hit.w < 56 || hit.h < 56 || hit.owner !== name) failures.push(`${course} ${size.width} ${name} ${JSON.stringify(hit)}`);
           }
+          const scoreBox = await read(`(() => { const el = document.querySelector('[aria-label="Score"]'); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`) as { x: number; y: number };
+          await read(`(${HIT_SCRIPT}).click('Score')`);
+          await new Promise((resolve) => setTimeout(resolve, 40));
+          const birdie = await read(`(${HIT_SCRIPT}).probe('Birdie')`) as { missing?: boolean; w: number; h: number; owner: string | null };
+          if (birdie.missing || birdie.h < 56 || birdie.owner !== 'Birdie') failures.push(`${course} ${size.width} Birdie ${JSON.stringify(birdie)}`);
           await read(`(${HIT_SCRIPT}).click('Birdie')`);
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          const undo = await read(`(${HIT_SCRIPT}).probe('Undo')`) as { missing?: boolean; w: number; h: number; owner: string | null };
-          if (undo.missing || undo.w < 56 || undo.h < 56 || undo.owner !== 'Undo') failures.push(`${course} ${size.width} Undo ${JSON.stringify(undo)}`);
+          await new Promise((resolve) => setTimeout(resolve, 40));
+          const undo = await read(`(${HIT_SCRIPT}).probe('Undo')`) as { missing?: boolean; h: number; owner: string | null; missing?: boolean };
+          if (undo.missing || undo.h < 56 || undo.owner !== 'Undo') failures.push(`${course} ${size.width} Undo ${JSON.stringify(undo)}`);
           await read(`(${HIT_SCRIPT}).click('Undo')`);
-          await new Promise((resolve) => setTimeout(resolve, 50));
           const scoreText = await read(`(document.querySelector('[aria-label="Score"]') || {}).innerText || ''`) as string;
           if (scoreText.trim() !== 'Score') failures.push(`${course} ${size.width} Undo click left "${scoreText}"`);
+          await read(`(${HIT_SCRIPT}).click('COOPR caddie')`);
           await read(`(${HIT_SCRIPT}).click('Ask')`);
-          await new Promise((resolve) => setTimeout(resolve, 80));
           const asked = await read(`document.body.innerText.includes('Close caddie') || !!document.querySelector('[aria-label="Typed ask"]')`) as boolean;
           if (!asked) failures.push(`${course} ${size.width} Ask did not open the caddie`);
           await read(`(${HIT_SCRIPT}).click('Close caddie')`);
-          await new Promise((resolve) => setTimeout(resolve, 40));
+          await read(`(${HIT_SCRIPT}).click('Score')`);
           await read(`(${HIT_SCRIPT}).click('Birdie')`);
           await read(`(${HIT_SCRIPT}).click('Next hole')`);
-          await cdp.send('Runtime.evaluate', { expression: `new Promise((resolve) => { const start = Date.now(); const tick = () => [...document.querySelectorAll('[aria-label]')].some((el) => (el.getAttribute('aria-label') || '').startsWith('Change hole')) ? resolve(true) : Date.now() - start > 2000 ? resolve(false) : setTimeout(tick, 50); tick(); })`, awaitPromise: true }, session);
           const changeName = await read(`[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')).find((label) => (label || '').startsWith('Change hole')) || ''`) as string;
-          const change = await read(`(${HIT_SCRIPT}).probe(${JSON.stringify(changeName)})`) as { missing?: boolean; w: number; h: number; owner: string | null };
-          const tee = await read(`(${HIT_SCRIPT}).probe('Change tee')`) as { owner: string | null };
-          const prev = await read(`(${HIT_SCRIPT}).probe('Previous hole')`) as { owner: string | null };
-          if (!changeName || change.missing || change.h < 56 || change.owner !== changeName) failures.push(`${course} ${size.width} Change ${changeName} ${JSON.stringify(change)}`);
-          if (tee.owner !== 'Change tee') failures.push(`${course} ${size.width} Tee covered by ${tee.owner}`);
-          if (prev.owner !== 'Previous hole') failures.push(`${course} ${size.width} Prev covered by ${prev.owner}`);
+          if (changeName !== 'Change hole 1 score') failures.push(`${course} ${size.width} change named "${changeName}"`);
+          await read(`(${HIT_SCRIPT}).click('Choose hole')`);
+          const covered = await read(`(() => { const top = document.elementFromPoint(${scoreBox.x}, ${scoreBox.y}); const owner = top && top.closest ? top.closest('[aria-label]') : null; return owner ? owner.getAttribute('aria-label') : ''; })()`) as string;
+          if (covered === 'Score' || covered === 'Raise score') failures.push(`${course} ${size.width} picker left ${covered} on top`);
+          for (let number = 1; number <= 18; number += 1) {
+            const open = await read(`!!document.querySelector('[aria-label="Hole ${number}"]')`) as boolean;
+            if (!open) await read(`(${HIT_SCRIPT}).click('Choose hole')`);
+            const hit = await read(`(${HIT_SCRIPT}).probe('Hole ${number}')`) as { missing?: boolean; w: number; h: number; owner: string | null };
+            if (hit.missing || hit.w < 56 || hit.h < 56 || hit.owner !== `Hole ${number}`) failures.push(`${course} ${size.width} hole ${number} ${JSON.stringify(hit)}`);
+            await read(`(${HIT_SCRIPT}).click('Hole ${number}')`);
+            const shown = await read(`(document.querySelector('[aria-label="Choose hole"]') || {}).innerText || ''`) as string;
+            if (shown.trim() !== String(number)) failures.push(`${course} ${size.width} selected ${number} showed "${shown.trim()}"`);
+          }
         }
       }
     } finally {
@@ -216,5 +202,5 @@ describe('hole screen elementFromPoint', () => {
       await new Promise((resolve) => server.close(() => resolve(undefined)));
     }
     expect(failures).toEqual([]);
-  }, 90000);
+  }, 180000);
 });

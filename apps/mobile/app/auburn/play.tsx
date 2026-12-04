@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -14,6 +14,7 @@ import {
   hazardsForTee,
   notesFor,
   playTitle,
+  caddieSummary,
   presentCaddie,
   selectPlayLine,
   strokeIndexFor,
@@ -24,6 +25,8 @@ import { colors, font, type as typeScale } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
 import { archiveRound } from '../../src/analysis/archive';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
+import { HolePicture } from '../../src/imagery/picture';
+import type { ImageryView } from '../../src/imagery/resolve';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
@@ -49,6 +52,7 @@ export default function AuburnPlay() {
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
+  const [view, setView] = useState<ImageryView>('cinematic');
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
 
   useEffect(() => {
@@ -195,10 +199,21 @@ export default function AuburnPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<FittedCover source={auburnRender(hole.hole)} label={`Hole ${hole.hole} at Auburn`} />}
+        background={<HolePicture course="auburn" hole={hole.hole} kind={view} label={`Hole ${hole.hole} at Auburn`} />}
+        courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
+        teeName={tee}
         yardage={distances.center}
+        yardageSource="Card"
+        playsLike={plays.yards}
+        front={distances.front}
+        back={distances.back}
+        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Sky'}
+        onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
+        caddieLine={caddieSummary(caddie)}
+        view={view}
+        onView={setView}
         onSelectHole={(number) => setHoleNumber(number)}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
@@ -212,34 +227,20 @@ export default function AuburnPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        corner={sky.available ? (
-          <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather" onPress={() => void Linking.openURL(sky.attribution.legalUrl)} style={styles.appleChip}>
-            {sky.attribution.logoLightUrl ? (
-              <Image source={{ uri: sky.attribution.logoLightUrl }} resizeMode="contain" style={styles.appleMark} />
-            ) : (
-              <Text style={styles.appleText}> Weather</Text>
-            )}
-          </Pressable>
-        ) : null}
+        strategy={
+          <View style={styles.plays}>
+            {caddie.plays.map((item) => (
+              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={playTitle(item.id)} accessibilityState={{ selected: item.id === lineId }} onPress={() => setLineId(selectPlayLine(lineId, item.id, caddie.plays.map((line) => line.id)))} style={[styles.play, item.id === lineId && styles.lineOn]}>
+                <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
+                <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
+              </Pressable>
+            ))}
+          </View>
+        }
         notes={
           <View>
             {calledClub ? <Text style={styles.note}>{calledClub}</Text> : null}
-            <View style={styles.plays}>
-              {caddie.notice ? <Text style={styles.note}>{caddie.notice}</Text> : null}
-              {caddie.plays.map((item) => (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={playTitle(item.id)}
-                  accessibilityState={{ selected: item.id === lineId }}
-                  onPress={() => setLineId(selectPlayLine(lineId, item.id, caddie.plays.map((line) => line.id)))}
-                  style={[styles.play, item.id === lineId && styles.lineOn]}
-                >
-                  <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
-                  <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
-                </Pressable>
-              ))}
-            </View>
+            {caddie.notice ? <Text style={styles.note}>{caddie.notice}</Text> : null}
             {selectedLine ? (
               <Text style={styles.note} numberOfLines={2}>
                 {`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}${selectedLine.playsLikeYards != null ? ` · Plays like ${selectedLine.playsLikeYards} Estimated` : ''}`}
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
   finishText: { color: colors.navy, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
   secondary: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: colors.navy, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
-  sheetScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(11,31,58,0.35)', justifyContent: 'flex-end' },
+  sheetScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4,10,24,0.55)', justifyContent: 'flex-end', zIndex: 60 },
   sheet: { backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   teeHit: { minHeight: 56, justifyContent: 'center' },
   summaryWrap: { flex: 1, justifyContent: 'flex-end', padding: 16 },

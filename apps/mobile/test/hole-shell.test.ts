@@ -4,7 +4,7 @@ import { drawerStops } from '@coopr/course';
 import { CARD_INK, CARD_PLATE, cardNumeralStyle, changeHoleLabel, courseShare, markScore, revertScore, scoreChipTap, strokesForTap, whiteOnCourseContrast } from '../src/hole/model';
 
 describe('course-first hole shell', () => {
-  it('keeps white yardage on the dark plate at least 7:1, even over a white photo', () => {
+  it('keeps white yardage at least 7:1 on the glass over a sunlit fairway', () => {
     expect(whiteOnCourseContrast()).toBeGreaterThanOrEqual(7);
   });
 

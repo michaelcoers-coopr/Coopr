@@ -7,6 +7,7 @@ import {
   type PlayLineId,
   highCedarsCourse,
   highCedarsStrokeIndex,
+  caddieSummary,
   presentCaddie,
   buildPlayLines,
   playTitle,
@@ -18,7 +19,8 @@ import { calendarDate } from '@coopr/games';
 import { archiveRound } from '../../src/analysis/archive';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
 import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
-import { HoleAerial } from '../../src/hole/aerial';
+import { HolePicture } from '../../src/imagery/picture';
+import type { ImageryView } from '../../src/imagery/resolve';
 import { useLocalStore } from '../../src/local-store';
 import { planCedarsSync, shareHighCedarsRound, shouldArchiveRound } from '../../src/round-bridge';
 import { AERIAL_MARKER_SKIPPED, aerialHoleCreditLine } from '../../src/aerial/project';
@@ -42,6 +44,7 @@ export default function CedarsPlay() {
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
+  const [view, setView] = useState<ImageryView>('cinematic');
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
 
@@ -206,10 +209,21 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HoleAerial hole={hole.hole} label={`Hole ${hole.hole} at High Cedars`} />}
+        background={<HolePicture course="high-cedars" hole={hole.hole} kind={view} label={`Hole ${hole.hole} at High Cedars`} />}
+        courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
+        teeName={tee}
         yardage={hole.yards[tee]}
+        yardageSource="Card"
+        playsLike={caddie.plays.find((item) => item.id === 'balanced')?.playsLikeYards ?? null}
+        front={hole.frontFromLineEndYd == null || hole.lineMissing ? null : Math.round(hole.yards[tee] + hole.frontFromLineEndYd)}
+        back={hole.backFromLineEndYd == null || hole.lineMissing ? null : Math.round(hole.yards[tee] + hole.backFromLineEndYd)}
+        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Sky'}
+        onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
+        caddieLine={caddieSummary(caddie)}
+        view={view}
+        onView={setView}
         onSelectHole={(number) => setHoleNumber(number)}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
@@ -224,29 +238,19 @@ export default function CedarsPlay() {
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         credit={aerialHoleCreditLine()}
-        corner={sky.available ? (
-          <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather" onPress={() => void Linking.openURL(sky.attribution.legalUrl)} style={styles.appleChip}>
-            <Text style={styles.appleText}> Weather</Text>
-          </Pressable>
-        ) : null}
+        strategy={
+          <View style={styles.plays}>
+            {caddie.plays.map((item) => (
+              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={playTitle(item.id)} accessibilityState={{ selected: item.id === lineId }} onPress={() => setLineId(selectPlayLine(lineId, item.id, caddie.plays.map((line) => line.id)))} style={[styles.play, item.id === lineId && styles.lineOn]}>
+                <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
+                <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
+              </Pressable>
+            ))}
+          </View>
+        }
         notes={
           <View>
             {caddie.notice ? <Text style={styles.note}>{caddie.notice}</Text> : null}
-            <View style={styles.plays}>
-              {caddie.plays.map((item) => (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={playTitle(item.id)}
-                  accessibilityState={{ selected: item.id === lineId }}
-                  onPress={() => setLineId(selectPlayLine(lineId, item.id, caddie.plays.map((line) => line.id)))}
-                  style={[styles.play, item.id === lineId && styles.lineOn]}
-                >
-                  <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
-                  <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
-                </Pressable>
-              ))}
-            </View>
             {selectedLine ? <Text style={styles.note} numberOfLines={2}>{`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}`}</Text> : null}
             {hole.unverified.map((note) => <Text key={note} style={styles.note}>{note}</Text>)}
             <Text style={styles.note}>{AERIAL_MARKER_SKIPPED}</Text>
@@ -312,7 +316,7 @@ const styles = StyleSheet.create({
   finishText: { color: colors.navy, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
   secondary: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: colors.navy, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
-  sheetScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(11,31,58,0.35)', justifyContent: 'flex-end' },
+  sheetScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4,10,24,0.55)', justifyContent: 'flex-end', zIndex: 60 },
   sheet: { backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   teeHit: { minHeight: 56, justifyContent: 'center' },
   summaryWrap: { flex: 1, justifyContent: 'flex-end', padding: 16 },

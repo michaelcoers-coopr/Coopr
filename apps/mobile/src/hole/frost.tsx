@@ -23,7 +23,7 @@ export function Frost({ children, style }: { children?: ReactNode; style?: Style
 }
 
 const styles = StyleSheet.create({
-  plate: { overflow: 'hidden', backgroundColor: CARD_PLATE },
+  plate: { overflow: 'hidden', backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   wash: { backgroundColor: CARD_PLATE },
   webBlur: { backgroundColor: 'transparent', backdropFilter: 'blur(18px)' } as ViewStyle,
 });

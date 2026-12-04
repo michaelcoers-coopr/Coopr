@@ -17,7 +17,7 @@ export {
 } from './auburn';
 export type { AuburnCourse, AuburnHole, AuburnTee, DrawerStop, HoleDistances } from './auburn';
 export { besideTheLine, buildPlayLines, clubCall, hazardsForTee, holePlan, planFromLatLon, playTitle, pointAtFraction, rankedHazards, selectPlayLine } from './lines';
-export { playOnLine, presentCaddie } from './caddie-view';
+export { caddieSummary, playOnLine, presentCaddie } from './caddie-view';
 export type { CaddiePlayView, CaddieView } from './caddie-view';
 export type { PlanPoint, PlayLine, PlayLineId } from './lines';
 export { commercialCourseStub } from './commercial';

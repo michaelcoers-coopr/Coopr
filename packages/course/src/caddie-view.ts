@@ -38,7 +38,26 @@ export interface CaddiePlayView {
 
 export interface CaddieView {
   plays: CaddiePlayView[];
-  notice: 'Insufficient data' | null;
+  /** What is missing, and what still applies. Null when a tee strategy is on the card. */
+  notice: string | null;
+}
+
+/** One line for the dock. A real tee play, or an honest gap. Never a made-up target. */
+export function caddieSummary(view: CaddieView): string {
+  const tee = view.plays.find((play) => play.id !== 'balanced');
+  if (tee) return `${tee.title} · ${tee.carryYards} ${tee.carryLabel}`;
+  if (view.notice) return view.notice;
+  if (view.plays.some((play) => play.id === 'balanced')) return 'Card distance to the green';
+  return 'No card distance for this tee.';
+}
+
+function strategyGap(input: { lineYards: number | null; greenYards: number | null }, dropped: readonly PlayLine[]): string {
+  const parts = ['No strategy for this tee yet.'];
+  if (input.greenYards != null && input.greenYards > 0) parts.push('The card distance to the green still applies.');
+  const hazard = dropped.map((line) => line.hazard).find((item): item is string => item != null && item.length > 0);
+  if (hazard) parts.push(`Known hazard: ${hazard}.`);
+  else if (input.lineYards == null) parts.push('This hole has no mapped line.');
+  return parts.join(' ');
 }
 
 function toView(line: PlayLine): CaddiePlayView {
@@ -61,6 +80,6 @@ export function presentCaddie(lines: readonly PlayLine[], input: { par: number; 
   const dropped = input.par <= 3 ? [] : offered.filter((line) => !playOnLine({ ...input, role: 'tee', targetYards: line.carryYards }));
   return {
     plays: [...(primary ? [primary] : []), ...tee.map(toView)],
-    notice: dropped.length > 0 && tee.length === 0 ? 'Insufficient data' : null,
+    notice: dropped.length > 0 && tee.length === 0 ? strategyGap(input, dropped) : null,
   };
 }

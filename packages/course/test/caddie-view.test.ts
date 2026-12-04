@@ -26,7 +26,11 @@ describe('caddie presentation', () => {
     expect(view(18, 'white').plays.map((play) => play.carryYards)).toEqual([514]);
     expect(view(18, 'gold').plays.map((play) => play.carryYards)).toEqual([433]);
     expect(view(18, 'red').plays.map((play) => play.carryYards)).toEqual([423]);
-    for (const number of [15, 16, 18]) expect(view(number).notice).toBe('Insufficient data');
+    for (const number of [15, 16, 18]) {
+      expect(view(number).notice).toContain('No strategy for this tee yet.');
+      expect(view(number).notice).toContain('card distance');
+      expect(view(number).notice).not.toContain('Insufficient data');
+    }
   });
 
   it('keeps a card line when the hole line is missing and there is no tee shot to reject', () => {
