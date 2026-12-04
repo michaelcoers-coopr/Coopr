@@ -5,7 +5,7 @@ import { drawerStops, moveDrawer, snapDrawer, type DrawerStop } from '@coopr/cou
 import { colors, font } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
 import { Frost } from './frost';
-import { type ScoreTap, strokesForTap } from './model';
+import { cardNumeralStyle, changeHoleLabel, scoreChipTap, type ScoreMark, type ScoreTap, strokesForTap } from './model';
 
 export interface HoleShellProps {
   background: ReactNode;
@@ -16,6 +16,11 @@ export interface HoleShellProps {
   corner?: ReactNode;
   strokes: number | null;
   onScore: (next: number | null) => void;
+  /** Last score, including after the player has walked on. */
+  revision?: ScoreMark | null;
+  onRevert?: () => void;
+  onPrevious?: () => void;
+  onTee?: () => void;
   onExit: () => void;
   onNext: () => void;
   nextLabel: string;
@@ -31,9 +36,8 @@ export function HoleShell(props: HoleShellProps) {
   const insets = useSafeAreaInsets();
   const [drawer, setDrawer] = useState<DrawerStop>('peek');
   const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const [undo, setUndo] = useState<{ value: number | null } | null>(null);
+  const [toastOn, setToastOn] = useState(false);
   const dragStart = useRef(0);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const peekNeed = height < 700 ? 160 : 220;
   const stops = drawerStops(height, peekNeed);
   const shown = dragHeight ?? stops[drawer];
@@ -42,9 +46,15 @@ export function HoleShell(props: HoleShellProps) {
   shownRef.current = shown;
   stopsRef.current = stops;
 
-  useEffect(() => () => {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-  }, []);
+  useEffect(() => {
+    if (!props.revision || props.revision.hole !== props.hole) {
+      setToastOn(false);
+      return;
+    }
+    setToastOn(true);
+    const id = setTimeout(() => setToastOn(false), UNDO_MS);
+    return () => clearTimeout(id);
+  }, [props.revision, props.hole]);
 
   const pan = useRef(
     PanResponder.create({
@@ -67,33 +77,45 @@ export function HoleShell(props: HoleShellProps) {
 
   const commit = (tap: ScoreTap) => {
     const previous = props.strokes;
-    props.onScore(strokesForTap(previous, props.par, tap));
-    setUndo({ value: previous });
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS);
+    const next = strokesForTap(previous, props.par, tap);
+    if (next === previous) return;
+    props.onScore(next);
   };
 
-  const restore = () => {
-    if (!undo) return;
-    props.onScore(undo.value);
-    setUndo(null);
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-  };
+  const changeLabel = props.revision && props.onRevert ? changeHoleLabel(props.revision, props.hole) : null;
+  const numerals = cardNumeralStyle(display);
 
   return (
     <View style={styles.root}>
       {props.background}
-      <Frost style={[styles.card, { top: insets.top + 8 }]}>
-        <Text style={[styles.hole, { fontFamily: display }]}>{props.hole}</Text>
-        <View>
-          <Text style={styles.meta}>{`PAR ${props.par}`}</Text>
-          <Text style={[styles.yards, { fontFamily: display }]}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
-        </View>
-      </Frost>
+      <View style={[styles.topRow, { top: insets.top + 8 }]}>
+        <Frost style={styles.card}>
+          <Text style={[styles.hole, numerals]}>{props.hole}</Text>
+          <View style={styles.cardCopy}>
+            <Text style={styles.meta}>{`PAR ${props.par}`}</Text>
+            <Text style={[styles.yards, numerals]}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
+          </View>
+        </Frost>
+        {props.onPrevious ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Previous hole" onPress={props.onPrevious} style={styles.topHit}>
+            <Text style={styles.topHitText}>Prev</Text>
+          </Pressable>
+        ) : null}
+        {props.onTee ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Change tee" onPress={props.onTee} style={styles.topHit}>
+            <Text style={styles.topHitText}>Tee</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {props.corner}
-      {undo ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={restore} style={[styles.toast, { top: insets.top + 84 }]}>
+      {toastOn && props.onRevert ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={props.onRevert} style={[styles.toast, { top: insets.top + 72 }]}>
           <Text style={styles.toastText}>Undo</Text>
+        </Pressable>
+      ) : null}
+      {changeLabel && props.onRevert ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={props.onRevert} style={[styles.change, { top: insets.top + 72 }]}>
+          <Text style={styles.toastText}>{changeLabel}</Text>
         </Pressable>
       ) : null}
       <View style={[styles.drawer, { height: shown, bottom: Math.max(insets.bottom, 0) }]}>
@@ -110,7 +132,7 @@ export function HoleShell(props: HoleShellProps) {
         </View>
         <View style={styles.row}>
           <Tap label="Exit" onPress={props.onExit} />
-          <Tap label="Score" text={props.strokes == null ? 'Score' : String(props.strokes)} accent face={display} onPress={() => commit('par')} />
+          <Tap label="Score" text={props.strokes == null ? 'Score' : String(props.strokes)} accent face={display} onPress={() => { scoreChipTap(props.strokes, props.par); }} />
           <Tap label={props.nextLabel} text={props.nextLabel === 'Finish' ? 'Finish' : 'Next'} onPress={props.onNext} />
           {drawer === 'peek' ? <Tap label="More notes" text="Notes" onPress={() => setDrawer('half')} /> : <Tap label="Fewer notes" text="Less" onPress={() => setDrawer((value) => moveDrawer(value, 'collapse'))} />}
         </View>
@@ -129,21 +151,14 @@ function Tap({ label, text, onPress, accent, face }: { label: string; text?: str
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.navy, overflow: 'hidden' },
-  card: {
-    position: 'absolute',
-    left: 10,
-    right: 132,
-    minHeight: 72,
-    maxHeight: 76,
-    borderRadius: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-  },
-  hole: { color: colors.navy, fontSize: 48, lineHeight: 48 },
+  topRow: { position: 'absolute', left: 10, right: 10, height: 56, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 5 },
+  card: { flex: 1, minWidth: 0, height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
+  cardCopy: { flex: 1, minWidth: 0 },
+  topHit: { width: 56, height: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  topHitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
+  hole: { fontSize: 40, lineHeight: 40 },
   meta: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  yards: { color: colors.navy, fontSize: 36, lineHeight: 36 },
+  yards: { fontSize: 28, lineHeight: 28 },
   toast: {
     position: 'absolute',
     alignSelf: 'center',
@@ -155,7 +170,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toastText: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
+  toastText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
+  change: {
+    position: 'absolute',
+    left: 10,
+    maxWidth: '70%',
+    minHeight: 56,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 5,
+  },
   drawer: {
     position: 'absolute',
     left: 0,

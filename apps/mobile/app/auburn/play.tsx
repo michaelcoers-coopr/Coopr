@@ -18,6 +18,7 @@ import { archiveRound } from '../../src/analysis/archive';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
+import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { HoleShell } from '../../src/hole/shell';
 import { useDisplayFace } from '../../src/design/display-font';
 
@@ -33,6 +34,7 @@ export default function AuburnPlay() {
   const [teesOpen, setTeesOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [strokes, setStrokes] = useState<Array<number | null>>(saved?.strokes ?? EMPTY);
+  const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
@@ -83,7 +85,16 @@ export default function AuburnPlay() {
   const toPar = auburnCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
 
   const setHoleScore = (next: number | null) => {
+    const previous = strokes[hole.hole - 1] ?? null;
+    if (next === previous) return;
+    setRevision(markScore(hole.hole, previous));
     setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? next : value)));
+  };
+
+  const revert = () => {
+    if (!revision) return;
+    setStrokes((current) => revertScore(current, revision));
+    setRevision(null);
   };
 
   const finish = () => {
@@ -141,11 +152,15 @@ export default function AuburnPlay() {
         yardage={distances.center}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
+        revision={revision}
+        onRevert={revert}
+        onPrevious={() => setHoleNumber((value) => Math.max(1, value - 1))}
+        onTee={() => setTeesOpen(true)}
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         corner={sky.available ? (
-          <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather" onPress={() => void Linking.openURL(sky.attribution.legalUrl)} style={[styles.appleChip, { top: insets.top + 8 }]}>
+          <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather" onPress={() => void Linking.openURL(sky.attribution.legalUrl)} style={[styles.appleChip, { top: insets.top + 72 }]}>
             {sky.attribution.logoDarkUrl ? (
               <Image source={{ uri: sky.attribution.logoDarkUrl }} resizeMode="contain" style={styles.appleMark} />
             ) : (
@@ -155,9 +170,6 @@ export default function AuburnPlay() {
         ) : null}
         notes={
           <View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous hole" disabled={hole.hole === 1} onPress={() => setHoleNumber((value) => Math.max(1, value - 1))} style={styles.secondary}>
-              <Text style={styles.secondaryText}>Previous hole</Text>
-            </Pressable>
             <Text style={styles.tip}>{hole.tip}</Text>
             <Text style={styles.section}>CADDIE</Text>
             <Text style={styles.body}>{hole.secret}</Text>
@@ -175,9 +187,7 @@ export default function AuburnPlay() {
             {notesFor(hole, ['green', 'pins']).map((note) => (
               <Text key={note.text} style={styles.body}>{note.text}</Text>
             ))}
-            <Pressable accessibilityRole="button" accessibilityLabel="Change tee" onPress={() => setTeesOpen(true)} style={styles.primary}>
-              <Text style={styles.primaryText}>{`Tee · ${tee}`}</Text>
-            </Pressable>
+            <Text style={styles.body}>{`Tee · ${tee}`}</Text>
             {sky.available ? <Text style={{ transform: [{ rotate: `${arrow}deg` }], color: colors.navy, fontSize: 16 }}>▲</Text> : null}
           </View>
         }
