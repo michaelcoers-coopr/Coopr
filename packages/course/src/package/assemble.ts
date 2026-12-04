@@ -1,6 +1,7 @@
 import { highCedarsCourse, HIGH_CEDARS_GOLD_PRINTED_TOTAL } from '../high-cedars-course';
 import { auburnCourse } from '../auburn';
-import { COURSE_SCHEMA, type CoursePackage, type GeorefRecord, type ImageRecord, type SourceRights, type StorageRef } from './types';
+import { storageRef } from './masters';
+import { COURSE_SCHEMA, type CoursePackage, type GeorefRecord, type ImageRecord, type SourceRights } from './types';
 
 export interface AssetFact {
   file: string;
@@ -25,8 +26,6 @@ export interface GeorefRow {
   tests: readonly { name: string; lat: number; lng: number; expectedPx: readonly [number, number] }[];
 }
 
-const provisional = (uri: string, note: string): StorageRef => ({ uri, provisional: true, note });
-
 function image(view: 'cinematic' | 'tactical', fact: AssetFact, provenanceRef: string[], captureDate: string | null, disclosure: string | null): ImageRecord {
   return {
     view,
@@ -39,13 +38,22 @@ function image(view: 'cinematic' | 'tactical', fact: AssetFact, provenanceRef: s
     captureDate,
     disclosure,
     provenanceRef,
-    storage: provisional(`repo://${fact.file}`, 'V1 delivery file already in the repo. Masters are not stored here.'),
+    storage: storageRef({
+      assetId: fact.file,
+      sourceRef: provenanceRef[0] ?? view,
+      version: 'delivery',
+      sha256: fact.sha256,
+      scheme: 'repo',
+      note: 'V1 delivery file already in the repo. Originals and full-resolution masters are not stored here.',
+    }),
   };
 }
 
-function base(id: string, name: string): Pick<CoursePackage, 'schema' | 'delivery' | 'version' | 'contentHash' | 'approval'> {
+function base(id: string, name: string): Pick<CoursePackage, 'schema' | 'id' | 'name' | 'delivery' | 'version' | 'contentHash' | 'approval'> {
   return {
     schema: COURSE_SCHEMA,
+    id,
+    name,
     delivery: 'bundled-static-v1',
     version: '1.0.0',
     contentHash: '',
@@ -63,13 +71,18 @@ export function assembleAuburn(facts: Record<number, AssetFact>): CoursePackage 
     derivativeRestrictions: 'Not for AI generation or distribution.',
     rightsState: 'quarantined',
     quarantineReason: 'Licence unresolved. Quarantined. Not for AI generation or distribution.',
-    storage: provisional('provisional://box/originals/auburn/flyover/', 'Current box/export path. The durable store is not chosen.'),
+    storage: storageRef({
+      assetId: 'auburn/google-earth-stills',
+      sourceRef: 'google-earth-stills',
+      version: 'unrecorded',
+      sha256: null,
+      scheme: 'file',
+      note: 'Originals live under COOPR_MASTERS_DIR, outside git and the app bundle. An r2 locator would use this same asset id. Not fetched.',
+    }),
   };
   return {
-    ...base('auburn', 'Auburn Golf Course'),
-    id: 'auburn',
+    ...base('auburn', auburnCourse.name),
     aliases: [],
-    name: auburnCourse.name,
     locality: auburnCourse.locality,
     region: auburnCourse.region,
     country: 'US',
@@ -91,7 +104,14 @@ export function assembleAuburn(facts: Record<number, AssetFact>): CoursePackage 
         commercialUse: 'pending',
         derivativeRestrictions: 'Do not alter printed yardages.',
         rightsState: 'unresolved',
-        storage: provisional('repo://packages/course/src/fixtures/auburn/course.json', 'Shipped scorecard fixture.'),
+        storage: storageRef({
+          assetId: 'packages/course/src/fixtures/auburn/course.json',
+          sourceRef: 'auburn-card-2022',
+          version: '2022',
+          sha256: null,
+          scheme: 'repo',
+          note: 'Shipped scorecard fixture.',
+        }),
       },
       {
         id: 'auburn-illustration',
@@ -101,7 +121,14 @@ export function assembleAuburn(facts: Record<number, AssetFact>): CoursePackage 
         commercialUse: 'pending',
         derivativeRestrictions: 'Delivery JPEG only. No tactical registration.',
         rightsState: 'unresolved',
-        storage: provisional('repo://apps/mobile/assets/courses/auburn/', 'Shipped cinematic JPEGs.'),
+        storage: storageRef({
+          assetId: 'apps/mobile/assets/courses/auburn',
+          sourceRef: 'auburn-illustration',
+          version: 'delivery',
+          sha256: null,
+          scheme: 'repo',
+          note: 'Shipped cinematic JPEGs. Per-hole sha256 is on the image record.',
+        }),
       },
     ],
     attribution: { short: 'Illustration: Auburn GC', long: auburnCourse.attribution.card },
@@ -128,10 +155,8 @@ export function assembleAuburn(facts: Record<number, AssetFact>): CoursePackage 
 export function assembleHighCedars(facts: Record<number, AssetFact>, rows: readonly GeorefRow[]): CoursePackage {
   const byHole = new Map(rows.map((row) => [row.hole, row]));
   return {
-    ...base('high-cedars', 'High Cedars'),
-    id: 'high-cedars',
+    ...base('high-cedars', highCedarsCourse.name),
     aliases: ['high-cedars-orting', '2d198fce-e499-4e5e-9372-5329346fa54d'],
-    name: highCedarsCourse.name,
     locality: highCedarsCourse.locality,
     region: highCedarsCourse.region,
     country: 'US',
@@ -164,7 +189,14 @@ export function assembleHighCedars(facts: Record<number, AssetFact>, rows: reado
         commercialUse: 'pending',
         derivativeRestrictions: 'Do not alter printed hole yardages.',
         rightsState: 'unresolved',
-        storage: provisional('repo://packages/course/src/high-cedars-course.ts', 'Card digits already in the app.'),
+        storage: storageRef({
+          assetId: 'packages/course/src/high-cedars-course.ts',
+          sourceRef: 'hc-card-2019',
+          version: '2019',
+          sha256: null,
+          scheme: 'repo',
+          note: 'Card digits already in the app.',
+        }),
       },
       {
         id: 'usda-naip-2023',
@@ -174,7 +206,14 @@ export function assembleHighCedars(facts: Record<number, AssetFact>, rows: reado
         commercialUse: 'pending',
         derivativeRestrictions: 'Corrected tonal derivative of the 2023-08-16 scene. Not a new survey.',
         rightsState: 'unresolved',
-        storage: provisional('provisional://export/hc-corrected/', 'Corrected plates were exported into the repo as delivery JPEGs. The durable original store is not chosen.'),
+        storage: storageRef({
+          assetId: 'high-cedars/naip-2023/original',
+          sourceRef: 'usda-naip-2023',
+          version: '2023-08-16',
+          sha256: null,
+          scheme: 'file',
+          note: 'Full-resolution original lives under COOPR_MASTERS_DIR. Delivery JPEGs are the repo copies. An r2 locator would use this same asset id. Not fetched.',
+        }),
       },
       {
         id: 'osm-odbl',
@@ -184,7 +223,14 @@ export function assembleHighCedars(facts: Record<number, AssetFact>, rows: reado
         commercialUse: 'pending',
         derivativeRestrictions: 'Share-alike has not been reviewed by counsel.',
         rightsState: 'unresolved',
-        storage: provisional('repo://packages/course/src/high-cedars.ts', 'OSM extract already used by the app.'),
+        storage: storageRef({
+          assetId: 'packages/course/src/high-cedars.ts',
+          sourceRef: 'osm-odbl',
+          version: 'extract',
+          sha256: null,
+          scheme: 'repo',
+          note: 'OSM extract already used by the app.',
+        }),
       },
     ],
     attribution: { short: 'Imagery: NAIP 2023', long: 'Imagery: USDA NAIP, 2023. Geometry © OpenStreetMap contributors, ODbL.' },
@@ -270,9 +316,7 @@ export function assembleSampleLinks(): CoursePackage {
   for (const tee of tees) tee.totalYards = holes.reduce((sum, hole) => sum + (hole.yards[tee.key] ?? 0), 0);
   return {
     ...base('sample-links', 'Sample Links'),
-    id: 'sample-links',
     aliases: [],
-    name: 'Sample Links',
     locality: 'Nowhere',
     region: 'XX',
     country: 'US',
@@ -292,7 +336,14 @@ export function assembleSampleLinks(): CoursePackage {
       commercialUse: 'not-applicable',
       derivativeRestrictions: 'Never publish.',
       rightsState: 'approved',
-      storage: provisional('repo://packages/course/src/package/assemble.ts', 'Generated in memory. No imagery.'),
+      storage: storageRef({
+        assetId: 'packages/course/src/package/assemble.ts',
+        sourceRef: 'sample-links-synthetic',
+        version: 'fixture',
+        sha256: null,
+        scheme: 'repo',
+        note: 'Generated in memory. No imagery.',
+      }),
     }],
     attribution: { short: 'Synthetic fixture', long: 'Sample Links is synthetic and is not a real course.' },
     holes,

@@ -35,9 +35,14 @@
         "auburn-illustration"
       ],
       "storage": {
+        "assetId": "apps/mobile/assets/courses/auburn/auburn-10.jpg",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": "a2cee0d2b61a1845b7adbffff7247d70bf4fbe185de34b0abbe26ebf6bb78eb4",
+        "scheme": "repo",
         "uri": "repo://apps/mobile/assets/courses/auburn/auburn-10.jpg",
-        "provisional": true,
-        "note": "V1 delivery file already in the repo. Masters are not stored here."
+        "provisional": false,
+        "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
       }
     }
   },

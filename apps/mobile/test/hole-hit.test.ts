@@ -24,7 +24,7 @@ describe('hole chrome hits', () => {
 
   it('allows overlays only on a registered metric plate', () => {
     expect(resolveHoleImagery('high-cedars', 8, 'tactical')).toMatchObject({
-      kind: 'tactical', available: true, metric: true, registration: 'validated', allowOverlays: false,
+      kind: 'tactical', available: true, metric: true, registration: 'framing-only', allowOverlays: false,
     });
     expect(resolveHoleImagery('high-cedars', 8, 'cinematic')).toMatchObject({
       kind: 'cinematic', available: false, metric: false, registration: 'none', allowOverlays: false,

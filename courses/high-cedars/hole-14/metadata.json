@@ -37,9 +37,14 @@
         "usda-naip-2023"
       ],
       "storage": {
+        "assetId": "apps/mobile/assets/aerials/corrected/hole14.jpg",
+        "sourceRef": "usda-naip-2023",
+        "version": "delivery",
+        "sha256": "d4101489883e33bc31d622427cee72d606773e4645f5f0a3e12ab975670f45ce",
+        "scheme": "repo",
         "uri": "repo://apps/mobile/assets/aerials/corrected/hole14.jpg",
-        "provisional": true,
-        "note": "V1 delivery file already in the repo. Masters are not stored here."
+        "provisional": false,
+        "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
       }
     }
   },

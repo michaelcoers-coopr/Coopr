@@ -1,8 +1,10 @@
 {
   "schema": "coopr.course/1",
+  "id": "auburn",
+  "name": "Auburn Golf Course",
   "delivery": "bundled-static-v1",
-  "version": "1.0.0",
-  "contentHash": "e52e9abc821485aa8720159719dde20acb80a7eb299ce8870d9d5929de0d6189",
+  "version": "1.0.1",
+  "contentHash": "c2e31adab5dfc7be555497d6b97d6b4d256accd188dce1f6bbb86b70cd760e72",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -12,9 +14,7 @@
       "date": null
     }
   },
-  "id": "auburn",
   "aliases": [],
-  "name": "Auburn Golf Course",
   "locality": "Auburn",
   "region": "WA",
   "country": "US",
@@ -57,9 +57,14 @@
       "rightsState": "quarantined",
       "quarantineReason": "Licence unresolved. Quarantined. Not for AI generation or distribution.",
       "storage": {
-        "uri": "provisional://box/originals/auburn/flyover/",
+        "assetId": "auburn/google-earth-stills",
+        "sourceRef": "google-earth-stills",
+        "version": "unrecorded",
+        "sha256": null,
+        "scheme": "file",
+        "uri": "coopr-master://file/auburn/google-earth-stills",
         "provisional": true,
-        "note": "Current box/export path. The durable store is not chosen."
+        "note": "Originals live under COOPR_MASTERS_DIR, outside git and the app bundle. An r2 locator would use this same asset id. Not fetched."
       }
     },
     {
@@ -71,8 +76,13 @@
       "derivativeRestrictions": "Do not alter printed yardages.",
       "rightsState": "unresolved",
       "storage": {
+        "assetId": "packages/course/src/fixtures/auburn/course.json",
+        "sourceRef": "auburn-card-2022",
+        "version": "2022",
+        "sha256": null,
+        "scheme": "repo",
         "uri": "repo://packages/course/src/fixtures/auburn/course.json",
-        "provisional": true,
+        "provisional": false,
         "note": "Shipped scorecard fixture."
       }
     },
@@ -85,9 +95,14 @@
       "derivativeRestrictions": "Delivery JPEG only. No tactical registration.",
       "rightsState": "unresolved",
       "storage": {
-        "uri": "repo://apps/mobile/assets/courses/auburn/",
-        "provisional": true,
-        "note": "Shipped cinematic JPEGs."
+        "assetId": "apps/mobile/assets/courses/auburn",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/courses/auburn",
+        "provisional": false,
+        "note": "Shipped cinematic JPEGs. Per-hole sha256 is on the image record."
       }
     }
   ],
@@ -149,9 +164,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-1.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "b1fa5cdc522f03e8f16a6728e10a064e28cda83783890b02ce5b7d63fe244509",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-1.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -201,9 +221,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-2.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "9fa384f03a9443ac20bb8af07c54c78437e151d1b1183c8e2caf90fe223d5bb4",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-2.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -253,9 +278,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-3.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7fea74ac8522eb27606bd9d1d577a8b1a941f02fce1699851f362bb45a47cc82",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-3.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -305,9 +335,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-4.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7a225a4d3dfe504a9b7913943b6c60619fac638d3897795d6097d0e3c81a26e1",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-4.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -363,9 +398,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-5.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "e32400baf55049458f178db046f2f484984296f275028de7ec12214530146048",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-5.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -436,9 +476,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-6.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7b7cdd14b7c56ed2bcebf39f1af2ab76f1f70f6911a74f394d030578c063c8c8",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-6.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -519,9 +564,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-7.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "4ce9421f0ea6a82b3a0f4e174731c486a954f6e4900f053f9a53009916682faf",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-7.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -582,9 +632,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-8.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "656deb027178338d764743f7e065404f99b936e94478a3389e0bd8bcdbb70e48",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-8.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -675,9 +730,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-9.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7668cc28d1c81abb845d1e45f3db25da614360b47a1e8d99b6aaf066c546205d",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-9.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -727,9 +787,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-10.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "a2cee0d2b61a1845b7adbffff7247d70bf4fbe185de34b0abbe26ebf6bb78eb4",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-10.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -779,9 +844,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-11.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "49a4ffda9331f2de4a3a9d4a9e5fceb06e3027b9611683ccd7ce9917fe0b6d14",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-11.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -852,9 +922,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-12.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "01766e0cebb5f08b195be77d68aa799494e953ddf418aa396d35dd54463987fd",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-12.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -920,9 +995,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-13.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "659a27c9be034cd5220e089b1d94ed35a2124c7eb39de31f12d40b3fd27c0a82",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-13.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -972,9 +1052,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-14.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "b8896cb49d0aa486bd235e0258071958374e18f9a4e94f4d64f386f69c283fa2",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-14.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1040,9 +1125,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-15.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "3452e81bd8b540e46851348969192876993aa8b75d330192d85325fdf7a1cfd5",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-15.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1108,9 +1198,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-16.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "3416977c587aa1c1f5b2df4173c9be0e37aadf4e7f21fa63b4b0c5b4b5c1f0bc",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-16.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1181,9 +1276,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-17.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "7fa7f9cef8de4da20c85920ad96ec41de7fd8f37546cc8772a9a2ffd0f3cc40f",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-17.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1264,9 +1364,14 @@
             "auburn-illustration"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/courses/auburn/auburn-18.jpg",
+            "sourceRef": "auburn-illustration",
+            "version": "delivery",
+            "sha256": "04b9d4657550497a1a774b8c5a434968d3425d6bad2cc7a565d8ef0515e41db4",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/courses/auburn/auburn-18.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },

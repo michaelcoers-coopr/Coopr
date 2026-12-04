@@ -15,6 +15,7 @@
     "test": "vitest run",
     "courses:build": "vite-node scripts/courses/build.ts",
     "courses:validate": "vite-node scripts/courses/validate.ts",
+    "courses:hash": "vite-node scripts/courses/hash.ts",
     "typecheck": "tsc -b && npm run typecheck -w @coopr/mobile",
     "bundle": "npm run bundle -w @coopr/mobile",
     "preview:publish": "npm run preview:publish -w @coopr/mobile"
@@ -23,6 +24,7 @@
     "@types/node": "^22.10.0",
     "react-test-renderer": "^19.3.0",
     "typescript": "~5.9.2",
+    "vite-node": "2.1.9",
     "vitest": "^2.1.8"
   }
 }

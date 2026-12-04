@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveHoleImagery } from '../src/imagery/resolve';
+import { clampHole, resolveHoleImagery } from '../src/imagery/resolve';
 
 const root = join(import.meta.dirname, '../../..');
 const before = JSON.parse(readFileSync(join(root, 'courses/regression/resolver-before-14fd6d3.json'), 'utf8')) as {
@@ -30,8 +30,15 @@ describe('High Cedars view identity', () => {
       expect(tactical.kind).toBe('tactical');
       expect(tactical.available).toBe(true);
       expect(tactical.metric).toBe(true);
+      expect(tactical.registration).toBe('framing-only');
       expect(tactical.allowOverlays).toBe(false);
     }
+  });
+
+  it('clamps a hole to that course count', () => {
+    expect(clampHole(19, 9)).toBe(9);
+    expect(clampHole(0, 9)).toBe(1);
+    expect(resolveHoleImagery('high-cedars', 19, 'tactical').hole).toBe(18);
   });
 
   it('keeps Auburn from answering a tactical request with the illustration', () => {

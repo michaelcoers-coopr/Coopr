@@ -5,7 +5,7 @@ export interface RegistryPlate {
   date: string | null;
   source: string;
   metric: boolean;
-  registration: 'validated' | 'none';
+  registration: 'validated' | 'framing-only' | 'unvalidated' | 'none';
   allowOverlays: boolean;
 }
 
@@ -31,8 +31,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "shipped",
     "public": true,
     "synthetic": false,
-    "version": "1.0.0",
-    "contentHash": "e52e9abc821485aa8720159719dde20acb80a7eb299ce8870d9d5929de0d6189",
+    "version": "1.0.1",
+    "contentHash": "c2e31adab5dfc7be555497d6b97d6b4d256accd188dce1f6bbb86b70cd760e72",
     "holeCount": 18,
     "attribution": "Illustration: Auburn GC",
     "holes": [
@@ -300,8 +300,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "shipped",
     "public": true,
     "synthetic": false,
-    "version": "1.0.0",
-    "contentHash": "1c6754cbb27cf8931e939a3bd641458ddc30463d106cbdbde37a909721203710",
+    "version": "1.0.1",
+    "contentHash": "688e264c50d62df1d31eca6919f23abbfe4bd9176ef04db25daa58f458bf1369",
     "holeCount": 18,
     "attribution": "Imagery: NAIP 2023",
     "holes": [
@@ -314,7 +314,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -328,7 +328,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -342,7 +342,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -356,7 +356,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -370,7 +370,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -384,7 +384,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -398,7 +398,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -412,7 +412,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -426,7 +426,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -440,7 +440,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -454,7 +454,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -468,7 +468,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -482,7 +482,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -496,7 +496,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -510,7 +510,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -524,7 +524,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -538,7 +538,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -552,7 +552,7 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
             "date": "2023-08-16",
             "source": "tactical",
             "metric": true,
-            "registration": "validated",
+            "registration": "framing-only",
             "allowOverlays": false
           }
         }
@@ -566,8 +566,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "draft",
     "public": false,
     "synthetic": true,
-    "version": "1.0.0",
-    "contentHash": "b5c95258d0acf42285d2b1a9a8d8d16db97e15fa3ca6b25aec927ba5f099a161",
+    "version": "1.0.1",
+    "contentHash": "447fc60a923cbfb7c1a434247b952e5c8ebc59615dc473d675f7223a8071722f",
     "holeCount": 18,
     "attribution": "Synthetic fixture",
     "holes": [

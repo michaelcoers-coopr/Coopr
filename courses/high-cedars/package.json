@@ -1,8 +1,10 @@
 {
   "schema": "coopr.course/1",
+  "id": "high-cedars",
+  "name": "High Cedars Golf Club",
   "delivery": "bundled-static-v1",
-  "version": "1.0.0",
-  "contentHash": "1c6754cbb27cf8931e939a3bd641458ddc30463d106cbdbde37a909721203710",
+  "version": "1.0.1",
+  "contentHash": "688e264c50d62df1d31eca6919f23abbfe4bd9176ef04db25daa58f458bf1369",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -12,12 +14,10 @@
       "date": null
     }
   },
-  "id": "high-cedars",
   "aliases": [
     "high-cedars-orting",
     "2d198fce-e499-4e5e-9372-5329346fa54d"
   ],
-  "name": "High Cedars Golf Club",
   "locality": "Orting",
   "region": "WA",
   "country": "US",
@@ -113,8 +113,13 @@
       "derivativeRestrictions": "Do not alter printed hole yardages.",
       "rightsState": "unresolved",
       "storage": {
+        "assetId": "packages/course/src/high-cedars-course.ts",
+        "sourceRef": "hc-card-2019",
+        "version": "2019",
+        "sha256": null,
+        "scheme": "repo",
         "uri": "repo://packages/course/src/high-cedars-course.ts",
-        "provisional": true,
+        "provisional": false,
         "note": "Card digits already in the app."
       }
     },
@@ -127,9 +132,14 @@
       "derivativeRestrictions": "Corrected tonal derivative of the 2023-08-16 scene. Not a new survey.",
       "rightsState": "unresolved",
       "storage": {
-        "uri": "provisional://export/hc-corrected/",
+        "assetId": "high-cedars/naip-2023/original",
+        "sourceRef": "usda-naip-2023",
+        "version": "2023-08-16",
+        "sha256": null,
+        "scheme": "file",
+        "uri": "coopr-master://file/high-cedars/naip-2023/original",
         "provisional": true,
-        "note": "Corrected plates were exported into the repo as delivery JPEGs. The durable original store is not chosen."
+        "note": "Full-resolution original lives under COOPR_MASTERS_DIR. Delivery JPEGs are the repo copies. An r2 locator would use this same asset id. Not fetched."
       }
     },
     {
@@ -141,8 +151,13 @@
       "derivativeRestrictions": "Share-alike has not been reviewed by counsel.",
       "rightsState": "unresolved",
       "storage": {
+        "assetId": "packages/course/src/high-cedars.ts",
+        "sourceRef": "osm-odbl",
+        "version": "extract",
+        "sha256": null,
+        "scheme": "repo",
         "uri": "repo://packages/course/src/high-cedars.ts",
-        "provisional": true,
+        "provisional": false,
         "note": "OSM extract already used by the app."
       }
     }
@@ -191,9 +206,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole1.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "b2e847dff10f9dfd1f2f053d9e0b4e8880db5166cef554ef689bd1cd6e75af8c",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole1.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -328,9 +348,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole2.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "70b89b0396bb94b394da86ae6cad09812e3395c0196506070e9b165376d16c51",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole2.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -465,9 +490,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole3.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "5b90edec36d52537ac3d5ce8feb8e5fee96bdcad8442139132b90e8781cd622a",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole3.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -602,9 +632,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole4.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "e6cd0af4070efa9ff0978607f99a4eada34045fd69e96ca0d830c4dd5e905139",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole4.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -739,9 +774,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole5.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "6194fbc07695ec32198a80827a22cd0f820a3cc33c6ba962fedbb27a10397035",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole5.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -876,9 +916,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole6.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "7051386738ddf4d89cb5f4fa297fac7b673ee83086463208d56aa20b40609cc5",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole6.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1013,9 +1058,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole7.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "84ddb6fe0c237455a3841b7be51c2eef2c100b58e17be91617edf89bc8b16be3",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole7.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1155,9 +1205,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole8.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "a9cdb7bd64daa182f93a0fb0fc66b1308f0ada1f764242218fcc505fa3a22d93",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole8.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1292,9 +1347,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole9.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "4694b320dc1ee006670ecbbf1b34ba01228fea7291b31b0cdc705d6a80d65ff5",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole9.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1429,9 +1489,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole10.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "2bab99c72e01b175533889266d608fd69b9e531ace24ff72fb6d1ca1c6825171",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole10.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1566,9 +1631,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole11.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "b02365b24469c0492c12cb64e74323590aa64c22b82d99c67fbc12e76708003e",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole11.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1703,9 +1773,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole12.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "02515e313fac594b83049458b1df02c2b0cf7cd46ac70c97ef9fce61582be52f",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole12.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1840,9 +1915,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole13.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "4aff9babfa8ff635eab57ade83ba4b6932e98adfebb8696825bf8f4b4f0a3125",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole13.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -1977,9 +2057,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole14.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "d4101489883e33bc31d622427cee72d606773e4645f5f0a3e12ab975670f45ce",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole14.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -2119,9 +2204,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole15.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "931660e4f74c4ca65eb90c3a6f1cbd262ccded6f410cb915d3f91ecbf464cbb6",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole15.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -2261,9 +2351,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole16.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "ed134751324d69c619b5daa8cb669916a23df9d7e06266b70f9638b002d47a49",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole16.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -2398,9 +2493,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole17.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "36c19166262eaae6807f089ae674dcdfac0a51cc275214aee9ba55016656178a",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole17.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },
@@ -2550,9 +2650,14 @@
             "usda-naip-2023"
           ],
           "storage": {
+            "assetId": "apps/mobile/assets/aerials/corrected/hole18.jpg",
+            "sourceRef": "usda-naip-2023",
+            "version": "delivery",
+            "sha256": "24c72dbe5b68a6e2c5399374d9e7de4da1d8c818a6f6cd3d54028fc945d3a124",
+            "scheme": "repo",
             "uri": "repo://apps/mobile/assets/aerials/corrected/hole18.jpg",
-            "provisional": true,
-            "note": "V1 delivery file already in the repo. Masters are not stored here."
+            "provisional": false,
+            "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
           }
         }
       },

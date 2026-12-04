@@ -13,7 +13,7 @@ export interface HoleImagery {
   kind: ImageryView;
   available: boolean;
   metric: boolean;
-  registration: 'validated' | 'none';
+  registration: 'validated' | 'framing-only' | 'unvalidated' | 'none';
   source: string;
   attribution: string;
   date: string;
@@ -30,9 +30,17 @@ const MISSING = {
   allowOverlays: false,
 };
 
+/** Clamp to the course's own hole count. An unknown course is not forced to 18. */
+export function clampHole(hole: number, holeCount: number): number {
+  const count = Math.max(1, Math.round(holeCount) || 1);
+  const rounded = Math.round(hole);
+  const safe = Number.isFinite(rounded) && rounded > 0 ? rounded : 1;
+  return Math.min(count, safe);
+}
+
 export function resolveHoleImagery(courseId: string, hole: number, requested: ImageryView): HoleImagery {
-  const safeHole = Math.min(18, Math.max(1, Math.round(hole) || 1));
   const course = COURSE_REGISTRY.find((item) => item.id === courseId || item.aliases.includes(courseId));
+  const safeHole = course ? clampHole(hole, course.holeCount) : Math.max(1, Math.round(hole) || 1);
   const plate = course?.holes.find((item) => item.hole === safeHole)?.images[requested];
   if (!course || !plate) {
     return {

@@ -1,17 +1,17 @@
-[
-  {
-    "id": "auburn",
-    "version": "1.0.0",
-    "contentHash": "e52e9abc821485aa8720159719dde20acb80a7eb299ce8870d9d5929de0d6189"
-  },
-  {
-    "id": "high-cedars",
-    "version": "1.0.0",
-    "contentHash": "1c6754cbb27cf8931e939a3bd641458ddc30463d106cbdbde37a909721203710"
-  },
-  {
-    "id": "sample-links",
-    "version": "1.0.0",
-    "contentHash": "b5c95258d0acf42285d2b1a9a8d8d16db97e15fa3ca6b25aec927ba5f099a161"
-  }
-]
+{
+  "algorithm": "sha256",
+  "encoding": "utf8 path, 0x00, raw file bytes, 0x00, in COMBINED_HASH_INPUTS order",
+  "inputs": [
+    "apps/mobile/src/courses/generated/registry.ts",
+    "apps/mobile/src/courses/generated/images.ts",
+    "courses/registry.json",
+    "courses/auburn/package.json",
+    "courses/auburn/manifest.json",
+    "courses/high-cedars/package.json",
+    "courses/high-cedars/manifest.json",
+    "courses/sample-links/package.json",
+    "courses/sample-links/manifest.json"
+  ],
+  "hash": "7a13c15b95931498b50138156f0a586e92518b3e739f4a744da97a100eefbc5b",
+  "supersedes": "44523452 hashed a different file list, including build-proof.json, before the typed registry was written. It is not a digest of the committed tree."
+}

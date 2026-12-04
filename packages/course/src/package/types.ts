@@ -7,11 +7,23 @@ export type RightsState = 'approved' | 'unresolved' | 'quarantined';
 export type CommercialUse = 'approved' | 'pending' | 'denied' | 'not-applicable';
 
 /**
+ * `file` resolves under COOPR_MASTERS_DIR. `r2` reserves the same asset id as a
+ * Cloudflare R2 object key. `repo` is a delivery file already in the bundle.
+ * Nothing in V1 opens a network connection for any scheme.
+ */
+export type MasterScheme = 'file' | 'r2' | 'repo';
+
+/**
  * V1 delivery is a generated static import inside an app build.
- * `storageUri` is reserved so a later remote, cached, or versioned asset
- * can be named without a breaking schema change. V1 does not fetch it.
+ * The uri is env-independent. A later object store uses the same asset id.
  */
 export interface StorageRef {
+  /** Relative id. File masters are this path under COOPR_MASTERS_DIR. */
+  assetId: string;
+  sourceRef: string;
+  version: string;
+  sha256: string | null;
+  scheme: MasterScheme;
   uri: string;
   provisional: boolean;
   note: string;

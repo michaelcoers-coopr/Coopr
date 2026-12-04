@@ -1,8 +1,10 @@
 {
   "schema": "coopr.course/1",
+  "id": "auburn",
+  "name": "Auburn Golf Course",
   "delivery": "bundled-static-v1",
-  "version": "1.0.0",
-  "contentHash": "e52e9abc821485aa8720159719dde20acb80a7eb299ce8870d9d5929de0d6189",
+  "version": "1.0.1",
+  "contentHash": "c2e31adab5dfc7be555497d6b97d6b4d256accd188dce1f6bbb86b70cd760e72",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -12,9 +14,7 @@
       "date": null
     }
   },
-  "id": "auburn",
   "aliases": [],
-  "name": "Auburn Golf Course",
   "locality": "Auburn",
   "region": "WA",
   "country": "US",
@@ -57,9 +57,14 @@
       "rightsState": "quarantined",
       "quarantineReason": "Licence unresolved. Quarantined. Not for AI generation or distribution.",
       "storage": {
-        "uri": "provisional://box/originals/auburn/flyover/",
+        "assetId": "auburn/google-earth-stills",
+        "sourceRef": "google-earth-stills",
+        "version": "unrecorded",
+        "sha256": null,
+        "scheme": "file",
+        "uri": "coopr-master://file/auburn/google-earth-stills",
         "provisional": true,
-        "note": "Current box/export path. The durable store is not chosen."
+        "note": "Originals live under COOPR_MASTERS_DIR, outside git and the app bundle. An r2 locator would use this same asset id. Not fetched."
       }
     },
     {
@@ -71,8 +76,13 @@
       "derivativeRestrictions": "Do not alter printed yardages.",
       "rightsState": "unresolved",
       "storage": {
+        "assetId": "packages/course/src/fixtures/auburn/course.json",
+        "sourceRef": "auburn-card-2022",
+        "version": "2022",
+        "sha256": null,
+        "scheme": "repo",
         "uri": "repo://packages/course/src/fixtures/auburn/course.json",
-        "provisional": true,
+        "provisional": false,
         "note": "Shipped scorecard fixture."
       }
     },
@@ -85,9 +95,14 @@
       "derivativeRestrictions": "Delivery JPEG only. No tactical registration.",
       "rightsState": "unresolved",
       "storage": {
-        "uri": "repo://apps/mobile/assets/courses/auburn/",
-        "provisional": true,
-        "note": "Shipped cinematic JPEGs."
+        "assetId": "apps/mobile/assets/courses/auburn",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/courses/auburn",
+        "provisional": false,
+        "note": "Shipped cinematic JPEGs. Per-hole sha256 is on the image record."
       }
     }
   ],

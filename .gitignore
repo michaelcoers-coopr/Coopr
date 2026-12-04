@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.course-staging-*/
 apps/mobile/dist/
 apps/mobile/dist-store/
 build/

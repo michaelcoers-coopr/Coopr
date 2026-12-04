@@ -1,8 +1,10 @@
 {
   "schema": "coopr.course/1",
+  "id": "high-cedars",
+  "name": "High Cedars Golf Club",
   "delivery": "bundled-static-v1",
-  "version": "1.0.0",
-  "contentHash": "1c6754cbb27cf8931e939a3bd641458ddc30463d106cbdbde37a909721203710",
+  "version": "1.0.1",
+  "contentHash": "688e264c50d62df1d31eca6919f23abbfe4bd9176ef04db25daa58f458bf1369",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -12,12 +14,10 @@
       "date": null
     }
   },
-  "id": "high-cedars",
   "aliases": [
     "high-cedars-orting",
     "2d198fce-e499-4e5e-9372-5329346fa54d"
   ],
-  "name": "High Cedars Golf Club",
   "locality": "Orting",
   "region": "WA",
   "country": "US",
@@ -113,8 +113,13 @@
       "derivativeRestrictions": "Do not alter printed hole yardages.",
       "rightsState": "unresolved",
       "storage": {
+        "assetId": "packages/course/src/high-cedars-course.ts",
+        "sourceRef": "hc-card-2019",
+        "version": "2019",
+        "sha256": null,
+        "scheme": "repo",
         "uri": "repo://packages/course/src/high-cedars-course.ts",
-        "provisional": true,
+        "provisional": false,
         "note": "Card digits already in the app."
       }
     },
@@ -127,9 +132,14 @@
       "derivativeRestrictions": "Corrected tonal derivative of the 2023-08-16 scene. Not a new survey.",
       "rightsState": "unresolved",
       "storage": {
-        "uri": "provisional://export/hc-corrected/",
+        "assetId": "high-cedars/naip-2023/original",
+        "sourceRef": "usda-naip-2023",
+        "version": "2023-08-16",
+        "sha256": null,
+        "scheme": "file",
+        "uri": "coopr-master://file/high-cedars/naip-2023/original",
         "provisional": true,
-        "note": "Corrected plates were exported into the repo as delivery JPEGs. The durable original store is not chosen."
+        "note": "Full-resolution original lives under COOPR_MASTERS_DIR. Delivery JPEGs are the repo copies. An r2 locator would use this same asset id. Not fetched."
       }
     },
     {
@@ -141,8 +151,13 @@
       "derivativeRestrictions": "Share-alike has not been reviewed by counsel.",
       "rightsState": "unresolved",
       "storage": {
+        "assetId": "packages/course/src/high-cedars.ts",
+        "sourceRef": "osm-odbl",
+        "version": "extract",
+        "sha256": null,
+        "scheme": "repo",
         "uri": "repo://packages/course/src/high-cedars.ts",
-        "provisional": true,
+        "provisional": false,
         "note": "OSM extract already used by the app."
       }
     }

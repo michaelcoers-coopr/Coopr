@@ -1,9 +1,11 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { HIGH_CEDARS_AERIAL_ROWS } from '../../apps/mobile/src/aerial/high-cedars-georef';
 import { assembleAuburn, assembleHighCedars, assembleSampleLinks, type AssetFact, type GeorefRow } from '../../packages/course/src/package/assemble';
-import { renderImageModule, renderRegistryModule, sha256, stampVersion } from '../../packages/course/src/package/render-registry';
-import { validateCourse } from '../../packages/course/src/package/validate';
+import { COMBINED_HASH_ENCODING, COMBINED_HASH_INPUTS, combinedBuildHash, sha256 } from '../../packages/course/src/package/hash';
+import { commitStaged, publicationErrors } from '../../packages/course/src/package/publish';
+import { renderImageModule, renderRegistryModule, stampVersion } from '../../packages/course/src/package/render-registry';
+import { checkDeliveredFiles, validateCourse } from '../../packages/course/src/package/validate';
 import type { CoursePackage } from '../../packages/course/src/package/types';
 
 const root = process.cwd();
@@ -33,9 +35,8 @@ function facts(pattern: (hole: number) => string): Record<number, AssetFact> {
   return out;
 }
 
-function writeJson(path: string, value: unknown) {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+function json(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
 }
 
 function readPrevious(id: string): CoursePackage | null {
@@ -44,57 +45,59 @@ function readPrevious(id: string): CoursePackage | null {
   return JSON.parse(readFileSync(path, 'utf8')) as CoursePackage;
 }
 
-function writeCourse(course: CoursePackage) {
-  const dir = join(root, 'courses', course.id);
-  const { holes, ...header } = course;
-  writeJson(join(dir, 'course.json'), header);
-  for (const hole of holes) writeJson(join(dir, `hole-${String(hole.hole).padStart(2, '0')}`, 'metadata.json'), hole);
-  writeJson(join(dir, 'package.json'), course);
-  const report = validateCourse(course);
-  writeJson(join(dir, 'validation-report.json'), report);
-  const files = holes.flatMap((hole) => Object.values(hole.images).filter((image) => image != null).map((image) => ({
-    hole: hole.hole,
-    view: image!.view,
-    file: image!.file,
-    sha256: image!.sha256,
-    bytes: image!.bytes,
-  })));
-  const versionsPath = join(dir, 'versions.json');
-  const versions = existsSync(versionsPath) ? JSON.parse(readFileSync(versionsPath, 'utf8')) as { version: string; contentHash: string }[] : [];
-  if (!versions.some((item) => item.contentHash === course.contentHash)) {
-    versions.push({ version: course.version, contentHash: course.contentHash });
-    writeJson(join(dir, 'versions', `${course.version}.json`), course);
-  }
-  writeJson(versionsPath, versions);
-  writeJson(join(dir, 'manifest.json'), {
-    id: course.id,
-    version: course.version,
-    contentHash: course.contentHash,
-    delivery: course.delivery,
-    files,
-    bytes: report.bytes,
-  });
-  if (report.errors.length > 0) {
-    console.error(`${course.id} has ${report.errors.length} validation errors`);
-    for (const error of report.errors) console.error(`  ${error.id} ${error.scope}: ${error.message}`);
-  }
-  console.log(`${course.id} ${course.version} ${report.errors.length} errors, ${report.warnings.length} warnings, ${report.bytes} bytes`);
+function readBytes(file: string): Buffer | null {
+  const path = join(root, file);
+  return existsSync(path) ? readFileSync(path) : null;
 }
 
 const auburn = stampVersion(assembleAuburn(facts((hole) => `apps/mobile/assets/courses/auburn/auburn-${hole}.jpg`)), readPrevious('auburn'));
 const highCedars = stampVersion(assembleHighCedars(facts((hole) => `apps/mobile/assets/aerials/corrected/hole${hole}.jpg`), HIGH_CEDARS_AERIAL_ROWS as unknown as GeorefRow[]), readPrevious('high-cedars'));
 const sample = stampVersion(assembleSampleLinks(), readPrevious('sample-links'));
 const courses = [auburn, highCedars, sample];
-for (const course of courses) writeCourse(course);
-writeJson(join(root, 'courses', 'registry.json'), courses.map((course) => ({
-  id: course.id,
-  version: course.version,
-  contentHash: course.contentHash,
-  status: course.status,
-  public: course.public,
-  synthetic: course.synthetic,
-})));
-mkdirSync(join(root, 'apps/mobile/src/courses/generated'), { recursive: true });
-writeFileSync(join(root, 'apps/mobile/src/courses/generated/registry.ts'), renderRegistryModule(courses));
-writeFileSync(join(root, 'apps/mobile/src/courses/generated/images.ts'), renderImageModule(courses));
-writeJson(join(root, 'courses', 'build-proof.json'), courses.map((course) => ({ id: course.id, version: course.version, contentHash: course.contentHash })));
+const diskIssues = courses.flatMap((course) => checkDeliveredFiles(course, readBytes).issues);
+const errors = publicationErrors(courses, diskIssues);
+if (errors.length > 0) {
+  for (const error of errors) console.error(`ERROR ${error.id} ${error.scope}: ${error.message}`);
+  console.error(`courses:build refused to publish ${errors.length} validation error${errors.length === 1 ? '' : 's'}`);
+  process.exit(1);
+}
+
+const files = new Map<string, string>();
+for (const course of courses) {
+  const { holes, ...header } = course;
+  const dir = `courses/${course.id}`;
+  files.set(`${dir}/course.json`, json(header));
+  for (const hole of holes) files.set(`${dir}/hole-${String(hole.hole).padStart(2, '0')}/metadata.json`, json(hole));
+  files.set(`${dir}/package.json`, json(course));
+  const report = validateCourse(course);
+  files.set(`${dir}/validation-report.json`, json(report));
+  const listed = holes.flatMap((hole) => Object.values(hole.images).filter((image) => image != null).map((image) => ({
+    hole: hole.hole, view: image!.view, file: image!.file, sha256: image!.sha256, bytes: image!.bytes,
+  })));
+  files.set(`${dir}/manifest.json`, json({
+    id: course.id, version: course.version, contentHash: course.contentHash, delivery: course.delivery, files: listed, bytes: report.bytes,
+  }));
+  const versionsPath = join(root, dir, 'versions.json');
+  const versions = existsSync(versionsPath) ? JSON.parse(readFileSync(versionsPath, 'utf8')) as { version: string; contentHash: string }[] : [];
+  if (!versions.some((item) => item.contentHash === course.contentHash)) {
+    versions.push({ version: course.version, contentHash: course.contentHash });
+    files.set(`${dir}/versions/${course.version}.json`, json(course));
+  }
+  files.set(`${dir}/versions.json`, json(versions));
+  console.log(`${course.id} ${course.version} 0 errors, ${report.warnings.length} warnings, ${report.bytes} bytes`);
+}
+files.set('courses/registry.json', json(courses.map((course) => ({
+  id: course.id, version: course.version, contentHash: course.contentHash, status: course.status, public: course.public, synthetic: course.synthetic,
+}))));
+files.set('apps/mobile/src/courses/generated/registry.ts', renderRegistryModule(courses));
+files.set('apps/mobile/src/courses/generated/images.ts', renderImageModule(courses));
+const hash = combinedBuildHash(COMBINED_HASH_INPUTS.map((path) => ({ path, body: files.get(path) ?? '' })));
+files.set('courses/build-proof.json', json({
+  algorithm: 'sha256',
+  encoding: COMBINED_HASH_ENCODING,
+  inputs: COMBINED_HASH_INPUTS,
+  hash,
+  supersedes: '44523452 hashed a different file list, including build-proof.json, before the typed registry was written. It is not a digest of the committed tree.',
+}));
+commitStaged(root, [...files].map(([path, body]) => ({ path, body })));
+console.log(`combined ${hash}`);

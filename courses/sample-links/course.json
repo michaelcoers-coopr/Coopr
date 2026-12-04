@@ -1,8 +1,10 @@
 {
   "schema": "coopr.course/1",
+  "id": "sample-links",
+  "name": "Sample Links",
   "delivery": "bundled-static-v1",
-  "version": "1.0.0",
-  "contentHash": "b5c95258d0acf42285d2b1a9a8d8d16db97e15fa3ca6b25aec927ba5f099a161",
+  "version": "1.0.1",
+  "contentHash": "447fc60a923cbfb7c1a434247b952e5c8ebc59615dc473d675f7223a8071722f",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -12,9 +14,7 @@
       "date": null
     }
   },
-  "id": "sample-links",
   "aliases": [],
-  "name": "Sample Links",
   "locality": "Nowhere",
   "region": "XX",
   "country": "US",
@@ -51,8 +51,13 @@
       "derivativeRestrictions": "Never publish.",
       "rightsState": "approved",
       "storage": {
+        "assetId": "packages/course/src/package/assemble.ts",
+        "sourceRef": "sample-links-synthetic",
+        "version": "fixture",
+        "sha256": null,
+        "scheme": "repo",
         "uri": "repo://packages/course/src/package/assemble.ts",
-        "provisional": true,
+        "provisional": false,
         "note": "Generated in memory. No imagery."
       }
     }

@@ -5,16 +5,16 @@ import { HoleAerial } from '../hole/aerial';
 import { resolveHoleImagery, type ImageryView } from './resolve';
 
 /**
- * The hole picture. A tactical plate with a stored registration keeps the
- * existing aerial framing. Any other available plate is a cover image.
- * The other view is never substituted.
+ * The hole picture. A tactical plate with a stored matrix keeps the existing
+ * aerial framing, including a framing-only plate whose alignment is not validated.
+ * Overlays stay off unless the resolver says so. The other view is never substituted.
  */
 export function HolePicture({ course, hole, kind, label }: { course: 'auburn' | 'high-cedars'; hole: number; kind: ImageryView; label: string }) {
   const asset = resolveHoleImagery(course, hole, kind);
   if (!asset.available) {
     return <View accessibilityLabel={`${label}. ${kind} view is not available.`} style={frame.missing} />;
   }
-  if (asset.kind === 'tactical' && asset.registration === 'validated') {
+  if (asset.kind === 'tactical' && (asset.registration === 'validated' || asset.registration === 'framing-only')) {
     return <HoleAerial hole={asset.hole} label={label} />;
   }
   const source = COURSE_IMAGES[`${asset.courseId}:${asset.hole}:${asset.kind}`];

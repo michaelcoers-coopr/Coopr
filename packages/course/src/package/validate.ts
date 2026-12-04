@@ -1,4 +1,5 @@
 import { angleDelta, headingDeg, metersPerPixel, projectAffinePx } from './affine';
+import { sha256 } from './hash';
 import { deriveCourseCapabilities, deriveHoleCapabilities, withOverlay, type HoleCapabilities } from './capabilities';
 import {
   AFFINE_TOLERANCE_PX,
@@ -11,6 +12,8 @@ import {
   VISUAL_APPROVAL_MIN,
   type CapabilitySet,
   type CoursePackage,
+  type GeorefRecord,
+  type HolePackage,
   type ValidationIssue,
 } from './types';
 
@@ -97,7 +100,75 @@ function overlaysFor(hole: CoursePackage['holes'][number], issues: ValidationIss
     issues.push(issue('A-geo', 'warn', scope, 'No geographic approval is bound to this exact file. Overlays stay off.'));
     return false;
   }
+  if (!spatiallyDistributed(holdOut)) {
+    issues.push(issue('A03', 'warn', scope, 'Hold-out points are not spatially distributed. Overlays stay off.'));
+    return false;
+  }
   return true;
+}
+
+function spatiallyDistributed(points: readonly { lat: number; lng: number }[]): boolean {
+  let max = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) {
+      const a = points[i]!;
+      const b = points[j]!;
+      const mean = ((a.lat + b.lat) / 2) * Math.PI / 180;
+      const north = ((b.lat - a.lat) * Math.PI / 180) * 6_371_000;
+      const east = ((b.lng - a.lng) * Math.PI / 180) * 6_371_000 * Math.cos(mean);
+      max = Math.max(max, Math.hypot(north, east));
+    }
+  }
+  return max >= 50;
+}
+
+export type PlateRegistration = 'validated' | 'framing-only' | 'unvalidated' | 'none';
+
+function affineSelfCheck(geo: GeorefRecord): boolean {
+  return geo.controlPoints.every((point) => {
+    const hit = projectAffinePx(geo, point.lat, point.lng);
+    return Math.hypot(hit.x - point.expectedPx[0], hit.y - point.expectedPx[1]) <= AFFINE_TOLERANCE_PX;
+  });
+}
+
+/** Validated only when the geographic gate passed. A stored matrix that has not passed is framing-only. */
+export function plateRegistration(hole: HolePackage, overlays: boolean): PlateRegistration {
+  const image = hole.images.tactical;
+  const geo = hole.georef;
+  if (!image || !geo) return 'none';
+  if (geo.bindsToImageSha256 !== image.sha256 || !affineSelfCheck(geo)) return 'unvalidated';
+  return overlays ? 'validated' : 'framing-only';
+}
+
+/** Compare recorded delivery files with bytes on disk. A mismatch voids approvals bound to that sha256. */
+export function checkDeliveredFiles(course: CoursePackage, read: (file: string) => Buffer | null): { issues: ValidationIssue[]; course: CoursePackage } {
+  const next = JSON.parse(JSON.stringify(course)) as CoursePackage;
+  const issues: ValidationIssue[] = [];
+  for (const hole of next.holes) {
+    for (const image of Object.values(hole.images)) {
+      if (!image) continue;
+      const where = `${next.id} hole ${hole.hole} ${image.view}`;
+      const buf = read(image.file);
+      if (!buf) {
+        issues.push(issue('V06', 'error', where, `Delivery file ${image.file} is missing. Approvals bound to ${image.sha256} are void.`));
+        voidApprovals(next, hole, image.sha256);
+        continue;
+      }
+      const hash = sha256(buf);
+      if (hash !== image.sha256 || buf.length !== image.bytes) {
+        issues.push(issue('V06', 'error', where, `On-disk sha256 ${hash} (${buf.length} bytes) does not match recorded ${image.sha256} (${image.bytes} bytes). Approvals bound to the recorded file are void.`));
+        voidApprovals(next, hole, image.sha256);
+      }
+    }
+  }
+  return { issues, course: next };
+}
+
+function voidApprovals(course: CoursePackage, hole: HolePackage, recordedSha: string) {
+  if (hole.georef?.visualApprovalSha256 === recordedSha) hole.georef.visualApprovalSha256 = null;
+  if (hole.georef?.geographicApprovalSha256 === recordedSha) hole.georef.geographicApprovalSha256 = null;
+  if (course.approval.visual?.assetSha256 === recordedSha) course.approval.visual = { ...course.approval.visual, assetSha256: null };
+  if (course.approval.geographic?.assetSha256 === recordedSha) course.approval.geographic = { ...course.approval.geographic, assetSha256: null };
 }
 
 export function validateCourse(course: CoursePackage): ValidationReport {

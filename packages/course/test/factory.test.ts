@@ -1,9 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { hasEligibleMeasuredSample } from '@coopr/engine';
 import { assembleSampleLinks } from '../src/package/assemble';
+import { COMBINED_HASH_INPUTS, combinedBuildHash } from '../src/package/hash';
+import { masterPath } from '../src/package/masters';
+import { publishCourses } from '../src/package/publish';
 import { stampVersion } from '../src/package/render-registry';
-import { validateCourse, validateLibrary } from '../src/package/validate';
+import { checkDeliveredFiles, plateRegistration, validateCourse, validateLibrary } from '../src/package/validate';
 import type { CoursePackage, HolePackage } from '../src/package/types';
 
 function load(id: string): CoursePackage {
@@ -111,7 +116,11 @@ describe('course factory phase 1', () => {
     hole.gps = { lat: 47.1, lng: -122.2, provenance: 'surveyed tee', validated: true };
     hole.elevationFt = 120;
     hole.playsLikeInputs = { elevation: true, wind: true, temperature: true };
-    hole.playerSampleSize = 8;
+    hole.playerSampleSize = 4;
+    expect(hasEligibleMeasuredSample(4)).toBe(false);
+    expect(validateCourse(course).holes[0]!.personalizedClub).toBe(false);
+    hole.playerSampleSize = 5;
+    expect(hasEligibleMeasuredSample(5)).toBe(true);
     const ready = validateCourse(course).holes[0]!;
     expect(ready.gps).toBe(true);
     expect(ready.playsLike).toBe(true);
@@ -121,5 +130,64 @@ describe('course factory phase 1', () => {
     const cardOnly = validateCourse(course).holes[0]!;
     expect(cardOnly.playsLike).toBe(false);
     expect(cardOnly.personalizedClub).toBe(false);
+  });
+
+  it('rejects a public synthetic or draft course', () => {
+    const synthetic = clone(sample);
+    synthetic.public = true;
+    expect(validateCourse(synthetic).errors.some((item) => item.id === 'V-public')).toBe(true);
+    const draft = clone(auburn);
+    draft.status = 'draft';
+    draft.public = true;
+    expect(validateCourse(draft).errors.some((item) => item.id === 'V-public')).toBe(true);
+  });
+
+  it('voids approvals when the on-disk file does not match the recorded sha256', () => {
+    const course = clone(cedars);
+    const hole = course.holes[0]!;
+    const image = hole.images.tactical!;
+    const recorded = image.sha256;
+    hole.georef!.visualApprovalSha256 = recorded;
+    hole.georef!.geographicApprovalSha256 = recorded;
+    course.approval.visual = { score: 90, approvedBy: 'review', date: '2026-12-04', assetSha256: recorded };
+    const checked = checkDeliveredFiles(course, () => Buffer.from('not the jpeg'));
+    expect(checked.issues.some((item) => item.id === 'V06')).toBe(true);
+    expect(checked.course.holes[0]!.georef!.visualApprovalSha256).toBeNull();
+    expect(checked.course.holes[0]!.georef!.geographicApprovalSha256).toBeNull();
+    expect(checked.course.approval.visual?.assetSha256).toBeNull();
+    expect(plateRegistration(checked.course.holes[0]!, false)).toBe('framing-only');
+  });
+
+  it('leaves the last published file untouched when validation errors block publication', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-publish-'));
+    try {
+      writeFileSync(join(dir, 'registry.json'), 'valid\n');
+      const published = publishCourses(dir, [{ path: 'registry.json', body: 'dirty\n' }], [{ id: 'V07' }]);
+      expect(published).toBe(false);
+      expect(readFileSync(join(dir, 'registry.json'), 'utf8')).toBe('valid\n');
+      expect(publishCourses(dir, [{ path: 'registry.json', body: 'next\n' }], [])).toBe(true);
+      expect(readFileSync(join(dir, 'registry.json'), 'utf8')).toBe('next\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps High Cedars registration at framing-only until the alignment gate passes', () => {
+    expect(plateRegistration(cedars.holes[0]!, false)).toBe('framing-only');
+    expect(cedars.holes.every((hole) => plateRegistration(hole, false) === 'framing-only')).toBe(true);
+  });
+
+  it('reproduces the combined build hash from the documented inputs', () => {
+    const proof = JSON.parse(readFileSync(join(process.cwd(), 'courses/build-proof.json'), 'utf8')) as { hash: string; inputs: string[] };
+    expect(proof.inputs).toEqual([...COMBINED_HASH_INPUTS]);
+    const hash = combinedBuildHash(COMBINED_HASH_INPUTS.map((path) => ({ path, body: readFileSync(join(process.cwd(), path)) })));
+    expect(hash).toBe(proof.hash);
+    expect(hash.startsWith('44523452')).toBe(false);
+  });
+
+  it('resolves a master under COOPR_MASTERS_DIR and refuses a path that escapes it', () => {
+    expect(masterPath('auburn/google-earth-stills', '/masters')).toBe('/masters/auburn/google-earth-stills');
+    expect(masterPath('../secret', '/masters')).toBeNull();
+    expect(masterPath('auburn/google-earth-stills', undefined)).toBeNull();
   });
 });

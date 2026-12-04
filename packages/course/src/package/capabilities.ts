@@ -1,3 +1,4 @@
+import { hasEligibleMeasuredSample } from '@coopr/engine';
 import type { CapabilitySet, CoursePackage, HolePackage, ImageryView } from './types';
 
 export interface HoleCapabilities extends CapabilitySet {
@@ -23,9 +24,9 @@ export function deriveHoleCapabilities(hole: HolePackage): HoleCapabilities {
   const hazardIntelligence = hole.hazards.length > 0;
   const strategy = hole.bearingDeg != null && hole.lineYd != null && hole.lineYd > 0 && hazardIntelligence;
   const playsLike = elevation && hole.playsLikeInputs.wind && hole.playsLikeInputs.temperature;
-  const personalizedClub = (hole.playerSampleSize ?? 0) > 0;
+  const personalizedClub = hasEligibleMeasuredSample(hole.playerSampleSize ?? 0);
   if (!playsLike) reasons.push('Plays-like needs elevation plus wind and temperature. Card yardage is not an adjustment.');
-  if (!personalizedClub) reasons.push('Personalised club recommendations need measured player samples. Card yardage is not enough.');
+  if (!personalizedClub) reasons.push('Personalised club recommendations need an eligible measured sample. Card yardage is not enough.');
   if (tactical && !hole.featuresVerified) reasons.push('Significant features are not separately verified, so geographic overlays stay off.');
   return {
     hole: hole.hole,
