@@ -185,6 +185,13 @@ describe('course factory phase 1', () => {
     expect(hash.startsWith('44523452')).toBe(false);
   });
 
+  it('declares vite-node at the lockfile version', () => {
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as { devDependencies: Record<string, string> };
+    const lock = JSON.parse(readFileSync(join(process.cwd(), 'package-lock.json'), 'utf8')) as { packages: Record<string, { version?: string }> };
+    expect(pkg.devDependencies['vite-node']).toBe('2.1.9');
+    expect(lock.packages['node_modules/vite-node']?.version).toBe('2.1.9');
+  });
+
   it('resolves a master under COOPR_MASTERS_DIR and refuses a path that escapes it', () => {
     expect(masterPath('auburn/google-earth-stills', '/masters')).toBe('/masters/auburn/google-earth-stills');
     expect(masterPath('../secret', '/masters')).toBeNull();
