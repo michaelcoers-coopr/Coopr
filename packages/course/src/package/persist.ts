@@ -14,20 +14,20 @@ export function plateVisuallyApproved(course: CoursePackage, hole: number, view:
   return (course.plateApprovals ?? []).some((item) => item.gate === 'visual' && item.hole === hole && item.view === view && item.sha256 === sha256 && (item.score ?? 0) >= 90);
 }
 
-/** Players see a shipped plate until an imported plate is visually approved. */
+/** Players see a shipped or approved plate. Pending, rejected, and unapproved imports are left out of the bundle. */
 export function playerCourse(stored: CoursePackage, assembled: CoursePackage | null): CoursePackage {
-  if (!assembled) return stored;
   const next = JSON.parse(JSON.stringify(stored)) as CoursePackage;
   for (const hole of next.holes) {
-    const shipped = assembled.holes.find((item) => item.hole === hole.hole);
+    const shipped = assembled?.holes.find((item) => item.hole === hole.hole);
     for (const view of VIEWS) {
       const image = hole.images[view];
       if (!image || !isImport(image) || plateVisuallyApproved(stored, hole.hole, view, image.sha256)) continue;
       const fallback = shipped?.images[view];
-      if (fallback) hole.images[view] = fallback;
+      if (fallback && (!isImport(fallback) || plateVisuallyApproved(stored, hole.hole, view, fallback.sha256))) hole.images[view] = fallback;
       else delete hole.images[view];
     }
   }
+  next.candidates = [];
   return next;
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { courseFixturesEnabled, courseIsDiscoverable, courseIsPlayable, dedicatedPlayPath } from '../src/imagery/access';
 import { chooseViews } from '../src/imagery/views';
 
@@ -36,4 +36,20 @@ describe('player view gate', () => {
     expect(courseFixturesEnabled('0')).toBe(false);
     expect(courseFixturesEnabled(undefined)).toBe(true);
   });
+
+  it('reads the shell flag only when the caller omits it', () => {
+    vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '0');
+    const sample = { public: false, synthetic: true, status: 'draft' };
+    expect(courseFixturesEnabled()).toBe(false);
+    expect(courseIsPlayable(sample)).toBe(false);
+    expect(courseFixturesEnabled(undefined)).toBe(true);
+    expect(courseIsPlayable(sample, undefined)).toBe(true);
+    vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
+    expect(courseFixturesEnabled()).toBe(true);
+    expect(courseIsPlayable(sample)).toBe(true);
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });

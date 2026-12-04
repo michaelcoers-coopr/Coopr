@@ -46,9 +46,23 @@ def main() -> int:
         independent = bool(point.get("independent"))
         marker(draw, (expected[0] * scale, expected[1] * scale), NAVY, independent, plate.size)
         marker(draw, (observed[0] * scale, observed[1] * scale), color, independent, plate.size)
+    status = meta.get("status") or "pending"
+    sha = meta.get("sha256") or "unknown"
+    if status == "approved":
+        banner = "VISUALLY APPROVED"
+        banner_color = LIME
+        status_line = f"Status: VISUALLY APPROVED. Bound to sha256 {sha}."
+    elif status == "rejected":
+        banner = "REJECTED"
+        banner_color = RED
+        status_line = f"Status: REJECTED. Bound to sha256 {sha}. The live plate is unchanged."
+    else:
+        banner = "PENDING - NOT APPROVED"
+        banner_color = RED
+        status_line = f"Status: PENDING - NOT APPROVED. Bound to sha256 {sha}. This sheet is not an approval."
     lines = [
         meta.get("title") or "Alignment review",
-        "Status: PENDING - NOT APPROVED. This sheet is not an approval.",
+        status_line,
         "Feature fidelity is separate from the fit and stays unreviewed until a person records it.",
         "Square = fit point. Circle = independent hold-out.",
         "Navy = expected. Lime = observed pass. Red = observed fail.",
@@ -74,8 +88,8 @@ def main() -> int:
     canvas = Image.new("RGB", (max(plate.width, 720), height), WHITE)
     canvas.paste(plate, (0, 0))
     ink = ImageDraw.Draw(canvas)
-    ink.rectangle((canvas.width - 280, 8, canvas.width - 8, 36), fill=RED)
-    ink.text((canvas.width - 270, 14), "PENDING - NOT APPROVED", fill=WHITE, font=FONT)
+    ink.rectangle((canvas.width - 280, 8, canvas.width - 8, 36), fill=banner_color)
+    ink.text((canvas.width - 270, 14), banner[:28], fill=NAVY if status == "approved" else WHITE, font=FONT)
     y = plate.height + 8
     for line in lines:
         ink.text((8, y), line, fill=NAVY, font=FONT)

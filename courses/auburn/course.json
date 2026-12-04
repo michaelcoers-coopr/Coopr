@@ -3,8 +3,8 @@
   "id": "auburn",
   "name": "Auburn Golf Course",
   "delivery": "bundled-static-v1",
-  "version": "1.0.3",
-  "contentHash": "a0afa3f0b70aa754d9cd6b4b48e0aa516148edda8b1121d0bf63b3d033ea23d9",
+  "version": "1.0.4",
+  "contentHash": "e35e1fefa131880fd83889f58a0e32473a3fc8202d8a092836c77926b7f3a25a",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -305,10 +305,48 @@
         "provisional": false,
         "note": "Shipped cinematic JPEGs. Per-hole sha256 is on the image record."
       }
+    },
+    {
+      "id": "auburn-osm",
+      "role": "geometry",
+      "attribution": "© OpenStreetMap contributors, ODbL. Hole lines and green shapes from the Overpass extract 2026-12-01T02:04:36Z. https://www.openstreetmap.org/copyright",
+      "license": "ODbL 1.0",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Share-alike has not been reviewed by counsel.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "packages/course/src/fixtures/auburn/course.json",
+        "sourceRef": "auburn-osm",
+        "version": "2026-12-01T02:04:36Z",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://packages/course/src/fixtures/auburn/course.json",
+        "provisional": false,
+        "note": "The Overpass extract is not stored as its own file. The fixture records the timestamp and the derived green-edge yardages used by distancesForTee."
+      }
+    },
+    {
+      "id": "usgs-3dep",
+      "role": "elevation",
+      "attribution": "Tee-to-green elevation is USGS 3DEP bare earth. The slope adjustment is a rule of thumb, labeled Estimated.",
+      "license": "USGS public domain",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Slope adjustment is a rule of thumb, labeled Estimated. Not a surveyed green contour.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "packages/course/src/fixtures/auburn/course.json",
+        "sourceRef": "usgs-3dep",
+        "version": "fixture",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://packages/course/src/fixtures/auburn/course.json",
+        "provisional": false,
+        "note": "No 3DEP tile is stored in the repo. Tee-to-green elevationFt values on the Auburn fixture are credited to USGS 3DEP bare earth."
+      }
     }
   ],
   "attribution": {
     "short": "Illustration: Auburn GC",
-    "long": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.). https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf"
+    "long": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.). https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf © OpenStreetMap contributors, ODbL. Hole lines and green shapes from the Overpass extract 2026-12-01T02:04:36Z. https://www.openstreetmap.org/copyright Tee-to-green elevation is USGS 3DEP bare earth. The slope adjustment is a rule of thumb, labeled Estimated."
   }
 }

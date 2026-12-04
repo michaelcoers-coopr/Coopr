@@ -33,8 +33,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "shipped",
     "public": true,
     "synthetic": false,
-    "version": "1.0.3",
-    "contentHash": "a0afa3f0b70aa754d9cd6b4b48e0aa516148edda8b1121d0bf63b3d033ea23d9",
+    "version": "1.0.4",
+    "contentHash": "e35e1fefa131880fd83889f58a0e32473a3fc8202d8a092836c77926b7f3a25a",
     "holeCount": 18,
     "attribution": "Illustration: Auburn GC",
     "holes": [
@@ -338,8 +338,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "shipped",
     "public": true,
     "synthetic": false,
-    "version": "1.0.3",
-    "contentHash": "6e681dc39f23cfd853684ce9814c7a1b21d8f344239ffa41baa27836bcda7393",
+    "version": "1.0.4",
+    "contentHash": "79d18df6cb412b4aa1ea6db434b5f862dfac9835e19e3e8f2ae478792f41f052",
     "holeCount": 18,
     "attribution": "Imagery: NAIP 2023",
     "holes": [
@@ -640,8 +640,8 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "status": "draft",
     "public": false,
     "synthetic": true,
-    "version": "1.0.3",
-    "contentHash": "2a7e8662cc7ebd5c86c2e48370e1c559c30f10ab68c3f787f0af024c7b0ec2a4",
+    "version": "1.0.4",
+    "contentHash": "03082377b2698ccdac8b79f59da8f0b5d2763963f816c77a03eb4c32eeff3264",
     "holeCount": 18,
     "attribution": "Synthetic fixture",
     "holes": [

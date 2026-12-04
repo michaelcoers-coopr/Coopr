@@ -1,6 +1,6 @@
 # Course package, schema `coopr.course/1`
 
-Phase 1 wraps the courses that already ship. Phase 2 adds an offline ingest and import pipeline. It does not generate imagery and it does not add a generic play screen.
+Phase 1 wraps the courses that already ship. Phase 2 adds an offline ingest and import pipeline. Phase 3 plays a packaged course at `/c/<id>/play` without new gameplay code. This file is the Course Factory user guide. It does not generate imagery.
 
 ## What V1 means
 
@@ -30,7 +30,7 @@ A coordinate in range is not verified GPS. It needs provenance and `validated: t
 
 ## Rights
 
-Each source records attribution, derivative limits, and commercial-use state. A quarantined source cannot be referenced by a shipped image. The Google Earth stills used as Auburn reference are quarantined: not for generation and not for distribution. Visual, geographic, and legal approval are separate. Commercial release stays subject to source rights. Sample Links is a synthetic draft. It is in the registry so the validator has a third course, it is not public, and it has no play route.
+Each source records attribution, derivative limits, and commercial-use state. A quarantined source cannot be referenced by a shipped image. The Google Earth stills used as Auburn reference are quarantined: not for generation and not for distribution. Visual, geographic, and legal approval are separate. Commercial release stays subject to source rights. Sample Links is a synthetic draft. It is in the dev registry so the validator has a third course. It is not public. A production bundle (`EXPO_PUBLIC_FOUNDER_TOOLS=0`) does not include it, and `/c/sample-links/play` says the course is not available. In dev it plays at that route. Auburn and High Cedars keep their own routes; `/c/auburn/play` and `/c/high-cedars/play` redirect there.
 
 The first real course added after these two must carry both a cinematic plate and a tactical plate. That is a later requirement.
 
@@ -40,21 +40,34 @@ The first real course added after these two must carry both a cinematic plate an
 
 ## Pipeline
 
-Commands, from the repo root. Masters go to `COOPR_MASTERS_DIR` or `--masters`, never into git and never into the app bundle. A master is written once.
+Commands, from the repo root. Masters go to `COOPR_MASTERS_DIR` or `--masters`, never into git and never into the app bundle. A master is written once. The default master id is content-addressed: ` <id>/masters/hole-01-cinematic-<first 12 hex of the file sha256>.jpg`. A second file does not need `--asset`. The same bytes keep the same master. `--asset` remains an explicit override.
 
-- `npm run courses:init -- <id>`
+- `npm run courses:init -- <id> [--root courses] [--masters <dir>]`
 - `npm run courses:ingest-geo -- <id> --card card.json [--osm overpass.json]`
 - `npm run courses:ingest-imagery -- <id> --source file.jpg --asset <id>/originals/file.jpg [--quarantine google-earth-stills]`
 - `npm run courses:import-ai -- <id> --hole 1 --view cinematic --file plate.jpg --meta ai.json`
 - `npm run courses:import-ai -- <id> --manifest plates.json`
 - `npm run courses:import-ai -- <id> --dir ./plates --meta ai.json`
-
-`plates.json` is `{ "meta": { "tool", "promptId", "generatedOn", "importedBy", "termsRef", "derivedFrom" }, "plates": [{ "hole": 1, "view": "cinematic", "file": "hole-01-cinematic.jpg" }] }`. A folder uses names like `hole-01-cinematic.jpg`. Import runs optimize immediately. An imported view is kept on the next `courses:build`. Overlays stay off. `COOPR_MASTERS_DIR` inside this repo is refused.
+- `npm run courses:approve -- <id> --hole 1 --view cinematic|tactical --visual --by <name> --note <text> [--date YYYY-MM-DD] [--sha <sha>]`
+- `npm run courses:approve -- <id> --hole 1 --view cinematic|tactical --geographic --by <name> --note <text>`
+- `npm run courses:approve -- <id> --hole 1 --view cinematic|tactical --reject [--sha <sha>]`
+- `npm run courses:approvals -- <id>`
+- `npm run courses:revoke -- <id> --hole 1 --view cinematic|tactical (--visual | --geographic) --sha <sha>`
 - `npm run courses:register -- <id> --hole 1 --controls controls.json`
 - `npm run courses:optimize -- <id>`
 - `npm run courses:validate`
 - `npm run courses:build`
 - `npm run courses:hash`
+
+The stable plate id is the full 64-character sha256. `courses:approve` and `courses:revoke` accept a shorter prefix only when it matches one plate on that hole and view. An ambiguous prefix asks for more of the sha. Approving a rejected sha prints `sha <full> is rejected. Import a new file. The live plate is unchanged.`
+
+`plates.json` is `{ "meta": { "tool", "promptId", "generatedOn", "importedBy", "termsRef", "derivedFrom" }, "plates": [{ "hole": 1, "view": "cinematic", "file": "hole-01-cinematic.jpg" }] }`. A folder uses names like `hole-01-cinematic.jpg`. Import runs optimize immediately. An import does not approve itself. If that hole and view already has a visually approved plate, the import is a pending candidate and the live plate stays. `--reject` marks the candidate rejected and still does not change the live plate. Approving the candidate records the approval; `courses:build` is what publishes it. Until that build, the previous plate stays active. Older approvals stay in `plateApprovals` so the previous sha can be identified. Overlays stay off. A visual approval never enables them. `COOPR_MASTERS_DIR` inside this repo is refused.
+
+Pending, rejected, and unapproved images are not required by the generated image module, so they are not in the app bundle. Inactive delivery files and masters are kept on disk. The build does not delete them. Review sheets are named `courses/<id>/review/hole-01-cinematic-<sha12>.png` and record the full sha256. A later plate gets its own sheet. Approving or rejecting refreshes the banner for that sha and leaves other sheets in place.
+
+The delivery version hashes the active plates and the approvals bound to those shas. Adding, rejecting, or approving a candidate that is not yet the live plate does not bump the version. Publishing it does. Two identical builds do not bump.
+
+A production export sets `EXPO_PUBLIC_FOUNDER_TOOLS=0`. Metro then loads `registry.shipped.ts`, `images.shipped.ts`, and `scorecards.shipped.ts`, which contain only public shipped courses, and it loads the empty fixture module. Synthetic courses, drafts, and `?fixture=views` are not in that bundle.
 
 `courses:optimize` shells out to Python Pillow (`scripts/courses/pillow_opt.py`). A second run with the same master sha256 and recipe writes nothing. Replacing one master regenerates only that derivative. The visual score stays empty. The 90/100 threshold is a human gate. Pillow does not approve an image, and a fitted affine does not turn overlays on.
 

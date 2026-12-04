@@ -1,0 +1,61 @@
+{
+  "schema": "coopr.course-research/1",
+  "courseId": "high-cedars",
+  "identity": { "name": "High Cedars Golf Club", "locality": "Orting", "region": "WA", "country": "US" },
+  "facts": [
+    {
+      "id": "scorecard",
+      "kind": "scorecard",
+      "statement": "The hole screen uses the 2019 club card. OpenGolfAPI ratings differ and are not written onto that card.",
+      "source": {
+        "title": "High Cedars card comment",
+        "locator": "packages/course/src/high-cedars-course.ts"
+      }
+    },
+    {
+      "id": "opengolfapi",
+      "kind": "scorecard",
+      "statement": "OpenGolfAPI course 2d198fce-e499-4e5e-9372-5329346fa54d is a separate ODbL copy used by the pilot module.",
+      "source": {
+        "title": "OpenGolfAPI fixture",
+        "locator": "packages/course/src/fixtures/high-cedars/opengolfapi-course.json",
+        "notes": "Attribution on the file: © OpenStreetMap contributors (ODbL 1.0) via OpenGolfAPI."
+      }
+    },
+    {
+      "id": "geometry",
+      "kind": "geometry",
+      "statement": "Hole geometry comes from an OpenStreetMap Overpass extract stored in the repo.",
+      "source": {
+        "title": "High Cedars Overpass extract",
+        "locator": "packages/course/src/fixtures/high-cedars/overpass.json"
+      }
+    },
+    {
+      "id": "aerial",
+      "kind": "aerial",
+      "statement": "The tactical plates are a tonal derivative of USDA NAIP dated 2023-08-16.",
+      "source": {
+        "title": "NAIP provenance",
+        "locator": "packages/course/src/package/assemble.ts",
+        "retrieved": "2023-08-16"
+      }
+    },
+    {
+      "id": "elevation",
+      "kind": "elevation",
+      "statement": "High Cedars holes in the card module have elevationFt null. No DEM is stored.",
+      "source": {
+        "title": "High Cedars hole record",
+        "locator": "packages/course/src/high-cedars-course.ts"
+      }
+    }
+  ],
+  "conflicts": [
+    "OpenGolfAPI lists a White tee rating that does not match the founder discrepancy between 69.1/113 and 70.1/115. The card module does not adopt the OpenGolfAPI rating."
+  ],
+  "verification": {
+    "status": "inventory",
+    "note": "A structurally valid dossier. It does not establish geographic approval or commercial-use rights."
+  }
+}

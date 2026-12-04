@@ -16,5 +16,10 @@
     "version": "1.0.3",
     "note": "Empty candidates list so a pending import can sit beside an approved plate. Delivery JPEGs are unchanged.",
     "contentHash": "a0afa3f0b70aa754d9cd6b4b48e0aa516148edda8b1121d0bf63b3d033ea23d9"
+  },
+  {
+    "version": "1.0.4",
+    "contentHash": "e35e1fefa131880fd83889f58a0e32473a3fc8202d8a092836c77926b7f3a25a",
+    "note": "Adds the OSM and USGS 3DEP provenance the fixture already credits. Delivery version ignores candidates. JPEGs unchanged."
   }
 ]

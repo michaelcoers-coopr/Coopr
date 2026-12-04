@@ -264,6 +264,7 @@ export default function AuburnPlay() {
               <Text key={note.text} style={styles.note}>{note.text}</Text>
             ))}
             <Text style={styles.note}>{`Tee · ${tee}`}</Text>
+            <Text style={styles.note}>Green edges © OpenStreetMap contributors, ODbL. Elevation: USGS 3DEP bare earth, Estimated.</Text>
             {sky.available ? <Text style={{ transform: [{ rotate: `${arrow}deg` }], color: colors.white, fontSize: 16 }}>▲</Text> : null}
           </View>
         }

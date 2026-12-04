@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { revokePlateApproval, type ApprovalGate } from '../../packages/course/src/package/approvals';
+import { resolvePlateSha, revokePlateApproval, type ApprovalGate } from '../../packages/course/src/package/approvals';
+import { refreshSheetStatus } from './sheet-status';
 import type { CoursePackage, ImageryView } from '../../packages/course/src/package/types';
 
 function flag(name: string): string | null {
@@ -23,8 +24,11 @@ if (!id || !Number.isInteger(hole) || (view !== 'cinematic' && view !== 'tactica
   process.exit(1);
 }
 
-const file = resolve(root ? resolve(root) : resolve('courses'), id, 'package.json');
+const coursesDir = root ? resolve(root) : resolve('courses');
+const file = resolve(coursesDir, id, 'package.json');
 const course = JSON.parse(readFileSync(file, 'utf8')) as CoursePackage;
-const next = revokePlateApproval(course, { hole, view, gate, sha256: sha });
+const full = resolvePlateSha(course, hole, view, sha);
+const next = revokePlateApproval(course, { hole, view, gate, sha256: full });
 writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
-console.log(`revoked ${id} hole ${hole} ${view} ${gate} ${sha}`);
+if (gate === 'visual') refreshSheetStatus(coursesDir, id, hole, view, full, 'pending');
+console.log(`revoked ${id} hole ${hole} ${view} ${gate} ${full}`);

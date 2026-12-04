@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "coopr.course-research/1",
+  "title": "Course research dossier",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "courseId", "identity", "facts", "conflicts", "verification"],
+  "properties": {
+    "schema": { "const": "coopr.course-research/1" },
+    "courseId": { "type": "string", "minLength": 1 },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "locality", "region", "country"],
+      "properties": {
+        "name": { "type": "string" },
+        "locality": { "type": "string" },
+        "region": { "type": "string" },
+        "country": { "type": "string" }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "statement", "source"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["scorecard", "rating", "aerial", "elevation", "geometry", "rights", "other"] },
+          "statement": { "type": "string" },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "locator"],
+            "properties": {
+              "title": { "type": "string" },
+              "locator": { "type": "string" },
+              "retrieved": { "type": "string" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "conflicts": { "type": "array", "items": { "type": "string" } },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "note"],
+      "properties": {
+        "status": { "enum": ["inventory", "checked", "approved"] },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { recordPlateApproval, rejectPlateCandidate } from '../../packages/course/src/package/approvals';
+import { refreshSheetStatus } from './sheet-status';
 import type { ApprovalGate } from '../../packages/course/src/package/approvals';
 import type { CoursePackage, ImageryView } from '../../packages/course/src/package/types';
 
@@ -37,5 +38,9 @@ const next = reject
   ? rejectPlateCandidate(course, { hole, view, sha256: sha })
   : recordPlateApproval(course, { hole, view, gate: gate!, by: by!, note, date, score: score == null ? undefined : Number(score), sha256: sha });
 writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
-if (reject) console.log(`rejected ${id} hole ${hole} ${view}`);
-else console.log(`approved ${id} hole ${hole} ${view} ${gate}`);
+const touchedSha = reject
+  ? (next.candidates ?? []).filter((item) => item.hole === hole && item.view === view && item.state === 'rejected').at(-1)?.sha256
+  : (next.plateApprovals ?? []).filter((item) => item.hole === hole && item.view === view && item.gate === gate).at(-1)?.sha256;
+if (touchedSha) refreshSheetStatus(coursesDir, id, hole, view, touchedSha, reject ? 'rejected' : 'approved');
+if (reject) console.log(`rejected ${id} hole ${hole} ${view} ${touchedSha ?? ''}`);
+else console.log(`approved ${id} hole ${hole} ${view} ${gate} ${touchedSha ?? ''}`);

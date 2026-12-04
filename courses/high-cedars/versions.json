@@ -16,5 +16,10 @@
     "version": "1.0.3",
     "contentHash": "6e681dc39f23cfd853684ce9814c7a1b21d8f344239ffa41baa27836bcda7393",
     "note": "Empty candidates list so a pending import can sit beside an approved plate. Delivery JPEGs are unchanged."
+  },
+  {
+    "version": "1.0.4",
+    "contentHash": "79d18df6cb412b4aa1ea6db434b5f862dfac9835e19e3e8f2ae478792f41f052",
+    "note": "Adds the OpenGolfAPI provenance for the separate pilot copy. The hole card stays the 2019 card. JPEGs unchanged."
   }
 ]

@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { listPlateApprovals, publishApprovedCandidates, recordPlateApproval, rejectPlateCandidate, revokePlateApproval } from '../src/package/approvals';
+import { listPlateApprovals, publishApprovedCandidates, recordPlateApproval, rejectPlateCandidate, resolvePlateSha, revokePlateApproval } from '../src/package/approvals';
 import { assembleAuburn, withBaselineApprovals, type AssetFact } from '../src/package/assemble';
 import { playerCourse, plateVisuallyApproved, reconcileDelivery } from '../src/package/persist';
+import { deliveryRecord } from '../src/package/render-registry';
+import { sha256, stableStringify } from '../src/package/hash';
 import { importExternalPlate } from '../src/package/pipeline';
 import { renderRegistryModule } from '../src/package/render-registry';
 import { validateCourse } from '../src/package/validate';
@@ -103,6 +105,38 @@ describe('approval lifecycle', () => {
     }
   });
 });
+
+describe('approval messages', () => {
+  it('rejects a rejected sha in words and accepts a unique prefix', () => {
+    const masters = mkdtempSync(join(tmpdir(), 'coopr-prefix-'));
+    const started = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'Shipped Auburn illustration. Approved baseline.');
+    const imported = importExternalPlate(started, { mastersDir: masters, assetId: 'auburn/masters/pending.jpg', bytes: jpeg('1, 2, 3'), hole: 1, view: 'cinematic', deliveryFile: 'courses/auburn/delivery/hole-01-cinematic.jpg', meta });
+    const rejected = rejectPlateCandidate(imported.course, { hole: 1, view: 'cinematic' });
+    const sha = rejected.candidates[0]!.sha256;
+    expect(resolvePlateSha(rejected, 1, 'cinematic', sha.slice(0, 8))).toBe(sha);
+    expect(() => recordPlateApproval(rejected, { hole: 1, view: 'cinematic', gate: 'visual', by: 'mike', note: 'again', date: '2026-12-04', sha256: sha.slice(0, 8) })).toThrow(/is rejected/);
+    const hashed = sha256(stableStringify(deliveryRecord(started)));
+    expect(sha256(stableStringify(deliveryRecord(rejected)))).toBe(hashed);
+    rmSync(masters, { recursive: true, force: true });
+  });
+
+  it('leaves an unapproved data-only plate out of the player package', () => {
+    const course = assembleSample();
+    const players = playerCourse(course, null);
+    expect(players.holes[0]!.images.cinematic).toBeUndefined();
+  });
+});
+
+function assembleSample(): CoursePackage {
+  const course = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'Shipped Auburn illustration. Approved baseline.');
+  course.holes[0]!.images.cinematic = {
+    ...course.holes[0]!.images.cinematic!,
+    sha256: 'd'.repeat(64),
+    aiGenerated: true,
+    ai: meta,
+  };
+  return course;
+}
 
 describe('data-only registration', () => {
   it('builds a course that has no adapter', () => {

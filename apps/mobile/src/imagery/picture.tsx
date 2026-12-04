@@ -46,6 +46,6 @@ export function HolePicture({ course, hole, kind, label }: { course: string; hol
 }
 
 const frame = StyleSheet.create({
-  missing: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy },
-  note: { color: colors.white, fontFamily: font.family, fontSize: 16, textAlign: 'center', paddingHorizontal: 24 },
+  missing: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.navy },
+  note: { position: 'absolute', top: 156, left: 24, right: 24, color: colors.white, fontFamily: font.family, fontSize: 16, lineHeight: 22, textAlign: 'center' },
 });

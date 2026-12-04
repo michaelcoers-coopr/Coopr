@@ -1,0 +1,52 @@
+{
+  "schema": "coopr.course-research/1",
+  "courseId": "auburn",
+  "identity": { "name": "Auburn Golf Course", "locality": "Auburn", "region": "WA", "country": "US" },
+  "facts": [
+    {
+      "id": "scorecard",
+      "kind": "scorecard",
+      "statement": "Yardages, par, and stroke index in the app are the March 2022 Auburn Golf Course scorecard.",
+      "source": {
+        "title": "Auburn fixture attribution.card",
+        "locator": "packages/course/src/fixtures/auburn/course.json",
+        "notes": "The fixture cites https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf. That PDF is not stored in the repo."
+      }
+    },
+    {
+      "id": "geometry",
+      "kind": "geometry",
+      "statement": "Front and back yardages are the mapped green edges, shifted onto the card yardage. The fixture credits an OpenStreetMap Overpass extract.",
+      "source": {
+        "title": "Auburn fixture attribution.osm",
+        "locator": "packages/course/src/fixtures/auburn/course.json",
+        "retrieved": "2026-12-01T02:04:36Z",
+        "notes": "No separate Overpass file is in the repo. distancesForTee in packages/course/src/auburn.ts consumes the derived yardages."
+      }
+    },
+    {
+      "id": "elevation",
+      "kind": "elevation",
+      "statement": "Tee-to-green elevationFt values are credited to USGS 3DEP bare earth. The slope adjustment is labeled Estimated.",
+      "source": {
+        "title": "Auburn fixture attribution.dem",
+        "locator": "packages/course/src/fixtures/auburn/course.json",
+        "notes": "No 3DEP tile is stored in the repo. These are not surveyed green contours."
+      }
+    },
+    {
+      "id": "aerial",
+      "kind": "aerial",
+      "statement": "The shipped hole pictures are illustrations, not a NAIP scene.",
+      "source": {
+        "title": "Auburn illustration provenance",
+        "locator": "packages/course/src/package/assemble.ts"
+      }
+    }
+  ],
+  "conflicts": [],
+  "verification": {
+    "status": "inventory",
+    "note": "A structurally valid dossier. It does not establish geographic approval or commercial-use rights."
+  }
+}

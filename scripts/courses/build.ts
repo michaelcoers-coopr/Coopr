@@ -114,9 +114,13 @@ files.set('courses/registry.json', json(courses.map((course) => ({
   id: course.id, version: course.version, contentHash: course.contentHash, status: course.status, public: course.public, synthetic: course.synthetic,
 }))));
 const playerFacing = courses.map((course) => playerCourse(course, adapters.get(course.id) ?? null));
+const shipped = playerFacing.filter((course) => course.public && !course.synthetic && course.status === 'shipped');
 files.set('apps/mobile/src/courses/generated/registry.ts', renderRegistryModule(playerFacing));
 files.set('apps/mobile/src/courses/generated/images.ts', renderImageModule(playerFacing));
 files.set('apps/mobile/src/courses/generated/scorecards.ts', renderScorecardModule(courses));
+files.set('apps/mobile/src/courses/generated/registry.shipped.ts', renderRegistryModule(shipped));
+files.set('apps/mobile/src/courses/generated/images.shipped.ts', renderImageModule(shipped));
+files.set('apps/mobile/src/courses/generated/scorecards.shipped.ts', renderScorecardModule(shipped));
 const hash = combinedBuildHash(COMBINED_HASH_INPUTS.map((path) => ({ path, body: files.get(path) ?? '' })));
 files.set('courses/build-proof.json', json({
   algorithm: 'sha256',

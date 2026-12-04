@@ -5,11 +5,30 @@ import { plateRegistration, validateCourse } from './validate';
 
 export { sha256, stableStringify } from './hash';
 
+/** Active plates and the approvals bound to them. Candidates and superseded approvals stay in the file and do not change the delivery version. */
+export function deliveryRecord(course: CoursePackage): unknown {
+  const { version, contentHash, candidates, ...rest } = course;
+  void version;
+  void contentHash;
+  void candidates;
+  const active = new Set<string>();
+  const referenced = new Set<string>();
+  for (const hole of course.holes) {
+    for (const image of Object.values(hole.images)) {
+      if (!image) continue;
+      active.add(`${hole.hole}:${image.view}:${image.sha256}`);
+      for (const ref of image.provenanceRef) referenced.add(ref);
+    }
+  }
+  return {
+    ...rest,
+    provenance: course.provenance.filter((item) => referenced.has(item.id) || !item.id.endsWith('-import')),
+    plateApprovals: (course.plateApprovals ?? []).filter((item) => active.has(`${item.hole}:${item.view}:${item.sha256}`)),
+  };
+}
+
 export function stampVersion(course: CoursePackage, previous: CoursePackage | null): CoursePackage {
-  const { version: ignoredVersion, contentHash: ignoredHash, ...body } = course;
-  void ignoredVersion;
-  void ignoredHash;
-  const nextHash = sha256(stableStringify(body));
+  const nextHash = sha256(stableStringify(deliveryRecord(course)));
   if (previous && previous.contentHash === nextHash) {
     return { ...course, version: previous.version, contentHash: nextHash };
   }

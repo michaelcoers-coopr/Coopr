@@ -14,6 +14,27 @@ function plateImage(course: CoursePackage, hole: number, view: ImageryView, sha2
   return pending.at(-1)?.image ?? active ?? null;
 }
 
+export function matchingShas(course: CoursePackage, hole: number, view: ImageryView, prefix: string): string[] {
+  const shas = new Set<string>();
+  const active = course.holes.find((item) => item.hole === hole)?.images[view];
+  if (active?.sha256.startsWith(prefix)) shas.add(active.sha256);
+  for (const candidate of course.candidates ?? []) {
+    if (candidate.hole === hole && candidate.view === view && candidate.sha256.startsWith(prefix)) shas.add(candidate.sha256);
+  }
+  for (const approval of course.plateApprovals ?? []) {
+    if (approval.hole === hole && approval.view === view && approval.sha256.startsWith(prefix)) shas.add(approval.sha256);
+  }
+  return [...shas];
+}
+
+/** A full sha256 is the stable id. A prefix is accepted only when it matches one plate. */
+export function resolvePlateSha(course: CoursePackage, hole: number, view: ImageryView, prefix: string): string {
+  const matches = matchingShas(course, hole, view, prefix);
+  if (matches.length === 1) return matches[0]!;
+  if (matches.length === 0) throw new Error(`no plate matches ${prefix}. The id is the full 64-character sha256.`);
+  throw new Error(`prefix ${prefix} matches ${matches.length} plates. Pass more of the 64-character sha256.`);
+}
+
 /** Record one gate for one sha. Other approved shas stay in the package. */
 export function recordPlateApproval(course: CoursePackage, input: {
   hole: number;
@@ -26,7 +47,10 @@ export function recordPlateApproval(course: CoursePackage, input: {
   sha256?: string;
 }): CoursePackage {
   const next = JSON.parse(JSON.stringify(course)) as CoursePackage;
-  const image = plateImage(next, input.hole, input.view, input.sha256);
+  const sha = input.sha256 ? resolvePlateSha(next, input.hole, input.view, input.sha256) : undefined;
+  const rejected = sha ? (next.candidates ?? []).find((item) => item.hole === input.hole && item.view === input.view && item.sha256 === sha && item.state === 'rejected') : undefined;
+  if (rejected) throw new Error(`sha ${rejected.sha256} is rejected. Import a new file. The live plate is unchanged.`);
+  const image = plateImage(next, input.hole, input.view, sha);
   if (!image) throw new Error(`no ${input.view} plate on hole ${input.hole}`);
   const approval: PlateApproval = {
     hole: input.hole,
@@ -48,7 +72,8 @@ export function recordPlateApproval(course: CoursePackage, input: {
 export function rejectPlateCandidate(course: CoursePackage, input: { hole: number; view: ImageryView; sha256?: string }): CoursePackage {
   const next = JSON.parse(JSON.stringify(course)) as CoursePackage;
   const candidates = next.candidates ?? [];
-  const match = [...candidates].reverse().find((item) => item.hole === input.hole && item.view === input.view && item.state === 'pending' && (!input.sha256 || item.sha256 === input.sha256));
+  const sha = input.sha256 ? resolvePlateSha(next, input.hole, input.view, input.sha256) : undefined;
+  const match = [...candidates].reverse().find((item) => item.hole === input.hole && item.view === input.view && item.state === 'pending' && (!sha || item.sha256 === sha));
   if (!match) throw new Error(`no pending ${input.view} candidate on hole ${input.hole}`);
   match.state = 'rejected';
   next.candidates = candidates;

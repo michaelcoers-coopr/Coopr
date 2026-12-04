@@ -17,6 +17,7 @@ import {
   type ControlInput,
   type ScorecardFile,
 } from '../../packages/course/src/package/pipeline';
+import { plateVisuallyApproved } from '../../packages/course/src/package/persist';
 import { validateCourse } from '../../packages/course/src/package/validate';
 import type { AiImportMeta, CoursePackage, ImageryView } from '../../packages/course/src/package/types';
 
@@ -116,22 +117,27 @@ function optimizeCourse(course: CoursePackage): string[] {
 function writeSheet(course: CoursePackage, holeNumber: number, view: ImageryView, imageFile: string) {
   const hole = course.holes.find((item) => item.hole === holeNumber);
   if (!hole) return;
-  const image = hole.images[view];
+  const candidate = (course.candidates ?? []).find((item) => item.hole === holeNumber && item.view === view && item.image.file === imageFile);
+  const image = candidate?.image ?? hole.images[view];
   const rendered = image && image.width > 0 && image.height > 0 ? { width: image.width, height: image.height } : undefined;
   const points = reviewPoints(hole, view, rendered);
-  const sheet = join(dirname(coursePath(course.id)), 'review', `hole-${String(holeNumber).padStart(2, '0')}-${view}.png`);
-  const metaPath = join(dirname(sheet), `hole-${String(holeNumber).padStart(2, '0')}-${view}.json`);
+  const sha = image?.sha256 ?? 'unknown';
+  const status = candidate?.state === 'rejected' ? 'rejected' : image && plateVisuallyApproved(course, holeNumber, view, image.sha256) ? 'approved' : 'pending';
+  const stem = `hole-${String(holeNumber).padStart(2, '0')}-${view}-${sha.slice(0, 12)}`;
+  const sheet = join(dirname(coursePath(course.id)), 'review', `${stem}.png`);
+  const metaPath = join(dirname(sheet), `${stem}.json`);
   mkdirSync(dirname(metaPath), { recursive: true });
   writeFileSync(metaPath, JSON.stringify({
     title: `${course.id} hole ${holeNumber} ${view}`,
+    sha256: sha,
+    status,
     points,
-    result: 'pending',
+    result: status,
     note: view === 'cinematic' ? 'no georef, illustrative' : `Pixel space: rendered delivery ${rendered?.width ?? 'georef'}x${rendered?.height ?? 'georef'}. Residuals are in that space.`,
     pixelSpace: rendered ?? null,
   }, null, 2));
   const digest = execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), outputFile(imageFile), sheet, metaPath], { encoding: 'utf8' }).trim();
-  const candidate = (course.candidates ?? []).find((item) => item.hole === holeNumber && item.view === view && item.state === 'pending' && item.image.file === imageFile);
-  if (candidate) {
+  if (candidate && candidate.state === 'pending') {
     candidate.image.alignmentReview = { by: null, date: null, sheetSha256: digest, result: 'pending', featureFidelity: candidate.image.alignmentReview?.featureFidelity ?? 'unreviewed' };
     return;
   }
@@ -140,9 +146,11 @@ function writeSheet(course: CoursePackage, holeNumber: number, view: ImageryView
 }
 
 function importOne(course: CoursePackage, plate: { hole: number; view: ImageryView; file: string; assetId?: string; delivery?: string }, meta: AiImportMeta): CoursePackage {
-  const asset = plate.assetId ?? `${course.id}/masters/hole-${String(plate.hole).padStart(2, '0')}-${plate.view}.jpg`;
+  const bytes = readFileSync(plate.file);
+  const digest = sha256(bytes).slice(0, 12);
+  const asset = plate.assetId ?? `${course.id}/masters/hole-${String(plate.hole).padStart(2, '0')}-${plate.view}-${digest}.jpg`;
   const delivery = plate.delivery ?? `courses/${course.id}/delivery/hole-${String(plate.hole).padStart(2, '0')}-${plate.view}.jpg`;
-  return importExternalPlate(course, { mastersDir: masters(), assetId: asset, bytes: readFileSync(plate.file), hole: plate.hole, view: plate.view, deliveryFile: delivery, meta }).course;
+  return importExternalPlate(course, { mastersDir: masters(), assetId: asset, bytes, hole: plate.hole, view: plate.view, deliveryFile: delivery, meta }).course;
 }
 
 const flagValues = new Set(['--root', '--masters', '--card', '--osm', '--source', '--file', '--meta', '--hole', '--view', '--controls', '--asset', '--delivery', '--manifest', '--dir'].flatMap((name) => {

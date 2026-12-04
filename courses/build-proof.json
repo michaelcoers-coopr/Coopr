@@ -13,6 +13,6 @@
     "courses/sample-links/package.json",
     "courses/sample-links/manifest.json"
   ],
-  "hash": "28b1749c1a1658599b18dfe4d181add087be563b4bda1e47bd5b9abed57c8b39",
+  "hash": "a60b040910da6fce05814562d1a71f3060a96129c7a2976282128d1963598d54",
   "supersedes": "44523452 hashed a different file list, including build-proof.json, before the typed registry was written. It is not a digest of the committed tree."
 }

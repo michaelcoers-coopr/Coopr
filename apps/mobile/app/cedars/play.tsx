@@ -258,6 +258,7 @@ export default function CedarsPlay() {
               <Text key={item.hole} style={styles.note}>{`${item.hole} · par ${item.par} · ${strokes[index] == null ? '—' : strokes[index]}`}</Text>
             ))}
             <Text style={styles.note}>{`Tee · ${tee}`}</Text>
+            <Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. OpenGolfAPI is a separate copy and is not these yardages.</Text>
             <Text style={styles.note}>{sky.available ? `Apple Weather · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph` : 'Weather unavailable'}</Text>
           </View>
         }

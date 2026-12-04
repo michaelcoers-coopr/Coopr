@@ -3,8 +3,8 @@
   "id": "high-cedars",
   "name": "High Cedars Golf Club",
   "delivery": "bundled-static-v1",
-  "version": "1.0.3",
-  "contentHash": "6e681dc39f23cfd853684ce9814c7a1b21d8f344239ffa41baa27836bcda7393",
+  "version": "1.0.4",
+  "contentHash": "79d18df6cb412b4aa1ea6db434b5f862dfac9835e19e3e8f2ae478792f41f052",
   "approval": {
     "visual": null,
     "geographic": null,
@@ -361,11 +361,30 @@
         "provisional": false,
         "note": "OSM extract already used by the app."
       }
+    },
+    {
+      "id": "opengolfapi-high-cedars",
+      "role": "scorecard-copy",
+      "attribution": "© OpenStreetMap contributors (ODbL 1.0) via OpenGolfAPI — https://opengolfapi.org/attribution",
+      "license": "ODbL 1.0",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Separate third-party copy. Not the yardages or ratings shown on the hole screen.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "packages/course/src/fixtures/high-cedars/opengolfapi-course.json",
+        "sourceRef": "opengolfapi-high-cedars",
+        "version": "2d198fce-e499-4e5e-9372-5329346fa54d",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://packages/course/src/fixtures/high-cedars/opengolfapi-course.json",
+        "provisional": false,
+        "note": "The hole screen uses the 2019 club card. This OpenGolfAPI record is the pilot copy in high-cedars.ts. Its ratings are not written onto the card."
+      }
     }
   ],
   "attribution": {
     "short": "Imagery: NAIP 2023",
-    "long": "Imagery: USDA NAIP, 2023. Geometry © OpenStreetMap contributors, ODbL."
+    "long": "Imagery: USDA NAIP, 2023. Geometry © OpenStreetMap contributors, ODbL. OpenGolfAPI is a separate ODbL copy and is not the yardages on this card."
   },
   "holes": [
     {
