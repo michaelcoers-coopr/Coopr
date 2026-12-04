@@ -49,6 +49,27 @@ export function measuredLine(label: string, average: { yards: number; count: num
  * The sentence for one club. Measured yards come only from that club.
  * Fewer than five clean shots stays on that club's estimate.
  */
+/**
+ * Once any club has five clean shots, the coach uses that measured carry
+ * instead of the starter estimate. The measured club closest to the shot wins.
+ */
+export function coachCarryLine(
+  clubs: readonly { id: string; slot: string; estimatedCarry?: number | null }[],
+  shots: readonly { clubId: string; yards: number }[],
+  targetYards: number | null,
+  fallback: string | null,
+): string | null {
+  const measured = clubs
+    .map((club) => {
+      const average = measuredAverage(shots.filter((shot) => shot.clubId === club.id).map((shot) => shot.yards));
+      return average ? { yards: average.yards, line: measuredLine(club.slot, average) } : null;
+    })
+    .filter((row): row is { yards: number; line: string } => row != null);
+  if (measured.length === 0) return fallback;
+  if (targetYards == null || !Number.isFinite(targetYards)) return measured[0]!.line;
+  return [...measured].sort((a, b) => Math.abs(a.yards - targetYards) - Math.abs(b.yards - targetYards) || a.line.localeCompare(b.line))[0]!.line;
+}
+
 export function clubCarryLine(label: string, ownShots: readonly number[], estimateYards: number | null): string | null {
   const name = label.trim();
   if (!name) return null;

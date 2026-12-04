@@ -3,7 +3,8 @@ import { buildDemoEvent } from './demo';
 import { inspectLogo } from './logos';
 import { courseByKey } from './courses';
 import { decideMulligan, mulliganLimit } from './mulligans';
-import { parseTeamCsv } from './teams-csv';
+import { parseRosterCsv, publicPlayerName, teamNameProblem } from './teams-csv';
+import { nextOpenStart, shotgunStarts } from './starts';
 import { holeStrokes, leaderboard } from './scoring';
 import { reviewSurvey } from './survey';
 import {
@@ -76,6 +77,23 @@ export function cleanCharityUrl(value: unknown): string | null | 'bad' {
 function cleanDate(value: unknown): string | null {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   return value;
+}
+
+/** 24-hour HH:MM. Empty stays empty. Anything else is rejected. */
+function cleanTime(value: unknown): string | null | 'bad' {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string') return 'bad';
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return 'bad';
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return 'bad';
+  return `${String(hour).padStart(2, '0')}:${match[2]}`;
+}
+
+function playerName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  return cleanName(publicPlayerName(value), 60);
 }
 
 function isFormat(value: unknown): value is EventFormat {
@@ -155,6 +173,8 @@ export function createEventStore(options: StoreOptions = {}) {
     tiebreak: event.tiebreak,
     accent: event.accent,
     contests: { closestToPin: [...event.contests.closestToPin], longestDrive: [...event.contests.longestDrive] },
+    contestAwards: [...(event.contestAwards ?? [])],
+    contestsLocked: event.contestsLocked === true,
     friends: [...event.friends],
     groups: event.groups.map((group) => ({
       id: group.id,
@@ -162,6 +182,8 @@ export function createEventStore(options: StoreOptions = {}) {
       nameClaimed: group.nameClaimed,
       waitlist: group.waitlist,
       startingHole: group.startingHole ?? null,
+      startWave: group.startWave ?? null,
+      checkedIn: group.checkedIn === true,
       players: group.players.map((player) => ({
         id: player.id,
         name: player.name,
@@ -218,9 +240,10 @@ export function createEventStore(options: StoreOptions = {}) {
       const name = cleanName(input.name, 80);
       const charityName = cleanName(input.charityName, 80);
       const date = cleanDate(input.date);
+      const startTime = cleanTime(input.startTime ?? '');
       const charityUrl = cleanCharityUrl(input.charityUrl ?? null);
-      if (!name || !charityName || !date || charityUrl === 'bad' || !isFormat(input.format) || !isStart(input.startStyle)) {
-        return { ok: false, status: 400, error: 'Add a name, a charity, and a date.' };
+      if (!name || !charityName || !date || charityUrl === 'bad' || startTime === 'bad' || !isFormat(input.format) || !isStart(input.startStyle)) {
+        return { ok: false, status: 400, error: startTime === 'bad' ? 'Use a start time like 07:30.' : 'Add a name, a charity, and a date.' };
       }
       if (!Array.isArray(input.groups) || input.groups.length < 1 || input.groups.length > GROUP_MAX) {
         return { ok: false, status: 400, error: 'Add at least one group.' };
@@ -234,14 +257,15 @@ export function createEventStore(options: StoreOptions = {}) {
         }
         const players = [];
         for (const player of group.players) {
-          const playerName = cleanName(player.name, 60);
-          if (!playerName || !isRole(player.role)) return { ok: false, status: 400, error: 'Name each player.' };
-          players.push({ id: id(), name: playerName, role: player.role, token: null, claimed: false });
+          if (!isRole(player.role)) return { ok: false, status: 400, error: 'Name each player.' };
+          const named = playerName(player.name);
+          if (!named && player.role !== 'scorer') return { ok: false, status: 400, error: 'Name each player.' };
+          players.push({ id: id(), name: named ?? '', role: player.role, token: null, claimed: false });
         }
         if (players.filter((player) => player.role === 'scorer').length !== 1) {
           return { ok: false, status: 400, error: 'Each group needs one scorer.' };
         }
-        groups.push({ id: id(), name: groupName, nameClaimed: true, waitlist: false, startingHole: null, players });
+        groups.push({ id: id(), name: groupName, nameClaimed: true, waitlist: group.waitlist === true, startingHole: null, startWave: null, checkedIn: false, players });
       }
       const picked = courseByKey(typeof input.courseKey === 'string' ? input.courseKey : '') ?? {
         key: HIGH_CEDARS_KEY,
@@ -263,7 +287,7 @@ export function createEventStore(options: StoreOptions = {}) {
         courseAddress: picked.address,
         charityDetail: '',
         date,
-        startTime: '',
+        startTime: startTime ?? '',
         format: input.format,
         startStyle: input.startStyle,
         teamSize: input.format === 'scramble' ? 4 : 1,
@@ -274,6 +298,8 @@ export function createEventStore(options: StoreOptions = {}) {
         accent: accent === 'bad' ? PANTHERS_ACCENT : accent,
         tiebreak: 'back-nine',
         contests: { closestToPin: [], longestDrive: [] },
+        contestAwards: [],
+        contestsLocked: false,
         friends: [],
         groups,
         watchers: [],
@@ -323,7 +349,7 @@ export function createEventStore(options: StoreOptions = {}) {
       }
       return { ...toPublic(event), scores, surveys: event.surveys.map((item) => ({ ...item })) };
     },
-    update(code: string, header: string | null, patch: { name?: unknown; charityName?: unknown; charityUrl?: unknown; date?: unknown; closestToPin?: unknown; longestDrive?: unknown; friends?: unknown; accent?: unknown; tiebreak?: unknown; mulliganScope?: unknown; mulliganMax?: unknown; starts?: unknown }): { ok: true; event: PublicEvent } | StoreFailure {
+    update(code: string, header: string | null, patch: { name?: unknown; charityName?: unknown; charityUrl?: unknown; date?: unknown; startTime?: unknown; closestToPin?: unknown; longestDrive?: unknown; friends?: unknown; accent?: unknown; tiebreak?: unknown; mulliganScope?: unknown; mulliganMax?: unknown; starts?: unknown; checkIn?: unknown; contestAward?: unknown; lockContests?: unknown; addTeam?: unknown }): { ok: true; event: PublicEvent } | StoreFailure {
       const event = events.get(code.trim().toUpperCase());
       if (!event) return { ok: false, status: 404, error: 'No event with that code.' };
       if (!organizerOk(event, header)) return { ok: false, status: 401, error: 'This phone cannot edit the event.' };
@@ -347,7 +373,13 @@ export function createEventStore(options: StoreOptions = {}) {
         if (!date) return { ok: false, status: 400, error: 'Use a date like 2026-06-14.' };
         event.date = date;
       }
+      if (patch.startTime !== undefined) {
+        const startTime = cleanTime(patch.startTime);
+        if (startTime === 'bad' || startTime == null) return { ok: false, status: 400, error: 'Use a start time like 07:30.' };
+        event.startTime = startTime;
+      }
       if (patch.closestToPin !== undefined || patch.longestDrive !== undefined) {
+        if (event.contestsLocked) return { ok: false, status: 409, error: 'Contest results are locked.' };
         const closest = patch.closestToPin === undefined ? event.contests.closestToPin : holeList(patch.closestToPin);
         const drive = patch.longestDrive === undefined ? event.contests.longestDrive : holeList(patch.longestDrive);
         if (!closest || !drive) return { ok: false, status: 400, error: 'Contest holes are 1 to 18, with no repeats.' };
@@ -376,12 +408,50 @@ export function createEventStore(options: StoreOptions = {}) {
         if (!Number.isInteger(max) || max < 0 || max > 20) return { ok: false, status: 400, error: 'The mulligan limit is a whole number.' };
         event.mulliganMax = max;
       }
+      if (patch.checkIn !== undefined) {
+        const record = patch.checkIn as { groupId?: unknown; in?: unknown };
+        const group = typeof record.groupId === 'string' ? event.groups.find((item) => item.id === record.groupId) : undefined;
+        if (!group) return { ok: false, status: 400, error: 'That team is not on this event.' };
+        group.checkedIn = record.in !== false;
+      }
+      if (patch.contestAward !== undefined) {
+        if (event.contestsLocked) return { ok: false, status: 409, error: 'Contest results are locked.' };
+        const award = patch.contestAward as { kind?: unknown; hole?: unknown; winner?: unknown };
+        const kind = award.kind === 'closest' || award.kind === 'drive' ? award.kind : null;
+        const hole = Number(award.hole);
+        const winner = typeof award.winner === 'string' ? award.winner.trim() : '';
+        if (!kind || !Number.isInteger(hole)) return { ok: false, status: 400, error: 'Name the contest and the hole.' };
+        const holes = kind === 'closest' ? event.contests.closestToPin : event.contests.longestDrive;
+        if (!holes.includes(hole)) return { ok: false, status: 400, error: 'That contest hole is not set.' };
+        if (!winner || winner.includes('@')) return { ok: false, status: 400, error: 'The winner is a name, not an email.' };
+        event.contestAwards = event.contestAwards.filter((item) => !(item.kind === kind && item.hole === hole));
+        event.contestAwards.push({ kind, hole, winner });
+      }
+      if (patch.lockContests === true) {
+        const holes = [
+          ...event.contests.closestToPin.map((hole) => ({ kind: 'closest' as const, hole })),
+          ...event.contests.longestDrive.map((hole) => ({ kind: 'drive' as const, hole })),
+        ];
+        const blank = holes.filter((item) => !event.contestAwards.some((award) => award.kind === item.kind && award.hole === item.hole && award.winner.trim()));
+        if (blank.length > 0) return { ok: false, status: 400, error: 'Enter a winner on every contest hole before locking.' };
+        event.contestsLocked = true;
+      }
+      if (patch.lockContests === false) event.contestsLocked = false;
+      if (patch.addTeam !== undefined) {
+        const added = appendTeam(event, patch.addTeam, id);
+        if (!added.ok) return added;
+      }
       if (patch.starts !== undefined) {
         const assigned = startList(event, patch.starts);
         if (!assigned) return { ok: false, status: 400, error: 'Starting holes are 1 to 18. The same hole can be shared.' };
         for (const start of assigned) {
           const group = event.groups.find((item) => item.id === start.groupId);
-          if (group) group.startingHole = start.hole;
+          if (!group) continue;
+          const finished = new Set(event.scores.filter((score) => score.groupId === group.id && score.strokes != null).map((score) => score.hole)).size >= HOLE_COUNT;
+          if (finished && group.startingHole !== start.hole) {
+            return { ok: false, status: 400, error: `${group.name} has finished. Leave their start.` };
+          }
+          group.startingHole = start.hole;
         }
       }
       put(event);
@@ -447,8 +517,8 @@ export function createEventStore(options: StoreOptions = {}) {
         const player = group.players.find((item) => item.id === body.playerId);
         if (!player) return { ok: false, status: 404, error: 'That player is not on this group.' };
         if (!player.claimed || !player.token) {
-          const playerName = cleanName(body.playerName, 60);
-          if (playerName) player.name = playerName;
+          const claimedName = typeof body.playerName === 'string' ? cleanName(publicPlayerName(body.playerName), 60) : null;
+          if (claimedName) player.name = claimedName;
           if (player.role === 'scorer') claimName(group, body.teamName);
           player.token = token();
           player.claimed = true;
@@ -613,25 +683,13 @@ export function createEventStore(options: StoreOptions = {}) {
       const event = events.get(code.trim().toUpperCase());
       if (!event) return { ok: false, status: 404, error: 'No event with that code.' };
       if (!organizerOk(event, header)) return { ok: false, status: 401, error: 'This phone cannot edit the event.' };
-      if (event.scores.length > 0) return { ok: false, status: 409, error: 'Import the teams before any scores are posted.' };
       if (typeof csv !== 'string') return { ok: false, status: 400, error: 'Paste the team file.' };
-      const parsed = parseTeamCsv(csv);
+      const parsed = parseRosterCsv(csv);
       if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
+      if (event.scores.length > 0) return { ok: false, status: 409, error: 'Import the teams before any scores are posted. Add a team to keep the scores.' };
       if (parsed.teams.length > GROUP_MAX) return { ok: false, status: 400, error: 'That file has too many teams.' };
-      event.groups = parsed.teams.map((team) => ({
-        id: id(),
-        name: team.name,
-        nameClaimed: true,
-        waitlist: false,
-        startingHole: null,
-        players: team.players.map((playerName, index) => ({
-          id: id(),
-          name: playerName,
-          role: index === 0 ? 'scorer' : 'viewer',
-          token: null,
-          claimed: false,
-        })),
-      }));
+      const starts = shotgunStarts(parsed.teams.length);
+      event.groups = parsed.teams.map((team, teamIndex) => groupFromCsv(team, [], id, starts[teamIndex] ?? null));
       event.watchers = [];
       put(event);
       return { ok: true, event: toPublic(event), teams: event.groups.length };
@@ -682,6 +740,53 @@ function claimName(group: { name: string; nameClaimed: boolean }, teamName: unkn
   if (!name) return;
   group.name = name;
   group.nameClaimed = true;
+}
+
+function groupFromCsv(
+  team: { name: string; players: string[] },
+  taken: readonly { startingHole: number | null; startWave?: 'A' | 'B' | null }[],
+  makeId: () => string,
+  start?: { hole: number; wave: 'A' | 'B' } | null,
+) {
+  const slot = start === undefined ? nextOpenStart(taken) : start;
+  const names = team.players.map((name) => publicPlayerName(name)).filter(Boolean);
+  const roster = names.length > 0 ? names : [''];
+  return {
+    id: makeId(),
+    name: team.name,
+    nameClaimed: true,
+    waitlist: false,
+    startingHole: slot?.hole ?? null,
+    startWave: slot?.wave ?? null,
+    checkedIn: false,
+    players: roster.map((name, index) => ({
+      id: makeId(),
+      name,
+      role: index === 0 ? 'scorer' as const : 'viewer' as const,
+      token: null,
+      claimed: false,
+    })),
+  };
+}
+
+function appendTeam(event: StoredEvent, value: unknown, makeId: () => string): { ok: true } | StoreFailure {
+  const record = (typeof value === 'object' && value != null ? value : {}) as { name?: unknown; players?: unknown };
+  const name = cleanName(record.name, 60);
+  if (!name) return { ok: false, status: 400, error: 'Name the team.' };
+  const problem = teamNameProblem(name);
+  if (problem) return { ok: false, status: 400, error: problem };
+  if (event.groups.some((group) => group.name.toLowerCase() === name.toLowerCase())) {
+    return { ok: false, status: 400, error: 'That team name is already on the card.' };
+  }
+  if (event.groups.length >= GROUP_MAX) return { ok: false, status: 400, error: 'This event already has its teams.' };
+  const players = Array.isArray(record.players)
+    ? record.players.flatMap((item) => {
+        const named = typeof item === 'string' ? publicPlayerName(item) : '';
+        return named ? [named] : [];
+      })
+    : [];
+  event.groups.push(groupFromCsv({ name, players }, event.groups, makeId));
+  return { ok: true };
 }
 
 function startList(event: StoredEvent, value: unknown): { groupId: string; hole: number | null }[] | null {
@@ -762,6 +867,8 @@ function hydrate(event: StoredEvent): StoredEvent {
     tiebreak: event.tiebreak ?? 'back-nine',
     accent: event.accent ?? null,
     contests: event.contests ?? { closestToPin: [], longestDrive: [] },
+    contestAwards: event.contestAwards ?? [],
+    contestsLocked: event.contestsLocked === true,
     friends: event.friends ?? [],
     mulligans: event.mulligans ?? [],
     surveys: event.surveys ?? [],
@@ -771,6 +878,8 @@ function hydrate(event: StoredEvent): StoredEvent {
       nameClaimed: group.nameClaimed ?? true,
       waitlist: group.waitlist ?? false,
       startingHole: group.startingHole ?? null,
+      startWave: group.startWave ?? null,
+      checkedIn: group.checkedIn === true,
     })),
   };
 }

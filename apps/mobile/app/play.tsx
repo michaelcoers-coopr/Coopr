@@ -77,7 +77,7 @@ import { Glass } from '../src/design/glass';
 import { ClubStrip, ThruBar } from '../src/design/signature-ui';
 import { useReduceMotion } from '../src/design/reduce-motion';
 import { ScoreDock } from '../src/design/score-dock';
-import { MARKED_TOAST_MS, SCORE_TOAST_MS, playChrome, thruHud } from '../src/design/round-chrome';
+import { MARKED_TOAST_MS, SCORE_TOAST_MS, cartGlanceBox, clubChipBox, eventMarkBox, playChrome, thruHud } from '../src/design/round-chrome';
 import { coachOpenHeight, coachPeekHeight } from '../src/design/round-chrome';
 import { adviceLine, estimatedPick, starterAdvice } from '../src/clubs/starter';
 import { useBagScan } from '../src/bag-scan/session';
@@ -85,9 +85,10 @@ import { lineLengthYards, PAST_STOCK_YARDS, playCamera, pointAtYards, teeWindowY
 import { subscribeGps } from '../src/gps-fix';
 import { readWeather, type WeatherRead } from '../src/weather';
 import { flushEventOutbox, loadSession, postMulligan, queueEventScore } from '../src/events/client';
+import { LogoMark } from '../src/events/ui';
 import { acceptTeeSwitch, finishBlocked, nextShotgunHole, nextUnscoredHole, readyToFinish, viewerScoreMessage } from '../src/events/shotgun';
 import { courseParsForRound, eventPar, eventRoundCard, eventRoundPars, parForHole } from '../src/events/card';
-import { useLiveEventMark } from '../src/events/live-mark';
+import { useLiveEventMark, type LiveMark } from '../src/events/live-mark';
 import { useLocalStore, type LandingResult } from '../src/local-store';
 import { useAskCoopr } from '../src/ask-coopr';
 import { caddieSpeaker, isSpeechMuted, speakSentences, subscribeSpeech } from '../src/speech/tts';
@@ -101,7 +102,7 @@ import { aerialTreeNote, pointOnAerial } from '../src/aerial/project';
 import { VECTOR_TILE_SOURCE } from '../src/tile-source';
 import { useTalkPrefs } from '../src/talk-prefs';
 import { readDevice, rememberMeasuredShot, subscribeDevice } from '../src/device-store';
-import { clubCarryLine } from '../src/shots/track';
+import { clubCarryLine, coachCarryLine } from '../src/shots/track';
 import { scoreSavedLabel, spokenStrokes } from '../src/design/spoken-score';
 
 /** Tall enough for a wrapped caddie sentence and the mic. The locked HUD constant stays shorter. */
@@ -405,6 +406,8 @@ export default function PlayScreen() {
   const [scoreToast, setScoreToast] = useState<{ label: string; at: number } | null>(null);
   const keepToast = useRef(false);
   const [pendingScore, setPendingScore] = useState<{ hole: number; strokes: number } | null>(null);
+  const pendingRef = useRef(pendingScore);
+  pendingRef.current = pendingScore;
   const [speechPhase, setSpeechPhase] = useState<'speaking' | 'silent'>('silent');
   useEffect(() => subscribeSpeech(setSpeechPhase), []);
   useEffect(() => {
@@ -687,9 +690,19 @@ export default function PlayScreen() {
     setSaved(null);
     setSky(null);
     if (previous == null) return;
-    setPendingScore(null);
-    if (keepToast.current) keepToast.current = false;
-    else setScoreToast(null);
+    const pending = pendingRef.current;
+    if (pending && pending.hole === previous) {
+      const holePar = parForHole(previous, eventRoundPars(), pilot.quality.find((item) => item.holeNumber === previous)?.par ?? null);
+      setPendingScore(null);
+      if (publishScore(pending.hole, pending.strokes)) {
+        keepToast.current = true;
+        setScoreToast({ label: scoreSavedLabel(pending.strokes, holePar), at: Date.now() });
+      }
+    } else {
+      setPendingScore(null);
+      if (keepToast.current) keepToast.current = false;
+      else setScoreToast(null);
+    }
     if (holdCoach.current) {
       holdCoach.current = false;
       sheetOpenRef.current = true;
@@ -1179,7 +1192,10 @@ export default function PlayScreen() {
     : null;
   const shortAdvice = adviceLine(bag.clubs, shotShown, onGreen);
   const estimateLine = shortAdvice ?? shotLine ?? (measuredCall ? null : starterAdvice(bag.clubs, shotShown, onGreen));
-  const peekLine = shortAdvice ?? (measuredCall ? oneLiner || cardSentence : null) ?? estimateLine ?? cardSentence ?? EMPTY_BAG_ADVICE;
+  const peekBase = shortAdvice ?? (measuredCall ? oneLiner || cardSentence : null) ?? estimateLine ?? cardSentence ?? EMPTY_BAG_ADVICE;
+  const peekLine = peekBase.startsWith('Estimated.')
+    ? coachCarryLine(playableClubs, shotLog, shotShown, peekBase)
+    : peekBase;
   visibleCall.current = { line: estimateLine ?? cardSentence, clubId: shownId, clubLabel: shownLabel };
   const patternLine = patternCaption({
     onGreen,
@@ -1398,6 +1414,7 @@ export default function PlayScreen() {
   const sheetTop = dockTop - openSheetH;
   const toastClearsPlate = sheetTop - toastH >= chrome.plate.y + chrome.plate.h + 4;
   const toastLift = scoreToast && toastClearsPlate ? toastH : 0;
+  const liveBox = eventMarkBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets });
   return (
     <View
       style={[styles.screen, noScroll]}
@@ -1562,7 +1579,6 @@ export default function PlayScreen() {
         </View>
       ) : null}
       <View
-        accessible={false}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
         testID="map-pan"
@@ -1571,7 +1587,6 @@ export default function PlayScreen() {
       />
       <Text
         testID="caddie-speech"
-        accessible={false}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={styles.speechProbe}
@@ -1638,6 +1653,17 @@ export default function PlayScreen() {
         {playsLikeText && !shortLandscape ? <Text style={styles.playsLike}>{playsLikeText}</Text> : null}
         </View>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Cart glance"
+        onPress={() => {
+          const joined = loadSession();
+          router.push(joined ? `/event/${joined.code}/glance` : '/event');
+        }}
+        style={[styles.cartGlance, { position: 'absolute', left: cartGlanceBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).x, top: cartGlanceBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).y, zIndex: 7 }]}
+      >
+        <Text style={styles.cartGlanceText}>{`Cart\nglance`}</Text>
+      </Pressable>
       {hazardYards != null ? (
         <View pointerEvents="box-none" style={[styles.hazardFloat, { top: insets.top + 210 }]}>
           <Glass radius={18} contentStyle={styles.hazardFill}>
@@ -1659,6 +1685,11 @@ export default function PlayScreen() {
         >
           <Text style={styles.eventMarkText}>{courseAsk ? `Near ${courseCall(loadPlayCourse(courseAsk).record.name)}. Tap to switch.` : courseCall(pilot.record.name)}</Text>
         </Pressable>
+      ) : null}
+      {liveMark && !sheetOpen ? (
+        <View style={[styles.eventMarkFloat, { left: liveBox.x, top: liveBox.y, width: liveBox.w, height: liveBox.h }]}>
+          <EventLiveMark mark={liveMark} hole={hole.holeNumber} onMulligan={(message) => setScoreToast({ label: message, at: Date.now() })} />
+        </View>
       ) : null}
       {teeOffer != null ? (
         <Pressable
@@ -1682,26 +1713,7 @@ export default function PlayScreen() {
       <Animated.View testID="coach-sheet" style={[styles.sheet, sheetStyle, justYards ? { display: 'none' } : null, { bottom: coachBottom + toastLift + (sheetOpen ? keyboard : 0), zIndex: sheetOpen ? 8 : 2 }]}>
         <Glass radius={28} style={styles.sheetGlass} contentStyle={styles.sheetFill}>
           <SheetBall reduceMotion={reduceMotion} compact />
-          {liveMark ? (
-            <View style={styles.eventMark}>
-              {liveMark.logoUrl ? <Image accessibilityLabel={liveMark.line} source={{ uri: liveMark.logoUrl }} resizeMode="contain" style={styles.eventLogo} /> : null}
-              <Text numberOfLines={1} style={styles.eventMarkText}>{liveMark.line}</Text>
-              {liveMark.mulligan ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mulligan ${liveMark.mulligan.used} of ${liveMark.mulligan.cap}`}
-                  onPress={() => {
-                    void postMulligan(hole.holeNumber).then((message) => {
-                      if (message) setScoreToast({ label: message, at: Date.now() });
-                    });
-                  }}
-                  style={styles.mulliganHit}
-                >
-                  <Text style={styles.eventMarkText}>{`Mulligan ${liveMark.mulligan.used}/${liveMark.mulligan.cap}`}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
+          {sheetOpen && liveMark ? <EventLiveMark mark={liveMark} hole={hole.holeNumber} onMulligan={(message) => setScoreToast({ label: message, at: Date.now() })} /> : null}
           <View style={styles.grab}>
             <View {...sheetPan.panHandlers} style={styles.handleHit}>
               <View style={styles.handle} />
@@ -1993,7 +2005,7 @@ export default function PlayScreen() {
             styles.clubChipWrap,
             windowWidth > windowHeight
               ? { top: chrome.pill.y, left: chrome.pill.x + chrome.pill.w + 8, right: windowWidth - chrome.menu.x + 8, maxHeight: 56, flexDirection: 'row', alignItems: 'center', paddingVertical: 0 }
-              : { bottom: Math.max(insets.bottom, 8) + chrome.actionHeight + chrome.coachPeek + 8, left: 8, right: 8 },
+              : { top: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).y, left: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).x, width: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).w, height: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).h },
           ]}
         >
           <Text testID="club-chip-hint" accessibilityLabel="Swipe for more clubs" style={styles.chipHint}>Swipe for clubs</Text>
@@ -2062,6 +2074,11 @@ export default function PlayScreen() {
         </View>
       ) : null}
       <View pointerEvents="box-none" style={[styles.actionDock, { bottom: Math.max(insets.bottom, 8) }]}>
+        {loadSession()?.role === 'viewer' ? (
+          <View style={styles.watchDock}>
+            <Text style={styles.watchDockText}>You're only watching</Text>
+          </View>
+        ) : (
         <ScoreDock
           scoreAsk={scoreAsk}
           hole={hole.holeNumber}
@@ -2097,6 +2114,10 @@ export default function PlayScreen() {
           onAdjustShot={adjustLastShot}
           onSetShotYards={setLastShotYards}
           onPause={() => router.push('/')}
+          onCartGlance={() => {
+            const joined = loadSession();
+            router.push(joined ? `/event/${joined.code}/glance` : '/event');
+          }}
           onEnd={() => {
             if (!askFinish()) return;
             finishRound();
@@ -2182,6 +2203,7 @@ export default function PlayScreen() {
             } else if (draft.strokes != null) leaveHole();
           }}
         />
+        )}
       </View>
       </Animated.View>
       <MomentOverlay
@@ -2488,10 +2510,15 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 12, right: 112, zIndex: 6, gap: 4 },
   dockRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   askFloat: { position: 'absolute', zIndex: 10 },
-  eventMark: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 28 },
-  eventLogo: { width: 72, height: 28 },
-  eventMarkText: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, fontWeight: '700', flex: 1 },
+  eventMarkFloat: { position: 'absolute', zIndex: 8, borderRadius: 14, backgroundColor: 'rgba(4,10,24,0.92)', justifyContent: 'center' },
+  eventMark: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, minHeight: 56 },
+  eventLogo: { width: 72, height: 48 },
+  eventCopy: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  eventWatch: { color: '#8AC926', fontFamily: font.family, fontSize: 13, fontWeight: '800' },
+  eventMarkText: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, fontWeight: '700' },
   mulliganHit: { minHeight: 56, minWidth: 56, justifyContent: 'center', paddingHorizontal: 8 },
+  cartGlance: { width: 56, height: 56, minHeight: 56, minWidth: 56, borderRadius: 14, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
+  cartGlanceText: { color: '#FFFFFF', fontSize: 12, lineHeight: 14, fontWeight: '800', textAlign: 'center' },
   fullHole: { position: 'absolute', left: 12, zIndex: 5 },
   fullHoleFill: { minHeight: 36, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   fullHoleText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, fontWeight: font.semibold },
@@ -2528,6 +2555,8 @@ const styles = StyleSheet.create({
   gameName: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   gameScore: { color: '#8AC926', fontSize: 16, fontWeight: '800' },
   actionDock: { position: 'absolute', left: 0, right: 0, zIndex: 30 },
+  watchDock: { minHeight: 56, marginHorizontal: 8, borderRadius: 16, backgroundColor: '#041018', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  watchDockText: { color: '#8AC926', fontFamily: font.family, fontSize: 16, fontWeight: '800' },
   confirmScore: { minHeight: 56, borderRadius: 14, backgroundColor: '#041018', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, marginHorizontal: 8, marginBottom: 8, gap: 12 },
   confirmActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   confirmCancel: { minWidth: 56, minHeight: 56, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
@@ -2774,3 +2803,33 @@ const styles = StyleSheet.create({
   puttSign: { color: '#FFFFFF', fontSize: 22, lineHeight: 24, fontWeight: '700' },
   puttNum: { color: '#FFFFFF', fontSize: 40, lineHeight: 40, minWidth: 28, textAlign: 'center', fontVariant: ['tabular-nums'], fontWeight: '700' },
 });
+
+function EventLiveMark({ mark, hole, onMulligan }: { mark: LiveMark; hole: number; onMulligan: (message: string) => void }) {
+  return (
+    <View style={styles.eventMark}>
+      {mark.logoUrl ? (
+        <View style={styles.eventLogo}>
+          <LogoMark logo={{ id: 'hole', name: mark.line, dataUrl: mark.logoUrl, slot: 'hole', hole }} height={40} />
+        </View>
+      ) : null}
+      <View style={styles.eventCopy}>
+        {mark.watching ? <Text numberOfLines={1} style={styles.eventWatch}>{mark.watching}</Text> : null}
+        <Text numberOfLines={2} style={styles.eventMarkText}>{mark.line}</Text>
+      </View>
+      {mark.mulligan ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Mulligan ${mark.mulligan.used} of ${mark.mulligan.cap}`}
+          onPress={() => {
+            void postMulligan(hole).then((message) => {
+              if (message) onMulligan(message);
+            });
+          }}
+          style={styles.mulliganHit}
+        >
+          <Text style={styles.eventMarkText}>{`Mulligan ${mark.mulligan.used}/${mark.mulligan.cap}`}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}

@@ -52,6 +52,8 @@ export default function PublicBoard() {
       {event && !(onWeb && event.accent) ? <LeaderboardTable event={event} /> : null}
       {!event ? <Note>{error ?? 'Loading the board.'}</Note> : null}
       {error && event ? <Note>{error}</Note> : null}
+      <BigButton label="Cart glance" onPress={() => router.push(`/event/${code}/glance`)} />
+      <BigButton label="Awards" tone="navy" onPress={() => router.push(`/event/awards?code=${code}`)} />
       <BigButton label="Join this event" onPress={() => router.push(`/event/join?code=${code}`)} />
       <BigButton label="TV mode" tone="navy" onPress={() => router.push(`/event/${code}/tv`)} />
       {onWeb ? <BigButton label="Share card" tone="navy" onPress={() => router.push(`/event/${code}/card`)} /> : null}

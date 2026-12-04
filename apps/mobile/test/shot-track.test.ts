@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { budgetAllows, budgetMonth, corsHeaders, MONTHLY_BUDGET_CENTS, secretOk, upstashAllow, upstashCharge } from '../src/api-guard';
-import { clubCarryLine, keepShot, measuredAverage, measuredLine, MIN_MEASURED_SHOTS, shouldSpeak, yardsBetween } from '../src/shots/track';
+import { clubCarryLine, coachCarryLine, keepShot, measuredAverage, measuredLine, MIN_MEASURED_SHOTS, shouldSpeak, yardsBetween } from '../src/shots/track';
 
 describe('shot distances', () => {
   it('measures about 122 yards for 0.001 degrees of latitude', () => {
@@ -23,6 +23,13 @@ describe('shot distances', () => {
     expect(clubCarryLine('5 iron', driver, 168)).toBe('5 iron carries 294, from 11 shots.');
     expect(clubCarryLine('5 iron', [150], 168)).toBe('Estimated. 5 iron carries about 168.');
     expect(clubCarryLine('Driver', driver, 230)).toBe('Driver carries 294, from 11 shots.');
+    const clubs = [
+      { id: 'wood', slot: '3 wood', estimatedCarry: 190 },
+      { id: 'iron', slot: '7 iron', estimatedCarry: 150 },
+    ];
+    const five = [141, 144, 146, 148, 150].map((yards) => ({ clubId: 'wood', yards }));
+    expect(coachCarryLine(clubs, five, 190, 'Estimated. 3 wood carries about 190.')).toMatch(/from 5 shots/);
+    expect(coachCarryLine(clubs, five.slice(0, 2), 190, 'Estimated. 3 wood carries about 190.')).toBe('Estimated. 3 wood carries about 190.');
   });
 
   it('does not speak a muted caddie', () => {

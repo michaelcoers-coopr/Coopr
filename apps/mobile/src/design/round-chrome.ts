@@ -182,3 +182,53 @@ export function playChrome(input: { screenWidth: number; screenHeight: number; s
     actionHeight: actionDockHeight(width, height),
   };
 }
+
+/** A 56px Cart glance beside the yardage plate, clear of Ask, the plate, and the par dock. */
+export function cartGlanceBox(input: { screenWidth: number; screenHeight: number; safe: Insets }): Box {
+  const chrome = playChrome(input);
+  const width = Number.isFinite(input.screenWidth) && input.screenWidth > 0 ? input.screenWidth : 393;
+  const size = 56;
+  const x = Math.min(chrome.plate.x + chrome.plate.w + 8, width - input.safe.right - 8 - size);
+  let y = chrome.plate.y;
+  const box = { x, y, w: size, h: size };
+  if (boxesOverlap(box, chrome.menu)) y = chrome.menu.y + chrome.menu.h + 8;
+  const placed = { x, y, w: size, h: size };
+  if (boxesOverlap(placed, chrome.plate)) {
+    return { x: chrome.pill.x, y: chrome.plate.y + chrome.plate.h + 8, w: size, h: size };
+  }
+  return placed;
+}
+
+/** Closed club-chip stack: the hint plus one 56px row. */
+export const CLUB_CHIP_STACK = 88;
+
+/** Club chips sit on top of the closed coach sheet. */
+export function clubChipBox(input: { screenWidth: number; screenHeight: number; safe: Insets }): Box {
+  const chrome = playChrome(input);
+  const width = Number.isFinite(input.screenWidth) && input.screenWidth > 0 ? input.screenWidth : 393;
+  const height = Number.isFinite(input.screenHeight) && input.screenHeight > 0 ? input.screenHeight : 852;
+  const bottom = Math.max(input.safe.bottom, 8) + chrome.actionHeight + chrome.coachPeek + 8;
+  return {
+    x: input.safe.left + 8,
+    y: height - bottom - CLUB_CHIP_STACK,
+    w: Math.max(120, width - input.safe.left - input.safe.right - 16),
+    h: CLUB_CHIP_STACK,
+  };
+}
+
+/** Sponsor line and mulligan, above the club chips. Clear of Cart glance and Coach AI. */
+export function eventMarkBox(input: { screenWidth: number; screenHeight: number; safe: Insets }): Box {
+  const chrome = playChrome(input);
+  const width = Number.isFinite(input.screenWidth) && input.screenWidth > 0 ? input.screenWidth : 393;
+  const chips = clubChipBox(input);
+  const h = 56;
+  const x = input.safe.left + 12;
+  let box: Box = { x, y: chips.y - 8 - h, w: Math.max(120, width - input.safe.left - input.safe.right - 24), h };
+  const glance = cartGlanceBox(input);
+  if (boxesOverlap(box, glance) || boxesOverlap(box, chrome.plate) || boxesOverlap(box, chrome.menu)) {
+    const beside = glance.x - 8 - x;
+    if (beside >= 140) box = { x, y: Math.max(input.safe.top + 8, glance.y + glance.h + 8), w: beside, h };
+  }
+  if (box.y < input.safe.top + 8) box = { ...box, y: input.safe.top + 8 };
+  return box;
+}

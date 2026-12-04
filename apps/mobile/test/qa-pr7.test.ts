@@ -145,7 +145,10 @@ describe('QA PR 7', () => {
     const turned = tvLines(live, 1);
     expect(first.pinned.map((item) => item.key)).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(turned.pinned.map((item) => item.key)).toEqual(first.pinned.map((item) => item.key));
-    expect(turned.spinning[0]?.key).not.toBe(first.spinning[0]?.key);
+    expect(first.spinning.map((item) => item.key)).toEqual(['f', 'g']);
+    expect(first.page).toBe(0);
+    expect(turned.page).toBe(0);
+    expect(turned.spinning.map((item) => item.key)).toEqual(['f', 'g']);
     expect(first.yetToStart).toBe(1);
     expect(read('../app/event/[code]/tv.tsx')).toContain('tvLines');
     expect(read('../app/event/[code]/tv.tsx')).not.toContain('rows.slice(start)');

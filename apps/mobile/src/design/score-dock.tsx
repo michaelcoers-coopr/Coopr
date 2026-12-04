@@ -37,6 +37,7 @@ export function ScoreDock({
   onSave,
   onMark,
   onPause,
+  onCartGlance,
   onEnd,
   voiceMuted,
   handsFree,
@@ -81,6 +82,7 @@ export function ScoreDock({
   onSave: (draft: ScoreDraft, finish: boolean) => void;
   onMark: () => void;
   onPause: () => void;
+  onCartGlance?: () => void;
   onEnd: () => void;
   voiceMuted?: boolean;
   handsFree?: boolean;
@@ -225,6 +227,11 @@ export function ScoreDock({
           <Pressable accessibilityRole="button" accessibilityLabel="Pause round (keep progress)" onPress={onPause} style={menuHit}>
             <Text style={styles.wideText}>Pause round (keep progress)</Text>
           </Pressable>
+          {onCartGlance ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Cart glance" onPress={onCartGlance} style={menuHit}>
+              <Text style={styles.wideText}>Cart glance</Text>
+            </Pressable>
+          ) : null}
           {onToggleMute ? (
             <Pressable accessibilityRole="button" accessibilityLabel={voiceMuted ? 'Caddie voice on' : 'Mute caddie'} onPress={onToggleMute} style={menuHit}>
               <Text style={styles.wideText}>{voiceMuted ? 'Caddie voice on' : 'Mute caddie'}</Text>
@@ -417,9 +424,9 @@ export function ScoreDock({
           <Pressable accessibilityRole="button" accessibilityLabel="Lower the score" onPress={() => { closeMenu(); writeStrokes(strokes - 1); }} style={styles.cell}>
             <Text style={styles.sign}>−</Text>
           </Pressable>
-          <View accessibilityLabel={`Score on the bar ${shown}`} style={styles.cell}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Score on the bar ${shown}`} onPress={show} style={styles.cell}>
             <Text style={styles.big}>{String(shown)}</Text>
-          </View>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Raise the score" onPress={() => { closeMenu(); writeStrokes(strokes + 1); }} style={styles.cell}>
             <Text style={styles.sign}>+</Text>
           </Pressable>

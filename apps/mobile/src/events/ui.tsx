@@ -3,7 +3,9 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, touch } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
-import { formatToPar, tvLines } from './scoring';
+import { boardIsFinal, contestWinnerLines, COUNTBACK_NOTE, formatToPar, rankLabel, tvLines } from './scoring';
+import { eventStamp } from './stamp';
+import { startLabel } from './starts';
 import type { BoardRow, Logo, PublicEvent } from './types';
 
 export const ink = {
@@ -55,8 +57,22 @@ export function Note({ children }: { children: string }) {
   return <Text style={styles.note}>{children}</Text>;
 }
 
+/** White plate, navy type. A navy placeholder never sits on a navy board, and an SVG is not handed to the image decoder. */
+export function LogoMark({ logo, height = 48 }: { logo: Logo; height?: number }) {
+  const svg = logo.dataUrl.startsWith('data:image/svg');
+  return (
+    <View style={{ minHeight: height, backgroundColor: ink.card, borderRadius: 8, borderWidth: 1, borderColor: ink.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+      {svg ? (
+        <Text style={{ color: ink.navy, fontFamily: font.family, fontSize: 15, fontWeight: '800', textAlign: 'center' }}>{logo.name}</Text>
+      ) : (
+        <Image accessibilityLabel={logo.name} source={{ uri: logo.dataUrl }} resizeMode="contain" style={{ width: '100%', height, backgroundColor: ink.card }} />
+      )}
+    </View>
+  );
+}
+
 export function LogoFit({ logo, height = 48 }: { logo: Logo; height?: number }) {
-  return <Image accessibilityLabel={logo.name} source={{ uri: logo.dataUrl }} resizeMode="contain" style={{ width: '100%', height, backgroundColor: ink.card }} />;
+  return <LogoMark logo={logo} height={height} />;
 }
 
 export function LeaderboardTable({ event }: { event: PublicEvent }) {
@@ -69,14 +85,17 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
       {title ? <LogoFit logo={title} /> : null}
       <Text style={styles.kicker}>{event.charityName}</Text>
       <Text style={styles.cardTitle}>{event.name}</Text>
-      <Text style={styles.note}>{`${event.courseName} · ${event.date} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'} · ${event.startStyle === 'modified-shotgun' ? 'Modified shotgun' : event.startStyle === 'shotgun' ? 'Shotgun' : 'Tee times'}`}</Text>
+      <Text style={styles.note}>{eventStamp(event)}</Text>
+      {boardIsFinal(event.rows) ? contestWinnerLines(event).map((line) => <Text key={line} style={styles.note}>{line}</Text>) : null}
+      {boardIsFinal(event.rows) ? <Text style={styles.note}>{COUNTBACK_NOTE}</Text> : null}
+      <Text style={styles.note}>{`${event.courseName} · ${event.format === 'scramble' ? 'Scramble' : 'Stroke play'}`}</Text>
       {board ? <LogoFit logo={board} height={36} /> : null}
       {(() => {
         const lined = tvLines(event.rows, 0);
         return (
           <>
-            {lined.pinned.map((row) => <Row key={row.key} row={row} display={display} />)}
-            {lined.spinning.map((row) => <Row key={row.key} row={row} display={display} />)}
+            {lined.pinned.map((row) => <Row key={row.key} row={row} rows={event.rows} display={display} />)}
+            {lined.spinning.map((row) => <Row key={row.key} row={row} rows={event.rows} display={display} />)}
             {lined.yetToStart > 0 ? <Text style={styles.note}>{`${lined.yetToStart} teams yet to start`}</Text> : null}
           </>
         );
@@ -86,13 +105,13 @@ export function LeaderboardTable({ event }: { event: PublicEvent }) {
   );
 }
 
-function Row({ row, display }: { row: BoardRow; display: string }) {
+function Row({ row, rows, display }: { row: BoardRow; rows: readonly BoardRow[]; display: string }) {
   return (
     <View style={styles.row}>
-      <Text style={[styles.rank, { fontFamily: display }]}>{row.rank ?? '–'}</Text>
+      <Text style={[styles.rank, { fontFamily: display }]}>{rankLabel(row.rank, rows)}</Text>
       <View style={{ flex: 1 }}>
         <Text style={styles.name}>{row.name}</Text>
-        <Text style={styles.note}>{`${row.startingHole ? `Starts ${row.startingHole} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>
+        <Text style={styles.note}>{`${row.startingHole ? `Starts ${startLabel(row.startingHole, row.startWave)} · ` : ''}${row.waitlist ? 'Waitlist' : row.thru === 0 ? 'Not started' : `Thru ${row.thru}`}${row.mulliganCap > 0 ? ` · Mulligans ${row.mulligansUsed}/${row.mulliganCap}` : ''}`}</Text>
       </View>
       <Text style={[styles.toPar, { fontFamily: display }]}>{formatToPar(row.toPar)}</Text>
     </View>
@@ -125,7 +144,7 @@ const styles = StyleSheet.create({
   kicker: { color: ink.red, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 0.6 },
   cardTitle: { color: ink.navy, fontFamily: font.family, fontSize: 22, fontWeight: '800' },
   row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: ink.line, paddingTop: 8 },
-  rank: { width: 36, color: ink.navy, fontSize: 28, lineHeight: 32 },
+  rank: { width: 52, color: ink.navy, fontSize: 28, lineHeight: 32 },
   name: { color: ink.navy, fontFamily: font.family, fontSize: 17, fontWeight: '700' },
   toPar: { color: ink.navy, fontSize: 28, lineHeight: 32 },
 });
