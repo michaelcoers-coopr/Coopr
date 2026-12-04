@@ -306,6 +306,30 @@ print(im.getpixel((10, 10)))
     }
   });
 
+  it('fits cinematic delivery inside 1080 by 1920 without upscaling a plate that already fits', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-recipe-'));
+    try {
+      const script = join(root, 'scripts/courses/pillow_opt.py');
+      const check = (size: string, name: string) => {
+        const master = join(dir, `${name}-master.jpg`);
+        execFileSync('python3', ['-c', `from PIL import Image\nImage.new('RGB', (${size}), (20, 40, 80)).save(${JSON.stringify(master)}, format='JPEG', quality=80)\n`]);
+        const report = join(dir, `${name}.json`);
+        execFileSync('python3', [script, master, join(dir, `${name}.jpg`), join(dir, `${name}-thumb.jpg`), report, '5000000']);
+        return JSON.parse(readFileSync(report, 'utf8')) as { width: number; height: number; recipe: string };
+      };
+      const fitted = check('780, 1688', 'existing');
+      const large = check('2160, 3840', 'large');
+      expect(fitted.recipe).toBe('pillow-jpeg-q80-box1080x1920@2');
+      expect(fitted.width).toBe(780);
+      expect(fitted.height).toBe(1688);
+      expect(large.width).toBeLessThanOrEqual(1080);
+      expect(large.height).toBeLessThanOrEqual(1920);
+      expect(large.width).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('keeps an absolute delivery path and refuses a masters directory inside the repo', () => {
     expect(resolveDelivery('/repo', '/tmp/plate.jpg')).toBe('/tmp/plate.jpg');
     expect(resolveDelivery('/repo', 'courses/x.jpg')).toBe('/repo/courses/x.jpg');

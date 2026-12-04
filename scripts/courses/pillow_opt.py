@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 
-RECIPE = "pillow-jpeg-q80-max1080@1"
+RECIPE = "pillow-jpeg-q80-box1080x1920@2"
 THUMB_RECIPE = "pillow-jpeg-q70-max270@1"
 
 
@@ -14,13 +14,14 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def bounded(image: Image.Image, longest: int) -> Image.Image:
+def fit_box(image: Image.Image, box_w: int = 1080, box_h: int = 1920) -> tuple[Image.Image, float]:
+    """Fit inside 1080x1920. Never upscale. Do not shrink a plate that already fits."""
     image = image.convert("RGB")
-    scale = min(1, longest / max(image.size))
+    scale = min(1.0, box_w / image.width, box_h / image.height)
     if scale == 1:
-        return image
+        return image, 1.0
     size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
-    return image.resize(size, Image.Resampling.LANCZOS)
+    return image.resize(size, Image.Resampling.LANCZOS), scale
 
 
 def main() -> int:
@@ -51,8 +52,8 @@ def main() -> int:
     delivery.parent.mkdir(parents=True, exist_ok=True)
     thumb.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(master) as source:
-        plate = bounded(source, 1080)
-        small = bounded(source, 270)
+        plate, scale = fit_box(source)
+        small, _thumb_scale = fit_box(source, 270, 480)
     plate.save(delivery, format="JPEG", quality=80, subsampling=2)
     small.save(thumb, format="JPEG", quality=70, subsampling=2)
     width, height = plate.size
@@ -71,6 +72,7 @@ def main() -> int:
         "thumbBytes": thumb.stat().st_size,
         "width": width,
         "height": height,
+        "scale": scale,
     }, indent=2) + "\n")
     report_path.write_text(json.dumps({
         "recipe": RECIPE,

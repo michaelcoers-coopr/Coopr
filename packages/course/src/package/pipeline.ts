@@ -6,7 +6,7 @@ import { sha256 } from './hash';
 import { masterPath, storageRef } from './masters';
 import { COURSE_SCHEMA, VISUAL_APPROVAL_MIN, type AiImportMeta, type CoursePackage, type HolePackage, type ImageryView, type ImageRecord } from './types';
 
-export const OPTIMIZE_RECIPE = 'pillow-jpeg-q80-max1080@1';
+export const OPTIMIZE_RECIPE = 'pillow-jpeg-q80-box1080x1920@2';
 
 export interface ScorecardFile {
   name: string;

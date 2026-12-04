@@ -75,7 +75,7 @@ function optimizeCourse(course: CoursePackage): string[] {
         image.bytes = bytes.length;
         image.width = body.width && body.width > 0 ? body.width : image.width;
         image.height = body.height && body.height > 0 ? body.height : image.height;
-        image.recipe = 'pillow-jpeg-q80-max1080@1';
+        image.recipe = 'pillow-jpeg-q80-box1080x1920@2';
         image.derivedFromSha256 = sha256(readFileSync(master));
         if (hole.georef?.bindsToImageSha256 === image.derivedFromSha256 && image.view === 'tactical') {
           hole.georef.bindsToImageSha256 = image.sha256;

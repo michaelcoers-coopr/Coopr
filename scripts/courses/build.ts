@@ -5,7 +5,7 @@ import { assembleAuburn, assembleHighCedars, assembleSampleLinks, type AssetFact
 import { COMBINED_HASH_ENCODING, COMBINED_HASH_INPUTS, combinedBuildHash, sha256 } from '../../packages/course/src/package/hash';
 import { commitStaged, publicationErrors } from '../../packages/course/src/package/publish';
 import { reconcileDelivery } from '../../packages/course/src/package/persist';
-import { renderImageModule, renderRegistryModule, stampVersion } from '../../packages/course/src/package/render-registry';
+import { renderImageModule, renderRegistryModule, renderScorecardModule, stampVersion } from '../../packages/course/src/package/render-registry';
 import { checkDeliveredFiles, validateCourse } from '../../packages/course/src/package/validate';
 import type { CoursePackage } from '../../packages/course/src/package/types';
 
@@ -107,6 +107,7 @@ files.set('courses/registry.json', json(courses.map((course) => ({
 }))));
 files.set('apps/mobile/src/courses/generated/registry.ts', renderRegistryModule(courses));
 files.set('apps/mobile/src/courses/generated/images.ts', renderImageModule(courses));
+files.set('apps/mobile/src/courses/generated/scorecards.ts', renderScorecardModule(courses));
 const hash = combinedBuildHash(COMBINED_HASH_INPUTS.map((path) => ({ path, body: files.get(path) ?? '' })));
 files.set('courses/build-proof.json', json({
   algorithm: 'sha256',

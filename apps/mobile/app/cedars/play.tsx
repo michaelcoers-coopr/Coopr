@@ -20,6 +20,8 @@ import { archiveRound } from '../../src/analysis/archive';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
 import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
 import { HolePicture } from '../../src/imagery/picture';
+import { ViewSelector } from '../../src/imagery/selector';
+import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
 import { useLocalStore } from '../../src/local-store';
 import { planCedarsSync, shareHighCedarsRound, shouldArchiveRound } from '../../src/round-bridge';
 import { AERIAL_MARKER_SKIPPED, aerialHoleCreditLine } from '../../src/aerial/project';
@@ -45,6 +47,7 @@ export default function CedarsPlay() {
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
+  const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -207,7 +210,8 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HolePicture course="high-cedars" hole={hole.hole} kind="tactical" label={`Hole ${hole.hole} at High Cedars`} />}
+        background={<HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} />}
+        overlay={<ViewSelector choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={setPicked} />}
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}

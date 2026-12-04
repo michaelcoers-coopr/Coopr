@@ -19,6 +19,10 @@ export interface HoleImagery {
   date: string;
   /** Shot lines are drawn only when the package evidence turns geographic overlays on. */
   allowOverlays: boolean;
+  sha256: string;
+  visuallyApproved: boolean;
+  /** The existing High Cedars aerial plate. A replacement tactical file is false. */
+  usesLegacyAerial: boolean;
 }
 
 const MISSING = {
@@ -28,6 +32,9 @@ const MISSING = {
   source: '',
   date: '',
   allowOverlays: false,
+  sha256: '',
+  visuallyApproved: false,
+  usesLegacyAerial: false,
 };
 
 /** Clamp to the course's own hole count. An unknown course is not forced to 18. */
@@ -64,5 +71,8 @@ export function resolveHoleImagery(courseId: string, hole: number, requested: Im
     attribution: plate.attribution,
     date: plate.date ?? '',
     allowOverlays: plate.allowOverlays,
+    sha256: plate.sha256,
+    visuallyApproved: plate.visuallyApproved,
+    usesLegacyAerial: plate.usesLegacyAerial,
   };
 }

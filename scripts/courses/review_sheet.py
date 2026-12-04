@@ -4,17 +4,23 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 NAVY = (11, 31, 58)
 LIME = (138, 201, 38)
 RED = (200, 16, 46)
 WHITE = (255, 255, 255)
+try:
+    FONT = ImageFont.load_default(size=18)
+except TypeError:
+    FONT = ImageFont.load_default()
 
 
-def marker(draw: ImageDraw.ImageDraw, xy: tuple[float, float], color: tuple[int, int, int], independent: bool) -> None:
-    x, y = xy
-    r = 7
+def marker(draw: ImageDraw.ImageDraw, xy: tuple[float, float], color: tuple[int, int, int], independent: bool, bounds: tuple[int, int]) -> None:
+    radius = 7
+    x = min(max(xy[0], radius), bounds[0] - radius - 1)
+    y = min(max(xy[1], radius), bounds[1] - radius - 1)
+    r = radius
     if independent:
         draw.ellipse((x - r, y - r, x + r, y + r), outline=color, width=3)
     else:
@@ -38,8 +44,8 @@ def main() -> int:
         observed = point.get("observedPx") or expected
         color = LIME if point.get("pass") else RED
         independent = bool(point.get("independent"))
-        marker(draw, (expected[0] * scale, expected[1] * scale), NAVY, independent)
-        marker(draw, (observed[0] * scale, observed[1] * scale), color, independent)
+        marker(draw, (expected[0] * scale, expected[1] * scale), NAVY, independent, plate.size)
+        marker(draw, (observed[0] * scale, observed[1] * scale), color, independent, plate.size)
     lines = [
         meta.get("title") or "Alignment review",
         "Status: PENDING - NOT APPROVED. This sheet is not an approval.",
@@ -68,10 +74,10 @@ def main() -> int:
     canvas.paste(plate, (0, 0))
     ink = ImageDraw.Draw(canvas)
     ink.rectangle((canvas.width - 280, 8, canvas.width - 8, 36), fill=RED)
-    ink.text((canvas.width - 270, 14), "PENDING - NOT APPROVED", fill=WHITE)
+    ink.text((canvas.width - 270, 14), "PENDING - NOT APPROVED", fill=WHITE, font=FONT)
     y = plate.height + 8
     for line in lines:
-        ink.text((8, y), line, fill=NAVY)
+        ink.text((8, y), line, fill=NAVY, font=FONT)
         y += 16
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out, format="PNG")

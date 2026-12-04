@@ -46,8 +46,9 @@ export function assertMastersOutsideRepo(mastersDir: string, repoRoot: string): 
 }
 
 /** Local path for a file master. Null when the directory is unset or the id leaves that directory. */
-export function masterPath(assetId: string, mastersDir = process.env[MASTERS_DIR_ENV]): string | null {
-  if (!mastersDir || !assetId) return null;
+export function masterPath(assetId: string, mastersDir?: string | null): string | null {
+  const dir = arguments.length > 1 ? mastersDir : process.env[MASTERS_DIR_ENV];
+  if (!dir || !assetId) return null;
   if (assetId.startsWith('/') || assetId.split(/[/\\]/).includes('..')) return null;
-  return `${mastersDir.replace(/[/\\]+$/, '')}/${assetId}`;
+  return `${String(dir).replace(/[/\\]+$/, '')}/${assetId}`;
 }
