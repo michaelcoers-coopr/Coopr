@@ -21,6 +21,7 @@ import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather'
 import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
 import { HoleOverlay } from '../../src/hole/overlay';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
+import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
 
 const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
@@ -125,15 +126,18 @@ export default function CedarsPlay() {
   };
 
   if (done) {
-    const gross = strokes.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+    const recap = roundRecap(highCedarsCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
     return (
       <View style={styles.root}>
         <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
         <View style={[styles.summaryWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
             <Text style={styles.tip}>HIGH CEDARS</Text>
-            <Text style={styles.gross}>{scored > 0 ? String(gross) : '—'}</Text>
-            <Text style={styles.body}>{`${toPar === 0 ? 'E' : toPar > 0 ? `+${toPar}` : toPar} · ${scored} holes`}</Text>
+            <Text style={styles.gross}>{recap.gross == null ? '—' : String(recap.gross)}</Text>
+            <Text style={styles.body}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} holes`}</Text>
+            {recap.rows.map((row) => (
+              <Text key={row.number} style={styles.body}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
+            ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.primary}>
               <Text style={styles.primaryText}>Exit</Text>
             </Pressable>

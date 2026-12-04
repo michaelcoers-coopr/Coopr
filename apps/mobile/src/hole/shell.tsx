@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { drawerStops, moveDrawer, snapDrawer, type DrawerStop } from '@coopr/course';
 import { colors, font } from '@coopr/tokens';
@@ -32,6 +33,14 @@ export interface HoleShellProps {
 
 const UNDO_MS = 5000;
 
+function buzz(kind: 'score' | 'undo' | 'next') {
+  if (Platform.OS === 'web') return;
+  const pending = kind === 'undo'
+    ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+    : Haptics.impactAsync(kind === 'next' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
+  void pending.catch(() => undefined);
+}
+
 /** One hole screen for every course. The picture is the screen. Numbers sit on glass. Notes stay in the drawer. */
 export function HoleShell(props: HoleShellProps) {
   const display = useDisplayFace();
@@ -40,6 +49,7 @@ export function HoleShell(props: HoleShellProps) {
   const [drawer, setDrawer] = useState<DrawerStop>('peek');
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [toastOn, setToastOn] = useState(false);
+  const [holeOpacity, setHoleOpacity] = useState(1);
   const dragStart = useRef(0);
   const peekNeed = height < 700 ? 160 : 220;
   const stops = drawerStops(height, peekNeed);
@@ -48,6 +58,12 @@ export function HoleShell(props: HoleShellProps) {
   const stopsRef = useRef(stops);
   shownRef.current = shown;
   stopsRef.current = stops;
+
+  useEffect(() => {
+    setHoleOpacity(0.45);
+    const id = setTimeout(() => setHoleOpacity(1), 160);
+    return () => clearTimeout(id);
+  }, [props.hole]);
 
   useEffect(() => {
     if (!props.revision || props.revision.hole !== props.hole) {
@@ -82,6 +98,7 @@ export function HoleShell(props: HoleShellProps) {
     const previous = props.strokes;
     const next = strokesForTap(previous, props.par, tap);
     if (next === previous) return;
+    buzz('score');
     props.onScore(next);
   };
 
@@ -90,8 +107,10 @@ export function HoleShell(props: HoleShellProps) {
 
   return (
     <View style={styles.root}>
-      {props.background}
-      {props.overlay}
+      <View style={{ flex: 1, opacity: holeOpacity }}>
+        {props.background}
+        {props.overlay}
+      </View>
       <View style={[styles.topRow, { top: insets.top + 8 }]}>
         {props.onHome ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.topHit}>
@@ -118,12 +137,12 @@ export function HoleShell(props: HoleShellProps) {
       </View>
       {props.corner}
       {toastOn && props.onRevert ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={props.onRevert} style={[styles.toast, { top: insets.top + 72 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} style={[styles.toast, { top: insets.top + 72 }]}>
           <Text style={styles.toastText}>Undo</Text>
         </Pressable>
       ) : null}
       {changeLabel && props.onRevert ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={props.onRevert} style={[styles.change, { top: insets.top + 72 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={() => { buzz('undo'); props.onRevert?.(); }} style={[styles.change, { top: insets.top + 72 }]}>
           <Text style={styles.toastText}>{changeLabel}</Text>
         </Pressable>
       ) : null}
@@ -142,7 +161,7 @@ export function HoleShell(props: HoleShellProps) {
         <View style={styles.row}>
           <Tap label="Exit" onPress={props.onExit} />
           <Tap label="Score" text={props.strokes == null ? 'Score' : String(props.strokes)} accent face={display} onPress={() => { scoreChipTap(props.strokes, props.par); }} />
-          <Tap label={props.nextLabel} text={props.nextLabel === 'Finish' ? 'Finish' : 'Next'} onPress={props.onNext} />
+          <Tap label={props.nextLabel} text={props.nextLabel === 'Finish' ? 'Finish' : 'Next'} onPress={() => { buzz('next'); props.onNext(); }} />
           {drawer === 'peek' ? <Tap label="More notes" text="Notes" onPress={() => setDrawer('half')} /> : <Tap label="Fewer notes" text="Less" onPress={() => setDrawer((value) => moveDrawer(value, 'collapse'))} />}
         </View>
       </View>

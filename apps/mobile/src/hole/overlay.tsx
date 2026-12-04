@@ -33,8 +33,9 @@ export function HoleOverlay({
     .filter((point): point is PlanPoint => point != null);
   return (
     <Svg pointerEvents="none" style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-      <Polyline points={line.map((point) => `${point.x},${point.y}`).join(' ')} fill="none" stroke={colors.navy} strokeWidth={0.8} />
-      <Path d={`M ${green.map((point) => `${point.x} ${point.y}`).join(' L ')} Z`} fill="none" stroke={colors.navy} strokeWidth={0.7} />
+      <Polyline points={line.map((point) => `${point.x + 0.7},${point.y + 0.8}`).join(' ')} fill="none" stroke="rgba(11,31,58,0.28)" strokeWidth={1.4} />
+      <Polyline points={line.map((point) => `${point.x},${point.y}`).join(' ')} fill="none" stroke={colors.navy} strokeWidth={0.9} />
+      <Path d={`M ${green.map((point) => `${point.x} ${point.y}`).join(' L ')} Z`} fill="rgba(138,201,38,0.28)" stroke={colors.navy} strokeWidth={0.7} />
       {marks.map((point, index) => (
         <Circle key={index} cx={point.x} cy={point.y} r={1.1} fill="none" stroke={colors.red} strokeWidth={0.6} />
       ))}
