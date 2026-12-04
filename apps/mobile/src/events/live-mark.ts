@@ -12,6 +12,7 @@ export interface LiveMulligan {
 
 export interface LiveMark {
   line: string;
+  watching: string | null;
   logoUrl: string | null;
   mulligan: LiveMulligan | null;
   startingHole: number | null;
@@ -48,13 +49,14 @@ export function useLiveEventMark(hole: number): LiveMark | null {
       const sync = outboxNote();
       const watching = session.role === 'viewer' ? "You're only watching" : null;
       const names = [sponsor?.name, photo?.name].filter(Boolean);
-      const line = [names.length > 0 ? names.join(' · ') : session.eventName, watching, sync].filter(Boolean).join(' · ');
+      const line = [names.length > 0 ? names.join(' · ') : session.eventName, sync].filter(Boolean).join(' · ');
       const group = event?.groups.find((item) => item.id === session.groupId) ?? null;
       const mulligan = event && event.mulliganMax > 0 && row && row.mulliganCap > 0
         ? { used: row.mulligansUsed, cap: row.mulliganCap, price: event.mulliganPriceLabel, sponsor: mulliganLogo?.name ?? null }
         : null;
       setMark({
         line,
+        watching,
         logoUrl: sponsor?.dataUrl ?? photo?.dataUrl ?? null,
         mulligan,
         startingHole: group?.startingHole ?? null,

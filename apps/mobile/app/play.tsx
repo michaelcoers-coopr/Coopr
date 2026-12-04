@@ -77,7 +77,7 @@ import { Glass } from '../src/design/glass';
 import { ClubStrip, ThruBar } from '../src/design/signature-ui';
 import { useReduceMotion } from '../src/design/reduce-motion';
 import { ScoreDock } from '../src/design/score-dock';
-import { MARKED_TOAST_MS, SCORE_TOAST_MS, cartGlanceBox, eventMarkBox, playChrome, thruHud } from '../src/design/round-chrome';
+import { MARKED_TOAST_MS, SCORE_TOAST_MS, cartGlanceBox, clubChipBox, eventMarkBox, playChrome, thruHud } from '../src/design/round-chrome';
 import { coachOpenHeight, coachPeekHeight } from '../src/design/round-chrome';
 import { adviceLine, estimatedPick, starterAdvice } from '../src/clubs/starter';
 import { useBagScan } from '../src/bag-scan/session';
@@ -406,6 +406,8 @@ export default function PlayScreen() {
   const [scoreToast, setScoreToast] = useState<{ label: string; at: number } | null>(null);
   const keepToast = useRef(false);
   const [pendingScore, setPendingScore] = useState<{ hole: number; strokes: number } | null>(null);
+  const pendingRef = useRef(pendingScore);
+  pendingRef.current = pendingScore;
   const [speechPhase, setSpeechPhase] = useState<'speaking' | 'silent'>('silent');
   useEffect(() => subscribeSpeech(setSpeechPhase), []);
   useEffect(() => {
@@ -688,9 +690,19 @@ export default function PlayScreen() {
     setSaved(null);
     setSky(null);
     if (previous == null) return;
-    setPendingScore(null);
-    if (keepToast.current) keepToast.current = false;
-    else setScoreToast(null);
+    const pending = pendingRef.current;
+    if (pending && pending.hole === previous) {
+      const holePar = parForHole(previous, eventRoundPars(), pilot.quality.find((item) => item.holeNumber === previous)?.par ?? null);
+      setPendingScore(null);
+      if (publishScore(pending.hole, pending.strokes)) {
+        keepToast.current = true;
+        setScoreToast({ label: scoreSavedLabel(pending.strokes, holePar), at: Date.now() });
+      }
+    } else {
+      setPendingScore(null);
+      if (keepToast.current) keepToast.current = false;
+      else setScoreToast(null);
+    }
     if (holdCoach.current) {
       holdCoach.current = false;
       sheetOpenRef.current = true;
@@ -1990,7 +2002,7 @@ export default function PlayScreen() {
             styles.clubChipWrap,
             windowWidth > windowHeight
               ? { top: chrome.pill.y, left: chrome.pill.x + chrome.pill.w + 8, right: windowWidth - chrome.menu.x + 8, maxHeight: 56, flexDirection: 'row', alignItems: 'center', paddingVertical: 0 }
-              : { bottom: Math.max(insets.bottom, 8) + chrome.actionHeight + chrome.coachPeek + 8, left: 8, right: 8 },
+              : { top: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).y, left: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).x, width: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).w, height: clubChipBox({ screenWidth: windowWidth, screenHeight: windowHeight, safe: insets }).h },
           ]}
         >
           <Text testID="club-chip-hint" accessibilityLabel="Swipe for more clubs" style={styles.chipHint}>Swipe for clubs</Text>
@@ -2489,10 +2501,12 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 12, right: 112, zIndex: 6, gap: 4 },
   dockRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   askFloat: { position: 'absolute', zIndex: 10 },
-  eventMarkFloat: { position: 'absolute', zIndex: 6, borderRadius: 14, backgroundColor: 'rgba(4,10,24,0.92)', justifyContent: 'center' },
+  eventMarkFloat: { position: 'absolute', zIndex: 8, borderRadius: 14, backgroundColor: 'rgba(4,10,24,0.92)', justifyContent: 'center' },
   eventMark: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, minHeight: 56 },
   eventLogo: { width: 72, height: 48 },
-  eventMarkText: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, fontWeight: '700', flex: 1 },
+  eventCopy: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  eventWatch: { color: '#8AC926', fontFamily: font.family, fontSize: 13, fontWeight: '800' },
+  eventMarkText: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 13, fontWeight: '700' },
   mulliganHit: { minHeight: 56, minWidth: 56, justifyContent: 'center', paddingHorizontal: 8 },
   cartGlance: { width: 56, height: 56, minHeight: 56, minWidth: 56, borderRadius: 14, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
   cartGlanceText: { color: '#FFFFFF', fontSize: 12, lineHeight: 14, fontWeight: '800', textAlign: 'center' },
@@ -2787,7 +2801,10 @@ function EventLiveMark({ mark, hole, onMulligan }: { mark: LiveMark; hole: numbe
           <LogoMark logo={{ id: 'hole', name: mark.line, dataUrl: mark.logoUrl, slot: 'hole', hole }} height={40} />
         </View>
       ) : null}
-      <Text numberOfLines={1} style={styles.eventMarkText}>{mark.line}</Text>
+      <View style={styles.eventCopy}>
+        {mark.watching ? <Text numberOfLines={1} style={styles.eventWatch}>{mark.watching}</Text> : null}
+        <Text numberOfLines={1} style={styles.eventMarkText}>{mark.line}</Text>
+      </View>
       {mark.mulligan ? (
         <Pressable
           accessibilityRole="button"

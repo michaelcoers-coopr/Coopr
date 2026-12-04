@@ -9,7 +9,7 @@ import { currentPlayingHole } from '../src/events/shotgun';
 import { duplicateStartLabels, nextOpenStart } from '../src/events/starts';
 import { eventStamp } from '../src/events/stamp';
 import { cachedPublicEvent, rememberPublicEvent } from '../src/events/client';
-import { boxesOverlap, cartGlanceBox, eventMarkBox, playChrome } from '../src/design/round-chrome';
+import { boxesOverlap, cartGlanceBox, clubChipBox, eventMarkBox, playChrome } from '../src/design/round-chrome';
 import { createEventStore } from '../src/events/store';
 import type { PublicEvent } from '../src/events/types';
 import { parseRosterCsv, publicPlayerName } from '../src/events/teams-csv';
@@ -404,9 +404,12 @@ describe('Panthers QA', () => {
       expect(glance.x + glance.w).toBeLessThanOrEqual(size.width);
       expect(glance.y).toBeGreaterThanOrEqual(0);
       const mark = eventMarkBox({ screenWidth: size.width, screenHeight: size.height, safe });
+      const chips = clubChipBox({ screenWidth: size.width, screenHeight: size.height, safe });
       const sheetTop = size.height - 8 - chrome.actionHeight - 12 - chrome.coachPeek;
       expect(mark.h, `${size.width} mark`).toBe(56);
       expect(mark.y + mark.h, `${size.width} coach`).toBeLessThanOrEqual(sheetTop);
+      expect(mark.y + mark.h, `${size.width} chips`).toBeLessThanOrEqual(chips.y);
+      expect(boxesOverlap(mark, chips), `${size.width} chips`).toBe(false);
       expect(boxesOverlap(mark, glance), `${size.width} glance`).toBe(false);
       expect(boxesOverlap(mark, dock), `${size.width} dock`).toBe(false);
     }

@@ -74,13 +74,17 @@ test('mute, club chips, and the layout notes from 75b6b7d', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Show more' }).click();
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: 'Course quality' }).click();
-  await expect(page.getByText('‹ Back')).toBeVisible();
-  await page.evaluate(() => {
-    const buttons = [...document.querySelectorAll('[aria-label="Back"]')];
-    const button = buttons.find((node) => (node.textContent ?? '').includes('‹')) ?? buttons[0];
-    (button as HTMLElement | undefined)?.click();
-  });
+  const quality = page.getByRole('button', { name: 'Course quality' });
+  if (await quality.count()) {
+    await quality.click();
+    await expect(page.getByText('‹ Back')).toBeVisible();
+    await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('[aria-label="Back"]')];
+      const button = buttons.find((node) => (node.textContent ?? '').includes('‹')) ?? buttons[0];
+      (button as HTMLElement | undefined)?.click();
+    });
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Past rounds' }).click();
   await expect(page.getByRole('button', { name: 'Ask COOPR' })).toHaveCount(0);
   const roundsBack = page.getByRole('button', { name: 'Back' });
@@ -212,7 +216,7 @@ test('mute, club chips, and the layout notes from 75b6b7d', async ({ page }) => 
   }, clubId);
   await page.reload();
   await expect(page.getByText(/from 5 shots/)).toBeVisible({ timeout: 20000 });
-  await page.getByRole('button', { name: 'Score', exact: true }).click();
+  await page.getByRole('button', { name: /Score on the bar/ }).click();
   const advance = page.getByRole('button', { name: 'Save and next hole' });
   if (await advance.isVisible()) await advance.click();
   const thru = await page.getByTestId('thru-label').boundingBox();
@@ -222,7 +226,7 @@ test('mute, club chips, and the layout notes from 75b6b7d', async ({ page }) => 
 
   if (viewport.height < 500) {
     await page.getByRole('button', { name: 'Hide coach' }).click({ force: true, timeout: 2000 }).catch(() => undefined);
-    await page.getByRole('button', { name: 'Score', exact: true }).click({ force: true });
+    await page.getByRole('button', { name: /Score on the bar/ }).click({ force: true });
     const fieldHeight = await page.getByTestId('score-fields').evaluate((el) => el.clientHeight);
     expect(fieldHeight).toBeGreaterThanOrEqual(140);
     await page.getByRole('button', { name: 'Close score' }).click();

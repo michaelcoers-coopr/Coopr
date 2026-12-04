@@ -38,7 +38,7 @@ test('the score dock keeps its number and the course targets stay tappable', asy
   const par = await box(page, 'Par', true);
   const lower = await box(page, 'Lower the score');
   const raise = await box(page, 'Raise the score');
-  const scoreBox = await box(page, 'Score', true);
+  const scoreBox = await box(page, /Score on the bar/);
   const menu = await box(page, 'Round menu', true);
   const mark = await box(page, /Mark shot/);
   const value = await page.getByLabel(/Score on the bar \d+/).boundingBox();
@@ -109,7 +109,7 @@ test('the score dock keeps its number and the course targets stay tappable', asy
   await page.getByRole('button', { name: 'Raise the score' }).click();
   const raised = startScore + 2;
   await expect(page.getByLabel(`Score on the bar ${raised}`)).toBeVisible();
-  await page.getByRole('button', { name: 'Score', exact: true }).click();
+  await page.getByRole('button', { name: /Score on the bar/ }).click();
   await expect(page.getByLabel(`Strokes ${raised}`)).toBeVisible();
   await page.getByRole('button', { name: 'Close score' }).click();
   await expect(page.getByLabel(`Score on the bar ${raised}`)).toBeVisible();
@@ -206,7 +206,7 @@ test('a spoken score cannot be confirmed on the next hole', async ({ page }) => 
   await page.getByRole('button', { name: 'Hide coach' }).click({ force: true });
   await expect(page.getByRole('button', { name: 'Pending 4 · Cancel' })).toBeVisible();
   await page.getByTestId('coach-line').click();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Next hole', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Home' })).toHaveText('3');
   await expect(page.getByText('Save 4?')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Confirm score' })).toHaveCount(0);
@@ -298,19 +298,12 @@ test('home sheet labels, copy, and the games setup stay in reach', async ({ page
   }
 
   const ask = page.getByRole('button', { name: 'Ask caddie', exact: true });
-  const past = page.getByRole('button', { name: 'Past rounds', exact: true });
   await expect(ask).toBeVisible();
-  await expect(past).toBeVisible();
   await expect(ask).toContainText('Ask caddie');
-  await expect(past).toContainText('Past rounds');
   const askClipped = await ask.evaluate((node) =>
     [...node.querySelectorAll('*')].some((el) => (el.textContent ?? '').includes('Ask caddie') && el.scrollWidth > el.clientWidth + 2),
   );
-  const pastClipped = await past.evaluate((node) =>
-    [...node.querySelectorAll('*')].some((el) => (el.textContent ?? '').includes('Past rounds') && el.scrollWidth > el.clientWidth + 2),
-  );
   expect(askClipped).toBe(false);
-  expect(pastClipped).toBe(false);
 
   const actions = await page.getByTestId('home-actions').boundingBox();
   const recent = await page.getByTestId('recent-rounds').boundingBox();
@@ -325,6 +318,13 @@ test('home sheet labels, copy, and the games setup stay in reach', async ({ page
   expect(analysisBox!.height).toBeGreaterThanOrEqual(56);
 
   await page.getByRole('button', { name: 'More', exact: true }).click();
+  const past = page.getByRole('button', { name: 'Past rounds', exact: true });
+  await expect(past).toBeVisible();
+  await expect(past).toContainText('Past rounds');
+  const pastClipped = await past.evaluate((node) =>
+    [...node.querySelectorAll('*')].some((el) => (el.textContent ?? '').includes('Past rounds') && el.scrollWidth > el.clientWidth + 2),
+  );
+  expect(pastClipped).toBe(false);
   await expect(page.getByText('One filled button')).toHaveCount(0);
   await page.getByRole('button', { name: 'Setup' }).click();
   const savedName = (await page.getByLabel('Name, your entry').inputValue()).trim();

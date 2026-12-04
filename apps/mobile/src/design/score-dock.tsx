@@ -424,9 +424,9 @@ export function ScoreDock({
           <Pressable accessibilityRole="button" accessibilityLabel="Lower the score" onPress={() => { closeMenu(); writeStrokes(strokes - 1); }} style={styles.cell}>
             <Text style={styles.sign}>−</Text>
           </Pressable>
-          <View accessibilityLabel={`Score on the bar ${shown}`} style={styles.cell}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Score on the bar ${shown}`} onPress={show} style={styles.cell}>
             <Text style={styles.big}>{String(shown)}</Text>
-          </View>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Raise the score" onPress={() => { closeMenu(); writeStrokes(strokes + 1); }} style={styles.cell}>
             <Text style={styles.sign}>+</Text>
           </Pressable>
