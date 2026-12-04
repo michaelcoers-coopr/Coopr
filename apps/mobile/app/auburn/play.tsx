@@ -77,9 +77,9 @@ export default function AuburnPlay() {
   }, [ready, done, holeNumber, tee, strokes]);
 
   const hole = auburnCourse.holes[holeNumber - 1];
-  const available = Math.max(240, height - insets.top - insets.bottom);
-  const peekNeed = 188 + (sky.available ? 56 : 0);
-  const stops = drawerStops(available, peekNeed);
+  const short = height < 700;
+  const peekNeed = short ? 208 : 248;
+  const stops = drawerStops(height, peekNeed);
   const shown = dragHeight ?? stops[drawer];
 
   const pan = useRef(
@@ -182,6 +182,20 @@ export default function AuburnPlay() {
         <Text style={[styles.chipNum, { fontFamily: display }]}>{hole.hole}</Text>
         <Text style={styles.chipText}>{`PAR ${hole.par} · ${teeSet?.name ?? 'White'} · ${toParLabel(toPar)}`}</Text>
       </View>
+      {sky.available ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Apple Weather"
+          onPress={() => void Linking.openURL(sky.attribution.legalUrl)}
+          style={[styles.appleChip, { top: insets.top + 8 }]}
+        >
+          {sky.attribution.logoDarkUrl ? (
+            <Image source={{ uri: sky.attribution.logoDarkUrl }} resizeMode="contain" style={styles.appleMark} accessibilityIgnoresInvertColors />
+          ) : (
+            <Text style={styles.appleText}> Weather</Text>
+          )}
+        </Pressable>
+      ) : null}
 
       <View style={[styles.drawer, { height: shown, bottom: Math.max(insets.bottom, 0) }]}>
         <View {...pan.panHandlers} accessibilityLabel="Drag notes">
@@ -202,22 +216,8 @@ export default function AuburnPlay() {
             {plays.yards != null ? ` · PLAYS LIKE ${formatYards(plays.yards)} Estimated` : ` · Slope ${hole.slopeAdjustYd > 0 ? '+' : ''}${hole.slopeAdjustYd} yd Estimated`}
           </Text>
         </View>
-        <Text style={styles.tip} numberOfLines={drawer === 'peek' ? 2 : 3}>{hole.tip}</Text>
+        <Text style={styles.tip} numberOfLines={drawer === 'peek' ? 1 : 3}>{hole.tip}</Text>
         </View>
-        {sky.available ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Apple Weather"
-            onPress={() => void Linking.openURL(sky.attribution.legalUrl)}
-            style={styles.appleHit}
-          >
-            {sky.attribution.logoDarkUrl ? (
-              <Image source={{ uri: sky.attribution.logoDarkUrl }} resizeMode="contain" style={styles.appleMark} accessibilityIgnoresInvertColors />
-            ) : (
-              <Text style={styles.appleText}>Apple Weather</Text>
-            )}
-          </Pressable>
-        ) : null}
         {drawer !== 'peek' ? (
           <ScrollView style={styles.notes} contentContainerStyle={styles.notesBody}>
             <Text style={styles.section}>CADDIE</Text>
@@ -258,18 +258,29 @@ export default function AuburnPlay() {
             })}
           </ScrollView>
         ) : null}
-        <View style={styles.actions}>
-          <Hit label="Previous hole" text="Prev" disabled={hole.hole === 1} onPress={() => setHoleNumber((value) => Math.max(1, value - 1))} />
-          <Hit label="Lower score" text="−" onPress={() => setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? lowerScore(value, hole.par) : value)))} />
-          <Hit label="Score" text={strokes[hole.hole - 1] == null ? 'Score' : String(strokes[hole.hole - 1])} accent face={display} onPress={() => setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? applyScore(value, hole.par) : value)))} />
-          {hole.hole === 18 ? <Hit label="Finish" text="Finish" onPress={finish} /> : <Hit label="Next hole" text="Next" onPress={() => setHoleNumber((value) => Math.min(18, value + 1))} />}
-        </View>
-        <View style={styles.actions}>
-          <Hit label="Exit" text="Exit" onPress={() => setConfirmExit(true)} />
-          <Hit label="Change tee" text="Tee" onPress={() => setTeesOpen(true)} />
-          {drawer !== 'peek' ? <Hit label="Fewer notes" text="Less" onPress={() => setDrawer((value) => moveDrawer(value, 'collapse'))} /> : null}
-          {drawer !== 'full' ? <Hit label="More notes" text="Notes" onPress={() => setDrawer((value) => moveDrawer(value, 'expand'))} /> : null}
-        </View>
+        {short && drawer === 'peek' ? (
+          <View style={styles.actions}>
+            <Hit label="Exit" text="Exit" onPress={() => setConfirmExit(true)} />
+            <Hit label="Score" text={strokes[hole.hole - 1] == null ? 'Score' : String(strokes[hole.hole - 1])} accent face={display} onPress={() => setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? applyScore(value, hole.par) : value)))} />
+            {hole.hole === 18 ? <Hit label="Finish" text="Finish" onPress={finish} /> : <Hit label="Next hole" text="Next" onPress={() => setHoleNumber((value) => Math.min(18, value + 1))} />}
+            <Hit label="More notes" text="Notes" onPress={() => setDrawer((value) => moveDrawer(value, 'expand'))} />
+          </View>
+        ) : (
+          <>
+            <View style={styles.actions}>
+              <Hit label="Previous hole" text="Prev" disabled={hole.hole === 1} onPress={() => setHoleNumber((value) => Math.max(1, value - 1))} />
+              <Hit label="Lower score" text="−" onPress={() => setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? lowerScore(value, hole.par) : value)))} />
+              <Hit label="Score" text={strokes[hole.hole - 1] == null ? 'Score' : String(strokes[hole.hole - 1])} accent face={display} onPress={() => setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? applyScore(value, hole.par) : value)))} />
+              {hole.hole === 18 ? <Hit label="Finish" text="Finish" onPress={finish} /> : <Hit label="Next hole" text="Next" onPress={() => setHoleNumber((value) => Math.min(18, value + 1))} />}
+            </View>
+            <View style={styles.actions}>
+              <Hit label="Exit" text="Exit" onPress={() => setConfirmExit(true)} />
+              <Hit label="Change tee" text="Tee" onPress={() => setTeesOpen(true)} />
+              {drawer !== 'peek' ? <Hit label="Fewer notes" text="Less" onPress={() => setDrawer((value) => moveDrawer(value, 'collapse'))} /> : null}
+              {drawer !== 'full' ? <Hit label="More notes" text="Notes" onPress={() => setDrawer((value) => moveDrawer(value, 'expand'))} /> : null}
+            </View>
+          </>
+        )}
       </View>
 
       {teesOpen ? (
@@ -360,9 +371,20 @@ const styles = StyleSheet.create({
   },
   handleHit: { minHeight: 28, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(11,31,58,0.28)' },
-  appleHit: { minHeight: 56, marginHorizontal: 12, marginBottom: 4, borderRadius: 12, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  appleMark: { width: 160, height: 36 },
-  appleText: { color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '800', textDecorationLine: 'underline' },
+  appleChip: {
+    position: 'absolute',
+    right: 10,
+    minWidth: 56,
+    minHeight: 56,
+    maxWidth: 112,
+    paddingHorizontal: 8,
+    borderRadius: 14,
+    backgroundColor: 'rgba(247,245,242,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  appleMark: { width: 88, height: 28 },
+  appleText: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', textAlign: 'center' },
   yardRow: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 8 },
   yard: { alignItems: 'center', minWidth: 64 },
   yardLabel: { color: colors.muted, fontFamily: font.family, fontSize: 10, fontWeight: '800' },

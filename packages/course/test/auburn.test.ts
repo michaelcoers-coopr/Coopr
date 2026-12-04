@@ -123,10 +123,20 @@ describe('Auburn drawer', () => {
       const stops = drawerStops(height);
       expect(stops.full).toBeLessThanOrEqual(height);
       expect(stops.peek).toBeLessThanOrEqual(176);
+      expect(stops.peek).toBeLessThanOrEqual(height * 0.4);
       expect(stops.half).toBeGreaterThan(stops.peek);
       expect(stops.half).toBeLessThan(stops.full);
       expect(snapDrawer(stops.peek + 10, stops)).toBe('peek');
       expect(snapDrawer(stops.full - 10, stops)).toBe('full');
+    }
+  });
+
+  it('caps peek at 40% of the viewport even when the requested height is taller', () => {
+    for (const height of [568, 844, 932]) {
+      const stops = drawerStops(height, 999);
+      expect(stops.peek).toBe(Math.floor(height * 0.4));
+      expect(stops.peek / height).toBeLessThanOrEqual(0.4);
+      expect(stops.full).toBeLessThanOrEqual(height);
     }
   });
 

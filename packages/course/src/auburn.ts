@@ -117,10 +117,11 @@ export function strokeIndexFor(hole: AuburnHole, tee: AuburnTee): number {
   return tee === 'gold' ? hole.strokeIndexGold : hole.strokeIndex;
 }
 
-/** Peek stays short so the hole shows. Full is the screen, never taller than it. */
+/** Peek stays at or under 40% of the viewport so the bottom row stays on screen. */
 export function drawerStops(screenHeight: number, peekHeight = 176): { peek: number; half: number; full: number } {
   const full = Math.max(240, Math.round(screenHeight));
-  const peek = Math.min(Math.max(120, Math.round(peekHeight)), full);
+  const peekCap = Math.floor(screenHeight * 0.4);
+  const peek = Math.min(Math.max(120, Math.round(peekHeight)), peekCap, full);
   const half = Math.min(full, Math.max(peek + 48, Math.round(full * 0.5)));
   return { peek, half, full };
 }
