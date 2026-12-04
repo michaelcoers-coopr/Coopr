@@ -28,6 +28,33 @@ export function navyOnFrostContrast(): number {
   return contrastRatio(NAVY, frostBackingOverBlack());
 }
 
+/** Navy ink. The dark-glass palette (white type, dark blur) does not belong on this plate. */
+export const CARD_INK = '#0B1F3A';
+export const CARD_PLATE = `rgba(255,255,255,${FROST_ALPHA})`;
+
+/**
+ * Hole and yard type. A CSS font stack from Home is refused: React Native's
+ * text rule is the `font` shorthand, and swapping that stack mid-round lets
+ * the shorthand win, which paints the digits as light type on a solid tile.
+ * A single loaded face is kept. Anything else stays a plain sans.
+ */
+export function cardNumeralStyle(face: string | null | undefined): {
+  color: string;
+  backgroundColor: 'transparent';
+  fontWeight: '400';
+  fontStyle: 'normal';
+  fontFamily: string;
+} {
+  const family = face && !face.includes(',') && !face.includes(' ') && face !== 'System' ? face : 'sans-serif';
+  return {
+    color: CARD_INK,
+    backgroundColor: 'transparent',
+    fontWeight: '400',
+    fontStyle: 'normal',
+    fontFamily: family,
+  };
+}
+
 export type ScoreTap = 'birdie' | 'par' | 'bogey' | 'down' | 'up';
 
 /** One tap relative to par. Birdie is one under, bogey one over. Never below 1. */
@@ -38,6 +65,30 @@ export function strokesForTap(current: number | null, par: number, tap: ScoreTap
   const base = current ?? par;
   if (tap === 'down') return Math.max(1, base - 1);
   return Math.min(15, base + 1);
+}
+
+/** The Score chip shows the number. It never writes par over a score that was already chosen. */
+export function scoreChipTap(current: number | null, _par: number): number | null {
+  return current;
+}
+
+export interface ScoreMark {
+  hole: number;
+  previous: number | null;
+}
+
+export function markScore(hole: number, previous: number | null): ScoreMark {
+  return { hole, previous };
+}
+
+/** After the player leaves the hole, the last score stays reversible. Same hole keeps the toast instead. */
+export function changeHoleLabel(mark: ScoreMark, currentHole: number): string | null {
+  if (mark.hole === currentHole) return null;
+  return `Change hole ${mark.hole} score`;
+}
+
+export function revertScore(strokes: readonly (number | null)[], mark: ScoreMark): (number | null)[] {
+  return strokes.map((value, index) => (index === mark.hole - 1 ? mark.previous : value));
 }
 
 /** Share of the screen that is not the top card or the peek drawer. */
