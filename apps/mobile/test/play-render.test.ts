@@ -54,6 +54,9 @@ vi.mock('../src/auburn-weather', () => ({
   readAuburnWeather: () => Promise.resolve({ available: false, reason: 'Weather is unavailable.' }),
 }));
 vi.mock('../src/design/display-font', () => ({ useDisplayFace: () => 'sans-serif' }));
+vi.mock('../src/talk-overlay', () => ({
+  useTalkCaddie: () => ({ overlay: null, open: () => undefined }),
+}));
 
 vi.mock('../src/cedars-round', () => ({
   readHighCedarsOpen: () => cedarsOpen,

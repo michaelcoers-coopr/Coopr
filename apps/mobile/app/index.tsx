@@ -117,6 +117,9 @@ export default function HomeScreen() {
         </View>
         <View style={styles.body}>
           {who ? <Text style={styles.who}>{who}</Text> : null}
+          <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={() => router.push('/play')} style={styles.secondary}>
+            <Text style={styles.secondaryText}>Full tools: GPS, voice, shot marks</Text>
+          </Pressable>
           {cedarsRound ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Resume High Cedars" onPress={() => router.push('/cedars/play')} style={styles.card}>
               <Text style={styles.kicker}>RESUME ROUND</Text>
@@ -148,9 +151,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
           <Text style={styles.meta}>{weather}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={() => router.push('/play')} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Full tools: GPS, voice, shot marks</Text>
-          </Pressable>
           <Text style={styles.kicker}>ROUNDS</Text>
           {rows.length === 0 ? <Text style={styles.meta}>No rounds yet. Your first one lands here.</Text> : null}
           {rows.map((row) => (

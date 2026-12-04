@@ -46,6 +46,11 @@ export function aerialPhotoCredit(): readonly string[] {
   return [AERIAL_IMAGERY_CREDIT, AERIAL_CREDIT_SHORT, AERIAL_DISCLOSURE];
 }
 
+/** One line for the hole picture. The drawer covers it. */
+export function aerialHoleCreditLine(): string {
+  return 'NAIP 2023 · © OSM · stylized, not current';
+}
+
 export const AERIAL_MARKER_SKIPPED = 'Tee and green markers are off. The registry has no verified points.';
 
 /** Dots are drawn only when the registry marks the tee and green verified. Registered pixels are not enough. */

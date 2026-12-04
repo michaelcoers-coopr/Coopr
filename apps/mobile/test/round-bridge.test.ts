@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calendarDate } from '@coopr/games';
 import type { StoredRound } from '../src/analysis/from-round';
 import { appendCompletedRound, emptySnapshot } from '../src/device/snapshot';
-import { planCedarsSync, shareHighCedarsRound } from '../src/round-bridge';
+import { planCedarsSync, shareHighCedarsRound, shouldArchiveRound } from '../src/round-bridge';
 
 const blank = Array.from({ length: 18 }, () => null as number | null);
 
@@ -45,6 +45,11 @@ describe('cedars sync', () => {
     expect(shareHighCedarsRound(null, { hole: 18, strokes: blank })).toBeNull();
     const plan = planCedarsSync({ ready: true, done: true, holeNumber: 18, tee: 'white', strokes: blank.map((value, index) => (index === 17 ? 5 : value)), holes: blank, currentHole: 1, open: null });
     expect(plan.save).toBeNull();
+  });
+
+  it('does not archive a finish with no scores', () => {
+    expect(shouldArchiveRound(blank)).toBe(false);
+    expect(shouldArchiveRound(blank.map((value, index) => (index === 0 ? 4 : value)))).toBe(true);
   });
 
   it('archives one round when the same finish id is stored twice', () => {

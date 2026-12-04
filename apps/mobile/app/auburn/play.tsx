@@ -29,6 +29,8 @@ import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/aubur
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
+import { shouldArchiveRound } from '../../src/round-bridge';
+import { useTalkCaddie } from '../../src/talk-overlay';
 import { useDisplayFace } from '../../src/design/display-font';
 
 const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
@@ -80,6 +82,28 @@ export default function AuburnPlay() {
     saveAuburnOpen({ hole: holeNumber, tee, strokes });
   }, [ready, done, holeNumber, tee, strokes]);
 
+  const talkHole = auburnCourse.holes[holeNumber - 1];
+  const talk = useTalkCaddie({
+    hole: holeNumber,
+    par: talkHole?.par ?? null,
+    atTee: true,
+    gpsYards: null,
+    headwindMph: sky.available && talkHole ? windOnHole({ windFromDeg: sky.windFromDeg, windMph: sky.windMph, bearingDeg: talkHole.bearingDeg }).headwindMph : null,
+    elevationFeet: talkHole?.elevationFt ?? null,
+    temperatureF: sky.available ? sky.temperatureF : null,
+    windMph: sky.available ? sky.windMph : null,
+    profiles: [],
+    scoreStrokes: strokes[holeNumber - 1] ?? null,
+    cardLine: talkHole ? `Hole ${talkHole.hole}, par ${talkHole.par}` : null,
+    onScore: (target, next) => {
+      setStrokes((current) => current.map((value, index) => (index === target - 1 ? next : value)));
+    },
+    onPutts: () => undefined,
+    onSetClub: () => undefined,
+    onMiss: () => undefined,
+    onNext: () => setHoleNumber((value) => Math.min(18, value + 1)),
+  });
+
   const hole = auburnCourse.holes[holeNumber - 1];
   if (!hole) return null;
   const distances = distancesForTee(hole, tee);
@@ -120,7 +144,7 @@ export default function AuburnPlay() {
   };
 
   const finish = () => {
-    try {
+    if (shouldArchiveRound(strokes)) try {
       archiveRound({
         id: `auburn-${Date.now()}`,
         playedOn: calendarDate(new Date()),
@@ -137,10 +161,10 @@ export default function AuburnPlay() {
           gir: null,
         })),
       });
-      clearAuburnOpen();
     } catch {
       // The summary still shows.
     }
+    clearAuburnOpen();
     setDone(true);
   };
 
@@ -183,14 +207,15 @@ export default function AuburnPlay() {
         onPrevious={() => setHoleNumber((value) => Math.max(1, value - 1))}
         onTee={() => setTeesOpen(true)}
         onHome={goHome}
+        onAsk={() => talk.open()}
         onTools={() => router.push('/play')}
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         corner={sky.available ? (
-          <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather" onPress={() => void Linking.openURL(sky.attribution.legalUrl)} style={[styles.appleChip, { top: insets.top + 136 }]}>
-            {sky.attribution.logoDarkUrl ? (
-              <Image source={{ uri: sky.attribution.logoDarkUrl }} resizeMode="contain" style={styles.appleMark} />
+          <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather" onPress={() => void Linking.openURL(sky.attribution.legalUrl)} style={styles.appleChip}>
+            {sky.attribution.logoLightUrl ? (
+              <Image source={{ uri: sky.attribution.logoLightUrl }} resizeMode="contain" style={styles.appleMark} />
             ) : (
               <Text style={styles.appleText}> Weather</Text>
             )}
@@ -269,15 +294,16 @@ export default function AuburnPlay() {
           </View>
         </View>
       ) : null}
+      {talk.overlay}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.navy, overflow: 'hidden' },
-  appleChip: { position: 'absolute', right: 10, minWidth: 56, minHeight: 56, maxWidth: 112, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, zIndex: 6 },
+  appleChip: { width: 112, height: 56, borderRadius: 14, backgroundColor: 'rgba(11,31,58,0.92)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   appleMark: { width: 88, height: 28 },
-  appleText: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  appleText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800', textAlign: 'center' },
   plays: { flexDirection: 'row', gap: 6, marginTop: 6 },
   play: { flex: 1, minHeight: 56, borderRadius: 14, paddingHorizontal: 6, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.14)', justifyContent: 'center' },
   playName: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },

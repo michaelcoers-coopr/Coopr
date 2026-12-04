@@ -54,11 +54,13 @@ function toView(line: PlayLine): CaddiePlayView {
 }
 
 export function presentCaddie(lines: readonly PlayLine[], input: { par: number; lineYards: number | null; greenYards: number | null }): CaddieView {
-  const green = lines.filter((line) => line.id === 'balanced' && playOnLine({ ...input, role: 'green', targetYards: line.carryYards }));
-  const tee = lines.filter((line) => line.id !== 'balanced' && playOnLine({ ...input, role: 'tee', targetYards: line.carryYards }));
-  if (input.par <= 3) {
-    return { plays: green.map(toView), notice: green.length === 0 ? 'Insufficient data' : null };
-  }
-  if (tee.length === 0) return { plays: [], notice: 'Insufficient data' };
-  return { plays: tee.map(toView), notice: null };
+  const card = lines.find((line) => line.id === 'balanced' && line.carryLabel === 'Card' && input.greenYards != null && input.greenYards > 0);
+  const primary = card ? { ...toView(card), carryYards: input.greenYards as number, carryLabel: 'Card' as const } : null;
+  const offered = lines.filter((line) => line.id !== 'balanced');
+  const tee = input.par <= 3 ? [] : offered.filter((line) => playOnLine({ ...input, role: 'tee', targetYards: line.carryYards }));
+  const dropped = input.par <= 3 ? [] : offered.filter((line) => !playOnLine({ ...input, role: 'tee', targetYards: line.carryYards }));
+  return {
+    plays: [...(primary ? [primary] : []), ...tee.map(toView)],
+    notice: dropped.length > 0 && tee.length === 0 ? 'Insufficient data' : null,
+  };
 }

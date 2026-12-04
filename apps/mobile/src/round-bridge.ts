@@ -31,6 +31,11 @@ export interface CedarsSyncPlan {
   setHole: number | null;
 }
 
+/** A finish with no recorded strokes is not a round. */
+export function shouldArchiveRound(strokes: readonly (number | null)[]): boolean {
+  return strokes.some((value) => value != null);
+}
+
 /** What the hole screen may write. Already-matching state writes nothing, so the effect can run again safely. */
 export function planCedarsSync(input: {
   ready: boolean;
