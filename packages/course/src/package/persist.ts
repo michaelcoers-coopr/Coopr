@@ -1,0 +1,74 @@
+import type { CoursePackage, HolePackage, ImageryView, ValidationIssue } from './types';
+
+const VIEWS: ImageryView[] = ['cinematic', 'tactical'];
+
+function issue(scope: string, message: string): ValidationIssue {
+  return { id: 'V06', severity: 'error', scope, message };
+}
+
+function voidBound(hole: HolePackage, sha: string) {
+  const geo = hole.georef;
+  if (!geo) return;
+  if (geo.visualApprovalSha256 === sha) geo.visualApprovalSha256 = null;
+  if (geo.geographicApprovalSha256 === sha) geo.geographicApprovalSha256 = null;
+  if (geo.bindsToImageSha256 === sha) geo.humanAlignment = false;
+}
+
+/**
+ * Copy approval and registration stamps from the last published package when the
+ * image sha256 is unchanged. A changed delivery file voids only the stamps bound
+ * to the old sha and is a publication error.
+ */
+export function reconcileDelivery(previous: CoursePackage | null, assembled: CoursePackage): { course: CoursePackage; issues: ValidationIssue[] } {
+  if (!previous) return { course: assembled, issues: [] };
+  const course = JSON.parse(JSON.stringify(assembled)) as CoursePackage;
+  const issues: ValidationIssue[] = [];
+  const changed = new Set<string>();
+  for (const hole of course.holes) {
+    const prior = previous.holes.find((item) => item.hole === hole.hole);
+    if (!prior) continue;
+    for (const view of VIEWS) {
+      const next = hole.images[view];
+      const prev = prior.images[view];
+      if (prev && (!next || prev.sha256 !== next.sha256)) {
+        changed.add(prev.sha256);
+        issues.push(issue(
+          `${course.id} hole ${hole.hole} ${view}`,
+          `Delivery sha256 changed from ${prev.sha256} to ${next?.sha256 ?? 'missing'}. Approvals bound to the old file are void. Publication waits for a new approval.`,
+        ));
+        voidBound(hole, prev.sha256);
+        if (view === 'tactical') hole.featuresVerified = false;
+        continue;
+      }
+      if (!prev || !next) continue;
+      if (prev.ai) next.ai = prev.ai;
+      if (prev.alignmentReview) next.alignmentReview = prev.alignmentReview;
+      if (prev.derivedFromSha256) next.derivedFromSha256 = prev.derivedFromSha256;
+      if (prev.recipe) next.recipe = prev.recipe;
+      if (view === 'tactical' && prior.georef && hole.georef && prior.georef.bindsToImageSha256 === prev.sha256) {
+        hole.georef.visualApprovalSha256 = prior.georef.visualApprovalSha256;
+        hole.georef.geographicApprovalSha256 = prior.georef.geographicApprovalSha256;
+        hole.georef.humanAlignment = prior.georef.humanAlignment;
+        hole.featuresVerified = prior.featuresVerified;
+        for (const point of hole.georef.controlPoints) {
+          const old = prior.georef.controlPoints.find((item) => item.name === point.name && item.lat === point.lat && item.lng === point.lng);
+          if (!old) continue;
+          point.independent = old.independent;
+          point.usedInFit = old.usedInFit;
+        }
+      }
+    }
+  }
+  if (previous.approval.visual) {
+    const sha = previous.approval.visual.assetSha256;
+    course.approval.visual = sha && changed.has(sha) ? { ...previous.approval.visual, assetSha256: null, score: null } : previous.approval.visual;
+  }
+  if (previous.approval.geographic) {
+    const sha = previous.approval.geographic.assetSha256;
+    course.approval.geographic = sha && changed.has(sha)
+      ? { ...previous.approval.geographic, assetSha256: null }
+      : previous.approval.geographic;
+  }
+  if (previous.approval.legal) course.approval.legal = previous.approval.legal;
+  return { course, issues };
+}

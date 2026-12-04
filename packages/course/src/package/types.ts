@@ -59,6 +59,28 @@ export interface ImageRecord {
   storage: StorageRef;
   /** True only for a placeholder that is allowed to repeat. A real hole plate must be unique. */
   sharedPlaceholder?: boolean;
+  ai?: AiImportMeta | null;
+  /** Human alignment sheet. Engineering does not set result to pass. */
+  alignmentReview?: AlignmentReview | null;
+  derivedFromSha256?: string | null;
+  recipe?: string | null;
+}
+
+export interface AiImportMeta {
+  tool: string;
+  promptId: string;
+  generatedOn: string;
+  importedBy: string;
+  termsRef: string;
+  derivedFrom: string[];
+}
+
+export interface AlignmentReview {
+  by: string | null;
+  date: string | null;
+  sheetSha256: string | null;
+  result: 'pending' | 'pass' | 'fail';
+  featureFidelity: 'unreviewed' | 'pass' | 'fail';
 }
 
 export interface ControlPoint {

@@ -4,6 +4,7 @@ import { HIGH_CEDARS_AERIAL_ROWS } from '../../apps/mobile/src/aerial/high-cedar
 import { assembleAuburn, assembleHighCedars, assembleSampleLinks, type AssetFact, type GeorefRow } from '../../packages/course/src/package/assemble';
 import { COMBINED_HASH_ENCODING, COMBINED_HASH_INPUTS, combinedBuildHash, sha256 } from '../../packages/course/src/package/hash';
 import { commitStaged, publicationErrors } from '../../packages/course/src/package/publish';
+import { reconcileDelivery } from '../../packages/course/src/package/persist';
 import { renderImageModule, renderRegistryModule, stampVersion } from '../../packages/course/src/package/render-registry';
 import { checkDeliveredFiles, validateCourse } from '../../packages/course/src/package/validate';
 import type { CoursePackage } from '../../packages/course/src/package/types';
@@ -50,10 +51,19 @@ function readBytes(file: string): Buffer | null {
   return existsSync(path) ? readFileSync(path) : null;
 }
 
-const auburn = stampVersion(assembleAuburn(facts((hole) => `apps/mobile/assets/courses/auburn/auburn-${hole}.jpg`)), readPrevious('auburn'));
-const highCedars = stampVersion(assembleHighCedars(facts((hole) => `apps/mobile/assets/aerials/corrected/hole${hole}.jpg`), HIGH_CEDARS_AERIAL_ROWS as unknown as GeorefRow[]), readPrevious('high-cedars'));
-const sample = stampVersion(assembleSampleLinks(), readPrevious('sample-links'));
-const courses = [auburn, highCedars, sample];
+const assembled = [
+  assembleAuburn(facts((hole) => `apps/mobile/assets/courses/auburn/auburn-${hole}.jpg`)),
+  assembleHighCedars(facts((hole) => `apps/mobile/assets/aerials/corrected/hole${hole}.jpg`), HIGH_CEDARS_AERIAL_ROWS as unknown as GeorefRow[]),
+  assembleSampleLinks(),
+];
+const reconciled = assembled.map((course) => reconcileDelivery(readPrevious(course.id), course));
+const keptBack = reconciled.flatMap((item) => item.issues);
+if (keptBack.length > 0) {
+  for (const error of keptBack) console.error(`ERROR ${error.id} ${error.scope}: ${error.message}`);
+  console.error('courses:build refused to publish. A changed delivery file needs a new approval.');
+  process.exit(1);
+}
+const courses = reconciled.map((item) => stampVersion(item.course, readPrevious(item.course.id)));
 const diskIssues = courses.flatMap((course) => checkDeliveredFiles(course, readBytes).issues);
 const errors = publicationErrors(courses, diskIssues);
 if (errors.length > 0) {

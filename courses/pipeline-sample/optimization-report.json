@@ -1,0 +1,12 @@
+{
+  "id": "pipeline-sample",
+  "regenerated": [
+    "courses/pipeline-sample/delivery/hole-01-cinematic.jpg",
+    "courses/pipeline-sample/delivery/hole-01-cinematic-thumb.jpg",
+    "courses/pipeline-sample/delivery/hole-01-tactical.jpg",
+    "courses/pipeline-sample/delivery/hole-01-tactical-thumb.jpg"
+  ],
+  "visualScore": null,
+  "visualThreshold": 90,
+  "autoApproved": false
+}

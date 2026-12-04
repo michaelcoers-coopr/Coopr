@@ -1,6 +1,6 @@
 # Course package, schema `coopr.course/1`
 
-Phase 1 wraps the courses that already ship. It does not ingest, generate, or optimize imagery, and it does not add a generic play screen.
+Phase 1 wraps the courses that already ship. Phase 2 adds an offline ingest and import pipeline. It does not generate imagery and it does not add a generic play screen.
 
 ## What V1 means
 
@@ -32,4 +32,26 @@ A coordinate in range is not verified GPS. It needs provenance and `validated: t
 
 Each source records attribution, derivative limits, and commercial-use state. A quarantined source cannot be referenced by a shipped image. The Google Earth stills used as Auburn reference are quarantined: not for generation and not for distribution. Visual, geographic, and legal approval are separate. Commercial release stays subject to source rights. Sample Links is a synthetic draft. It is in the registry so the validator has a third course, it is not public, and it has no play route.
 
-The first real course added after these two must carry both a cinematic plate and a tactical plate. That is a later requirement, not something this phase builds.
+The first real course added after these two must carry both a cinematic plate and a tactical plate. That is a later requirement.
+
+## Approvals survive a rebuild
+
+`courses:build` reads the last published package and copies visual, geographic, and alignment stamps when the delivery sha256 is unchanged. If a delivery file's sha256 changes, the build raises V06, voids only the stamps bound to the old sha256, and does not publish.
+
+## Pipeline
+
+Commands, from the repo root. Masters go to `COOPR_MASTERS_DIR` or `--masters`, never into git and never into the app bundle. A master is written once.
+
+- `npm run courses:init -- <id>`
+- `npm run courses:ingest-geo -- <id> --card card.json [--osm overpass.json]`
+- `npm run courses:ingest-imagery -- <id> --source file.jpg --asset <id>/originals/file.jpg [--quarantine google-earth-stills]`
+- `npm run courses:import-ai -- <id> --hole 1 --view cinematic --file plate.jpg --meta ai.json`
+- `npm run courses:register -- <id> --hole 1 --controls controls.json`
+- `npm run courses:optimize -- <id>`
+- `npm run courses:validate`
+- `npm run courses:build`
+- `npm run courses:hash`
+
+`courses:optimize` shells out to Python Pillow (`scripts/courses/pillow_opt.py`). A second run with the same master sha256 and recipe writes nothing. Replacing one master regenerates only that derivative. The visual score stays empty. The 90/100 threshold is a human gate. Pillow does not approve an image, and a fitted affine does not turn overlays on.
+
+`courses/pipeline-sample` is a synthetic draft produced by `scripts/courses/build-sample.ts`. It is not public and it is not in the mobile registry. Its review sheet is `courses/pipeline-sample/review/hole-01-tactical.png`.

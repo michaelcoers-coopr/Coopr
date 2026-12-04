@@ -1,0 +1,732 @@
+{
+  "schema": "coopr.course/1",
+  "id": "pipeline-sample",
+  "aliases": [],
+  "name": "Pipeline Sample",
+  "locality": "Nowhere",
+  "region": "XX",
+  "country": "US",
+  "location": {
+    "lat": 47.1,
+    "lng": -122.2,
+    "timezone": "America/Los_Angeles"
+  },
+  "holeCount": 18,
+  "par": 72,
+  "tees": [
+    {
+      "key": "white",
+      "name": "White",
+      "totalYards": 5553
+    }
+  ],
+  "discrepancies": [],
+  "public": false,
+  "synthetic": true,
+  "status": "draft",
+  "version": "1.0.0",
+  "contentHash": "",
+  "approval": {
+    "visual": null,
+    "geographic": null,
+    "legal": {
+      "commercialUse": "pending",
+      "reviewedBy": null,
+      "date": null
+    }
+  },
+  "provenance": [
+    {
+      "id": "pipeline-sample-scorecard",
+      "role": "scorecard",
+      "attribution": "Scorecard file supplied offline.",
+      "license": "source file",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Do not alter printed yardages.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/scorecard.json",
+        "sourceRef": "pipeline-sample-scorecard",
+        "version": "ingested",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://pipeline-sample/scorecard.json",
+        "provisional": false,
+        "note": "Offline scorecard. No network fetch."
+      }
+    },
+    {
+      "id": "pipeline-sample-osm",
+      "role": "geometry",
+      "attribution": "© OpenStreetMap contributors, ODbL",
+      "license": "ODbL 1.0",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Share-alike has not been reviewed by counsel.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/overpass.json",
+        "sourceRef": "pipeline-sample-osm",
+        "version": "offline-file",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://pipeline-sample/overpass.json",
+        "provisional": false,
+        "note": "Human-saved extract. The pipeline does not call Overpass."
+      }
+    },
+    {
+      "id": "google-earth-stills",
+      "role": "reference-still",
+      "attribution": "Quarantined reference",
+      "license": "unresolved",
+      "commercialUse": "denied",
+      "derivativeRestrictions": "Not for AI generation or distribution.",
+      "rightsState": "quarantined",
+      "quarantineReason": "Google Earth reference. Not for AI generation or distribution.",
+      "storage": {
+        "assetId": "pipeline-sample/google-earth-stills",
+        "sourceRef": "google-earth-stills",
+        "version": "unrecorded",
+        "sha256": null,
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/google-earth-stills",
+        "provisional": true,
+        "note": "Kept under COOPR_MASTERS_DIR. Not a delivery file and not a generation source."
+      }
+    },
+    {
+      "id": "pipeline-sample-cinematic-import",
+      "role": "cinematic",
+      "attribution": "Imported ChatGPT plate",
+      "license": "fixture-only",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "External image. Not generated here. Not approved for overlays.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/masters/hole-01-cinematic.jpg",
+        "sourceRef": "pipeline-sample-cinematic-import",
+        "version": "2026-12-04",
+        "sha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/masters/hole-01-cinematic.jpg",
+        "provisional": true,
+        "note": "Immutable master under COOPR_MASTERS_DIR."
+      }
+    },
+    {
+      "id": "pipeline-sample-tactical-import",
+      "role": "tactical",
+      "attribution": "Imported ChatGPT plate",
+      "license": "fixture-only",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "External image. Not generated here. Not approved for overlays.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/masters/hole-01-tactical.jpg",
+        "sourceRef": "pipeline-sample-tactical-import",
+        "version": "2026-12-04",
+        "sha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/masters/hole-01-tactical.jpg",
+        "provisional": true,
+        "note": "Immutable master under COOPR_MASTERS_DIR."
+      }
+    }
+  ],
+  "attribution": {
+    "short": "Pipeline Sample",
+    "long": "Pipeline Sample is a draft package."
+  },
+  "holes": [
+    {
+      "hole": 1,
+      "par": 4,
+      "strokeIndex": {
+        "default": 1
+      },
+      "yards": {
+        "white": 300
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "unknown",
+          "basis": "osm"
+        }
+      ],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {
+        "cinematic": {
+          "view": "cinematic",
+          "file": "courses/pipeline-sample/delivery/hole-01-cinematic.jpg",
+          "sha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+          "bytes": 724,
+          "width": 64,
+          "height": 96,
+          "aiGenerated": true,
+          "captureDate": "2026-12-04",
+          "disclosure": "Illustrative import. Not a measuring surface.",
+          "provenanceRef": [
+            "pipeline-sample-cinematic-import"
+          ],
+          "storage": {
+            "assetId": "pipeline-sample/masters/hole-01-cinematic.jpg",
+            "sourceRef": "pipeline-sample-cinematic-import",
+            "version": "2026-12-04",
+            "sha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+            "scheme": "file",
+            "uri": "coopr-master://file/pipeline-sample/masters/hole-01-cinematic.jpg",
+            "provisional": true,
+            "note": "Master. The delivery file is a later derivative."
+          },
+          "ai": {
+            "tool": "ChatGPT",
+            "promptId": "sample-fixture",
+            "generatedOn": "2026-12-04",
+            "importedBy": "courses:import-ai",
+            "termsRef": "fixture-only",
+            "derivedFrom": []
+          },
+          "alignmentReview": {
+            "by": null,
+            "date": null,
+            "sheetSha256": null,
+            "result": "pending",
+            "featureFidelity": "unreviewed"
+          },
+          "derivedFromSha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+          "recipe": "pillow-jpeg-q80-max1080@1"
+        },
+        "tactical": {
+          "view": "tactical",
+          "file": "courses/pipeline-sample/delivery/hole-01-tactical.jpg",
+          "sha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+          "bytes": 725,
+          "width": 64,
+          "height": 96,
+          "aiGenerated": true,
+          "captureDate": "2026-12-04",
+          "disclosure": "Imported tactical plate. Overlays stay off until an independent review is approved.",
+          "provenanceRef": [
+            "pipeline-sample-tactical-import"
+          ],
+          "storage": {
+            "assetId": "pipeline-sample/masters/hole-01-tactical.jpg",
+            "sourceRef": "pipeline-sample-tactical-import",
+            "version": "2026-12-04",
+            "sha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+            "scheme": "file",
+            "uri": "coopr-master://file/pipeline-sample/masters/hole-01-tactical.jpg",
+            "provisional": true,
+            "note": "Master. The delivery file is a later derivative."
+          },
+          "ai": {
+            "tool": "ChatGPT",
+            "promptId": "sample-fixture-tactical",
+            "generatedOn": "2026-12-04",
+            "importedBy": "courses:import-ai",
+            "termsRef": "fixture-only",
+            "derivedFrom": []
+          },
+          "alignmentReview": {
+            "by": null,
+            "date": null,
+            "sheetSha256": "affa5ae94e2b13564b70cae4a6e20ade6d6f98ebebb2d18b418769920a823a08",
+            "result": "pending",
+            "featureFidelity": "unreviewed"
+          },
+          "derivedFromSha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+          "recipe": "pillow-jpeg-q80-max1080@1"
+        }
+      },
+      "georef": {
+        "projection": "local_equirectangular_affine",
+        "bindsToImageSha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+        "widthPx": 64,
+        "heightPx": 96,
+        "center": {
+          "lat": 47.12,
+          "lng": -122.24
+        },
+        "matrix": {
+          "m00": 1,
+          "m01": 0,
+          "m10": 0,
+          "m11": 1
+        },
+        "teePx": [
+          32,
+          48
+        ],
+        "greenPx": [
+          0,
+          0
+        ],
+        "controlPoints": [
+          {
+            "name": "tee",
+            "lat": 47.12,
+            "lng": -122.24,
+            "expectedPx": [
+              32,
+              48
+            ],
+            "usedInFit": true,
+            "independent": false
+          },
+          {
+            "name": "bunker",
+            "lat": 47.1204,
+            "lng": -122.2404,
+            "expectedPx": [
+              1.734406049544667,
+              92.47797065771984
+            ],
+            "usedInFit": false,
+            "independent": true
+          }
+        ],
+        "visualApprovalSha256": null,
+        "geographicApprovalSha256": null,
+        "humanAlignment": false
+      },
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 2,
+      "par": 4,
+      "strokeIndex": {
+        "default": 2
+      },
+      "yards": {
+        "white": 301
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 3,
+      "par": 4,
+      "strokeIndex": {
+        "default": 3
+      },
+      "yards": {
+        "white": 302
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 4,
+      "par": 4,
+      "strokeIndex": {
+        "default": 4
+      },
+      "yards": {
+        "white": 303
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 5,
+      "par": 4,
+      "strokeIndex": {
+        "default": 5
+      },
+      "yards": {
+        "white": 304
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 6,
+      "par": 4,
+      "strokeIndex": {
+        "default": 6
+      },
+      "yards": {
+        "white": 305
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 7,
+      "par": 4,
+      "strokeIndex": {
+        "default": 7
+      },
+      "yards": {
+        "white": 306
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 8,
+      "par": 4,
+      "strokeIndex": {
+        "default": 8
+      },
+      "yards": {
+        "white": 307
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 9,
+      "par": 4,
+      "strokeIndex": {
+        "default": 9
+      },
+      "yards": {
+        "white": 308
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 10,
+      "par": 4,
+      "strokeIndex": {
+        "default": 10
+      },
+      "yards": {
+        "white": 309
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 11,
+      "par": 4,
+      "strokeIndex": {
+        "default": 11
+      },
+      "yards": {
+        "white": 310
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 12,
+      "par": 4,
+      "strokeIndex": {
+        "default": 12
+      },
+      "yards": {
+        "white": 311
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 13,
+      "par": 4,
+      "strokeIndex": {
+        "default": 13
+      },
+      "yards": {
+        "white": 312
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 14,
+      "par": 4,
+      "strokeIndex": {
+        "default": 14
+      },
+      "yards": {
+        "white": 313
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 15,
+      "par": 4,
+      "strokeIndex": {
+        "default": 15
+      },
+      "yards": {
+        "white": 314
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 16,
+      "par": 4,
+      "strokeIndex": {
+        "default": 16
+      },
+      "yards": {
+        "white": 315
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 17,
+      "par": 4,
+      "strokeIndex": {
+        "default": 17
+      },
+      "yards": {
+        "white": 316
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 18,
+      "par": 4,
+      "strokeIndex": {
+        "default": 18
+      },
+      "yards": {
+        "white": 317
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    }
+  ],
+  "delivery": "bundled-static-v1"
+}

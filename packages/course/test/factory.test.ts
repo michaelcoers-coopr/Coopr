@@ -7,6 +7,7 @@ import { assembleSampleLinks } from '../src/package/assemble';
 import { COMBINED_HASH_INPUTS, combinedBuildHash } from '../src/package/hash';
 import { masterPath } from '../src/package/masters';
 import { publishCourses } from '../src/package/publish';
+import { reconcileDelivery } from '../src/package/persist';
 import { stampVersion } from '../src/package/render-registry';
 import { checkDeliveredFiles, plateRegistration, validateCourse, validateLibrary } from '../src/package/validate';
 import type { CoursePackage, HolePackage } from '../src/package/types';
@@ -190,6 +191,52 @@ describe('course factory phase 1', () => {
     const lock = JSON.parse(readFileSync(join(process.cwd(), 'package-lock.json'), 'utf8')) as { packages: Record<string, { version?: string }> };
     expect(pkg.devDependencies['vite-node']).toBe('2.1.9');
     expect(lock.packages['node_modules/vite-node']?.version).toBe('2.1.9');
+  });
+
+  it('keeps an approval stamp across a rebuild when the file sha256 is unchanged', () => {
+    const previous = clone(cedars);
+    const sha = previous.holes[0]!.images.tactical!.sha256;
+    previous.holes[0]!.georef!.visualApprovalSha256 = sha;
+    previous.holes[0]!.georef!.humanAlignment = true;
+    previous.holes[0]!.featuresVerified = true;
+    previous.holes[0]!.georef!.controlPoints[0]!.independent = true;
+    const fresh = clone(cedars);
+    const stored = stampVersion(previous, null);
+    const { course, issues } = reconcileDelivery(stored, fresh);
+    expect(issues).toEqual([]);
+    expect(course.holes[0]!.georef!.visualApprovalSha256).toBe(sha);
+    expect(course.holes[0]!.georef!.humanAlignment).toBe(true);
+    expect(course.holes[0]!.featuresVerified).toBe(true);
+    expect(course.holes[0]!.georef!.controlPoints[0]!.independent).toBe(true);
+    expect(course.holes[1]!.georef!.visualApprovalSha256).toBeNull();
+    const stamped = stampVersion(course, stored);
+    expect(stamped.contentHash).toBe(stored.contentHash);
+    expect(stamped.version).toBe(stored.version);
+  });
+
+  it('voids only the approvals bound to a changed file and refuses publication', () => {
+    const previous = clone(cedars);
+    const sha1 = previous.holes[0]!.images.tactical!.sha256;
+    const sha2 = previous.holes[1]!.images.tactical!.sha256;
+    previous.holes[0]!.georef!.visualApprovalSha256 = sha1;
+    previous.holes[1]!.georef!.geographicApprovalSha256 = sha2;
+    const assembled = clone(previous);
+    assembled.holes[0]!.images.tactical!.sha256 = 'b'.repeat(64);
+    assembled.holes[0]!.georef!.bindsToImageSha256 = 'b'.repeat(64);
+    assembled.holes[0]!.georef!.visualApprovalSha256 = sha1;
+    const { course, issues } = reconcileDelivery(previous, assembled);
+    expect(issues.filter((item) => item.id === 'V06')).toHaveLength(1);
+    expect(issues[0]!.scope).toContain('hole 1');
+    expect(course.holes[0]!.georef!.visualApprovalSha256).toBeNull();
+    expect(course.holes[1]!.georef!.geographicApprovalSha256).toBe(sha2);
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-v06-'));
+    try {
+      writeFileSync(join(dir, 'registry.json'), 'valid\n');
+      expect(publishCourses(dir, [{ path: 'registry.json', body: 'dirty\n' }], issues)).toBe(false);
+      expect(readFileSync(join(dir, 'registry.json'), 'utf8')).toBe('valid\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('resolves a master under COOPR_MASTERS_DIR and refuses a path that escapes it', () => {
