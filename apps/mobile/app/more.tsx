@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { router } from 'expo-router';
+import { AppTabs } from '../src/home/tabs';
 import { Button, Card, Choice, Muted, Screen, Title } from '../src/ui';
 import { bootDatabase } from '../src/boot-db';
 import { useLocalStore } from '../src/local-store';
@@ -28,9 +30,11 @@ export default function MoreScreen() {
   }, []);
 
   return (
+    <View style={{ flex: 1 }}>
     <Screen>
       <Title>More</Title>
       <Muted>Setup and the card. The round starts from Play.</Muted>
+      <Button label="Foursome games" tone="ghost" onPress={() => router.push('/games')} />
       <Button label="Send feedback" tone="ghost" onPress={() => router.push('/feedback')} />
       <Button label="Privacy" tone="ghost" onPress={() => router.push('/privacy')} />
       <Button label="Game plan" tone="ghost" onPress={() => router.push('/plan')} />
@@ -81,6 +85,9 @@ export default function MoreScreen() {
         }}
       />
       {armed ? <Muted>Tap clear scores to wipe the strokes, the putts, the penalties, the hole, and the marked shots. Finished rounds stay in Analysis. Wedge carries stay.</Muted> : null}
+      <View style={{ height: 72 }} />
     </Screen>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}><AppTabs current="more" /></View>
+    </View>
   );
 }

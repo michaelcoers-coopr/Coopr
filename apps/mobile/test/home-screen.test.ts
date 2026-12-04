@@ -7,10 +7,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const home = readFileSync(join(here, '../app/index.tsx'), 'utf8');
 
 describe('home tee sheet', () => {
-  it('keeps the tee-it-up closed state and the tee sheet, without invented weather', () => {
-    expect(home).toContain('TEE');
-    expect(home).toContain('START ROUND');
+  it('leads with the course on a light page, and does not invent weather or a name', () => {
     expect(home).toContain('RESUME ROUND');
+    expect(home).toContain('START ROUND');
+    expect(home).toContain('Auburn');
+    expect(home).toContain('High Cedars');
     expect(home).toContain('Waiting on the sky');
     expect(home).toContain('Foursome games');
     expect(home).toContain("router.push('/games')");
@@ -19,13 +20,13 @@ describe('home tee sheet', () => {
     expect(home).toContain("router.push('/more')");
     expect(home).toContain("'/courses'");
     expect(home).toContain("router.push('/bag')");
-    expect(home).toContain('Auburn');
     expect(home).toContain('coursePill(');
     expect(home).toContain("started ? 'NEXT HOLE' : 'FIRST HOLE'");
     expect(home).toContain('summary.kept >= 3 && summary.lastKept?.gross != null');
     expect(home).toContain("router.push('/rounds')");
-    expect(home).toContain('foldSnap(');
-    expect(home).toContain("backgroundColor: '#02060E'");
+    expect(home).toContain('backgroundColor: colors.bg');
+    expect(home).not.toContain("backgroundColor: '#02060E'");
+    expect(home).not.toContain('Glass');
     expect(home).toContain('displayName.trim()');
     expect(home).not.toContain("Let's go, Mike");
     expect(home).not.toContain('White tees');
