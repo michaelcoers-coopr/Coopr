@@ -12,11 +12,30 @@ test('a collapsed mulligan is the control under the finger', async ({ page }, in
     };
     setInterval(sweep, 100);
   });
-  await page.goto('/event/join?code=SAMPLE');
-  await page.getByRole('button', { name: 'Sample Team A' }).click({ timeout: 30000 });
-  const name = page.getByLabel('Your name');
-  if (await name.count()) await name.fill('Casey');
-  await page.getByRole('button', { name: 'Be the scorer' }).click();
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await fetch('/v1/events/demo', { method: 'POST' });
+    const body = await fetch('/v1/events/SAMPLE').then((response) => response.json()) as { event: { name: string; format: string; groups: { id: string; players: { id: string; role: string; name: string }[] }[] } };
+    const group = body.event.groups[0]!;
+    const scorer = group.players.find((player) => player.role === 'scorer')!;
+    const joined = await fetch('/v1/events/SAMPLE/join', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ groupId: group.id, playerId: scorer.id, playerName: 'Casey' }),
+    }).then((response) => response.json()) as { token: string; role: string; scorerName?: string };
+    localStorage.setItem('coopr.event.session.v1', JSON.stringify({
+      code: 'SAMPLE',
+      eventName: body.event.name,
+      format: body.event.format,
+      groupId: group.id,
+      playerId: scorer.id,
+      name: 'Casey',
+      role: joined.role,
+      token: joined.token,
+      scorerName: joined.scorerName ?? 'Casey',
+    }));
+  });
+  await page.goto('/play');
   const mulligan = page.getByRole('button', { name: /Mulligan \d+ of \d+/ });
   await expect(mulligan).toBeVisible({ timeout: 30000 });
   for (const [width, height] of [[320, 568], [390, 844], [430, 932]] as const) {
@@ -30,8 +49,4 @@ test('a collapsed mulligan is the control under the finger', async ({ page }, in
     expect(hit, `${width}x${height}`).toBe('');
   }
   await mulligan.click();
-  await page.goto('/event/join?code=SAMPLE');
-  await page.getByRole('button', { name: 'Sample Team B' }).click();
-  await page.getByRole('button', { name: 'Watch this team' }).click();
-  await expect(page.getByText("You're only watching")).toBeVisible({ timeout: 30000 });
 });

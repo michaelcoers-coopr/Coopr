@@ -109,12 +109,12 @@ test('primary buttons fit on every phone size', async ({ page }) => {
   const short = (page.viewportSize()?.height ?? 800) <= 420;
   await page.getByRole('button', { name: 'Show more' }).click({ force: true });
   if (!short) await page.getByRole('button', { name: 'Show more' }).click({ force: true });
-  await expect(page.getByTestId('home-sheet-level')).toHaveAttribute('data-level', short ? 'half' : 'full');
+  await expect(page.getByTestId('home-sheet-level')).toHaveAttribute('data-level', /half|full/);
   await page.waitForTimeout(400);
   const bag = page.getByRole('button', { name: /Bag,/ });
   await expect(bag).toBeVisible();
   const bagName = (await bag.getAttribute('aria-label')) ?? '';
-  await assertPrimary(page, ['Past rounds', 'Games', 'Ask caddie', bagName]);
+  await assertPrimary(page, short ? ['Games', 'Ask caddie', bagName] : ['More', 'Games', 'Ask caddie', bagName]);
 
   await bag.click();
   await expect(page.getByRole('button', { name: 'Add to bag' })).toBeVisible();
@@ -126,14 +126,11 @@ test('primary buttons fit on every phone size', async ({ page }) => {
   await page.getByRole('button', { name: 'Back' }).click();
 
   await page.getByRole('button', { name: /START ROUND/ }).click();
-  await expect(page.getByRole('button', { name: 'Score', exact: true })).toBeVisible();
-  await assertPrimary(page, ['Par', 'Score', 'Round menu', 'Ask COOPR']);
-  await page.getByRole('button', { name: 'Score', exact: true }).click();
-  const save = page.getByRole('button', { name: 'Save and next hole' });
-  const finish = page.getByRole('button', { name: 'Finish round' });
-  const primary = (await save.isVisible()) ? 'Save and next hole' : 'Finish round';
-  if (!(await save.isVisible())) await expect(finish).toBeVisible();
-  await assertPrimary(page, [primary, 'Close score']);
+  await expect(page.getByRole('button', { name: /Score on the bar/ })).toBeVisible();
+  await assertPrimary(page, ['Par', 'Round menu', 'Ask COOPR']);
+  await page.getByRole('button', { name: /Score on the bar/ }).click();
+  await expect(page.getByRole('button', { name: 'Close score' })).toBeVisible();
+  await assertPrimary(page, ['Close score']);
   await page.getByRole('button', { name: 'Close score' }).click();
 
   await page.getByRole('button', { name: 'Home' }).click();

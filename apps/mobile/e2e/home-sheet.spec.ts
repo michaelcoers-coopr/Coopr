@@ -61,7 +61,7 @@ test('the course map stays clear and the round sheet keeps start in reach', asyn
   await expect(page.getByTestId('home-sheet-level')).toHaveAttribute('data-level', /half|full/);
 
   const startAfter = await box(page, 'START ROUND');
-  for (const name of ['Games', 'Ask caddie', 'Past rounds', /Bag,/]) {
+  for (const name of ['Games', 'Ask caddie', 'More', /Bag,/]) {
     const item = await box(page, name);
     expect(item.raw.height).toBeGreaterThanOrEqual(44);
     expect(item.raw.y).toBeGreaterThanOrEqual(-1);

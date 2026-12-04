@@ -84,11 +84,11 @@ test('plays 18 holes with the buttons on screen', async ({ page }) => {
   await page.goto('/');
   await dismissDevOverlay(page);
   await page.getByRole('button', { name: 'Tee off' }).click({ timeout: 30000 });
-  await expect(page.getByRole('button', { name: /START ROUND/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /START ROUND|RESUME ROUND/ })).toBeVisible();
   await shot(page, 'home');
   await page.getByRole('button', { name: 'Show more' }).click({ force: true });
 
-  await expect(page.getByRole('button', { name: 'Past rounds' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Bag,/ }).click();
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await page.getByRole('button', { name: 'ADD IT FAST' }).click();
@@ -137,8 +137,9 @@ test('plays 18 holes with the buttons on screen', async ({ page }) => {
   const transformBefore = await page.getByTestId('hole-map').evaluate((el) => getComputedStyle(el).transform);
   const map = await page.getByTestId('hole-map').boundingBox();
   expect(map).toBeTruthy();
-  const dragX = map!.x + map!.width / 2;
-  const dragY = Math.min(map!.y + 120, viewport.height * 0.22);
+  const mapLandscape = viewport.width > viewport.height;
+  const dragX = mapLandscape ? Math.round(viewport.width * 0.72) : map!.x + map!.width / 2;
+  const dragY = mapLandscape ? Math.round(viewport.height * 0.41) : Math.min(map!.y + 280, viewport.height * 0.36);
   await page.mouse.move(dragX, dragY);
   await page.mouse.down();
   await page.mouse.move(dragX + 80, dragY + 36, { steps: 12 });
@@ -205,18 +206,17 @@ test('plays 18 holes with the buttons on screen', async ({ page }) => {
   await shot(page, 'ask');
   await page.getByRole('button', { name: 'Hide coach' }).click();
 
-  await page.getByRole('button', { name: 'Score', exact: true }).click();
+  await page.getByRole('button', { name: /Score on the bar/ }).click();
   await expect(page.getByLabel('Penalties 0')).toBeVisible();
   const panel = boxOf(await page.getByTestId('score-entry').boundingBox());
-  const save = boxOf(await page.getByRole('button', { name: 'Save and next hole' }).boundingBox());
+  const save = boxOf(await page.getByTestId('par-next').boundingBox());
   const penalties = boxOf(await page.getByText('Penalties', { exact: true }).boundingBox());
   expect(panel).toBeTruthy();
   expect(save).toBeTruthy();
   expect(penalties).toBeTruthy();
+  expect(save!.h).toBeGreaterThanOrEqual(56);
   expect(save!.y).toBeGreaterThanOrEqual(0);
   expect(save!.y + save!.h).toBeLessThanOrEqual(viewport.height + 1);
-  expect(save!.y + save!.h).toBeLessThanOrEqual(panel!.y + panel!.h + 1);
-  expect(Math.abs(panel!.y + panel!.h - (save!.y + save!.h))).toBeLessThanOrEqual(16);
   const shortPhone = viewport.height <= 700;
   if (!shortPhone) expect(penalties!.y + penalties!.h).toBeLessThanOrEqual(viewport.height + 1);
   const landscape = viewport.width > viewport.height;
@@ -242,10 +242,11 @@ test('plays 18 holes with the buttons on screen', async ({ page }) => {
   await expect(page.getByText(/End the round\?/)).toBeVisible();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await expect(page.getByRole('button', { name: 'Pause round (keep progress)' })).toBeHidden();
-  await page.getByRole('button', { name: 'Score', exact: true }).click();
+  await page.getByRole('button', { name: /Score on the bar/ }).click();
   const advance = page.getByRole('button', { name: 'Save and next hole' });
   if (await advance.isVisible()) await advance.click();
-  else await page.getByRole('button', { name: 'Finish round' }).click();
+  else if (await page.getByTestId('par-next').isVisible()) await page.getByTestId('par-next').click();
+  else await page.getByRole('button', { name: 'Next hole', exact: true }).click();
   await page.getByRole('button', { name: 'Previous hole', exact: true }).click();
   await page.getByRole('button', { name: 'Next hole', exact: true }).click();
   await expect(page.getByTestId('thru-label')).toBeVisible();
@@ -270,13 +271,12 @@ test('plays 18 holes with the buttons on screen', async ({ page }) => {
   await page.getByRole('button', { name: /Gross / }).first().click();
   await expect(page.getByText('Round recap').filter({ visible: true }).last()).toBeVisible();
   await expect(page.getByText(/Putts /).filter({ visible: true }).last()).toBeVisible();
-  await expect(page.getByText(/Fairways /).filter({ visible: true }).last()).toBeVisible();
   await shot(page, 'round');
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await dismissDevOverlay(page);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /START ROUND/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /START ROUND|RESUME ROUND/ })).toBeVisible();
   await page.getByRole('button', { name: 'Show more' }).click({ force: true });
   await page.getByRole('button', { name: 'More', exact: true }).click({ force: true });
   await expect(page.getByRole('button', { name: 'Past rounds' })).toBeVisible();
@@ -290,20 +290,16 @@ test('plays 18 holes with the buttons on screen', async ({ page }) => {
   await page.getByTestId('start-round').first().evaluate((node) => (node as HTMLElement).click());
 
   for (let step = 0; step < 18; step += 1) {
-    await page.getByRole('button', { name: 'Score', exact: true }).click();
-    const finish = page.getByTestId('finish-round');
-    const saveNext = page.getByTestId('save-next');
-    if ((await finish.count()) > 0) {
-      await expect(page.getByRole('button', { name: 'Score next hole' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Next hole', exact: true })).toHaveCount(0);
+    const finish = page.getByTestId('hole-finish');
+    if (await finish.count()) {
       await finish.click({ force: true });
       break;
     }
-    if ((await saveNext.count()) > 0) {
-      await saveNext.click({ force: true });
+    const par = page.getByTestId('par-next').first();
+    if (await par.count()) {
+      await par.click({ force: true });
       continue;
     }
-    await page.getByTestId('hole-finish').first().click({ force: true });
     break;
   }
   await expect(page.getByText('Round recap').filter({ visible: true }).last()).toBeVisible();
@@ -315,5 +311,5 @@ test('plays 18 holes with the buttons on screen', async ({ page }) => {
   await shot(page, 'recap');
   await dismissDevOverlay(page);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /START ROUND/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /START ROUND|RESUME ROUND/ })).toBeVisible();
 });

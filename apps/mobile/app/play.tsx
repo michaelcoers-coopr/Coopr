@@ -102,7 +102,7 @@ import { aerialTreeNote, pointOnAerial } from '../src/aerial/project';
 import { VECTOR_TILE_SOURCE } from '../src/tile-source';
 import { useTalkPrefs } from '../src/talk-prefs';
 import { readDevice, rememberMeasuredShot, subscribeDevice } from '../src/device-store';
-import { clubCarryLine } from '../src/shots/track';
+import { clubCarryLine, coachCarryLine } from '../src/shots/track';
 import { scoreSavedLabel, spokenStrokes } from '../src/design/spoken-score';
 
 /** Tall enough for a wrapped caddie sentence and the mic. The locked HUD constant stays shorter. */
@@ -1192,7 +1192,10 @@ export default function PlayScreen() {
     : null;
   const shortAdvice = adviceLine(bag.clubs, shotShown, onGreen);
   const estimateLine = shortAdvice ?? shotLine ?? (measuredCall ? null : starterAdvice(bag.clubs, shotShown, onGreen));
-  const peekLine = shortAdvice ?? (measuredCall ? oneLiner || cardSentence : null) ?? estimateLine ?? cardSentence ?? EMPTY_BAG_ADVICE;
+  const peekBase = shortAdvice ?? (measuredCall ? oneLiner || cardSentence : null) ?? estimateLine ?? cardSentence ?? EMPTY_BAG_ADVICE;
+  const peekLine = peekBase.startsWith('Estimated.')
+    ? coachCarryLine(playableClubs, shotLog, shotShown, peekBase)
+    : peekBase;
   visibleCall.current = { line: estimateLine ?? cardSentence, clubId: shownId, clubLabel: shownLabel };
   const patternLine = patternCaption({
     onGreen,
@@ -2071,6 +2074,11 @@ export default function PlayScreen() {
         </View>
       ) : null}
       <View pointerEvents="box-none" style={[styles.actionDock, { bottom: Math.max(insets.bottom, 8) }]}>
+        {loadSession()?.role === 'viewer' ? (
+          <View style={styles.watchDock}>
+            <Text style={styles.watchDockText}>You're only watching</Text>
+          </View>
+        ) : (
         <ScoreDock
           scoreAsk={scoreAsk}
           hole={hole.holeNumber}
@@ -2195,6 +2203,7 @@ export default function PlayScreen() {
             } else if (draft.strokes != null) leaveHole();
           }}
         />
+        )}
       </View>
       </Animated.View>
       <MomentOverlay
@@ -2546,6 +2555,8 @@ const styles = StyleSheet.create({
   gameName: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   gameScore: { color: '#8AC926', fontSize: 16, fontWeight: '800' },
   actionDock: { position: 'absolute', left: 0, right: 0, zIndex: 30 },
+  watchDock: { minHeight: 56, marginHorizontal: 8, borderRadius: 16, backgroundColor: '#041018', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  watchDockText: { color: '#8AC926', fontFamily: font.family, fontSize: 16, fontWeight: '800' },
   confirmScore: { minHeight: 56, borderRadius: 14, backgroundColor: '#041018', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, marginHorizontal: 8, marginBottom: 8, gap: 12 },
   confirmActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   confirmCancel: { minWidth: 56, minHeight: 56, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
@@ -2803,7 +2814,7 @@ function EventLiveMark({ mark, hole, onMulligan }: { mark: LiveMark; hole: numbe
       ) : null}
       <View style={styles.eventCopy}>
         {mark.watching ? <Text numberOfLines={1} style={styles.eventWatch}>{mark.watching}</Text> : null}
-        <Text numberOfLines={1} style={styles.eventMarkText}>{mark.line}</Text>
+        <Text numberOfLines={2} style={styles.eventMarkText}>{mark.line}</Text>
       </View>
       {mark.mulligan ? (
         <Pressable

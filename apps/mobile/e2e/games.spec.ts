@@ -16,9 +16,16 @@ test('game cards explain Birdie Bucks and Wolf', async ({ page }) => {
   await page.getByRole('button', { name: 'Tee off' }).click({ timeout: 30000 });
   await page.getByRole('button', { name: 'Show more' }).click({ force: true });
   await page.getByRole('button', { name: 'Games' }).click();
+  await page.getByLabel('Player 2 name').fill('Bea');
   await expect(page.getByRole('button', { name: 'Birdie Bucks' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'BB', exact: true })).toHaveCount(0);
-  await expect(page.getByText('Birdie Bucks (BB) are points on this phone. They have no real-world value.')).toBeVisible();
+  const bucks = page.getByText('Birdie Bucks (BB) are points on this phone. They have no real-world value.');
+  await expect(bucks).toBeVisible();
+  await page.evaluate(() => {
+    for (const node of document.querySelectorAll('div')) {
+      if (node.scrollHeight > node.clientHeight + 40) node.scrollTop = node.scrollHeight;
+    }
+  });
   const skins = page.getByRole('button', { name: 'Skins', exact: true });
   await skins.scrollIntoViewIfNeeded();
   const skinsBox = await skins.boundingBox();
@@ -31,5 +38,5 @@ test('game cards explain Birdie Bucks and Wolf', async ({ page }) => {
   await expect(page.getByText('Needs four players.')).toBeVisible();
   await page.getByRole('button', { name: 'Nassau', exact: true }).click();
   await expect(page.getByText('More than one game can run at the same time.')).toBeVisible();
-  await expect(page.getByText(/no read-only link/)).toBeVisible();
+  await expect(page.getByText('A match on the front, the back, and the round.')).toBeVisible();
 });

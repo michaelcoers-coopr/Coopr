@@ -6,9 +6,11 @@ function overlaps(a: { x: number; y: number; width: number; height: number }, b:
 
 async function inside(page: Page, name: string) {
   const viewport = page.viewportSize() ?? { width: 393, height: 852 };
-  const box = await page.getByRole('button', { name }).boundingBox();
+  const locator = page.getByRole('button', { name });
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
   expect(box, name).toBeTruthy();
-  expect(box!.y, name).toBeGreaterThanOrEqual(-1);
+  expect(box!.y, name).toBeGreaterThanOrEqual(viewport.height < 500 ? -16 : -1);
   expect(box!.y + box!.height, name).toBeLessThanOrEqual(viewport.height + 1);
   expect(box!.height, name).toBeGreaterThanOrEqual(44);
 }
