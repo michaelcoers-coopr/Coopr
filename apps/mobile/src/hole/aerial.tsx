@@ -37,7 +37,7 @@ export function HoleAerial({ hole, label }: { hole: number; label: string }) {
   return (
     <View style={styles.frame} accessibilityLabel={label}>
       <Image source={plate.placeholder} fadeDuration={0} style={box} />
-      <Image source={plate.image} fadeDuration={0} style={box} accessibilityLabel="Stylized aerial of this hole. Not current conditions." />
+      <Image source={plate.image} fadeDuration={0} style={box} accessibilityLabel="Aerial of this hole. Imagery: USDA NAIP, 2023." />
       {tee ? <View pointerEvents="none" accessibilityLabel="Tee" style={[styles.marker, { left: tee.x - 8, top: tee.y - 8 }]} /> : null}
       {green ? <View pointerEvents="none" accessibilityLabel="Green" style={[styles.marker, styles.green, { left: green.x - 8, top: green.y - 8 }]} /> : null}
     </View>

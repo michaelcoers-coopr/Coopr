@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '@coopr/tokens';
@@ -9,7 +9,6 @@ import { Frost } from './frost';
 import { cardNumeralStyle, changeHoleLabel, type ScoreMark, type ScoreTap, strokesForTap } from './model';
 
 export type YardageSource = 'Card' | 'GPS' | 'Manual';
-export type HoleView = 'cinematic' | 'tactical';
 
 export interface HoleShellProps {
   background: ReactNode;
@@ -20,8 +19,6 @@ export interface HoleShellProps {
   yardage: number | null;
   yardageSource: YardageSource;
   playsLike: number | null;
-  front: number | null;
-  back: number | null;
   weatherLabel: string;
   onWeather?: () => void;
   caddieLine: string;
@@ -39,11 +36,15 @@ export interface HoleShellProps {
   onExit: () => void;
   onNext: () => void;
   nextLabel: string;
-  view: HoleView;
-  onView: (view: HoleView) => void;
   credit?: string;
   notes?: ReactNode;
 }
+
+const SOURCE: Record<YardageSource, string> = {
+  Card: 'Card yards',
+  GPS: 'GPS',
+  Manual: 'Manual',
+};
 
 function buzz(kind: 'score' | 'undo' | 'next') {
   if (Platform.OS === 'web') return;
@@ -53,26 +54,23 @@ function buzz(kind: 'score' | 'undo' | 'next') {
   void pending.catch(() => undefined);
 }
 
-const SOURCE_LABEL: Record<YardageSource, string> = {
-  Card: 'Card yards',
-  GPS: 'GPS',
-  Manual: 'Manual',
-};
-
-/** Caddie's Eye hole screen. The picture is the screen. Glass is thin. The dock is one row. */
+/** One hole screen. The picture fills the phone. Glass is one card. The dock is four solid buttons. */
 export function HoleShell(props: HoleShellProps) {
   const display = useDisplayFace();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [picker, setPicker] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [strategyOpen, setStrategyOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [holeOpacity, setHoleOpacity] = useState(1);
   const numerals = cardNumeralStyle(display);
-  const sourceLabel = SOURCE_LABEL[props.yardageSource];
+  const sourceLabel = SOURCE[props.yardageSource];
   const changeLabel = props.revision && props.onRevert ? changeHoleLabel(props.revision, props.hole) : null;
   const sameHoleUndo = props.revision != null && props.revision.hole === props.hole && props.onRevert != null;
+  const yardSize = width >= 390 ? 96 : 80;
+  const holeLine = `HOLE ${String(props.hole).padStart(2, '0')} · PAR ${props.par} · ${props.teeName.toUpperCase()}`;
 
   useEffect(() => {
     if (reduceMotion) {
@@ -92,10 +90,19 @@ export function HoleShell(props: HoleShellProps) {
   const commit = (tap: ScoreTap) => {
     const previous = props.strokes;
     const next = strokesForTap(previous, props.par, tap);
-    if (next === previous) return;
+    if (next === previous) {
+      setScoring(false);
+      return;
+    }
     buzz('score');
     props.onScore(next);
     setScoring(false);
+  };
+
+  const editMarkedHole = () => {
+    if (!props.revision) return;
+    props.onSelectHole?.(props.revision.hole);
+    setScoring(true);
   };
 
   return (
@@ -103,108 +110,133 @@ export function HoleShell(props: HoleShellProps) {
       <View style={{ flex: 1, opacity: holeOpacity }} pointerEvents="none">
         {props.background}
       </View>
-      <View style={[styles.headerWrap, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <Frost style={styles.header}>
-          <View style={styles.headerRow}>
-            {props.onHome ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.word}>
-                <Text style={styles.wordText}>COOPR</Text>
-              </Pressable>
-            ) : <Text style={styles.wordText}>COOPR</Text>}
-            <Text style={styles.course} numberOfLines={1}>{props.courseName}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Apple Weather" onPress={props.onWeather} style={styles.weather}>
-              <Text style={styles.weatherText} numberOfLines={1}>{props.weatherLabel}</Text>
-            </Pressable>
-          </View>
-          <View style={styles.headerRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => props.onSelectHole && setPicker(true)} style={styles.hit}>
-              <Text style={[styles.holeNum, numerals]}>{props.hole}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Change tee" onPress={props.onTee} style={styles.tee}>
-              <Text style={styles.teeText} numberOfLines={1}>{`PAR ${props.par} · ${props.teeName.toUpperCase()} TEES`}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous hole" onPress={props.onPrevious} style={styles.hit}>
-              <Text style={styles.hitText}>Prev</Text>
-            </Pressable>
-          </View>
-          <View style={styles.headerRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Caddie's Eye" accessibilityState={{ selected: props.view === 'cinematic' }} onPress={() => props.onView('cinematic')} style={[styles.hit, styles.grow, props.view === 'cinematic' && styles.on]}>
-              <Text style={styles.hitText}>Eye</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Tactical" accessibilityState={{ selected: props.view === 'tactical' }} onPress={() => props.onView('tactical')} style={[styles.hit, styles.grow, props.view === 'tactical' && styles.on]}>
-              <Text style={styles.hitText}>Tactical</Text>
-            </Pressable>
-            {props.onTools ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={props.onTools} style={[styles.hit, styles.grow]}>
-                <Text style={styles.hitText}>Tools</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </Frost>
+      <View style={[styles.topBar, { paddingTop: insets.top }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.brand}>
+          <Text style={styles.brandText}>COOPR</Text>
+          <View style={styles.brandRule} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change tee" onPress={props.onTee} style={styles.identity}>
+          <Text style={styles.course} numberOfLines={1}>{props.courseName.toUpperCase()}</Text>
+          <Text style={styles.holeMeta} numberOfLines={1}>{holeLine}</Text>
+        </Pressable>
       </View>
-      <View style={[styles.yardWrap, { top: insets.top + 196 }]} pointerEvents="none">
-        <Frost style={styles.yard}>
-          <Text style={[styles.yards, numerals]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
-          <Text style={styles.source}>{sourceLabel.toUpperCase()}</Text>
-          {props.playsLike != null ? <Text style={styles.sub} accessibilityLabel="Plays like">{`Plays like ${props.playsLike}`}</Text> : null}
-          {props.front != null || props.back != null ? (
-            <Text style={styles.sub}>{`${props.front == null ? '' : `Front ${props.front}`}${props.front != null && props.back != null ? ' · ' : ''}${props.back == null ? '' : `Back ${props.back}`} Estimated`}</Text>
-          ) : null}
-        </Frost>
+      <View style={[styles.chips, { top: insets.top + 64 }]} pointerEvents="box-none">
+        <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => props.onSelectHole && setPicker(true)} style={styles.chip}>
+          <Text style={styles.chipText}>HOLES ▾</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Apple Weather" onPress={props.onWeather} style={styles.chip}>
+          <Text style={styles.chipKicker}>Weather</Text>
+          <Text style={styles.chipText} numberOfLines={1}>{props.weatherLabel}</Text>
+        </Pressable>
       </View>
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]} pointerEvents="box-none">
-        <Pressable accessibilityRole="button" accessibilityLabel="COOPR caddie" onPress={() => setStrategyOpen((value) => !value)} style={styles.caddieHit}>
+      <View style={styles.yard} pointerEvents="none">
+        <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>
+          {props.yardage == null ? '—' : String(props.yardage)}
+        </Text>
+        <Text style={styles.source}>{sourceLabel.toUpperCase()}</Text>
+        {props.playsLike != null ? (
+          <Text style={styles.plays} accessibilityLabel="Plays like">{`Plays like ${Math.round(props.playsLike)} Estimated`}</Text>
+        ) : null}
+      </View>
+      {props.credit ? <Text style={[styles.credit, { top: insets.top + 128 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
+      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        {sameHoleUndo ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} style={styles.undo}>
+            <Text style={styles.undoText}>Undo</Text>
+          </Pressable>
+        ) : null}
+        {changeLabel ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={editMarkedHole} style={styles.undo}>
+            <Text style={styles.undoText}>{`Edit hole ${props.revision?.hole}`}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable accessibilityRole="button" accessibilityLabel="COOPR caddie" onPress={() => setStrategyOpen(true)}>
           <Frost style={styles.caddie}>
-            <Text style={styles.kicker}>COOPR CADDIE</Text>
-            <Text style={styles.caddieLine} numberOfLines={3}>{props.caddieLine}</Text>
+            <View style={styles.rule} />
+            <View style={styles.caddieCopy}>
+              <Text style={styles.kicker}>COOPR CADDIE</Text>
+              <Text style={styles.caddieLine} numberOfLines={2}>{props.caddieLine}</Text>
+              <Text style={styles.more}>Tap for available strategy</Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
           </Frost>
         </Pressable>
-        {strategyOpen ? (
-          <Frost style={styles.strategy}>
+        <View style={styles.dock}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Score" onPress={() => setScoring(true)} style={[styles.dockHit, styles.scoreHit]}>
+            <Text style={styles.scoreText}>{props.strokes == null ? 'SCORE' : String(props.strokes)}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Notes" onPress={() => setNotesOpen(true)} style={styles.dockHit}>
+            <Text style={styles.dockText}>NOTES</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={props.nextLabel} onPress={() => { buzz('next'); props.onNext(); }} style={styles.dockHit}>
+            <Text style={styles.dockText}>{props.nextLabel === 'Finish' ? 'FINISH' : 'NEXT'}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={props.onExit} style={styles.dockHit}>
+            <Text style={styles.dockText}>EXIT</Text>
+          </Pressable>
+        </View>
+      </View>
+      {scoring ? (
+        <View style={styles.modal} accessibilityViewIsModal>
+          <View style={styles.scrim} />
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>{`Hole ${props.hole} score`}</Text>
+            <View style={styles.keys}>
+              <Key label="Birdie" onPress={() => commit('birdie')} />
+              <Key label="Par" onPress={() => commit('par')} />
+              <Key label="Bogey" onPress={() => commit('bogey')} />
+              <Key label="Lower score" text="−" onPress={() => commit('down')} />
+              <Key label="Raise score" text="+" onPress={() => commit('up')} />
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={() => setScoring(false)} style={styles.close}>
+              <Text style={styles.dockText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+      {strategyOpen ? (
+        <View style={styles.modal} accessibilityViewIsModal>
+          <View style={styles.scrim} />
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>Strategy</Text>
             {props.strategy}
             {props.onAsk ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={props.onAsk} style={styles.hit}>
-                <Text style={styles.hitText}>Ask</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={props.onAsk} style={styles.close}>
+                <Text style={styles.dockText}>Ask</Text>
               </Pressable>
             ) : null}
-          </Frost>
-        ) : null}
-        {scoring ? (
-          <View style={styles.dock}>
-            <Tap label="Birdie" onPress={() => commit('birdie')} />
-            <Tap label="Par" onPress={() => commit('par')} />
-            <Tap label="Bogey" onPress={() => commit('bogey')} />
-            <Tap label="Lower score" text="−" onPress={() => commit('down')} />
-            <Tap label="Raise score" text="+" onPress={() => commit('up')} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Close strategy" onPress={() => setStrategyOpen(false)} style={styles.close}>
+              <Text style={styles.dockText}>Close</Text>
+            </Pressable>
           </View>
-        ) : (
-          <View style={styles.dock}>
-            <Tap label="Score" text={props.strokes == null ? 'Score' : String(props.strokes)} onPress={() => setScoring(true)} accent={props.strokes != null} face={props.strokes != null ? display : undefined} />
-            <Tap label="Notes" onPress={() => setNotesOpen(true)} />
-            {sameHoleUndo ? <Tap label="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} /> : null}
-            {changeLabel ? <Tap label={changeLabel} text={`Hole ${props.revision?.hole}`} onPress={() => { buzz('undo'); props.onRevert?.(); }} /> : null}
-            <Tap label={props.nextLabel} text={props.nextLabel === 'Finish' ? 'Finish' : 'Next'} onPress={() => { buzz('next'); props.onNext(); }} />
-            <Tap label="Exit" onPress={props.onExit} />
-          </View>
-        )}
-      </View>
+        </View>
+      ) : null}
       {notesOpen ? (
         <View style={styles.modal} accessibilityViewIsModal>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close notes" onPress={() => setNotesOpen(false)} style={styles.scrim} />
+          <View style={styles.scrim} />
           <View style={styles.sheet}>
             <ScrollView contentContainerStyle={styles.sheetBody}>
-              {props.credit ? <Text style={styles.credit} numberOfLines={1}>{props.credit}</Text> : null}
+              {props.onPrevious ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous hole" onPress={() => { setNotesOpen(false); props.onPrevious?.(); }} style={styles.close}>
+                  <Text style={styles.dockText}>Previous hole</Text>
+                </Pressable>
+              ) : null}
+              {props.onTools ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={props.onTools} style={styles.close}>
+                  <Text style={styles.dockText}>Full tools</Text>
+                </Pressable>
+              ) : null}
               {props.notes}
             </ScrollView>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close notes" onPress={() => setNotesOpen(false)} style={styles.hit}>
-              <Text style={styles.hitText}>Close</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close notes" onPress={() => setNotesOpen(false)} style={styles.close}>
+              <Text style={styles.dockText}>Close</Text>
             </Pressable>
           </View>
         </View>
       ) : null}
       {picker && props.onSelectHole ? (
         <View style={styles.modal} accessibilityViewIsModal>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close holes" onPress={() => setPicker(false)} style={styles.scrim} />
+          <View style={styles.scrim} />
           <View style={styles.sheet}>
             <View style={styles.pickerGrid}>
               {Array.from({ length: 18 }, (_, index) => index + 1).map((number) => (
@@ -216,12 +248,15 @@ export function HoleShell(props: HoleShellProps) {
                     props.onSelectHole?.(number);
                     setPicker(false);
                   }}
-                  style={styles.hit}
+                  style={styles.key}
                 >
-                  <Text style={styles.hitText}>{number}</Text>
+                  <Text style={styles.dockText}>{number}</Text>
                 </Pressable>
               ))}
             </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close holes" onPress={() => setPicker(false)} style={styles.close}>
+              <Text style={styles.dockText}>Close</Text>
+            </Pressable>
           </View>
         </View>
       ) : null}
@@ -229,49 +264,54 @@ export function HoleShell(props: HoleShellProps) {
   );
 }
 
-function Tap({ label, text, onPress, accent, face }: { label: string; text?: string; onPress: () => void; accent?: boolean; face?: string }) {
+function Key({ label, text, onPress }: { label: string; text?: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.hit, styles.grow, accent && styles.accent]}>
-      <Text style={[styles.hitText, accent && styles.accentText, face ? { fontFamily: face, fontSize: 22 } : null]} numberOfLines={1}>{text ?? label}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.key}>
+      <Text style={styles.dockText}>{text ?? label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.navy },
-  headerWrap: { position: 'absolute', left: 10, right: 10, zIndex: 4 },
-  header: { borderRadius: 20, padding: 8, gap: 6 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  word: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
-  wordText: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 1.4 },
-  course: { flex: 1, color: colors.white, fontFamily: font.family, fontSize: 15, fontWeight: '700' },
-  weather: { minWidth: 56, minHeight: 56, maxWidth: 88, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  weatherText: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '800' },
-  tee: { flex: 1, minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  teeText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
-  holeNum: { fontSize: 28, lineHeight: 30 },
-  yardWrap: { position: 'absolute', left: 10, zIndex: 3 },
-  yard: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, minWidth: 148 },
-  yards: { fontSize: 72, lineHeight: 74 },
-  source: { color: '#8AC926', fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  sub: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '700', marginTop: 2 },
-  bottom: { position: 'absolute', left: 8, right: 8, bottom: 0, zIndex: 4, gap: 6 },
-  caddieHit: { minHeight: 56 },
-  caddie: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 56, justifyContent: 'center' },
-  kicker: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  topBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, minHeight: 56, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', backgroundColor: '#0B1F3A' },
+  brand: { minWidth: 56, minHeight: 56, justifyContent: 'center' },
+  brandText: { color: colors.white, fontFamily: font.family, fontSize: 22, fontWeight: '800', letterSpacing: 1.2 },
+  brandRule: { marginTop: 4, width: 72, height: 3, backgroundColor: '#C8102E' },
+  identity: { flex: 1, minHeight: 56, alignItems: 'flex-end', justifyContent: 'center', paddingLeft: 12 },
+  course: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 0.6 },
+  holeMeta: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
+  chips: { position: 'absolute', left: 12, right: 12, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between' },
+  chip: { minWidth: 56, minHeight: 56, maxWidth: 148, borderRadius: 18, paddingHorizontal: 14, backgroundColor: 'rgba(11,31,58,0.78)', alignItems: 'center', justifyContent: 'center' },
+  chipKicker: { color: 'rgba(255,255,255,0.7)', fontFamily: font.family, fontSize: 10, fontWeight: '700' },
+  chipText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
+  yard: { position: 'absolute', left: 0, right: 0, bottom: 168, zIndex: 3, alignItems: 'center' },
+  yards: { color: colors.white, textShadowColor: 'rgba(4,10,24,0.85)', textShadowRadius: 12 },
+  source: { color: '#8AC926', fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 1.4, marginTop: 2, textShadowColor: 'rgba(4,10,24,0.75)', textShadowRadius: 6 },
+  plays: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '700', marginTop: 2 },
+  credit: { position: 'absolute', left: 12, maxWidth: '48%', zIndex: 3, color: 'rgba(255,255,255,0.92)', fontFamily: font.family, fontSize: 11, fontWeight: '700', textShadowColor: 'rgba(4,10,24,0.85)', textShadowRadius: 4 },
+  bottom: { position: 'absolute', left: 10, right: 10, bottom: 0, zIndex: 4, gap: 8 },
+  undo: { alignSelf: 'center', minWidth: 56, minHeight: 56, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
+  undoText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
+  caddie: { minHeight: 56, borderRadius: 16, paddingVertical: 8, paddingRight: 12, paddingLeft: 0, flexDirection: 'row', alignItems: 'center' },
+  rule: { width: 4, alignSelf: 'stretch', backgroundColor: '#8AC926', borderTopLeftRadius: 16, borderBottomLeftRadius: 16, marginRight: 10 },
+  caddieCopy: { flex: 1 },
+  kicker: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   caddieLine: { color: colors.white, fontFamily: font.family, fontSize: 15, fontWeight: '700' },
-  strategy: { borderRadius: 18, padding: 10, gap: 8 },
-  dock: { flexDirection: 'row', gap: 6 },
-  hit: { minWidth: 56, minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: 'rgba(255,255,255,0.08)' },
-  grow: { flex: 1 },
-  on: { borderWidth: 2, borderColor: '#8AC926' },
-  accent: { backgroundColor: '#8AC926' },
-  hitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
-  accentText: { color: colors.navy },
+  more: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 12, fontWeight: '600', marginTop: 2 },
+  chevron: { color: colors.white, fontSize: 22, fontWeight: '700', marginLeft: 8 },
+  dock: { flexDirection: 'row', gap: 8 },
+  dockHit: { flex: 1, minHeight: 56, borderRadius: 16, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },
+  scoreHit: { backgroundColor: '#8AC926' },
+  dockText: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '800' },
+  scoreText: { color: '#0B1F3A', fontFamily: font.family, fontSize: 13, fontWeight: '800' },
   modal: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, justifyContent: 'flex-end' },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4,10,24,0.55)' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: 'rgba(11,31,58,0.96)', padding: 12, gap: 8, maxHeight: '80%' },
-  sheetBody: { paddingBottom: 12, gap: 6 },
+  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#0B1F3A', padding: 12, gap: 8, maxHeight: '78%' },
+  sheetTitle: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
+  sheetBody: { gap: 8, paddingBottom: 8 },
+  keys: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  key: { minWidth: 56, minHeight: 56, borderRadius: 14, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   pickerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  credit: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  close: { minHeight: 56, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
 });

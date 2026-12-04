@@ -105,6 +105,12 @@ export function revertScore(strokes: readonly (number | null)[], mark: ScoreMark
   return strokes.map((value, index) => (index === mark.hole - 1 ? mark.previous : value));
 }
 
+/** Share of the viewport not covered by the solid header or the bottom stack. */
+export function imageryShare(viewportHeight: number, header = 64, bottom = 148): number {
+  if (viewportHeight <= 0) return 0;
+  return (viewportHeight - header - bottom) / viewportHeight;
+}
+
 /** Share of the screen that is not the top card or the peek drawer. */
 export function courseShare(screenHeight: number, cardHeight: number, peekHeight: number): number {
   if (screenHeight <= 0) return 0;

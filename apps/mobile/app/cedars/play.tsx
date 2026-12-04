@@ -20,7 +20,6 @@ import { archiveRound } from '../../src/analysis/archive';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
 import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
 import { HolePicture } from '../../src/imagery/picture';
-import type { ImageryView } from '../../src/imagery/resolve';
 import { useLocalStore } from '../../src/local-store';
 import { planCedarsSync, shareHighCedarsRound, shouldArchiveRound } from '../../src/round-bridge';
 import { AERIAL_MARKER_SKIPPED, aerialHoleCreditLine } from '../../src/aerial/project';
@@ -44,7 +43,6 @@ export default function CedarsPlay() {
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
-  const [view, setView] = useState<ImageryView>('cinematic');
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
 
@@ -209,7 +207,7 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HolePicture course="high-cedars" hole={hole.hole} kind={view} label={`Hole ${hole.hole} at High Cedars`} />}
+        background={<HolePicture course="high-cedars" hole={hole.hole} kind="cinematic" label={`Hole ${hole.hole} at High Cedars`} />}
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
@@ -217,13 +215,9 @@ export default function CedarsPlay() {
         yardage={hole.yards[tee]}
         yardageSource="Card"
         playsLike={caddie.plays.find((item) => item.id === 'balanced')?.playsLikeYards ?? null}
-        front={hole.frontFromLineEndYd == null || hole.lineMissing ? null : Math.round(hole.yards[tee] + hole.frontFromLineEndYd)}
-        back={hole.backFromLineEndYd == null || hole.lineMissing ? null : Math.round(hole.yards[tee] + hole.backFromLineEndYd)}
-        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Sky'}
+        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable'}
         onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
         caddieLine={caddieSummary(caddie)}
-        view={view}
-        onView={setView}
         onSelectHole={(number) => setHoleNumber(number)}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}

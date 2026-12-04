@@ -26,7 +26,6 @@ import { calendarDate } from '@coopr/games';
 import { archiveRound } from '../../src/analysis/archive';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { HolePicture } from '../../src/imagery/picture';
-import type { ImageryView } from '../../src/imagery/resolve';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
@@ -52,7 +51,6 @@ export default function AuburnPlay() {
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
-  const [view, setView] = useState<ImageryView>('cinematic');
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
 
   useEffect(() => {
@@ -199,7 +197,7 @@ export default function AuburnPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HolePicture course="auburn" hole={hole.hole} kind={view} label={`Hole ${hole.hole} at Auburn`} />}
+        background={<HolePicture course="auburn" hole={hole.hole} kind="cinematic" label={`Hole ${hole.hole} at Auburn`} />}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
@@ -207,13 +205,9 @@ export default function AuburnPlay() {
         yardage={distances.center}
         yardageSource="Card"
         playsLike={plays.yards}
-        front={distances.front}
-        back={distances.back}
-        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Sky'}
+        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable'}
         onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
         caddieLine={caddieSummary(caddie)}
-        view={view}
-        onView={setView}
         onSelectHole={(number) => setHoleNumber(number)}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
@@ -227,6 +221,7 @@ export default function AuburnPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
+        credit="Auburn Golf Course hole illustration"
         strategy={
           <View style={styles.plays}>
             {caddie.plays.map((item) => (

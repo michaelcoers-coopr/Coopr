@@ -22,13 +22,13 @@ export interface HoleImagery {
 
 const AUBURN = {
   source: 'Course illustration',
-  attribution: 'Auburn hole art',
+  attribution: 'Auburn Golf Course hole illustration',
   date: '2024',
 } as const;
 
 const CEDARS = {
   source: 'USDA NAIP',
-  attribution: 'NAIP 2023 · © OSM · stylized, not current',
+  attribution: 'Imagery: USDA NAIP, 2023',
   date: '2023',
 } as const;
 

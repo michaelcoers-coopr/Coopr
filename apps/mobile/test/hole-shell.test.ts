@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { font, play } from '@coopr/tokens';
 import { drawerStops } from '@coopr/course';
-import { CARD_INK, CARD_PLATE, cardNumeralStyle, changeHoleLabel, courseShare, markScore, revertScore, scoreChipTap, strokesForTap, whiteOnCourseContrast } from '../src/hole/model';
+import { CARD_INK, CARD_PLATE, cardNumeralStyle, changeHoleLabel, contrastRatio, courseShare, imageryShare, markScore, revertScore, scoreChipTap, strokesForTap, whiteOnCourseContrast } from '../src/hole/model';
 
 describe('course-first hole shell', () => {
   it('keeps white yardage at least 7:1 on the glass over a sunlit fairway', () => {
@@ -47,6 +47,20 @@ describe('course-first hole shell', () => {
     expect(fallen.fontFamily).toBe('sans-serif');
     expect(CARD_PLATE.startsWith('rgba(11,31,58,')).toBe(true);
     expect(play.ink).not.toBe(loaded.color);
+  });
+
+  it('keeps the picture at least 60% of the default viewport', () => {
+    expect(imageryShare(568)).toBeGreaterThanOrEqual(0.6);
+    expect(imageryShare(844)).toBeGreaterThanOrEqual(0.6);
+    expect(imageryShare(932)).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('keeps dock labels at least 7:1 on the solid buttons', () => {
+    const navy = { r: 11, g: 31, b: 58 };
+    const white = { r: 255, g: 255, b: 255 };
+    const lime = { r: 138, g: 201, b: 38 };
+    expect(contrastRatio(white, navy)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(navy, lime)).toBeGreaterThanOrEqual(7);
   });
 
   it('leaves at least 55% of a short phone for the course when peek is capped', () => {
