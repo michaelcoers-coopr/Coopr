@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import Svg, { Circle, Path, Polyline, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { colors } from '@coopr/tokens';
 import type { PlanPoint, PlayLine } from '@coopr/course';
 
@@ -40,9 +40,13 @@ export function HoleOverlay({
       ))}
       {aim ? <Path d={arc(tee, aim)} fill="none" stroke="#8AC926" strokeWidth={1.4} /> : null}
       {windMph != null ? (
-        <SvgText x="78" y="10" fill={colors.navy} fontSize="4" fontWeight="700" transform={`rotate(${windDegrees} 82 12)`}>
-          {`${Math.round(windMph)} mph`}
-        </SvgText>
+        <>
+          <Rect x="8" y="40.4" width="18" height="5.4" rx="1.2" fill="rgba(255,255,255,0.9)" />
+          <Path d="M 5 43 L 5 38" fill="none" stroke={colors.navy} strokeWidth={0.9} strokeLinecap="round" transform={`rotate(${windDegrees} 5 43)`} />
+          <SvgText x="9.2" y="44.2" fill={colors.navy} fontSize="3.2" fontWeight="700">
+            {`${Math.round(windMph)} mph`}
+          </SvgText>
+        </>
       ) : null}
     </Svg>
   );
