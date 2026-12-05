@@ -21,6 +21,11 @@ export function matchingShas(course: CoursePackage, hole: number, view: ImageryV
   for (const candidate of course.candidates ?? []) {
     if (candidate.hole === hole && candidate.view === view && candidate.sha256.startsWith(prefix)) shas.add(candidate.sha256);
   }
+  // Filenames identify original bytes; approvals always bind to delivered bytes.
+  const images = [active, ...(course.candidates ?? []).filter((item) => item.hole === hole && item.view === view).map((item) => item.image)];
+  for (const image of images) {
+    if (image?.derivedFromSha256?.startsWith(prefix)) shas.add(image.sha256);
+  }
   for (const approval of course.plateApprovals ?? []) {
     if (approval.hole === hole && approval.view === view && approval.sha256.startsWith(prefix)) shas.add(approval.sha256);
   }
@@ -47,6 +52,8 @@ export function recordPlateApproval(course: CoursePackage, input: {
   sha256?: string;
 }): CoursePackage {
   const next = JSON.parse(JSON.stringify(course)) as CoursePackage;
+  if (!input.by.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isFinite(Date.parse(input.date)) || new Date(input.date).toISOString().slice(0, 10) !== input.date) throw new Error('Approval requires a reviewer and valid ISO date.');
+  if (input.score != null && (!Number.isFinite(input.score) || input.score < 0 || input.score > 100)) throw new Error('Approval score must be between 0 and 100.');
   const sha = input.sha256 ? resolvePlateSha(next, input.hole, input.view, input.sha256) : undefined;
   const rejected = sha ? (next.candidates ?? []).find((item) => item.hole === input.hole && item.view === input.view && item.sha256 === sha && item.state === 'rejected') : undefined;
   if (rejected) throw new Error(`sha ${rejected.sha256} is rejected. Import a new file. The live plate is unchanged.`);
@@ -86,6 +93,14 @@ export function revokePlateApproval(course: CoursePackage, input: { hole: number
   const before = next.plateApprovals ?? [];
   next.plateApprovals = before.filter((item) => !(item.hole === input.hole && item.view === input.view && item.gate === input.gate && item.sha256 === input.sha256));
   if (next.plateApprovals.length === before.length) throw new Error(`no ${input.gate} approval for hole ${input.hole} ${input.view} ${input.sha256}`);
+  const geo = next.holes.find((item) => item.hole === input.hole)?.georef;
+  if (geo && input.view === 'tactical') {
+    if (input.gate === 'geographic' && geo.geographicApprovalSha256 === input.sha256) {
+      geo.geographicApprovalSha256 = null;
+      geo.humanAlignment = false;
+    }
+    if (input.gate === 'visual' && geo.visualApprovalSha256 === input.sha256) geo.visualApprovalSha256 = null;
+  }
   return next;
 }
 
@@ -95,7 +110,7 @@ export function listPlateApprovals(course: CoursePackage): { approvals: PlateApp
   return { approvals, candidates };
 }
 
-/** Publication step. An approved candidate becomes the live plate. A pending or rejected one does not. */
+/** Publish the newest visually approved candidate for each hole/view. */
 export function publishApprovedCandidates(course: CoursePackage): CoursePackage {
   const next = JSON.parse(JSON.stringify(course)) as CoursePackage;
   const chosen = new Map<string, PlateCandidate>();
@@ -108,9 +123,20 @@ export function publishApprovedCandidates(course: CoursePackage): CoursePackage 
     const hole = next.holes.find((item) => item.hole === candidate.hole);
     if (!hole || hole.images[candidate.view]?.sha256 === candidate.sha256) continue;
     hole.images[candidate.view] = candidate.image;
+    if (candidate.view === 'tactical') {
+      // An old image transform cannot validate a replacement image.
+      hole.georef = null;
+      hole.featuresVerified = false;
+    }
   }
   next.candidates = (next.candidates ?? []).filter((candidate) => {
     const hole = next.holes.find((item) => item.hole === candidate.hole);
+    const published = chosen.get(`${candidate.hole}:${candidate.view}`);
+    // Consume approved competitors together, so another build cannot revert to an
+    // older selection. Keep their approval history and files, plus all candidates
+    // still awaiting review or explicitly rejected.
+    if (published && hole?.images[candidate.view]?.sha256 === published.sha256 &&
+        candidate.state === 'pending' && plateVisuallyApproved(next, candidate.hole, candidate.view, candidate.sha256)) return false;
     return hole?.images[candidate.view]?.sha256 !== candidate.sha256;
   });
   return next;

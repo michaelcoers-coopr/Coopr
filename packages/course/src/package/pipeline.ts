@@ -1,10 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, extname } from 'node:path';
 import { featuresFromOverpass, type OverpassDocument } from '../osm';
 import { projectAffinePx } from './affine';
 import { sha256 } from './hash';
 import { masterPath, storageRef } from './masters';
-import { plateVisuallyApproved } from './persist';
 import { COURSE_SCHEMA, VISUAL_APPROVAL_MIN, type AiImportMeta, type CoursePackage, type CourseStatus, type HolePackage, type ImageryView, type ImageRecord } from './types';
 
 export const OPTIMIZE_RECIPE = 'pillow-jpeg-q80-box1080x1920@2';
@@ -223,11 +222,27 @@ export function importExternalPlate(course: CoursePackage, input: {
   for (const field of ['tool', 'promptId', 'generatedOn', 'importedBy', 'termsRef'] as const) {
     if (!input.meta[field]) throw new Error(`AI import is missing ${field}.`);
   }
+  if (input.view !== 'cinematic' && input.view !== 'tactical') throw new Error('Invalid imagery view.');
+  if (!course.holes.some((hole) => hole.hole === input.hole)) throw new Error(`Hole ${input.hole} is not in ${course.id}.`);
+  if (!Array.isArray(input.meta.derivedFrom) || input.meta.derivedFrom.some((ref) => typeof ref !== 'string' || !ref.trim())) {
+    throw new Error('AI import derivedFrom must list provenance source IDs.');
+  }
+  for (const ref of input.meta.derivedFrom) {
+    const source = course.provenance.find((item) => item.id === ref);
+    if (!source) throw new Error(`AI import source ${ref} is missing from provenance.`);
+    if (source.rightsState === 'quarantined') throw new Error(`AI import source ${ref} is quarantined and cannot be used for generation or distribution.`);
+  }
+  const digest = sha256(input.bytes);
+  const existing = [course.holes.find((hole) => hole.hole === input.hole)?.images[input.view],
+    ...(course.candidates ?? []).filter((item) => item.hole === input.hole && item.view === input.view).map((item) => item.image)]
+    .find((image) => image && (image.sha256 === digest || image.derivedFromSha256 === digest));
+  // Re-importing known bytes must preserve rejection, approval and delivery history.
+  if (existing) return { course: JSON.parse(JSON.stringify(course)) as CoursePackage, masterSha256: digest };
   const master = writeMaster(input.mastersDir, input.assetId, input.bytes);
   const next = JSON.parse(JSON.stringify(course)) as CoursePackage;
   const hole = next.holes.find((item) => item.hole === input.hole);
   if (!hole) throw new Error(`Hole ${input.hole} is not in ${course.id}.`);
-  const sourceId = `${course.id}-${input.view}-import`;
+  const sourceId = `${course.id}-${input.view}-${master.sha256}-import`;
   if (!next.provenance.some((item) => item.id === sourceId)) {
     next.provenance.push({
       id: sourceId,
@@ -257,7 +272,7 @@ export function importExternalPlate(course: CoursePackage, input: {
     aiGenerated: true,
     captureDate: input.meta.generatedOn,
     disclosure: input.view === 'cinematic' ? 'Illustrative import. Not a measuring surface.' : 'Imported tactical plate. Overlays stay off until an independent review is approved.',
-    provenanceRef: [sourceId],
+    provenanceRef: [...new Set([sourceId, ...input.meta.derivedFrom])],
     storage: storageRef({
       assetId: input.assetId,
       sourceRef: sourceId,
@@ -271,27 +286,11 @@ export function importExternalPlate(course: CoursePackage, input: {
     derivedFromSha256: master.sha256,
     recipe: null,
   };
-  const priorPoints = hole.georef?.controlPoints ?? [];
-  const priorFrame = hole.georef;
-  const active = hole.images[input.view];
-  if (active && plateVisuallyApproved(next, input.hole, input.view, active.sha256)) {
-    image.file = input.deliveryFile.replace(/\.jpe?g$/, `-${master.sha256.slice(0, 12)}.jpg`);
-    const held = (next.candidates ?? []).filter((item) => !(item.hole === input.hole && item.view === input.view && item.sha256 === image.sha256));
-    next.candidates = [...held, { hole: input.hole, view: input.view, sha256: image.sha256, state: 'pending', image }];
-    return { course: next, masterSha256: master.sha256 };
-  }
-  hole.images[input.view] = image;
-  if (input.view === 'tactical' && priorFrame && priorPoints.length > 0) {
-    hole.georef = {
-      ...priorFrame,
-      bindsToImageSha256: master.sha256,
-      controlPoints: priorPoints,
-      visualApprovalSha256: null,
-      geographicApprovalSha256: null,
-      humanAlignment: false,
-    };
-    hole.featuresVerified = false;
-  } else if (input.view === 'tactical') hole.georef = null;
+  // Even the first image for a view is a candidate until approved AND built.
+  const extension = extname(input.deliveryFile);
+  const stem = extension ? input.deliveryFile.slice(0, -extension.length) : input.deliveryFile;
+  image.file = `${stem}-${master.sha256.slice(0, 12)}.jpg`;
+  next.candidates = [...(next.candidates ?? []), { hole: input.hole, view: input.view, sha256: image.sha256, state: 'pending', image }];
   return { course: next, masterSha256: master.sha256 };
 }
 

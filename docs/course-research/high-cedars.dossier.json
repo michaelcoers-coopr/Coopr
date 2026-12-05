@@ -1,61 +1,2545 @@
 {
-  "schema": "coopr.course-research/1",
-  "courseId": "high-cedars",
-  "identity": { "name": "High Cedars Golf Club", "locality": "Orting", "region": "WA", "country": "US" },
-  "facts": [
+  "dossierVersion": "1.1.0",
+  "disclaimer": "Structural validity does not establish factual accuracy, geographic approval, or commercial-use rights.",
+  "research": {
+    "date": "2026-12-04",
+    "timezone": "America/Los_Angeles",
+    "repoCommit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+    "notes": "Seeded only from the 2026-12-04 research audit citations and from a read-only inspection of commit abfc675. v1.0.0 had no acquired files. Perplexity was not called while building this dossier. v1.1.0 (2026-12-04): added acquired_file sources for the windowed NAIP 2023 and 3DEP 1 m DEM clips stored outside git under /workspace/coopr-masters/sources/high-cedars/ (authorized by Mike Coers, t250u). acquired_and_validated on a field means only that the value was checked against the acquired file; it is not geographic, factual, visual or legal approval."
+  },
+  "sources": [
     {
-      "id": "scorecard",
-      "kind": "scorecard",
-      "statement": "The hole screen uses the 2019 club card. OpenGolfAPI ratings differ and are not written onto that card.",
-      "source": {
-        "title": "High Cedars card comment",
-        "locator": "packages/course/src/high-cedars-course.ts"
+      "id": "src-repo-course",
+      "kind": "primary_document",
+      "title": "Shipped High Cedars course package",
+      "repoPath": "courses/high-cedars/course.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:courses/high-cedars/course.json."
+    },
+    {
+      "id": "src-repo-course-ts",
+      "kind": "primary_document",
+      "title": "High Cedars card digits and tee totals",
+      "repoPath": "packages/course/src/high-cedars-course.ts",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:packages/course/src/high-cedars-course.ts. Records that the printed Gold total is 5579 and the hole yardages sum to 5577. A tees array in the same file lists Gold totalYards 5577 next to HIGH_CEDARS_GOLD_PRINTED_TOTAL = 5579."
+    },
+    {
+      "id": "src-repo-hc-ts",
+      "kind": "primary_document",
+      "title": "High Cedars pilot attribution and OpenGolfAPI notes",
+      "repoPath": "packages/course/src/high-cedars.ts",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show. States that OpenGolfAPI tee/green/fairway/hazard coordinates are null on every hole; geometry is from the OSM extract; OpenGolfAPI White/Male is listed at 6260 yards, 69.1/113, which does not resolve a 69.1/113 vs 70.1/115 discrepancy."
+    },
+    {
+      "id": "src-repo-manifest",
+      "kind": "primary_document",
+      "title": "High Cedars OpenGolfAPI / OSM fixture manifest",
+      "repoPath": "packages/course/src/fixtures/high-cedars/manifest.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:packages/course/src/fixtures/high-cedars/manifest.json."
+    },
+    {
+      "id": "src-repo-opengolf-course",
+      "kind": "primary_document",
+      "title": "OpenGolfAPI course fixture",
+      "repoPath": "packages/course/src/fixtures/high-cedars/opengolfapi-course.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:packages/course/src/fixtures/high-cedars/opengolfapi-course.json."
+    },
+    {
+      "id": "src-repo-opengolf-tees",
+      "kind": "primary_document",
+      "title": "OpenGolfAPI tees fixture",
+      "repoPath": "packages/course/src/fixtures/high-cedars/opengolfapi-tees.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:packages/course/src/fixtures/high-cedars/opengolfapi-tees.json."
+    },
+    {
+      "id": "src-repo-holes",
+      "kind": "primary_document",
+      "title": "High Cedars per-hole package metadata (holes 1-18)",
+      "repoPath": "courses/high-cedars/hole-01/metadata.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show of hole-01 through hole-18 metadata.json at abfc675. elevationFt is null on every hole. Each hole georef has 5 control points and 0 independent hold-outs."
+    },
+    {
+      "id": "src-repo-validation",
+      "kind": "primary_document",
+      "title": "High Cedars package validation report",
+      "repoPath": "courses/high-cedars/validation-report.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:courses/high-cedars/validation-report.json."
+    },
+    {
+      "id": "src-hc-scorecard-page",
+      "kind": "primary_document",
+      "title": "High Cedars scorecard page",
+      "url": "https://highcedars.com/scorecard/",
+      "retrieved": "2026-12-04",
+      "publisher": "High Cedars Golf Club",
+      "notes": "Page was fetched on 2026-12-04 but the scorecard image was not machine-readable (JS-only). The current public edition was not verified."
+    },
+    {
+      "id": "src-opengolfapi-site",
+      "kind": "primary_document",
+      "title": "OpenGolfAPI homepage (ODbL 1.0 terms)",
+      "url": "https://opengolfapi.org/",
+      "retrieved": "2026-12-04",
+      "publisher": "OpenGolfAPI",
+      "notes": "Fetched on 2026-12-04: ODbL-1.0, commercial use with attribution. The live course API was not re-queried on that date."
+    },
+    {
+      "id": "src-pierce-ortho",
+      "kind": "primary_document",
+      "title": "Pierce County Orthophoto and Impervious Surface Data",
+      "url": "https://www.piercecountywa.gov/4371/Orthophoto-and-Impervious-Surface-Data",
+      "retrieved": "2026-12-04",
+      "publisher": "Pierce County, Washington",
+      "notes": "County page states that Pierce County licenses orthophotography from third-party vendors (Vexcel, Sanborn, Hexagon among those named in the audit record of this page)."
+    },
+    {
+      "id": "src-naip-stac",
+      "kind": "primary_dataset",
+      "title": "Microsoft Planetary Computer STAC: NAIP collection and item search",
+      "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip",
+      "retrieved": "2026-12-04",
+      "publisher": "Microsoft Planetary Computer / USDA",
+      "datasetId": "naip",
+      "notes": "Queried live on 2026-12-04 without an API key. The collection license field on this catalog reads 'proprietary'."
+    },
+    {
+      "id": "src-naip-datagov",
+      "kind": "primary_document",
+      "title": "NAIP Imagery dataset record (data.gov), U.S. public-domain label",
+      "url": "https://catalog.data.gov/dataset/national-agriculture-imagery-program-naip-imagery",
+      "retrieved": "2026-12-04",
+      "publisher": "USDA / data.gov",
+      "notes": "Lists the U.S. public-domain label (https://www.usa.gov/publicdomain/label/1.0/) and Access Constraints: None."
+    },
+    {
+      "id": "src-fpac-naip",
+      "kind": "primary_dataset",
+      "title": "USDA FPAC conus_naip ImageServer identify (latest NAIP service)",
+      "url": "https://gis.apfo.usda.gov/arcgis/rest/services/",
+      "retrieved": "2026-12-04",
+      "publisher": "USDA FPAC / APFO",
+      "notes": "The FPAC latest-NAIP identify returned NoData at both course coordinates on 2026-12-04."
+    },
+    {
+      "id": "src-usgs-wesm",
+      "kind": "primary_dataset",
+      "title": "USGS 3DEP Elevation Index (WESM) MapServer",
+      "url": "https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey"
+    },
+    {
+      "id": "src-usgs-tnm",
+      "kind": "primary_dataset",
+      "title": "USGS The National Map Access API (products)",
+      "url": "https://tnmaccess.nationalmap.gov/api/v1/products",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey"
+    },
+    {
+      "id": "src-usgs-3dep-about",
+      "kind": "primary_document",
+      "title": "About 3DEP Products & Services",
+      "url": "https://www.usgs.gov/3d-elevation-program/about-3dep-products-services",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey",
+      "notes": "States that all 3DEP products are available free of charge and without use restrictions."
+    },
+    {
+      "id": "src-usgs-ql",
+      "kind": "primary_document",
+      "title": "Topographic Data Quality Levels (QLs)",
+      "url": "https://www.usgs.gov/3d-elevation-program/topographic-data-quality-levels-qls",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey",
+      "notes": "QL1: RMSEz 10 cm, at least 8 points per m2, 0.5 m DEM cell."
+    },
+    {
+      "id": "src-usgs-credit",
+      "kind": "primary_document",
+      "title": "Acknowledging or Crediting USGS",
+      "url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey",
+      "notes": "Most USGS information is in the public domain. Requested credit includes 'Source of (product): U.S. Geological Survey' when value is added for resale."
+    },
+    {
+      "id": "src-watech",
+      "kind": "primary_document",
+      "title": "WaTech Statewide Geospatial Initiatives",
+      "url": "https://watech.wa.gov/statewide-geospatial-initiatives",
+      "retrieved": "2026-12-04",
+      "publisher": "Washington Technology Solutions",
+      "notes": "Statewide imagery service is for government consortium members; commercial firms only while working for them."
+    },
+    {
+      "id": "src-osm-odbl",
+      "kind": "primary_document",
+      "title": "OSM Attribution Guidelines",
+      "url": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines",
+      "retrieved": "2026-12-04",
+      "publisher": "OpenStreetMap Foundation"
+    },
+    {
+      "id": "src-osm-produced-work",
+      "kind": "primary_document",
+      "title": "OSM Produced Work Guideline",
+      "url": "https://osmfoundation.org/wiki/Licence/Community_Guidelines/Produced_Work_-_Guideline",
+      "retrieved": "2026-12-04",
+      "publisher": "OpenStreetMap Foundation"
+    },
+    {
+      "id": "src-osm-key-golf",
+      "kind": "primary_document",
+      "title": "OpenStreetMap Key:golf",
+      "url": "https://wiki.openstreetmap.org/wiki/Key:golf",
+      "retrieved": "2026-12-04",
+      "publisher": "OpenStreetMap"
+    },
+    {
+      "id": "src-audit",
+      "kind": "secondary",
+      "title": "COOPR Retrospective Research Audit, 4 December 2026",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR research audit",
+      "localPath": "/workspace/coopr-research-audit/COOPR_Research_Audit_2026-12-04.pdf",
+      "notes": "Secondary synthesis of the 2026-12-04 source audit. Not a primary geographic or legal source."
+    },
+    {
+      "id": "src-acq-naip-2023",
+      "kind": "acquired_file",
+      "title": "USDA NAIP 2023 0.6 m RGBIR, course clip of wa_m_4712263_nw_10_060_20230816_20240209",
+      "url": "https://naipeuwest.blob.core.windows.net/naip/v002/wa/2023/wa_060cm_2023/47122/m_4712263_nw_10_060_20230816_20240209.tif",
+      "retrieved": "2026-12-04",
+      "publisher": "USDA FPAC-BC (via Microsoft Planetary Computer)",
+      "datasetId": "wa_m_4712263_nw_10_060_20230816_20240209",
+      "sha256": "c1d262a8563a38b140131e8d01b105be307acaaf105b585ff2e7801bc828fe93",
+      "localPath": "/workspace/coopr-masters/sources/high-cedars/wa_m_4712263_nw_10_060_20230816_20240209__clip-high-cedars.tif",
+      "date": "2026-12-04",
+      "notes": "GDAL /vsicurl windowed read, no resampling. Window (src px) col 673 row 134 2748x4042; bounds EPSG:26910 [557089.8, 5217068.4, 558738.6, 5219493.6]. 30117350 bytes. Stored outside git; NOT backed up off-box. Full record: /workspace/coopr-masters/sources/SOURCE_INVENTORY.json."
+    },
+    {
+      "id": "src-acq-dem1m-x55y522",
+      "kind": "acquired_file",
+      "title": "USGS 3DEP 1 m DEM, course clip of USGS_1M_10_x55y522_WA_PierceCounty_2020_A20",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WA_PierceCounty_2020_A20/TIFF/USGS_1M_10_x55y522_WA_PierceCounty_2020_A20.tif",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey (prd-tnm S3)",
+      "datasetId": "USGS_1M_10_x55y522_WA_PierceCounty_2020_A20",
+      "sha256": "4aabc1b7b2b0124c7a60a6be7e5d291a5adf18df5b7e5f2af7042b9024d908f6",
+      "localPath": "/workspace/coopr-masters/sources/high-cedars/USGS_1M_10_x55y522_WA_PierceCounty_2020_A20__clip-high-cedars.tif",
+      "date": "2026-12-04",
+      "notes": "GDAL /vsicurl windowed read, no resampling. Window (src px) col 7095 row 512 1650x2426; bounds EPSG:26910 [557089.0, 5217068.0, 558739.0, 5219494.0]. 8636578 bytes. Stored outside git; NOT backed up off-box. Full record: /workspace/coopr-masters/sources/SOURCE_INVENTORY.json."
+    }
+  ],
+  "identity": {
+    "name": {
+      "value": "High Cedars Golf Club",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "courseKey": {
+      "value": "high-cedars",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "aliases": {
+      "value": [
+        "high-cedars-orting",
+        "2d198fce-e499-4e5e-9372-5329346fa54d",
+        "Cedars At High Cedars Golf Club"
+      ],
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-opengolf-course",
+        "src-repo-manifest"
+      ],
+      "verificationStatus": "primary_source_checked",
+      "notes": "The first two aliases are on the shipped package. Cedars At High Cedars Golf Club is the OpenGolfAPI fixture / pilot name, not a second physical course in the package."
+    },
+    "country": {
+      "value": "US",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "locality": {
+      "value": "Orting",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "region": {
+      "value": "WA",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "county": {
+      "value": "Pierce County",
+      "sourceRefs": [
+        "src-usgs-wesm",
+        "src-usgs-tnm",
+        "src-audit"
+      ],
+      "verificationStatus": "primary_source_checked",
+      "notes": "Taken from the 3DEP work unit WA_PierceCounty_1_2020 / project WA_PierceCounty_2020_A20 returned at the package coordinates on 2026-12-04. Not a parcel-map lookup."
+    },
+    "address": {
+      "value": "150th Street East, 98360",
+      "sourceRefs": [
+        "src-repo-opengolf-course"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "OpenGolfAPI fixture fields address and postal_code. Not checked against a live club contact page on 2026-12-04."
+    },
+    "website": {
+      "value": "http://www.highcedars.com",
+      "sourceRefs": [
+        "src-repo-opengolf-course"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Fixture value. The scorecard page was fetched at https://highcedars.com/scorecard/ on 2026-12-04."
+    },
+    "timezone": {
+      "value": "America/Los_Angeles",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "latitude": {
+      "value": 47.112254,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "longitude": {
+      "value": -122.238951,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "holeCount": {
+      "value": 18,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "par": {
+      "value": 72,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "packageVersion": {
+      "value": "1.0.3",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "packageStatus": {
+      "value": "shipped",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    }
+  },
+  "scorecards": [
+    {
+      "id": "hc-card-2019",
+      "label": {
+        "value": "High Cedars club scorecard (2019 edition as recorded in the package)",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "edition": {
+        "value": "2019",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "The package provenance cites https://highcedars.com/scorecard/ (HC-Scorecard-inside-RESET, 2019). The live page fetched on 2026-12-04 was not machine-readable, so the current public edition was not verified."
+      },
+      "publisher": {
+        "value": "High Cedars Golf Club",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Inferred from the club site and package provenance; no separate publisher line was recorded."
+      },
+      "url": {
+        "value": "https://highcedars.com/scorecard/",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-hc-scorecard-page"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usedByPackage": {
+        "value": true,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "license": "club scorecard",
+          "commercialUse": "pending",
+          "rightsState": "unresolved",
+          "packageNote": "Do not alter printed hole yardages."
+        },
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "No licence grant was verified on the club page. This is not a legal determination."
+      },
+      "attribution": {
+        "value": "https://highcedars.com/scorecard/ (HC-Scorecard-inside-RESET, 2019)",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Package and high-cedars-course.ts record the 2019 card digits. The live page did not yield a verifiable current edition on 2026-12-04. No acquired_file / sha256.",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts",
+          "src-hc-scorecard-page"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    }
+  ],
+  "teeConfigurations": [
+    {
+      "key": {
+        "value": "blue",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "name": {
+        "value": "Blue",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "totalYards": {
+        "value": 6647,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts",
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "yd"
       }
     },
     {
-      "id": "opengolfapi",
-      "kind": "scorecard",
-      "statement": "OpenGolfAPI course 2d198fce-e499-4e5e-9372-5329346fa54d is a separate ODbL copy used by the pilot module.",
-      "source": {
-        "title": "OpenGolfAPI fixture",
-        "locator": "packages/course/src/fixtures/high-cedars/opengolfapi-course.json",
-        "notes": "Attribution on the file: © OpenStreetMap contributors (ODbL 1.0) via OpenGolfAPI."
+      "key": {
+        "value": "white",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "name": {
+        "value": "White",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "totalYards": {
+        "value": 6260,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts",
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "yd"
       }
     },
     {
-      "id": "geometry",
-      "kind": "geometry",
-      "statement": "Hole geometry comes from an OpenStreetMap Overpass extract stored in the repo.",
-      "source": {
-        "title": "High Cedars Overpass extract",
-        "locator": "packages/course/src/fixtures/high-cedars/overpass.json"
+      "key": {
+        "value": "gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "name": {
+        "value": "Gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "totalYards": {
+        "value": 5579,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "conflicting",
+        "notes": "Shipped course.json records Gold totalYards 5579 (printed total). high-cedars-course.ts also defines HIGH_CEDARS_GOLD_PRINTED_TOTAL = 5579 and, separately, a tees list with Gold totalYards 5577 (the hole-digit sum). See conflicts.",
+        "unit": "yd"
       }
     },
     {
-      "id": "aerial",
-      "kind": "aerial",
-      "statement": "The tactical plates are a tonal derivative of USDA NAIP dated 2023-08-16.",
-      "source": {
-        "title": "NAIP provenance",
-        "locator": "packages/course/src/package/assemble.ts",
-        "retrieved": "2023-08-16"
+      "key": {
+        "value": "red",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "name": {
+        "value": "Red",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "totalYards": {
+        "value": 5295,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts",
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "yd"
+      }
+    }
+  ],
+  "officialRatings": [
+    {
+      "teeKey": {
+        "value": "blue",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Blue",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "men",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 71.5,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "slope": {
+        "value": 120,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "Shipped package / 2019 club card digits as recorded in the repo",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Repo values only. Not checked against the USGA NCRDB or WA Golf. OpenGolfAPI fixture values differ (see conflicts).",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-opengolf-tees",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
       }
     },
     {
-      "id": "elevation",
-      "kind": "elevation",
-      "statement": "High Cedars holes in the card module have elevationFt null. No DEM is stored.",
-      "source": {
-        "title": "High Cedars hole record",
-        "locator": "packages/course/src/high-cedars-course.ts"
+      "teeKey": {
+        "value": "white",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "White",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "men",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 70.1,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "slope": {
+        "value": 115,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "Shipped package / 2019 club card digits as recorded in the repo",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Repo values only. Not checked against the USGA NCRDB or WA Golf. OpenGolfAPI fixture values differ (see conflicts).",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-opengolf-tees",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "white",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "White",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "women",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 75.5,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "slope": {
+        "value": 127,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "Shipped package / 2019 club card digits as recorded in the repo",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Repo values only. Not checked against the USGA NCRDB or WA Golf. OpenGolfAPI fixture values differ (see conflicts).",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-opengolf-tees",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "men",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 66.3,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "slope": {
+        "value": 110,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "Shipped package / 2019 club card digits as recorded in the repo",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Repo values only. Not checked against the USGA NCRDB or WA Golf. OpenGolfAPI fixture values differ (see conflicts).",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-opengolf-tees",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "women",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 71.5,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "slope": {
+        "value": 118,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "Shipped package / 2019 club card digits as recorded in the repo",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Repo values only. Not checked against the USGA NCRDB or WA Golf. OpenGolfAPI fixture values differ (see conflicts).",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-opengolf-tees",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "red",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Red",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "men",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 64.8,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "slope": {
+        "value": 107,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "Shipped package / 2019 club card digits as recorded in the repo",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Repo values only. Not checked against the USGA NCRDB or WA Golf. OpenGolfAPI fixture values differ (see conflicts).",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-opengolf-tees",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "red",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Red",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "women",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 70.5,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "slope": {
+        "value": 115,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "Shipped package / 2019 club card digits as recorded in the repo",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-course-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Repo values only. Not checked against the USGA NCRDB or WA Golf. OpenGolfAPI fixture values differ (see conflicts).",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-opengolf-tees",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "blue",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Blue",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "men",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 70.9,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Value as recorded in the repo OpenGolfAPI tees fixture. The fixture manifest retrievedOn is 2026-10-22; the live API was not re-queried on 2026-12-04."
+      },
+      "slope": {
+        "value": 117,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "OpenGolfAPI tees fixture (retrievedOn 2026-10-22 per the fixture manifest)",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Local fixture only, not a live API pull on the audit date, and not checked against the NCRDB.",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "white",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "White",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "women",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 74.8,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Value as recorded in the repo OpenGolfAPI tees fixture. The fixture manifest retrievedOn is 2026-10-22; the live API was not re-queried on 2026-12-04."
+      },
+      "slope": {
+        "value": 122,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "OpenGolfAPI tees fixture (retrievedOn 2026-10-22 per the fixture manifest)",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Local fixture only, not a live API pull on the audit date, and not checked against the NCRDB.",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "white",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "White",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "men",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 69.1,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Value as recorded in the repo OpenGolfAPI tees fixture. The fixture manifest retrievedOn is 2026-10-22; the live API was not re-queried on 2026-12-04."
+      },
+      "slope": {
+        "value": 113,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "OpenGolfAPI tees fixture (retrievedOn 2026-10-22 per the fixture manifest)",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Local fixture only, not a live API pull on the audit date, and not checked against the NCRDB.",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "gold",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Gold",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "men",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 66,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Value as recorded in the repo OpenGolfAPI tees fixture. The fixture manifest retrievedOn is 2026-10-22; the live API was not re-queried on 2026-12-04."
+      },
+      "slope": {
+        "value": 105,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "OpenGolfAPI tees fixture (retrievedOn 2026-10-22 per the fixture manifest)",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Local fixture only, not a live API pull on the audit date, and not checked against the NCRDB.",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "gold",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Gold",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "women",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 70.8,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Value as recorded in the repo OpenGolfAPI tees fixture. The fixture manifest retrievedOn is 2026-10-22; the live API was not re-queried on 2026-12-04."
+      },
+      "slope": {
+        "value": 116,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "OpenGolfAPI tees fixture (retrievedOn 2026-10-22 per the fixture manifest)",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Local fixture only, not a live API pull on the audit date, and not checked against the NCRDB.",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "teeKey": {
+        "value": "red",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "teeName": {
+        "value": "Red",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "gender": {
+        "value": "women",
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "courseRating": {
+        "value": 69.1,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Value as recorded in the repo OpenGolfAPI tees fixture. The fixture manifest retrievedOn is 2026-10-22; the live API was not re-queried on 2026-12-04."
+      },
+      "slope": {
+        "value": 113,
+        "sourceRefs": [
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "claimedBy": {
+        "value": "OpenGolfAPI tees fixture (retrievedOn 2026-10-22 per the fixture manifest)",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Local fixture only, not a live API pull on the audit date, and not checked against the NCRDB.",
+        "sourceRefs": [
+          "src-repo-opengolf-tees",
+          "src-repo-manifest",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    }
+  ],
+  "aerialSources": [
+    {
+      "id": "naip-2023",
+      "productName": {
+        "value": "USDA NAIP 2023 (0.6 m)",
+        "sourceRefs": [
+          "src-naip-stac",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "wa_m_4712263_nw_10_060_20230816_20240209",
+        "sourceRefs": [
+          "src-acq-naip-2023",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Full item id including processing date, read from the acquired file name and STAC. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "url": {
+        "value": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "acquiredDate": {
+        "value": "2023-08-16",
+        "sourceRefs": [
+          "src-naip-stac",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-acq-naip-2023",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "acquired_and_validated"
+      },
+      "resolution": {
+        "value": "0.6 m",
+        "sourceRefs": [
+          "src-acq-naip-2023",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Pixel size read from the acquired clip. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "coverage": {
+        "value": {
+          "courseClipBboxWgs84": [
+            -122.247599,
+            47.104507,
+            -122.225555,
+            47.126473
+          ],
+          "crs": "EPSG:26910",
+          "boundsSrcCrs": [
+            557089.8,
+            5217068.4,
+            558738.6,
+            5219493.6
+          ]
+        },
+        "sourceRefs": [
+          "src-acq-naip-2023"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Clip of the course bbox +0.003 deg. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "rights": {
+        "value": {
+          "packageLicense": "USDA NAIP, US public domain",
+          "packageCommercialUse": "pending",
+          "packageRightsState": "unresolved",
+          "usdaDataGov": "U.S. public-domain label; access constraints none",
+          "planetaryComputerStacLicenseField": "proprietary"
+        },
+        "sourceRefs": [
+          "src-repo-course",
+          "src-naip-datagov",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "conflicting",
+        "notes": "The package already labels the scene U.S. public domain while commercialUse is pending. The STAC catalog field reads proprietary. For counsel; not a legal determination."
+      },
+      "attribution": {
+        "value": "Imagery: USDA NAIP, 2023.",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": true,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": "Already used as a corrected tonal derivative of the 2023-08-16 scene. Commercial-use remains pending. The full-resolution original is noted in the package as living under COOPR_MASTERS_DIR and was not fetched or hashed in this workflow.",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Live STAC query on 2026-12-04 matches the package scene date. The imagery file was not acquired or hashed here.",
+        "sourceRefs": [
+          "src-naip-stac",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "naip-2019",
+      "productName": {
+        "value": "USDA NAIP 2019 (0.6 m)",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "wa_m_4712263_nw (2019-08-26 scene, 0.6 m)",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "The audit recorded the acquisition date and resolution. A full STAC item id with processing suffix was not recorded."
+      },
+      "acquiredDate": {
+        "value": "2019-08-26",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "resolution": {
+        "value": "0.6 m",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Same NAIP tile wa_m_4712263_nw as the 2023 scene.",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "usdaDataGov": "U.S. public-domain label; access constraints none",
+          "planetaryComputerStacLicenseField": "proprietary"
+        },
+        "sourceRefs": [
+          "src-naip-datagov",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "conflicting"
+      },
+      "attribution": {
+        "value": "Courtesy line optional under the USDA public-domain mark; record USDA as the source.",
+        "sourceRefs": [
+          "src-naip-datagov"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": "Older than the 2023 scene already in the package.",
+        "sourceRefs": [
+          "src-naip-stac",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Live STAC query on 2026-12-04. File not acquired.",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "fpac-latest-naip",
+      "productName": {
+        "value": "USDA FPAC latest-NAIP service",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Identify at the package coordinates returned NoData on 2026-12-04. No 2025 NAIP scene was found at this point via that service.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": "Not applicable; no scene was returned.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Not applicable; no scene was returned.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": false,
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Live identify on 2026-12-04 returned NoData.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "pierce-county-orthos",
+      "productName": {
+        "value": "Pierce County licensed orthophotography",
+        "sourceRefs": [
+          "src-pierce-ortho"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-pierce-ortho"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "County program. Vendors named on the county page / audit record of that page include Vexcel (2022/2023), Sanborn, and Hexagon 2021. Course-specific coverage was not independently footprint-checked.",
+        "sourceRefs": [
+          "src-pierce-ortho",
+          "src-audit"
+        ],
+        "verificationStatus": "unverified"
+      },
+      "rights": {
+        "value": "Pierce County licenses orthophotography from third-party vendors. Not treated as redistributable in this dossier.",
+        "sourceRefs": [
+          "src-pierce-ortho"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Not usable without a vendor/county licence.",
+        "sourceRefs": [
+          "src-pierce-ortho"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": false,
+        "sourceRefs": [
+          "src-pierce-ortho"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "County page fetched on 2026-12-04. Imagery not acquired.",
+        "sourceRefs": [
+          "src-pierce-ortho"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "watech-statewide",
+      "productName": {
+        "value": "WaTech statewide imagery service (6 in and 1 ft)",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "resolution": {
+        "value": "6 in and 1 ft, for government consortium members only.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Washington statewide service; membership-restricted.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": "For government consortium members. Commercial firms only while working for a member.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Not eligible for this project as a redistributable source.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": false,
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Agency page fetched on 2026-12-04.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    }
+  ],
+  "elevationAndLidar": [
+    {
+      "id": "pierce-2020-ql1",
+      "productName": {
+        "value": "WA_PierceCounty_2020_A20 lidar / 3DEP (QL1, Lidar Base Spec 2.1)",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "WA_PierceCounty_2020_A20 / work unit WA_PierceCounty_1_2020",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "url": {
+        "value": "https://tnmaccess.nationalmap.gov/api/v1/products",
+        "sourceRefs": [
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "collectionStart": {
+        "value": "2020-04-10",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "collectionEnd": {
+        "value": "2020-06-04",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "publishedDate": {
+        "value": "2021-06-13",
+        "sourceRefs": [
+          "src-usgs-tnm",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Publication date of the 1 m DEM tile as recorded from the TNM product record on 2026-12-04."
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "resolution": {
+        "value": "1 m; horizontal EPSG:26910 NAD83 / UTM 10N (metres); vertical NAVD88 metres per ScienceBase product description. The GeoTIFFs carry no vertical GeoKeys, so the vertical datum comes from metadata, not the file.",
+        "sourceRefs": [
+          "src-acq-dem1m-x55y522",
+          "src-usgs-tnm",
+          "src-usgs-ql"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Horizontal CRS and pixel size read from the acquired clips. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "qualityLevel": {
+        "value": "QL1 (RMSEz 10 cm, at least 8 points per m2, 0.5 m DEM cell per the USGS QL table).",
+        "sourceRefs": [
+          "src-usgs-ql"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": [
+          {
+            "tile": "USGS_1M_10_x55y522_WA_PierceCounty_2020_A20",
+            "clipBboxWgs84": [
+              -122.24761,
+              47.104503,
+              -122.225549,
+              47.126477
+            ],
+            "clippedAtTileEdge": false
+          }
+        ],
+        "sourceRefs": [
+          "src-acq-dem1m-x55y522"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Clips of the course bbox +0.003 deg. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "tiles": {
+        "value": [
+          "USGS_1M_10_x55y522_WA_PierceCounty_2020_A20"
+        ],
+        "sourceRefs": [
+          "src-acq-dem1m-x55y522",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Tile clips acquired 2026-12-04. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "rights": {
+        "value": "3DEP products are free of charge and without use restrictions. Most USGS information is public domain. USGS requests a credit line when value is added for resale.",
+        "sourceRefs": [
+          "src-usgs-3dep-about",
+          "src-usgs-credit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Source of 3DEP data: U.S. Geological Survey",
+        "sourceRefs": [
+          "src-usgs-credit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usedForPackageElevations": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-holes",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Package elevationFt is null on all 18 holes. This DEM is a candidate source (audit R5) and was not applied in this workflow."
+      },
+      "evidenceQuality": {
+        "value": "Live WESM and TNM queries on 2026-12-04. Lidar/DEM files were not acquired or hashed in this workflow.",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "pierce-2010-legacy",
+      "productName": {
+        "value": "Legacy ARRA_WA_PIERCECO_2010 lidar",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "ARRA_WA_PIERCECO_2010",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "A legacy dataset also present in the index for this area. The audit recorded that it does not meet the 1 m spec.",
+        "sourceRefs": [
+          "src-usgs-tnm",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": "3DEP products are free of charge and without use restrictions, subject to the specific product record.",
+        "sourceRefs": [
+          "src-usgs-3dep-about"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Source of 3DEP data: U.S. Geological Survey",
+        "sourceRefs": [
+          "src-usgs-credit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usedForPackageElevations": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Recorded from the 2026-12-04 TNM/WESM queries. Not a candidate over the 2020 QL1 set.",
+        "sourceRefs": [
+          "src-usgs-tnm",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "package-elevations",
+      "productName": {
+        "value": "Tee-to-green elevationFt values stored in the High Cedars package",
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "tiles": {
+        "value": [
+          {
+            "hole": 1,
+            "elevationFt": null
+          },
+          {
+            "hole": 2,
+            "elevationFt": null
+          },
+          {
+            "hole": 3,
+            "elevationFt": null
+          },
+          {
+            "hole": 4,
+            "elevationFt": null
+          },
+          {
+            "hole": 5,
+            "elevationFt": null
+          },
+          {
+            "hole": 6,
+            "elevationFt": null
+          },
+          {
+            "hole": 7,
+            "elevationFt": null
+          },
+          {
+            "hole": 8,
+            "elevationFt": null
+          },
+          {
+            "hole": 9,
+            "elevationFt": null
+          },
+          {
+            "hole": 10,
+            "elevationFt": null
+          },
+          {
+            "hole": 11,
+            "elevationFt": null
+          },
+          {
+            "hole": 12,
+            "elevationFt": null
+          },
+          {
+            "hole": 13,
+            "elevationFt": null
+          },
+          {
+            "hole": 14,
+            "elevationFt": null
+          },
+          {
+            "hole": 15,
+            "elevationFt": null
+          },
+          {
+            "hole": 16,
+            "elevationFt": null
+          },
+          {
+            "hole": 17,
+            "elevationFt": null
+          },
+          {
+            "hole": 18,
+            "elevationFt": null
+          }
+        ],
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "ft"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usedForPackageElevations": {
+        "value": "No. elevationFt is null on all 18 holes, so plays-like is off for this course.",
+        "sourceRefs": [
+          "src-repo-holes",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": "Not applicable; no packaged elevation product is recorded.",
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "None recorded in package provenance.",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Direct read of hole metadata at abfc675.",
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    }
+  ],
+  "geometrySources": [
+    {
+      "id": "osm-odbl-package",
+      "productName": {
+        "value": "OpenStreetMap extract used by the shipped package and the pilot",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-manifest",
+          "src-repo-hc-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "Overpass extract timestamp 2026-07-12T12:08:28Z",
+        "sourceRefs": [
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "url": {
+        "value": "https://overpass.openstreetmap.fr/api/interpreter",
+        "sourceRefs": [
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "extractedOrRetrieved": {
+        "value": "2026-07-12T12:08:28Z",
+        "sourceRefs": [
+          "src-repo-manifest",
+          "src-repo-hc-ts"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Fixture manifest: overpass-api.de returned HTTP 502, so this is the mirror extract timestamp, not a claim that the map was edited on the pull date."
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Package role is geometry. high-cedars.ts states that outlines come from the OSM extract and that greens on these holes remain unverified in that pilot text.",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-hc-ts",
+          "src-osm-key-golf"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "license": "ODbL 1.0",
+          "packageCommercialUse": "pending",
+          "packageRightsState": "unresolved",
+          "packageNote": "Share-alike has not been reviewed by counsel."
+        },
+        "sourceRefs": [
+          "src-repo-course",
+          "src-osm-odbl",
+          "src-osm-produced-work"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "This is a record of stated licences, not a legal determination."
+      },
+      "attribution": {
+        "value": "© OpenStreetMap contributors, ODbL",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": true,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Package provenance plus the fixture manifest. The extract was not re-pulled on 2026-12-04.",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "packageObservations": {
+        "value": {
+          "independentHoldOutsByHole": [
+            {
+              "hole": 1,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 2,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 3,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 4,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 5,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 6,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 7,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 8,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 9,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 10,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 11,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 12,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 13,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 14,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 15,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 16,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 17,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            },
+            {
+              "hole": 18,
+              "independentHoldOuts": 0,
+              "controlPointCount": 5
+            }
+          ],
+          "elevationFt": null
+        },
+        "sourceRefs": [
+          "src-repo-holes",
+          "src-repo-validation"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "A03 warning on every hole: 0 independent hold-out points; overlays need 4. Each inspected georef has 5 control points, none independent and unused in the fit."
+      }
+    },
+    {
+      "id": "opengolfapi-fixture",
+      "productName": {
+        "value": "OpenGolfAPI course/tees fixtures (pilot source)",
+        "sourceRefs": [
+          "src-repo-opengolf-course",
+          "src-repo-manifest",
+          "src-opengolfapi-site"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "2d198fce-e499-4e5e-9372-5329346fa54d",
+        "sourceRefs": [
+          "src-repo-opengolf-course",
+          "src-repo-manifest",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "url": {
+        "value": "https://opengolfapi.org/",
+        "sourceRefs": [
+          "src-opengolfapi-site"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "extractedOrRetrieved": {
+        "value": "2026-10-22",
+        "sourceRefs": [
+          "src-repo-manifest"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "manifest.retrievedOn. The live API was not re-queried on 2026-12-04."
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-repo-manifest",
+          "src-opengolfapi-site"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "high-cedars.ts: OpenGolfAPI returned par, stroke index, and tee yardages. Tee coordinates, green polygons, fairway polygons, and hazard lists are null on every hole and are left null. Geometry is from the OSM extract, not from those nulls.",
+        "sourceRefs": [
+          "src-repo-hc-ts"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "license": "ODbL 1.0",
+          "homepage": "You can use it commercially, just attribute us.",
+          "upstream": "OSM (ODbL) and other mixed sources listed on the homepage",
+          "inShippedProvenance": false
+        },
+        "sourceRefs": [
+          "src-opengolfapi-site",
+          "src-repo-opengolf-course",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "The shipped package provenance has no OpenGolfAPI entry (audit R3) even though the pilot/fixtures use it. For counsel; not a legal determination."
+      },
+      "attribution": {
+        "value": "© OpenStreetMap contributors (ODbL 1.0) via OpenGolfAPI — https://opengolfapi.org/attribution",
+        "sourceRefs": [
+          "src-repo-opengolf-course",
+          "src-repo-manifest",
+          "src-opengolfapi-site"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Research recommendation R3."
+      },
+      "evidenceQuality": {
+        "value": "Homepage terms fetched on 2026-12-04. Course and tee payloads are the 2026-10-22 repo fixtures, not a live pull.",
+        "sourceRefs": [
+          "src-opengolfapi-site",
+          "src-repo-manifest",
+          "src-repo-opengolf-tees"
+        ],
+        "verificationStatus": "primary_source_checked"
       }
     }
   ],
   "conflicts": [
-    "OpenGolfAPI lists a White tee rating that does not match the founder discrepancy between 69.1/113 and 70.1/115. The card module does not adopt the OpenGolfAPI rating."
+    {
+      "id": "gold-printed-total",
+      "topic": "Gold tee total yardage",
+      "description": "The 2019 card / shipped course.json records Gold total 5579. The hole digits sum to 5577. The package discrepancies list says the two yards are not assigned. Validation warning V03 reports the same gap.",
+      "values": [
+        {
+          "value": 5579,
+          "sourceRefs": [
+            "src-repo-course",
+            "src-repo-course-ts"
+          ],
+          "verificationStatus": "primary_source_checked",
+          "notes": "Printed / course.json total and HIGH_CEDARS_GOLD_PRINTED_TOTAL.",
+          "unit": "yd"
+        },
+        {
+          "value": 5577,
+          "sourceRefs": [
+            "src-repo-validation",
+            "src-repo-course-ts"
+          ],
+          "verificationStatus": "primary_source_checked",
+          "notes": "Sum of hole yardages, also used as Gold totalYards in a tees list inside high-cedars-course.ts.",
+          "unit": "yd"
+        }
+      ],
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-course-ts",
+        "src-repo-validation"
+      ],
+      "verificationStatus": "conflicting"
+    },
+    {
+      "id": "ratings-package-vs-opengolfapi",
+      "topic": "Course rating and slope: shipped package versus OpenGolfAPI fixture",
+      "description": "Every comparable tee/gender pair differs between the shipped package (2019 card digits) and the OpenGolfAPI tees fixture. The OpenGolfAPI fixture has no Red/men rating. high-cedars.ts already flags White/Male 69.1/113 versus 70.1/115 and says it is not written onto the founder round. Neither side was checked against the USGA NCRDB or WA Golf.",
+      "values": [
+        {
+          "value": {
+            "package": {
+              "blue_men": "71.5/120",
+              "white_men": "70.1/115",
+              "white_women": "75.5/127",
+              "gold_men": "66.3/110",
+              "gold_women": "71.5/118",
+              "red_men": "64.8/107",
+              "red_women": "70.5/115"
+            },
+            "opengolfapi_fixture": {
+              "blue_men": "70.9/117",
+              "white_men": "69.1/113",
+              "white_women": "74.8/122",
+              "gold_men": "66/105",
+              "gold_women": "70.8/116",
+              "red_women": "69.1/113"
+            }
+          },
+          "sourceRefs": [
+            "src-repo-course",
+            "src-repo-opengolf-tees",
+            "src-repo-hc-ts"
+          ],
+          "verificationStatus": "conflicting"
+        }
+      ],
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-opengolf-tees",
+        "src-repo-hc-ts",
+        "src-audit"
+      ],
+      "verificationStatus": "conflicting"
+    },
+    {
+      "id": "blue-rating-18birdies-audit-note",
+      "topic": "High Cedars Blue rating, third-party listing recorded in the audit",
+      "description": "The 2026-12-04 research audit recorded that 18Birdies lists High Cedars Blue at 70.8/121, against the package value 71.5/120. The 18Birdies page was not fetched at a primary source in that audit and was not fetched while building this dossier.",
+      "values": [
+        {
+          "value": "71.5/120 (package Blue men)",
+          "sourceRefs": [
+            "src-repo-course"
+          ],
+          "verificationStatus": "primary_source_checked"
+        },
+        {
+          "value": "70.8/121 (18Birdies, as recorded in the research audit only)",
+          "sourceRefs": [
+            "src-audit"
+          ],
+          "verificationStatus": "unverified",
+          "notes": "Not verified at 18Birdies or the NCRDB. Included because the audit recorded it as a conflict to check."
+        }
+      ],
+      "sourceRefs": [
+        "src-repo-course",
+        "src-audit"
+      ],
+      "verificationStatus": "conflicting",
+      "notes": "Treat the 18Birdies figure as an unverified lead, not as confirmed official evidence."
+    },
+    {
+      "id": "naip-license-label",
+      "topic": "NAIP licence label",
+      "description": "The package and USDA/data.gov treat NAIP as public domain, while the Planetary Computer STAC collection license field reads proprietary. Package commercialUse is still pending.",
+      "values": [
+        {
+          "value": "Package: USDA NAIP, US public domain; commercialUse pending",
+          "sourceRefs": [
+            "src-repo-course"
+          ],
+          "verificationStatus": "primary_source_checked"
+        },
+        {
+          "value": "USDA/data.gov: U.S. public-domain label; access constraints none",
+          "sourceRefs": [
+            "src-naip-datagov"
+          ],
+          "verificationStatus": "primary_source_checked"
+        },
+        {
+          "value": "Planetary Computer STAC collection license field: proprietary",
+          "sourceRefs": [
+            "src-naip-stac"
+          ],
+          "verificationStatus": "primary_source_checked"
+        }
+      ],
+      "sourceRefs": [
+        "src-repo-course",
+        "src-naip-datagov",
+        "src-naip-stac"
+      ],
+      "verificationStatus": "conflicting",
+      "notes": "Planetary Computer terms of use were not fetched. For counsel; not a legal determination."
+    }
   ],
-  "verification": {
-    "status": "inventory",
-    "note": "A structurally valid dossier. It does not establish geographic approval or commercial-use rights."
-  }
+  "missing": [
+    {
+      "id": "ncrdb-ratings",
+      "what": "Official USGA NCRDB or WA Golf rating and slope for every High Cedars tee",
+      "whyItMatters": "Package and OpenGolfAPI fixture values conflict. Audit R8. Neither source is an official ratings database.",
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-opengolf-tees",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "current-scorecard-edition",
+      "what": "A verifiable current High Cedars scorecard edition",
+      "whyItMatters": "The live club page was not machine-readable on 2026-12-04. The package uses the 2019 card.",
+      "sourceRefs": [
+        "src-hc-scorecard-page",
+        "src-repo-course"
+      ]
+    },
+    {
+      "id": "package-elevations",
+      "what": "Tee and green elevations on all 18 holes",
+      "whyItMatters": "elevationFt is null, so plays-like is off. The Pierce County 2020 QL1 1 m DEM is available (audit R5) but was not applied here.",
+      "sourceRefs": [
+        "src-repo-holes",
+        "src-usgs-tnm",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "independent-holdouts",
+      "what": "Four independent geographic hold-out points on each hole, not used in the fit",
+      "whyItMatters": "A03 fails on all 18 holes (0 hold-outs). Audit R4 recommends sourcing checkpoints from the Pierce 2020 QL1 lidar, not from NAIP or OSM.",
+      "sourceRefs": [
+        "src-repo-holes",
+        "src-repo-validation",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "package-opengolfapi-provenance",
+      "what": "An OpenGolfAPI provenance entry on the shipped package",
+      "whyItMatters": "The pilot and fixtures use OpenGolfAPI (ODbL), but courses/high-cedars/course.json provenance omits it (audit R3).",
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-manifest",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "opengolfapi-red-men-rating",
+      "what": "A Red/men course rating and slope in the OpenGolfAPI tees fixture",
+      "whyItMatters": "The package has Red men 64.8/107; the fixture has no corresponding row, so that pair cannot be compared.",
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-opengolf-tees"
+      ]
+    },
+    {
+      "id": "naip-and-dem-acquired-files",
+      "what": "Hashed local copies of the NAIP 2023-08-16 0.6 m scene and the Pierce 2020 1 m DEM tile",
+      "whyItMatters": "Catalog identity is known; files have not been acquired, so no field can be marked acquired_and_validated.",
+      "sourceRefs": [
+        "src-naip-stac",
+        "src-usgs-tnm",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "commercial-rights-clearance",
+      "what": "Counsel review of ODbL share-alike, NAIP provenance, scorecard and course marks, and commercialUse pending",
+      "whyItMatters": "Validation warning L-commercial: commercial use is not approved. Audit R2 is a release gate, not resolved here.",
+      "sourceRefs": [
+        "src-repo-validation",
+        "src-repo-course",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "missing-masters-backup",
+      "what": "Off-box backup of the acquired masters under /workspace/coopr-masters (box persistent disk only). Decision for Mike.",
+      "sourceRefs": [
+        "src-acq-naip-2023",
+        "src-acq-dem1m-x55y522"
+      ]
+    }
+  ]
 }

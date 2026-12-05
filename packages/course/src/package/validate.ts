@@ -44,6 +44,13 @@ function overlaysFor(hole: CoursePackage['holes'][number], issues: ValidationIss
   const scope = `hole ${hole.hole}`;
   if (!image || !geo) return false;
   if (image.view !== 'tactical') return false;
+  const matrix = geo.matrix;
+  const determinant = matrix.m00 * matrix.m11 - matrix.m01 * matrix.m10;
+  if (![geo.widthPx, geo.heightPx, geo.center.lat, geo.center.lng, ...Object.values(matrix), determinant].every(Number.isFinite) ||
+      geo.widthPx <= 0 || geo.heightPx <= 0 || determinant === 0) {
+    issues.push(issue('A02', 'error', scope, 'Georef needs finite dimensions/coordinates and an invertible affine transform. Overlays are off.'));
+    return false;
+  }
   if (geo.bindsToImageSha256 !== image.sha256) {
     issues.push(issue('A01', 'error', scope, 'Georef is bound to a different sha256 than the delivered tactical file. Overlays are off.'));
     return false;
@@ -62,21 +69,34 @@ function overlaysFor(hole: CoursePackage['holes'][number], issues: ValidationIss
     const dx = hit.x - point.expectedPx[0];
     const dy = hit.y - point.expectedPx[1];
     const px = Math.hypot(dx, dy);
-    if (px > AFFINE_TOLERANCE_PX) {
+    if (!Number.isFinite(px) || px > AFFINE_TOLERANCE_PX) {
       affineOk = false;
       issues.push(issue('A02', 'error', scope, `Control point ${point.name} residual ${px.toFixed(2)} px exceeds ${AFFINE_TOLERANCE_PX} px.`));
     }
   }
-  const holdOut = geo.controlPoints.filter((point) => point.independent && !point.usedInFit);
+  const locationKey = (point: typeof geo.controlPoints[number]) => `${point.lat},${point.lng}`;
+  const pixelKey = (point: typeof geo.controlPoints[number]) => point.expectedPx.join(',');
+  const fit = geo.controlPoints.filter((point) => point.usedInFit);
+  const locations = new Set(fit.map(locationKey));
+  const pixels = new Set(fit.map(pixelKey));
+  const holdOut = geo.controlPoints.filter((point) => {
+    if (!point.independent || point.usedInFit || ![point.lat, point.lng, ...point.expectedPx].every(Number.isFinite)) return false;
+    const location = locationKey(point);
+    const pixel = pixelKey(point);
+    if (locations.has(location) || pixels.has(pixel)) return false;
+    locations.add(location);
+    pixels.add(pixel);
+    return true;
+  });
   if (holdOut.length < GEO_HOLD_OUT_MIN) {
-    issues.push(issue('A03', 'warn', scope, `${holdOut.length} independent hold-out points. Overlays need ${GEO_HOLD_OUT_MIN} that were not used to fit the transform and were not taken from the image.`));
+    issues.push(issue('A03', 'warn', scope, `${holdOut.length} distinct independent hold-out points. Overlays need ${GEO_HOLD_OUT_MIN} distinct geographic and pixel locations, excluding fit locations and points taken from the image.`));
     return false;
   }
   const meters = metersPerPixel(geo.matrix);
   for (const point of holdOut) {
     const hit = projectAffinePx(geo, point.lat, point.lng);
     const residualM = Math.hypot(hit.x - point.expectedPx[0], hit.y - point.expectedPx[1]) * meters;
-    if (residualM > GEO_RESIDUAL_M) {
+    if (!Number.isFinite(residualM) || residualM > GEO_RESIDUAL_M) {
       issues.push(issue('A03', 'error', scope, `Hold-out ${point.name} residual ${residualM.toFixed(2)} m exceeds ${GEO_RESIDUAL_M} m.`));
       return false;
     }
@@ -165,6 +185,7 @@ export function checkDeliveredFiles(course: CoursePackage, read: (file: string) 
 }
 
 function voidApprovals(course: CoursePackage, hole: HolePackage, recordedSha: string) {
+  course.plateApprovals = (course.plateApprovals ?? []).filter((item) => !(item.hole === hole.hole && item.sha256 === recordedSha));
   if (hole.georef?.visualApprovalSha256 === recordedSha) hole.georef.visualApprovalSha256 = null;
   if (hole.georef?.geographicApprovalSha256 === recordedSha) hole.georef.geographicApprovalSha256 = null;
   if (course.approval.visual?.assetSha256 === recordedSha) course.approval.visual = { ...course.approval.visual, assetSha256: null };
@@ -230,7 +251,7 @@ export function validateCourse(course: CoursePackage): ValidationReport {
       if (image.view === 'cinematic' && hole.georef?.bindsToImageSha256 === image.sha256) {
         push(issue('A07', 'error', where, 'A cinematic plate cannot be the measurement image.'));
       }
-      for (const ref of image.provenanceRef) {
+      for (const ref of new Set([...image.provenanceRef, ...(image.ai?.derivedFrom ?? [])])) {
         const source = course.provenance.find((item) => item.id === ref);
         if (!source) push(issue('V08', 'error', where, `provenanceRef ${ref} is missing.`));
         else if (source.rightsState === 'quarantined') {

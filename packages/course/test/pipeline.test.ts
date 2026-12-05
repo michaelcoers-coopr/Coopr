@@ -1,9 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { projectAffinePx } from '../src/package/affine';
+import { recordPlateApproval, publishApprovedCandidates } from '../src/package/approvals';
 import { sha256 } from '../src/package/hash';
 import { assertMastersOutsideRepo, resolveDelivery } from '../src/package/masters';
 import { playerCourse, reconcileDelivery } from '../src/package/persist';
@@ -43,6 +44,33 @@ function jpeg(color: string): Buffer {
 }
 
 describe('course factory phase 2', () => {
+  it('refuses quarantined or unknown ancestry before writing a master and retains permitted source IDs', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-source-gate-'));
+    try {
+      const course = addQuarantinedSource(applyScorecard(initCourse('custom', 'Custom'), card()), 'blocked', 'blocked.jpg', 'Not for generation.');
+      const input = { mastersDir: dir, assetId: 'new.jpg', bytes: Buffer.from('fixture'), hole: 1, view: 'cinematic' as const, deliveryFile: 'courses/custom/delivery/new.jpg', meta: { tool: 'test', promptId: 'test', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: ['blocked'] } };
+      for (const ref of ['blocked', 'unknown']) {
+        expect(() => importExternalPlate(course, { ...input, meta: { ...input.meta, derivedFrom: [ref] } })).toThrow(/quarantined|missing/);
+        expect(existsSync(join(dir, 'new.jpg'))).toBe(false);
+      }
+      const permitted = importExternalPlate(course, { ...input, meta: { ...input.meta, derivedFrom: ['custom-scorecard'] } });
+      expect(permitted.course.candidates[0]!.image.provenanceRef).toContain('custom-scorecard');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('gives custom delivery paths distinct JPEG filenames for each master', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-custom-delivery-'));
+    try {
+      for (const suffix of ['.png', '', '.JPEG']) {
+        const started = applyScorecard(initCourse('custom', 'Custom'), card());
+        const options = { mastersDir: dir, hole: 1, view: 'cinematic' as const, deliveryFile: `courses/custom/delivery/plate${suffix}`, meta: { tool: 'fixture', promptId: 'custom', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: [] } };
+        const a = importExternalPlate(started, { ...options, assetId: 'a.jpg', bytes: Buffer.from('master A') });
+        const b = importExternalPlate(a.course, { ...options, assetId: 'b.jpg', bytes: Buffer.from('master B') });
+        const paths = b.course.candidates.map((item) => item.image.file);
+        expect(new Set(paths).size).toBe(2);
+        expect(paths).toEqual([a.masterSha256, b.masterSha256].map((hash) => `courses/custom/delivery/plate-${hash.slice(0, 12)}.jpg`));
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
   it('keeps a draft private and ingests an offline card and extract', () => {
     const started = initCourse('pipeline-sample', 'Pipeline Sample');
     expect(started.public).toBe(false);
@@ -109,7 +137,8 @@ describe('course factory phase 2', () => {
         { name: 'fairway', lat: 47.119, lng: -122.242, expectedPx: [8, 60], usedInFit: false, independent: true, source: 'survey' },
         { name: 'marker', lat: 47.122, lng: -122.238, expectedPx: [40, 30], usedInFit: false, independent: true, source: 'survey' },
       ];
-      const hole = registerControls(tactical.course.holes[0]!, tactical.masterSha256, controls, {
+      const approved = publishApprovedCandidates(recordPlateApproval(tactical.course, { hole: 1, view: 'tactical', gate: 'visual', by: 'fixture', date: '2026-12-04', note: 'test only' }));
+      const hole = registerControls(approved.holes[0]!, tactical.masterSha256, controls, {
         widthPx: 64, heightPx: 96, center: { lat: 47.12, lng: -122.24 }, matrix: { m00: 1, m01: 0, m10: 0, m11: 1 },
       });
       expect(hole.georef?.humanAlignment).toBe(false);
@@ -117,7 +146,7 @@ describe('course factory phase 2', () => {
       expect(hole.georef?.controlPoints).toHaveLength(controls.length);
       const empty = registerControls(tactical.course.holes[0]!, tactical.masterSha256, [], null);
       expect(empty.georef).toBeNull();
-      const packaged = JSON.parse(JSON.stringify(tactical.course)) as typeof tactical.course;
+      const packaged = JSON.parse(JSON.stringify(approved)) as typeof tactical.course;
       packaged.holes[0] = hole;
       const report = validateCourse(packaged);
       expect(report.holes[0]!.geographicOverlays).toBe(false);
@@ -166,6 +195,8 @@ describe('course factory phase 2', () => {
       expect(sha256(readFileSync(masterA))).toBe(masterBefore);
       const oversized = spawnSync('python3', [script, masterA, join(dir, 'big.jpg'), join(dir, 'big-thumb.jpg'), join(dir, 'big-report.json'), '10']);
       expect(oversized.status).toBe(2);
+      writeFileSync(firstB.delivery, jpeg('90, 80, 70'));
+      expect(() => run(masterB, 'hole-b')).toThrow(/checksum mismatch/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -199,10 +230,10 @@ describe('course factory phase 2', () => {
       });
       const { course, issues } = reconcileDelivery(imported.course, assembled);
       expect(issues.filter((item) => item.scope.includes('cinematic'))).toEqual([]);
-      expect(course.holes[0]!.images.cinematic?.aiGenerated).toBe(true);
+      expect(course.candidates[0]!.image.aiGenerated).toBe(true);
       const report = validateCourse(course);
       expect(report.holes[0]!.geographicOverlays).toBe(false);
-      expect(renderImageModule([course])).toContain('high-cedars:1:cinematic');
+      expect(renderImageModule([course])).not.toContain('high-cedars:1:cinematic');
       expect(renderImageModule([playerCourse(course, assembled)])).not.toContain('high-cedars:1:cinematic');
       expect(renderRegistryModule([course])).toContain('"allowOverlays": false');
     } finally {

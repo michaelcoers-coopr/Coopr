@@ -9,8 +9,8 @@
   },
   {
     "id": "high-cedars",
-    "version": "1.0.4",
-    "contentHash": "79d18df6cb412b4aa1ea6db434b5f862dfac9835e19e3e8f2ae478792f41f052",
+    "version": "1.0.5",
+    "contentHash": "792d4bb20b935af6257e32ab59218b9a2c3290865590ff25b77352fa1840f9d2",
     "status": "shipped",
     "public": true,
     "synthetic": false

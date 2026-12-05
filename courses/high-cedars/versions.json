@@ -21,5 +21,9 @@
     "version": "1.0.4",
     "contentHash": "79d18df6cb412b4aa1ea6db434b5f862dfac9835e19e3e8f2ae478792f41f052",
     "note": "Adds the OpenGolfAPI provenance for the separate pilot copy. The hole card stays the 2019 card. JPEGs unchanged."
+  },
+  {
+    "version": "1.0.5",
+    "contentHash": "792d4bb20b935af6257e32ab59218b9a2c3290865590ff25b77352fa1840f9d2"
   }
 ]

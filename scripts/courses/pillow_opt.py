@@ -36,6 +36,12 @@ def main() -> int:
     if sidecar.exists() and delivery.exists() and thumb.exists():
         previous = json.loads(sidecar.read_text())
         if previous.get("masterSha256") == master_sha and previous.get("recipe") == RECIPE:
+            if sha256(delivery) != previous.get("deliverySha256") or sha256(thumb) != previous.get("thumbSha256"):
+                print("Cached derivative checksum mismatch; restore verified files before optimizing.", file=sys.stderr)
+                return 2
+            if delivery.stat().st_size > max_bytes:
+                print(f"Cached derivative exceeds {max_bytes} bytes.", file=sys.stderr)
+                return 2
             with Image.open(delivery) as existing:
                 width, height = existing.size
             report_path.write_text(json.dumps({
@@ -53,9 +59,10 @@ def main() -> int:
     delivery.parent.mkdir(parents=True, exist_ok=True)
     thumb.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(master) as source:
+        is_jpeg = source.format == "JPEG"
         plate, scale = fit_box(source)
         small, _thumb_scale = fit_box(source, 270, 480)
-    if scale == 1 and master.suffix.lower() in {'.jpg', '.jpeg'}:
+    if scale == 1 and is_jpeg:
         shutil.copyfile(master, delivery)
     else:
         plate.save(delivery, format="JPEG", quality=80, subsampling=2)

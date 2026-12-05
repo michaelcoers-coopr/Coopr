@@ -84,16 +84,30 @@ def main() -> int:
         lines.append(str(meta["note"]))
     elif not points:
         lines.append("No checkpoints were supplied. None were invented. Overlays stay off.")
-    height = plate.height + 28 + 16 * len(lines)
-    canvas = Image.new("RGB", (max(plate.width, 720), height), WHITE)
+    width = max(plate.width, 720)
+    # Measure actual glyph widths, including uninterrupted asset hashes.
+    wrapped = []
+    measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    for line in lines:
+        current = ""
+        for char in str(line):
+            if current and measure.textlength(current + char, font=FONT) > width - 16:
+                wrapped.append(current)
+                current = ""
+            current += char
+        wrapped.append(current)
+    bbox = FONT.getbbox("Agjp")
+    line_height = max(22, bbox[3] - min(0, bbox[1]) + 6)
+    height = plate.height + 28 + line_height * len(wrapped)
+    canvas = Image.new("RGB", (width, height), WHITE)
     canvas.paste(plate, (0, 0))
     ink = ImageDraw.Draw(canvas)
     ink.rectangle((canvas.width - 280, 8, canvas.width - 8, 36), fill=banner_color)
     ink.text((canvas.width - 270, 14), banner[:28], fill=NAVY if status == "approved" else WHITE, font=FONT)
     y = plate.height + 8
-    for line in lines:
+    for line in wrapped:
         ink.text((8, y), line, fill=NAVY, font=FONT)
-        y += 16
+        y += line_height
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out, format="PNG")
     print(hashlib.sha256(out.read_bytes()).hexdigest())

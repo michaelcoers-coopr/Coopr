@@ -40,8 +40,9 @@ describe('imported plates survive courses:build', () => {
       run(['scripts/courses/pipeline-cli.ts', 'import-ai', 'high-cedars', '--root', courses, '--masters', masters, '--hole', '1', '--view', 'cinematic', '--file', join(plates, 'hole-01-cinematic.jpg'), '--meta', metaPath]);
       run(['scripts/courses/pipeline-cli.ts', 'import-ai', 'high-cedars', '--root', courses, '--masters', masters, '--hole', '1', '--view', 'cinematic', '--file', join(plates, 'hole-01-cinematic.jpg'), '--meta', metaPath]);
       const restamped = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
-      const cinematic = restamped.holes[0]!.images.cinematic!;
-      const delivery = readFileSync(join(courses, 'high-cedars/delivery/hole-01-cinematic.jpg'));
+      expect(restamped.candidates).toHaveLength(1);
+      const cinematic = restamped.candidates[0]!.image;
+      const delivery = readFileSync(join(work, cinematic.file));
       expect(cinematic.width).toBeGreaterThan(0);
       expect(cinematic.height).toBeGreaterThan(0);
       expect(cinematic.sha256).toBe(sha256(delivery));
@@ -50,13 +51,11 @@ describe('imported plates survive courses:build', () => {
       run(['scripts/courses/build.ts', '--root', courses]);
       const hidden = readFileSync(join(work, 'apps/mobile/src/courses/generated/images.ts'), 'utf8');
       expect(hidden).not.toContain('high-cedars:1:cinematic');
-      const report = readFileSync(join(courses, 'high-cedars/validation-report.json'), 'utf8');
-      expect(report).toContain('V-unapproved');
       const published = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
-      expect(published.provenance.some((item) => item.id === 'high-cedars-cinematic-import')).toBe(true);
+      expect(published.candidates).toHaveLength(3);
       for (const hole of [0, 1, 2]) {
-        const plate = published.holes[hole]!.images.cinematic!;
-        expect(plate.provenanceRef).toContain('high-cedars-cinematic-import');
+        const plate = published.candidates.find((item) => item.hole === hole + 1)!.image;
+        expect(published.provenance.some((item) => plate.provenanceRef.includes(item.id))).toBe(true);
         expect(plate.aiGenerated).toBe(true);
       }
       run(['scripts/courses/approve.ts', 'high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--visual', '--by', 'mike', '--note', 'accepted for the test', '--date', '2026-12-04']);

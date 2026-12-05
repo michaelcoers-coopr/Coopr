@@ -1,0 +1,441 @@
+{
+  "dossierVersion": "1.0.0",
+  "disclaimer": "Structural validity does not establish factual accuracy, geographic approval, or commercial-use rights.",
+  "research": {
+    "date": "1970-01-01",
+    "timezone": "America/Los_Angeles",
+    "repoCommit": "REPLACE-ME",
+    "notes": "Empty skeleton. Replace every null value, the stub source, and the 1970-01-01 date. This file is not a real course dossier."
+  },
+  "sources": [
+    {
+      "id": "src-REPLACE-ME",
+      "kind": "secondary",
+      "title": "Replace this source before use",
+      "retrieved": "1970-01-01",
+      "notes": "Stub only. Add primary_document, primary_dataset, or acquired_file sources as evidence is gathered."
+    }
+  ],
+  "identity": {
+    "name": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "courseKey": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "country": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "locality": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "region": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "latitude": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "longitude": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "holeCount": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    },
+    "par": {
+      "value": null,
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Replace this skeleton value and source before use."
+    }
+  },
+  "scorecards": [
+    {
+      "id": "scorecard-1",
+      "label": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "edition": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "url": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "usedByPackage": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "rights": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "attribution": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "evidenceQuality": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      }
+    }
+  ],
+  "teeConfigurations": [
+    {
+      "key": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "name": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "totalYards": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      }
+    }
+  ],
+  "officialRatings": [],
+  "aerialSources": [
+    {
+      "id": "aerial-1",
+      "productName": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "datasetId": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "url": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "acquiredDate": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "retrievedDate": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "resolution": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "coverage": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "rights": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "attribution": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "inPackageProvenance": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "usableForShipping": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "evidenceQuality": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      }
+    }
+  ],
+  "elevationAndLidar": [
+    {
+      "id": "elev-1",
+      "productName": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "datasetId": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "retrievedDate": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "resolution": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "coverage": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "rights": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "attribution": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "inPackageProvenance": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "evidenceQuality": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      }
+    }
+  ],
+  "geometrySources": [
+    {
+      "id": "geom-1",
+      "productName": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "datasetId": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "retrievedDate": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "coverage": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "rights": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "attribution": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "inPackageProvenance": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      },
+      "evidenceQuality": {
+        "value": null,
+        "sourceRefs": [
+          "src-REPLACE-ME"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "Replace this skeleton value and source before use."
+      }
+    }
+  ],
+  "conflicts": [],
+  "missing": [
+    {
+      "id": "missing-1",
+      "what": "Describe the gap",
+      "whyItMatters": "Replace",
+      "sourceRefs": [
+        "src-REPLACE-ME"
+      ]
+    }
+  ]
+}
