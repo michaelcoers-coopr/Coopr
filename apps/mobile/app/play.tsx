@@ -17,7 +17,6 @@ import {
   displayToYards,
   formatDistance,
   distanceYards,
-  gpsPreset,
   greenTargets,
   greenYardsFrom,
   holeOverlay,
@@ -588,15 +587,13 @@ export default function PlayScreen() {
   }, [currentHole, heroBase, reduceMotion]);
 
   useEffect(() => {
-    const geometry = holeOverlay(pilot.features, pilot.record.scorecard, currentHole);
-    const ring = geometry.green?.rings[0] ?? null;
     return subscribeGps((fix) => {
       setPlayer((current) => {
         if (fix == null) return current == null ? current : null;
         if (current && current.lat === fix.lat && current.lon === fix.lon) return current;
         return fix;
       });
-    }, (stored) => (typeof stored === 'string' ? gpsPreset(stored, geometry.line, ring) : stored));
+    });
   }, [currentHole]);
 
   useEffect(() => {

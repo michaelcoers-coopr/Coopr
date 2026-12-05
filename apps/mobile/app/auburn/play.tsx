@@ -232,7 +232,6 @@ export default function AuburnPlay() {
         onTee={() => setTeesOpen(true)}
         onHome={goHome}
         onAsk={() => talk.open()}
-        onTools={() => { saveAuburnOpen({ hole: holeNumber, tee, strokes }); if (!deviceSaveFailed()) router.push('/play'); }}
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
