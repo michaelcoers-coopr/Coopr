@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   holeMeta: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
   chips: { position: 'absolute', left: 12, right: 12, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between' },
   chip: { minWidth: 56, minHeight: 56, maxWidth: 148, borderRadius: 18, paddingHorizontal: 14, backgroundColor: 'rgba(11,31,58,0.78)', alignItems: 'center', justifyContent: 'center' },
-  chipKicker: { color: 'rgba(255,255,255,0.7)', fontFamily: font.family, fontSize: 10, fontWeight: '700' },
+  chipKicker: { color: colors.white, fontFamily: font.family, fontSize: 10, fontWeight: '700' },
   chipText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
   yard: { position: 'absolute', left: 0, right: 0, bottom: 168, zIndex: 3, alignItems: 'center' },
   yardScrim: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(4,10,24,0.88)' },
