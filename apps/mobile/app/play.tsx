@@ -249,6 +249,8 @@ export default function PlayScreen() {
     manualYards,
     setManualYards,
     holes,
+    sharedRound,
+    adoptPersonalRound,
     setStrokes,
     score,
     tagShot,
@@ -265,23 +267,28 @@ export default function PlayScreen() {
   } = useLocalStore();
   const hole = pilot.quality.find((item) => item.holeNumber === currentHole);
   const bridged = useRef(false);
+  const adopting = useRef<{ hole: number; strokes: Array<number | null> } | null>(null);
   useEffect(() => {
     if (bridged.current) return;
     bridged.current = true;
-    const next = shareHighCedarsRound(readHighCedarsOpen(), { hole: currentHole, strokes: holes });
+    const next = shareHighCedarsRound(readHighCedarsOpen(), { hole: currentHole, strokes: holes, sharedRound });
     if (!next) return;
     saveHighCedarsOpen(next);
-    next.strokes.forEach((value, index) => {
-      if ((holes[index] ?? null) !== value) setStrokes(index + 1, value);
-    });
-    if (next.hole !== currentHole) setCurrentHole(next.hole);
+    const adopted = readHighCedarsOpen()!;
+    adopting.current = adopted;
+    adoptPersonalRound(adopted);
   }, [currentHole, holes, setCurrentHole, setStrokes]);
   useEffect(() => {
     if (!bridged.current) return;
+    if (adopting.current) {
+      const expected = adopting.current;
+      if (currentHole !== expected.hole || holes.some((value, index) => value !== expected.strokes[index])) return;
+      adopting.current = null;
+    }
     const open = readHighCedarsOpen();
     if (!open && holes.every((value) => value == null)) return;
-    saveHighCedarsOpen({ hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: open?.id ?? `high-cedars-${Date.now()}` });
-  }, [currentHole, holes]);
+    saveHighCedarsOpen({ hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: sharedRound?.id ?? open?.id ?? `high-cedars-${Date.now()}`, revision: sharedRound?.revision });
+  }, [currentHole, holes, sharedRound]);
   const [player, setPlayer] = useState<LatLon | null>(null);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);

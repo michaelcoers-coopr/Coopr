@@ -1,3 +1,4 @@
+import { parseRoundIdentity, type RoundIdentity } from './round-revision';
 import type { EnvironmentName } from '@coopr/domain';
 import type { WedgeLength } from '@coopr/engine';
 
@@ -71,6 +72,7 @@ export const EMPTY_PUTTS = Array.from({ length: 18 }, () => null) as Array<numbe
 
 export interface RoundSave {
   version: 1;
+  sharedRound?: RoundIdentity;
   holes: Array<number | null>;
   currentHole: number;
   manualYards: Record<string, number>;
@@ -319,6 +321,7 @@ export function parseRoundSave(raw: string | null): RoundSave | null {
   if (row.unit !== 'yd' && row.unit !== 'm') return null;
   return {
     version: 1,
+    ...(parseRoundIdentity(row.sharedRound) ? { sharedRound: parseRoundIdentity(row.sharedRound) } : {}),
     holes,
     currentHole,
     manualYards: yardsOf(row.manualYards),

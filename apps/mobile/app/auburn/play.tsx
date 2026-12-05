@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -186,14 +186,16 @@ export default function AuburnPlay() {
       <View style={styles.root}>
         <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
         <FittedCover source={auburnRender(18)} label="Auburn, 18th hole" />
-        <View style={[styles.summaryWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
+            <ScrollView style={styles.recapScroll}>
             <Text style={[styles.summaryTitle, { fontFamily: display }]}>AUBURN</Text>
             <Text style={[styles.gross, { fontFamily: display }]}>{recap.gross == null ? '—' : String(recap.gross)}</Text>
             <Text style={styles.note}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} holes`}</Text>
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}
+            </ScrollView>
             <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.finish}>
               <Text style={styles.finishText}>Exit</Text>
             </Pressable>
@@ -334,7 +336,8 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   teeHit: { minHeight: 56, justifyContent: 'center' },
   summaryWrap: { flex: 1, justifyContent: 'flex-end', padding: 16 },
-  summary: { backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
+  recapScroll: { flexShrink: 1 },
+  summary: { flexShrink: 1, backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
   summaryTitle: { color: colors.white, fontSize: 56, lineHeight: 56 },
   gross: { color: colors.white, fontSize: 64, lineHeight: 66 },
   sub: { color: colors.white, fontFamily: font.family, fontSize: 16, marginBottom: 8 },

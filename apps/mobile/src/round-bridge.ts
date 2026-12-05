@@ -1,3 +1,4 @@
+import { validRoundRevision, type RoundIdentity } from './round-revision';
 import type { HighCedarsTee } from '@coopr/course';
 
 export interface SharedRound {
@@ -6,17 +7,26 @@ export interface SharedRound {
   strokes: Array<number | null>;
   /** Stable for the life of the round so a second finish does not archive a copy. */
   id?: string;
+  revision?: number;
 }
 
 /**
- * One High Cedars round for both hole screens. A score already on the open
- * round is kept. A blank is filled from the other screen. Nothing here starts
- * a second saved round.
+ * Versioned copies preserve intentional blanks and recover whichever write
+ * succeeded most recently for the same round. Old unversioned saves retain
+ * the historical adoption merge until their next edit.
  */
 export function shareHighCedarsRound(
   open: SharedRound | null,
-  play: { hole: number; strokes: readonly (number | null)[] },
+  play: { hole: number; strokes: readonly (number | null)[]; sharedRound?: RoundIdentity },
 ): SharedRound | null {
+  const legacy = play.sharedRound;
+  // Revisions compare edits only within the same round. A different legacy ID
+  // cannot replace the current device round, even if its counter is larger.
+  if (open?.id && legacy && open.id !== legacy.id) return { ...open, strokes: [...open.strokes] };
+  if (legacy && (!open || !validRoundRevision(open.revision) || legacy.revision > open.revision)) {
+    return { hole: play.hole, tee: legacy.tee, strokes: [...play.strokes], id: legacy.id, revision: legacy.revision };
+  }
+  if (open?.id && validRoundRevision(open.revision)) return { ...open, strokes: [...open.strokes] };
   const openHas = open?.strokes.some((value) => value != null) ?? false;
   const playHas = play.strokes.some((value) => value != null);
   if (!openHas && !playHas) return null;
