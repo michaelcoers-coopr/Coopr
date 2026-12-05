@@ -123,7 +123,8 @@ function writeSheet(course: CoursePackage, holeNumber: number, view: ImageryView
   const candidate = (course.candidates ?? []).find((item) => item.hole === holeNumber && item.view === view && item.image.file === imageFile);
   const image = candidate?.image ?? hole.images[view];
   const rendered = image && image.width > 0 && image.height > 0 ? { width: image.width, height: image.height } : undefined;
-  const points = reviewPoints(hole, view, rendered);
+  const matchingGeoref = image && hole.georef?.bindsToImageSha256 === image.sha256;
+  const points = matchingGeoref ? reviewPoints(hole, view, rendered) : [];
   const sha = image?.sha256 ?? 'unknown';
   const status = candidate?.state === 'rejected' ? 'rejected' : image && plateVisuallyApproved(course, holeNumber, view, image.sha256) ? 'approved' : 'pending';
   const stem = `hole-${String(holeNumber).padStart(2, '0')}-${view}-${sha.slice(0, 12)}`;
@@ -136,7 +137,7 @@ function writeSheet(course: CoursePackage, holeNumber: number, view: ImageryView
     status,
     points,
     result: status,
-    note: view === 'cinematic' ? 'no georef, illustrative' : `Pixel space: rendered delivery ${rendered?.width ?? 'georef'}x${rendered?.height ?? 'georef'}. Residuals are in that space.`,
+    note: view === 'cinematic' ? 'no georef, illustrative' : !matchingGeoref ? 'No registration bound to this image. Alignment has not been evaluated.' : `Pixel space: rendered delivery ${rendered?.width ?? 'georef'}x${rendered?.height ?? 'georef'}. Residuals are in that space.`,
     pixelSpace: rendered ?? null,
   }, null, 2));
   const digest = execFileSync('python3', [join(root, 'scripts/courses/review_sheet.py'), outputFile(imageFile), sheet, metaPath], { encoding: 'utf8' }).trim();

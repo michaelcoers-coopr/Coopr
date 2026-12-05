@@ -89,7 +89,7 @@ def is_factual(obj: Any) -> bool:
 
 
 def calendar_ok(year: int, month: int, day: int) -> bool:
-    if not (1 <= month <= 12 and 1 <= day <= 31):
+    if not (1 <= year <= 9999 and 1 <= month <= 12 and 1 <= day <= 31):
         return False
     lengths = [31, 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
     return day <= lengths[month - 1]
@@ -109,6 +109,9 @@ def iso_date_valid(text: str) -> bool:
     if ISO_DATETIME.match(text):
         hour, minute, second = int(m.group(4)), int(m.group(5)), int(m.group(6))
         if not (0 <= hour <= 23 and 0 <= minute <= 59 and 0 <= second <= 60):
+            return False
+        zone = m.group(7)
+        if zone != "Z" and not (int(zone[1:3]) <= 23 and int(zone[4:6]) <= 59):
             return False
     return True
 
@@ -292,7 +295,7 @@ def count_status(doc: Any) -> Counter[str]:
 
 def validate_one(path: Path, schema: dict[str, Any]) -> tuple[bool, list[str], Counter[str]]:
     try:
-        from jsonschema import Draft202012Validator
+        from jsonschema import Draft202012Validator, FormatChecker
         from jsonschema.exceptions import SchemaError
     except ImportError:
         print(
@@ -308,7 +311,7 @@ def validate_one(path: Path, schema: dict[str, Any]) -> tuple[bool, list[str], C
         raise SystemExit(f"internal schema is invalid: {exc}") from exc
 
     doc = load_json(path)
-    validator = Draft202012Validator(schema)
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
     for err in sorted(validator.iter_errors(doc), key=lambda e: list(e.absolute_path)):
         messages.append(format_jsonschema_error(err))
 

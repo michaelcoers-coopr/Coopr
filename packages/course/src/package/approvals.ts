@@ -110,7 +110,7 @@ export function listPlateApprovals(course: CoursePackage): { approvals: PlateApp
   return { approvals, candidates };
 }
 
-/** Publication step. An approved candidate becomes the live plate. A pending or rejected one does not. */
+/** Publish the newest visually approved candidate for each hole/view. */
 export function publishApprovedCandidates(course: CoursePackage): CoursePackage {
   const next = JSON.parse(JSON.stringify(course)) as CoursePackage;
   const chosen = new Map<string, PlateCandidate>();
@@ -131,6 +131,12 @@ export function publishApprovedCandidates(course: CoursePackage): CoursePackage 
   }
   next.candidates = (next.candidates ?? []).filter((candidate) => {
     const hole = next.holes.find((item) => item.hole === candidate.hole);
+    const published = chosen.get(`${candidate.hole}:${candidate.view}`);
+    // Consume approved competitors together, so another build cannot revert to an
+    // older selection. Keep their approval history and files, plus all candidates
+    // still awaiting review or explicitly rejected.
+    if (published && hole?.images[candidate.view]?.sha256 === published.sha256 &&
+        candidate.state === 'pending' && plateVisuallyApproved(next, candidate.hole, candidate.view, candidate.sha256)) return false;
     return hole?.images[candidate.view]?.sha256 !== candidate.sha256;
   });
   return next;

@@ -96,6 +96,25 @@ function jpeg(color: string): Buffer {
 const meta = { tool: 'ChatGPT', promptId: 'fixture', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: [] as string[] };
 
 describe('approval lifecycle', () => {
+  it('consumes competing approvals once while retaining pending, rejected, and approval history', () => {
+    let course = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'fixture');
+    course.candidates = ['b', 'c', 'd', 'e'].map((id) => ({
+      hole: 1, view: 'cinematic', sha256: id.repeat(64), state: id === 'e' ? 'rejected' : 'pending',
+      image: { ...course.holes[0]!.images.cinematic!, sha256: id.repeat(64), file: `${id}.jpg` },
+    }));
+    for (const id of ['b', 'c', 'e']) course.plateApprovals.push({
+      ...course.plateApprovals[0]!, sha256: id.repeat(64), baseline: false,
+    });
+    const published = publishApprovedCandidates(course);
+    expect(published.holes[0]!.images.cinematic!.sha256).toBe('c'.repeat(64));
+    expect(published.candidates.map((item) => item.sha256)).toEqual(['d'.repeat(64), 'e'.repeat(64)]);
+    expect(published.plateApprovals).toEqual(course.plateApprovals);
+    expect(publishApprovedCandidates(publishApprovedCandidates(published))).toEqual(published);
+    // A still-unreviewed candidate can intentionally be approved and published later.
+    const approvedLater = recordPlateApproval(published, { hole: 1, view: 'cinematic', gate: 'visual', sha256: 'd'.repeat(64), by: 'test', note: 'later selection', date: '2026-12-04' });
+    expect(publishApprovedCandidates(approvedLater).holes[0]!.images.cinematic!.sha256).toBe('d'.repeat(64));
+  });
+
   it('keeps an approved plate live through a pending import, a rejection, and a published replacement', () => {
     const masters = mkdtempSync(join(tmpdir(), 'coopr-approval-masters-'));
     const started = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'Shipped Auburn illustration. Approved baseline.');

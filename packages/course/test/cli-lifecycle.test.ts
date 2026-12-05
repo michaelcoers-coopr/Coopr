@@ -99,6 +99,30 @@ describe('public course CLI', () => {
         const stem = `hole-01-cinematic-${sha256(readFileSync(file)).slice(0, 12)}`;
         expect(JSON.parse(readFileSync(join(courses, 'high-cedars/review', `${stem}.json`), 'utf8')).status).toBe('rejected');
       }
+      // Approve two replacements before a build. Rebuilds must keep the newest.
+      const fileF = jpeg(work, 'f.jpg', '150, 160, 170');
+      const fileG = jpeg(work, 'g.jpg', '180, 190, 200');
+      for (const file of [fileF, fileG]) {
+        run('courses:import-ai', [...common, '--file', file]);
+        run('courses:approve', ['high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--visual', '--by', 'test', '--date', '2026-12-04']);
+      }
+      run('courses:build', ['--root', courses]);
+      const published = readFileSync(join(courses, 'high-cedars/package.json'), 'utf8');
+      expect(JSON.parse(published).holes[0].images.cinematic.sha256).toBe(sha256(readFileSync(fileG)));
+      for (let i = 0; i < 2; i++) {
+        run('courses:build', ['--root', courses]);
+        expect(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')).toBe(published);
+      }
+      // A replacement tactical image must not borrow the live image's checkpoints.
+      run('courses:import-ai', ['high-cedars', '--root', courses, '--masters', masters, '--hole', '1', '--view', 'tactical', '--meta', meta, '--file', fileF]);
+      const tacticalPackage = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
+      const tactical = tacticalPackage.candidates.find((item) => item.view === 'tactical')!;
+      expect(tacticalPackage.holes[0]!.georef?.controlPoints.length).toBeGreaterThan(0);
+      expect(tactical.sha256).not.toBe(tacticalPackage.holes[0]!.georef?.bindsToImageSha256);
+      const tacticalSheet = JSON.parse(readFileSync(join(courses, 'high-cedars/review', `hole-01-tactical-${tactical.sha256.slice(0, 12)}.json`), 'utf8'));
+      expect(tacticalSheet.points).toEqual([]);
+      expect(tacticalSheet.status).toBe('pending');
+      expect(tacticalSheet.note).toContain('Alignment has not been evaluated');
     } finally {
       rmSync(work, { recursive: true, force: true });
       rmSync(masters, { recursive: true, force: true });

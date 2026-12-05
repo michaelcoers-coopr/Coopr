@@ -63,6 +63,13 @@ function voidBound(hole: HolePackage, sha: string, view: ImageryView) {
 export function reconcileDelivery(previous: CoursePackage | null, assembled: CoursePackage): { course: CoursePackage; issues: ValidationIssue[] } {
   if (!previous) return { course: assembled, issues: [] };
   const course = JSON.parse(JSON.stringify(assembled)) as CoursePackage;
+  // Retain source history even after its candidate is consumed or replaced.
+  // Appending it before active/candidate reconciliation also keeps rebuild order stable.
+  for (const source of previous.provenance) {
+    if (!course.provenance.some((item) => item.id === source.id)) {
+      course.provenance.push(JSON.parse(JSON.stringify(source)) as SourceRights);
+    }
+  }
   const issues: ValidationIssue[] = [];
   const changed = new Set<string>();
   for (const hole of course.holes) {
