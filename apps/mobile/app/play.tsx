@@ -260,6 +260,7 @@ export default function PlayScreen() {
     debriefs,
     setDebrief,
     putts,
+    penalties,
     setPutts,
     marks,
     recordMark,
@@ -270,11 +271,11 @@ export default function PlayScreen() {
   const selectedTee = sharedRound?.tee ?? readHighCedarsOpen()?.tee ?? 'white';
   const selectedTeeLabel = `${selectedTee.charAt(0).toUpperCase()}${selectedTee.slice(1)} tees`;
   const bridged = useRef(false);
-  const adopting = useRef<{ hole: number; strokes: Array<number | null> } | null>(null);
+  const adopting = useRef<{ hole: number; strokes: Array<number | null>; putts?: Array<number | null>; penalties?: Array<number | null> } | null>(null);
   useEffect(() => {
     if (bridged.current) return;
     bridged.current = true;
-    const next = shareHighCedarsRound(readHighCedarsOpen(), { hole: currentHole, strokes: holes, sharedRound });
+    const next = shareHighCedarsRound(readHighCedarsOpen(), { hole: currentHole, strokes: holes, putts, penalties, sharedRound });
     if (!next) return;
     saveHighCedarsOpen(next);
     const adopted = readHighCedarsOpen()!;
@@ -286,12 +287,13 @@ export default function PlayScreen() {
     if (adopting.current) {
       const expected = adopting.current;
       if (currentHole !== expected.hole || holes.some((value, index) => value !== expected.strokes[index])) return;
+      if (putts.some((value, index) => value !== (expected.putts?.[index] ?? null)) || penalties.some((value, index) => value !== (expected.penalties?.[index] ?? null))) return;
       adopting.current = null;
     }
     const open = readHighCedarsOpen();
-    if (!open && holes.every((value) => value == null)) return;
-    saveHighCedarsOpen({ hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: sharedRound?.id ?? open?.id ?? `high-cedars-${Date.now()}`, revision: sharedRound?.revision });
-  }, [currentHole, holes, sharedRound]);
+    if (!open && holes.every((value) => value == null) && putts.every((value) => value == null) && penalties.every((value) => value == null)) return;
+    saveHighCedarsOpen({ putts: [...putts], penalties: [...penalties], hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: sharedRound?.id ?? open?.id ?? `high-cedars-${Date.now()}`, revision: sharedRound?.revision });
+  }, [currentHole, holes, putts, penalties, sharedRound]);
   const [player, setPlayer] = useState<LatLon | null>(null);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -1097,7 +1099,7 @@ export default function PlayScreen() {
   const heroSize = heroDigits >= 4 ? 64 : heroDigits >= 3 ? 84 : 112;
   const playsLikeText =
     playsLikeYards != null && shotRaw != null && Math.round(playsLikeYards) !== Math.round(shotRaw)
-      ? `PLAYS LIKE ${formatDistance(playsLikeYards, unit)}`
+      ? `PLAYS LIKE ${formatDistance(playsLikeYards, unit)} · Estimated`
       : null;
   const figure = clubFigure(playsLikeYards, shotRaw, player != null);
   const detail = clubDetail({
@@ -1284,7 +1286,7 @@ export default function PlayScreen() {
         {player == null ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={manual == null ? 'Waiting for GPS, or tap to set your position' : `Shot yards${playsLikeText ? `, ${playsLikeText}` : ''}`}
+            accessibilityLabel={manual == null ? 'Waiting for GPS, or tap to set your position' : `Manual ${formatDistance(manual, unit)} ${unit === 'yd' ? 'yards' : 'meters'}${playsLikeText ? `, ${playsLikeText}` : ''}`}
             delayLongPress={450}
             onPress={() => {
               setOverrideDraft(manual == null ? '' : formatDistance(manual, unit));
@@ -1302,7 +1304,7 @@ export default function PlayScreen() {
                 keyboardType="decimal-pad"
                 autoFocus
                 style={[styles.heroInput, { fontFamily: display }]}
-                accessibilityLabel="Manual yards"
+                accessibilityLabel={unit === 'yd' ? 'Manual yards' : 'Manual meters'}
                 onBlur={() => {
                   const accepted = acceptShotYards(Number(overrideDraft));
                   if (typeof accepted === 'number') setManualYards(hole.holeNumber, displayToYards(accepted, unit));
@@ -1312,22 +1314,22 @@ export default function PlayScreen() {
             ) : (
               <Text style={[styles.heroNum, { fontFamily: display, fontSize: heroSize, lineHeight: heroSize * 0.86 }]}>{heroText === '' ? '—' : heroText}</Text>
             )}
-            <Text style={styles.heroCap}>{unit === 'yd' ? 'YARDS TO GREEN' : 'METERS TO GREEN'}</Text>
+            <Text style={styles.heroCap}>{manual == null ? (unit === 'yd' ? 'YARDS TO GREEN' : 'METERS TO GREEN') : (unit === 'yd' ? 'MANUAL YARDS' : 'MANUAL METERS')}</Text>
             {manual == null ? <Text style={styles.fbInvite}>Waiting for GPS · tap to set position</Text> : null}
           </Pressable>
         ) : (
-          <View pointerEvents="none" accessibilityLabel={playsLikeText ? `${heroText} yards to the green. ${playsLikeText}` : undefined}>
+          <View pointerEvents="none" accessibilityLabel={`GPS ${heroText || 'unavailable'} ${unit === 'yd' ? 'yards' : 'meters'} to the green · Estimated${playsLikeText ? `. ${playsLikeText}` : ''}`}>
             <Text style={[styles.heroNum, { fontFamily: display, fontSize: heroSize, lineHeight: heroSize * 0.86 }]}>{heroText === '' ? '—' : heroText}</Text>
-            <Text style={styles.heroCap}>{unit === 'yd' ? 'YARDS TO GREEN' : 'METERS TO GREEN'}</Text>
+            <Text style={styles.heroCap}>{unit === 'yd' ? 'GPS YARDS · ESTIMATED' : 'GPS METERS · ESTIMATED'}</Text>
           </View>
         )}
         {ground ? (
           <View
             pointerEvents="none"
             style={styles.fbLine}
-            accessibilityLabel={`Front ${formatDistance(ground.frontYards, unit)}, back ${formatDistance(ground.backYards, unit)}`}
+            accessibilityLabel={`Estimated front ${formatDistance(ground.frontYards, unit)}, back ${formatDistance(ground.backYards, unit)} ${unit === 'yd' ? 'yards' : 'meters'}`} 
           >
-            <Text style={styles.fbWord}>FRONT</Text>
+            <Text style={styles.fbWord}>EST. FRONT</Text>
             <Text style={[styles.fbNum, { fontFamily: display }]}>{formatDistance(ground.frontYards, unit)}</Text>
             <Text style={styles.fbDot}>·</Text>
             <Text style={styles.fbWord}>BACK</Text>
@@ -1340,7 +1342,7 @@ export default function PlayScreen() {
       {hazardYards != null ? (
         <View pointerEvents="box-none" style={[styles.hazardFloat, { top: insets.top + 210 }]}>
           <Glass radius={18} contentStyle={styles.hazardFill}>
-            <Text style={styles.hint}>{`Hazard ${formatDistance(hazardYards, unit)}`}</Text>
+            <Text style={styles.hint}>{`Hazard ${formatDistance(hazardYards, unit)} · Estimated`}</Text>
           </Glass>
         </View>
       ) : null}
@@ -1759,7 +1761,7 @@ const styles = StyleSheet.create({
   hudTop: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 4 },
   titleGap: { flex: 1 },
   thruRow: { minHeight: 20, justifyContent: 'center', paddingHorizontal: 4 },
-  statsPeek: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  statsPeek: { backgroundColor: '#0B1F3A', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   statsPeekCopy: { flex: 1, gap: 2 },
   thruWord: { color: '#FFFFFF', fontFamily: font.family, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 1.1 },
   statsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44, paddingRight: 4 },
@@ -1909,7 +1911,7 @@ const styles = StyleSheet.create({
   },
   waitHit: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6 },
   waitText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, fontWeight: font.semibold, textAlign: 'center' },
-  hint: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, textAlign: 'center' },
+  hint: { backgroundColor: '#0B1F3A', color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, textAlign: 'center' },
   chips: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4 },
   chip: {
     flexShrink: 1,
@@ -1930,7 +1932,7 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 12, right: 12, overflow: 'hidden' },
   sheetGlass: { flex: 1 },
   sheetFill: { flex: 1, minHeight: 0 },
-  grab: { paddingTop: 0, paddingHorizontal: 12, paddingBottom: 0, zIndex: 4 },
+  grab: { backgroundColor: '#0B1F3A', paddingTop: 0, paddingHorizontal: 12, paddingBottom: 0, zIndex: 4 },
   tipHit: { marginTop: 2 },
   tip: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, lineHeight: 18, fontWeight: font.semibold },
   tipLink: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, lineHeight: 18, fontWeight: font.semibold, textDecorationLine: 'underline' },
@@ -1944,13 +1946,13 @@ const styles = StyleSheet.create({
   unlock: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 22, fontWeight: font.medium, marginTop: 0 },
   sample: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, lineHeight: 18, fontWeight: font.semibold, fontVariant: ['tabular-nums'] },
   dim: { opacity: 0.55 },
-  kicker: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
+  kicker: { backgroundColor: '#0B1F3A', color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   details: { flex: 1, minHeight: 0, zIndex: 1 },
   scrollMask: {
     maskImage: `linear-gradient(to bottom, transparent, #000 ${SHEET_BALL_SCROLL_FADE}px, #000 calc(100% - ${SHEET_BALL_SCROLL_FADE_BOTTOM}px))`,
   } as unknown as ViewStyle,
-  heard: { paddingHorizontal: 16, paddingBottom: 4, gap: 4, zIndex: 1 },
-  detailsBody: { paddingHorizontal: 16, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 12 },
+  heard: { backgroundColor: '#0B1F3A', paddingHorizontal: 16, paddingBottom: 4, gap: 4, zIndex: 1 },
+  detailsBody: { backgroundColor: '#0B1F3A', paddingHorizontal: 16, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 12 },
   body: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24 },
   textHit: { minHeight: 56, justifyContent: 'center' },
   dock: { position: 'absolute', left: 12, right: 112, zIndex: 6, gap: 4 },
@@ -1969,7 +1971,7 @@ const styles = StyleSheet.create({
   savedWrap: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   saved: { minWidth: 200 },
   savedFill: { paddingVertical: 28, paddingHorizontal: 32, alignItems: 'center', gap: 4 },
-  savedTitle: { color: '#FFFFFF', fontFamily: font.family, fontSize: 40, lineHeight: 46, fontWeight: '700' },
+  savedTitle: { backgroundColor: '#0B1F3A', color: '#FFFFFF', fontFamily: font.family, fontSize: 40, lineHeight: 46, fontWeight: '700' },
   draftBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginBottom: 8, backgroundColor: '#041018', borderRadius: 12, paddingLeft: 12, paddingVertical: 4 },
   draftBannerText: { flex: 1, color: '#FFFFFF', fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   draftDismiss: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
@@ -1984,7 +1986,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 4,
   },
-  pillPair: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pillPair: { backgroundColor: '#0B1F3A', flexDirection: 'row', alignItems: 'center', gap: 6 },
   pillArrow: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   pillArrowText: { color: 'rgba(255,255,255,0.9)', fontSize: 18, lineHeight: 20, fontWeight: '700' },
   pillBallHit: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
@@ -2038,7 +2040,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
-  fbLine: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  fbLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 8 },
   fbWord: {
     color: '#FFFFFF',
     fontFamily: font.family,
@@ -2086,7 +2088,7 @@ const styles = StyleSheet.create({
   rail: { position: 'absolute', right: 12, zIndex: 7, gap: 12, alignItems: 'center' },
   railBtn: { width: 56, height: 56 },
   railFill: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
-  railLabel: {
+  railLabel: { backgroundColor: '#0B1F3A',
     color: '#FFFFFF',
     fontFamily: font.family,
     fontSize: 9,
@@ -2128,7 +2130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  statsBody: { paddingHorizontal: 6, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 14 },
+  statsBody: { backgroundColor: '#0B1F3A', paddingHorizontal: 6, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 14 },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   statTile: {
     width: '48%',

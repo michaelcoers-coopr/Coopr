@@ -638,6 +638,9 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       roundSavePending: roundSavePending || confirmedRoundSave.current !== roundSave,
       retryRoundSave,
       adoptPersonalRound: (round) => {
+        const sameRound = round.id != null && round.id === sharedRound?.id;
+        setPutts(round.putts ? [...round.putts] : sameRound ? [...putts] : [...EMPTY_PUTTS]);
+        setPenalties(round.penalties ? [...round.penalties] : sameRound ? [...penalties] : [...EMPTY_PUTTS]);
         setHoles([...round.strokes]);
         setCurrentHole(round.hole);
         setSharedRound(round.id && round.revision ? { id: round.id, revision: round.revision, tee: round.tee } : undefined);
@@ -646,9 +649,11 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         if (clearingScores.current) return false;
         clearingScores.current = true;
         try {
-          if (!await writeRound({ ...roundSave, sharedRound: undefined, holes: [...EMPTY_HOLES], currentHole: 1 })) return false;
+          if (!await writeRound({ ...roundSave, sharedRound: undefined, holes: [...EMPTY_HOLES], putts: [...EMPTY_PUTTS], penalties: [...EMPTY_PUTTS], currentHole: 1 })) return false;
           if (!commit()) return false;
           setSharedRound(undefined);
+          setPutts([...EMPTY_PUTTS]);
+          setPenalties([...EMPTY_PUTTS]);
           setHoles([...EMPTY_HOLES]);
           setCurrentHole(1);
           return true;
@@ -742,10 +747,12 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         setWedges((current) => ({ ...current, [clubId]: { ...current[clubId], [length]: yards } })),
       putts,
       setPutts: (hole, count) => {
+        markRoundEdited();
         setPutts((current) => current.map((value, index) => (index === hole - 1 ? count : value)));
       },
       penalties,
       setPenalties: (hole, count) => {
+        markRoundEdited();
         setPenalties((current) => current.map((value, index) => (index === hole - 1 ? count : value)));
       },
       marks,

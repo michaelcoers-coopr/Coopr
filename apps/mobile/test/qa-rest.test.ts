@@ -210,7 +210,7 @@ describe('rest of PR 5', () => {
     expect(play).toContain('dismissPlayNote');
     expect(play).not.toMatch(/draftBanner: \{[^}]*position: 'absolute'/);
     expect(play).toMatch(/holePillFill: \{[^}]*gap: 8/);
-    expect(play).toContain('pillPair: { flexDirection: \'row\', alignItems: \'center\', gap: 6 }');
+    expect(play).toMatch(/pillPair: \{[^}]*flexDirection: 'row', alignItems: 'center', gap: 6/);
     const hold = read('../app/bag/hold.tsx');
     expect(hold).toContain('leaveDraftForShots');
     expect(hold.slice(hold.indexOf('LOG SHOTS FIRST'))).not.toContain('saveDraft');

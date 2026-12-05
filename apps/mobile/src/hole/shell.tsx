@@ -64,6 +64,8 @@ export function HoleShell(props: HoleShellProps) {
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const [bottomHeight, setBottomHeight] = useState(160);
+  const [topHeight, setTopHeight] = useState(64 + insets.top);
   const [picker, setPicker] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [strategyOpen, setStrategyOpen] = useState(false);
@@ -124,17 +126,17 @@ export function HoleShell(props: HoleShellProps) {
       <View style={{ flex: 1, opacity: holeOpacity }} pointerEvents="none">
         {props.background}
       </View>
-      <View style={[styles.topBar, { paddingTop: insets.top }]}>
+      <View style={[styles.topBar, { paddingTop: insets.top }]} onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.brand}>
           <Text style={styles.brandText}>COOPR</Text>
           <View style={styles.brandRule} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Change tee" onPress={props.onTee} style={styles.identity}>
-          <Text style={styles.course} numberOfLines={1}>{props.courseName.toUpperCase()}</Text>
-          <Text style={styles.holeMeta} numberOfLines={1}>{holeLine}</Text>
+          <Text style={styles.course}>{props.courseName.toUpperCase()}</Text>
+          <Text style={styles.holeMeta}>{holeLine}</Text>
         </Pressable>
       </View>
-      <View style={[styles.chips, { top: insets.top + 64 }]} pointerEvents="box-none">
+      <View style={[styles.chips, { top: topHeight }]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => props.onSelectHole && setPicker(true)} style={styles.chip}>
           <Text style={styles.chipText}>HOLES ▾</Text>
         </Pressable>
@@ -154,7 +156,7 @@ export function HoleShell(props: HoleShellProps) {
         </Pressable>
       </View>
       {props.overlay}
-      <View style={[styles.yard, props.saveFailed ? { bottom: 208 } : null]} pointerEvents="none">
+      <View style={[styles.yard, { bottom: bottomHeight + 8 }]} pointerEvents="none">
         <View style={styles.yardScrim}>
           <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>
             {props.yardage == null ? '—' : String(props.yardage)}
@@ -165,8 +167,8 @@ export function HoleShell(props: HoleShellProps) {
           ) : null}
         </View>
       </View>
-      {props.credit ? <Text style={[styles.credit, { top: insets.top + 128 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      {props.credit ? <Text style={[styles.credit, { top: topHeight + 64 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
+      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]} onLayout={(event) => setBottomHeight(event.nativeEvent.layout.height)}>
         {props.saveFailed ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Retry save" onPress={props.onRetrySave} style={styles.saveWarning}>
             <Text accessibilityRole="alert" style={styles.caddieLine}>Save failed. Keep this screen open.</Text>

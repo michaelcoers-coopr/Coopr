@@ -39,7 +39,7 @@ const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
 export default function CedarsPlay() {
   const insets = useSafeAreaInsets();
   const store = useLocalStore();
-  const saved = useRef(shareHighCedarsRound(readHighCedarsOpen(), { hole: store.currentHole, strokes: store.holes, sharedRound: store.sharedRound })).current;
+  const saved = useRef(shareHighCedarsRound(readHighCedarsOpen(), { hole: store.currentHole, strokes: store.holes, putts: store.putts, penalties: store.penalties, sharedRound: store.sharedRound })).current;
   const roundId = useRef(saved?.id ?? `high-cedars-${Date.now()}`);
   const finished = useRef(false);
   const finishing = useRef(false);
@@ -74,6 +74,9 @@ export default function CedarsPlay() {
   }, []);
 
   useEffect(() => {
+    const open = readHighCedarsOpen();
+    const missingStats = saved?.id === open?.id && ((open?.putts == null && saved?.putts != null) || (open?.penalties == null && saved?.penalties != null));
+    if (saved && (!open || (saved.revision ?? 0) > (open.revision ?? 0) || missingStats)) saveHighCedarsOpen(saved);
     setReady(true);
     let cancelled = false;
     void readCourseWeather(highCedarsCourse.latitude, highCedarsCourse.longitude).then((next) => {
@@ -165,7 +168,7 @@ export default function CedarsPlay() {
   const persistOpen = () => {
     const open = readHighCedarsOpen();
     if (!strokes.some((value) => value != null) && !open) return;
-    saveHighCedarsOpen({ hole: holeNumber, tee, strokes, id: open?.id ?? roundId.current, revision: open?.revision });
+    saveHighCedarsOpen({ ...open, hole: holeNumber, tee, strokes, id: open?.id ?? roundId.current, revision: open?.revision });
   };
   const goHome = () => {
     if (!interactive()) return;
@@ -182,7 +185,7 @@ export default function CedarsPlay() {
     setSavingFinish(true);
     const open = readHighCedarsOpen();
     const id = open?.id ?? roundId.current;
-    const savedRound = await finishHighCedarsRound({ hole: holeNumber, tee, strokes, id }, shouldArchiveRound(strokes) ? {
+    const savedRound = await finishHighCedarsRound({ ...open, hole: holeNumber, tee, strokes, id }, shouldArchiveRound(strokes) ? {
         id,
         playedOn: calendarDate(new Date()),
         courseName: highCedarsCourse.name,
@@ -192,8 +195,8 @@ export default function CedarsPlay() {
           yards: item.yards[tee],
           strokeIndex: highCedarsStrokeIndex(item, tee),
           strokes: strokes[index] ?? null,
-          putts: null,
-          penalties: null,
+          putts: open?.putts?.[index] ?? null,
+          penalties: open?.penalties?.[index] ?? null,
           fairway: null,
           gir: null,
         })),

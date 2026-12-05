@@ -2,6 +2,8 @@ import { validRoundRevision, type RoundIdentity } from './round-revision';
 import type { HighCedarsTee } from '@coopr/course';
 
 export interface SharedRound {
+  putts?: Array<number | null>;
+  penalties?: Array<number | null>;
   hole: number;
   tee: HighCedarsTee;
   strokes: Array<number | null>;
@@ -17,22 +19,29 @@ export interface SharedRound {
  */
 export function shareHighCedarsRound(
   open: SharedRound | null,
-  play: { hole: number; strokes: readonly (number | null)[]; sharedRound?: RoundIdentity },
+  play: { hole: number; strokes: readonly (number | null)[]; sharedRound?: RoundIdentity; putts?: readonly (number | null)[]; penalties?: readonly (number | null)[] },
 ): SharedRound | null {
   const legacy = play.sharedRound;
+  const playStats = {
+    ...(play.putts ? { putts: [...play.putts] } : {}),
+    ...(play.penalties ? { penalties: [...play.penalties] } : {}),
+  };
   // Revisions compare edits only within the same round. A different legacy ID
   // cannot replace the current device round, even if its counter is larger.
   if (open?.id && legacy && open.id !== legacy.id) return { ...open, strokes: [...open.strokes] };
   if (legacy && (!open || !validRoundRevision(open.revision) || legacy.revision > open.revision)) {
-    return { hole: play.hole, tee: legacy.tee, strokes: [...play.strokes], id: legacy.id, revision: legacy.revision };
+    return { ...playStats, hole: play.hole, tee: legacy.tee, strokes: [...play.strokes], id: legacy.id, revision: legacy.revision };
   }
-  if (open?.id && validRoundRevision(open.revision)) return { ...open, strokes: [...open.strokes] };
+  if (open?.id && validRoundRevision(open.revision)) return {
+    ...(legacy?.id === open.id ? playStats : {}), ...open, strokes: [...open.strokes],
+  };
   const openHas = open?.strokes.some((value) => value != null) ?? false;
   const playHas = play.strokes.some((value) => value != null);
-  if (!openHas && !playHas) return null;
+  const hasStats = [open?.putts, open?.penalties, play.putts, play.penalties].some((counts) => counts?.some((value) => value != null));
+  if (!openHas && !playHas && !hasStats) return null;
   const kept = open?.strokes ?? [];
   const strokes = Array.from({ length: 18 }, (_, index) => kept[index] ?? play.strokes[index] ?? null);
-  return { hole: open?.hole ?? play.hole, tee: open?.tee ?? 'white', strokes, id: open?.id ?? `high-cedars-${Date.now()}` };
+  return { ...playStats, ...(open?.putts ? { putts: [...open.putts] } : {}), ...(open?.penalties ? { penalties: [...open.penalties] } : {}), hole: open?.hole ?? play.hole, tee: open?.tee ?? 'white', strokes, id: open?.id ?? `high-cedars-${Date.now()}` };
 }
 
 export interface CedarsSyncPlan {
@@ -70,7 +79,7 @@ export function planCedarsSync(input: {
     && input.open.tee === input.tee
     && input.open.strokes.every((value, index) => value === (input.strokes[index] ?? null));
   const save = !same && (hasScore || input.open != null)
-    ? { hole: input.holeNumber, tee: input.tee, strokes: input.strokes.map((value) => value ?? null), id: input.open?.id ?? `high-cedars-${Date.now()}` }
+    ? { ...input.open, hole: input.holeNumber, tee: input.tee, strokes: input.strokes.map((value) => value ?? null), id: input.open?.id ?? `high-cedars-${Date.now()}` }
     : null;
   return { save, strokeIndexes, setHole };
 }

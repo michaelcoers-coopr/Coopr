@@ -40,6 +40,8 @@ export interface DeviceSnapshot {
 }
 
 export interface HighCedarsOpenRound {
+  putts?: Array<number | null>;
+  penalties?: Array<number | null>;
   hole: number;
   tee: 'blue' | 'white' | 'gold' | 'red';
   strokes: Array<number | null>;
@@ -98,6 +100,11 @@ function auburnOpenOf(value: unknown): AuburnOpenRound | null {
   return { hole, tee, strokes };
 }
 
+function optionalCounts(value: unknown): Array<number | null> | undefined {
+  if (!Array.isArray(value) || value.length !== 18) return undefined;
+  return value.map((item) => typeof item === 'number' && Number.isSafeInteger(item) && item >= 0 ? item : null);
+}
+
 function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
   if (!value || typeof value !== 'object') return null;
   const row = value as Record<string, unknown>;
@@ -114,7 +121,7 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
     strokes.push(item);
   }
   const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;
-  return { hole, tee, strokes, id, ...(validRoundRevision(row.revision) ? { revision: row.revision } : {}) };
+  return { hole, tee, strokes, id, ...(row.putts !== undefined ? { putts: optionalCounts(row.putts) } : {}), ...(row.penalties !== undefined ? { penalties: optionalCounts(row.penalties) } : {}), ...(validRoundRevision(row.revision) ? { revision: row.revision } : {}) };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {
