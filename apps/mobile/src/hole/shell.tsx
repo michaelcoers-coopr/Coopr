@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4,10,24,0.55)' },
   sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#0B1F3A', padding: 12, gap: 8, maxHeight: '78%' },
   sheetTitle: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
-  sheetBody: { gap: 8, paddingBottom: 8 },
+  sheetBody: { gap: 8, paddingBottom: 8, paddingRight: Platform.OS === 'web' ? 20 : 0 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   key: { minWidth: 56, minHeight: 56, borderRadius: 14, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   pickerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
