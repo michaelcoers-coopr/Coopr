@@ -267,6 +267,8 @@ export default function PlayScreen() {
     removeTag,
   } = useLocalStore();
   const hole = pilot.quality.find((item) => item.holeNumber === currentHole);
+  const selectedTee = sharedRound?.tee ?? readHighCedarsOpen()?.tee ?? 'white';
+  const selectedTeeLabel = `${selectedTee.charAt(0).toUpperCase()}${selectedTee.slice(1)} tees`;
   const bridged = useRef(false);
   const adopting = useRef<{ hole: number; strokes: Array<number | null> } | null>(null);
   useEffect(() => {
@@ -1277,7 +1279,7 @@ export default function PlayScreen() {
           </Pressable>
         </Glass>
       </View>
-      <View pointerEvents="box-none" style={[styles.hero, { top: insets.top + 58 }]}>
+      <View pointerEvents="box-none" style={[styles.hero, { top: insets.top + 74 }]}>
         <View style={[styles.heroPlate, hole.holeNumber === 2 && styles.heroPlateClear]}>
         {player == null ? (
           <Pressable
@@ -1370,10 +1372,19 @@ export default function PlayScreen() {
                   <Text style={[styles.tab, sheetTab === tab && styles.tabOn]}>{tab === 'coach' ? 'Coach AI' : tab === 'course' ? 'Course' : 'Stats'}</Text>
                 </Pressable>
               ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={sheetOpen ? 'Collapse tools' : 'Expand tools'}
+                accessibilityState={{ expanded: sheetOpen }}
+                onPress={() => applySheet.current(!sheetOpen)}
+                style={styles.tabHit}
+              >
+                <Text style={styles.pillArrowText}>{sheetOpen ? '⌄' : '⌃'}</Text>
+              </Pressable>
             </View>
             <View style={{ marginTop: SHEET_BALL_TEXT.closedPx }}>
             {sheetTab === 'course' ? (
-              <Text style={styles.line} numberOfLines={2}>{`${courseCall(pilot.record.name)}. ${holeSubline({ hole: hole.holeNumber, par })}`}</Text>
+              <Text style={styles.line} numberOfLines={2}>{`${courseCall(pilot.record.name)}. ${holeSubline({ hole: hole.holeNumber, par, tee: selectedTeeLabel })}`}</Text>
             ) : sheetTab === 'stats' ? (
               sheetOpen ? null : (
                 <View style={styles.statsPeek}>
@@ -1488,6 +1499,7 @@ export default function PlayScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Send question"
+                  style={styles.sendHit}
                   onPress={() => {
                     const text = talk.draft;
                     talk.setDraft('');
@@ -1507,15 +1519,15 @@ export default function PlayScreen() {
               onOpen={() => applySheet.current(false)}
             />
             {noShots ? (
-              <Text style={styles.tip}>
-                <Text accessibilityRole="button" accessibilityLabel="Log a shot after each swing" onPress={markHere} style={styles.tipLink}>
-                  {SHOT_LOG_TIP.split(', or ')[0]}
-                </Text>
-                <Text style={styles.tip}>, or </Text>
-                <Text accessibilityRole="button" accessibilityLabel="Upload a TrackMan photo" onPress={() => { void roundSaving.leave(() => router.push('/import')); }} style={styles.tipLink}>
-                  {SHOT_LOG_TIP.split(', or ')[1]}
-                </Text>
-              </Text>
+              <View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Log a shot after each swing" onPress={markHere} style={styles.textHit}>
+                  <Text style={styles.tipLink}>{SHOT_LOG_TIP.split(', or ')[0]}</Text>
+                </Pressable>
+                <Text style={styles.tip}>or</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Upload a TrackMan photo" onPress={() => { void roundSaving.leave(() => router.push('/import')); }} style={styles.textHit}>
+                  <Text style={styles.tipLink}>{SHOT_LOG_TIP.split(', or ')[1]}</Text>
+                </Pressable>
+              </View>
             ) : !bagEmpty && patternLine ? (
               <Text style={styles.sample}>{patternLine}</Text>
             ) : null}
@@ -1610,7 +1622,7 @@ export default function PlayScreen() {
                     {tempText === '—' ? null : <Text style={styles.statUnit}> °F</Text>}
                   </Text>
                 </View>
-                <View style={styles.statTile}>
+                <View style={[styles.statTile, styles.puttTile]}>
                   <Text style={styles.statLabel}>PUTTS</Text>
                   <PuttStepper value={puttCount} onWrite={writePutts} />
                 </View>
@@ -1780,7 +1792,7 @@ const styles = StyleSheet.create({
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 4 },
   tabs: { flexDirection: 'row', gap: 4, minHeight: 44, alignItems: 'center' },
-  tabHit: { minWidth: 48, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  tabHit: { minWidth: 56, minHeight: 56, justifyContent: 'center', paddingHorizontal: 8 },
   tab: { color: 'rgba(255,255,255,0.55)', fontFamily: font.family, fontSize: 11, fontWeight: '700' },
   tabOn: { color: '#FFFFFF' },
   tipCard: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
@@ -1790,8 +1802,8 @@ const styles = StyleSheet.create({
   clubHeadTitle: { flex: 1 },
   carrySentence: { color: '#FFFFFF', fontFamily: font.family, fontSize: 14, lineHeight: 14, fontWeight: '600' },
   carryNum: { color: '#FFFFFF', fontSize: 16, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  micSlot: { width: 30, height: 18, overflow: 'visible' },
-  micHit: { position: 'absolute', width: 44, height: 44, top: -20, left: -7, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
+  micSlot: { width: 56, height: 56, flexShrink: 0 },
+  micHit: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
   micButton: {
     width: 28,
     height: 28,
@@ -1819,9 +1831,10 @@ const styles = StyleSheet.create({
   micLabel: { color: '#FFFFFF', fontFamily: font.family, fontSize: 13, fontWeight: '700' },
   talkGrow: { flex: 1 },
   typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sendHit: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   askInput: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 56,
     color: '#FFFFFF',
     fontFamily: font.family,
     fontSize: 15,
@@ -1959,22 +1972,22 @@ const styles = StyleSheet.create({
   savedTitle: { color: '#FFFFFF', fontFamily: font.family, fontSize: 40, lineHeight: 46, fontWeight: '700' },
   draftBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginBottom: 8, backgroundColor: '#041018', borderRadius: 12, paddingLeft: 12, paddingVertical: 4 },
   draftBannerText: { flex: 1, color: '#FFFFFF', fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  draftDismiss: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  draftDismiss: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   draftDismissText: { color: '#8AC926', fontFamily: font.family, fontSize: 13, fontWeight: '800' },
   heroScrim: { position: 'absolute', left: 0, width: 220, height: 250, zIndex: 3 },
   holePill: { position: 'absolute', left: 12, zIndex: 6 },
-  holePillGlass: { minHeight: 44 },
+  holePillGlass: { minHeight: 56 },
   holePillFill: {
-    minHeight: 44,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 4,
   },
   pillPair: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pillArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pillArrow: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   pillArrowText: { color: 'rgba(255,255,255,0.9)', fontSize: 18, lineHeight: 20, fontWeight: '700' },
-  pillBallHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pillBallHit: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   pillBall: {
     width: 30,
     height: 30,
@@ -2127,6 +2140,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  puttTile: { width: '100%' },
   statLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statLabelPair: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statLive: {
@@ -2165,7 +2179,7 @@ const styles = StyleSheet.create({
   },
   windArrowStem: { width: 2, height: 8, backgroundColor: '#FFFFFF', marginTop: -1 },
   puttRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  puttHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  puttHit: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   puttRing: {
     width: 36,
     height: 36,
