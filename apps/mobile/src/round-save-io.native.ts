@@ -22,8 +22,7 @@ async function openRoundDb(): Promise<{ get(): string | null; set(json: string):
       return row?.json ?? null;
     },
     set(json: string) {
-      db.runSync('DELETE FROM round_save WHERE id = 1');
-      db.runSync('INSERT INTO round_save (id, json) VALUES (1, ?)', json);
+      db.runSync('INSERT INTO round_save (id, json) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json', json);
     },
   };
 }
