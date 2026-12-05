@@ -23,14 +23,15 @@ import {
 } from '@coopr/course';
 import { colors, font, type as typeScale } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
-import { archiveRound } from '../../src/analysis/archive';
+import { deviceSaveFailed, retryDeviceSave } from '../../src/device-store';
+import { finishPersonalRound, useRoundSaveFailed } from '../../src/personal-round-save';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { HolePicture } from '../../src/imagery/picture';
 import { resolveHoleImagery } from '../../src/imagery/resolve';
 import { ViewSelector } from '../../src/imagery/selector';
 import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
-import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
+import { readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
@@ -45,6 +46,9 @@ export default function AuburnPlay() {
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const saved = useRef(readAuburnOpen()).current;
+  const roundId = useRef(`auburn-${Date.now()}`);
+  const finished = useRef(false);
+  const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
   const [tee, setTee] = useState<AuburnTee>(saved?.tee ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
@@ -146,13 +150,17 @@ export default function AuburnPlay() {
 
   const goHome = () => {
     saveAuburnOpen({ hole: holeNumber, tee, strokes });
+    if (deviceSaveFailed()) {
+      setConfirmExit(false);
+      return;
+    }
     router.replace('/');
   };
 
   const finish = () => {
-    if (shouldArchiveRound(strokes)) try {
-      archiveRound({
-        id: `auburn-${Date.now()}`,
+    if (finished.current) return;
+    const savedRound = finishPersonalRound('auburn', shouldArchiveRound(strokes) ? {
+        id: roundId.current,
         playedOn: calendarDate(new Date()),
         courseName: auburnCourse.name,
         holes: auburnCourse.holes.map((item, index) => ({
@@ -166,11 +174,9 @@ export default function AuburnPlay() {
           fairway: null,
           gir: null,
         })),
-      });
-    } catch {
-      // The summary still shows.
-    }
-    clearAuburnOpen();
+      } : null);
+    if (!savedRound) return;
+    finished.current = true;
     setDone(true);
   };
 
@@ -201,6 +207,8 @@ export default function AuburnPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
+        saveFailed={saveFailed}
+        onRetrySave={() => { retryDeviceSave(); }}
         background={<HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} />}
         overlay={<ViewSelector choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
         courseName="Auburn"
@@ -222,7 +230,7 @@ export default function AuburnPlay() {
         onTee={() => setTeesOpen(true)}
         onHome={goHome}
         onAsk={() => talk.open()}
-        onTools={() => router.push('/play')}
+        onTools={() => { saveAuburnOpen({ hole: holeNumber, tee, strokes }); if (!deviceSaveFailed()) router.push('/play'); }}
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}

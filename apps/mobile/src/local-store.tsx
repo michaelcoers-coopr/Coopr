@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PERSONALITY_LABELS, type CaddiePersonality, type EnvironmentName } from '@coopr/domain';
 import {
   buildProfiles,
@@ -170,6 +170,7 @@ interface LocalStore {
   savePhotoImport: (input: { items: readonly PhotoReviewItem[]; applyStrokes: boolean; imageUris: readonly string[] }) => { saved: boolean; message: string };
   holes: Array<number | null>;
   setStrokes: (hole: number, strokes: number | null) => void;
+  completePersonalRound: (commit: () => boolean) => Promise<boolean>;
   profiles: DistanceProfile[];
   score: ReturnType<typeof scoreRound>;
   courseReviews: Readonly<Record<number, 'verified' | 'rejected'>>;
@@ -419,6 +420,41 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
   const [marks, setMarks] = useState<SavedMark[]>([]);
   const [conditions, setConditionsState] = useState<RoundConditions>({ ...FRESH_CONDITIONS });
 
+  const clearingScores = useRef(false);
+  const [saveRevision, setSaveRevision] = useState(0);
+  const roundSave = useMemo<RoundSave>(() => {
+    const manual: Record<string, number> = {};
+    for (const [hole, yards] of Object.entries(manualYards)) {
+      if (yards != null && yards > 0) manual[hole] = yards;
+    }
+    const wedgeSave: RoundSave['wedges'] = {};
+    for (const [clubId, cells] of Object.entries(wedges)) {
+      const next: Partial<Record<WedgeLength, number>> = {};
+      for (const [length, yards] of Object.entries(cells ?? {})) {
+        if (typeof yards === 'number' && yards > 0) next[length as WedgeLength] = yards;
+      }
+      if (Object.keys(next).length > 0) wedgeSave[clubId] = next;
+    }
+    const planSave: RoundSave['plans'] = {};
+    for (const [hole, plan] of Object.entries(plans)) planSave[hole] = plan;
+    return {
+      version: 1,
+      holes,
+      currentHole,
+      manualYards: manual,
+      tagged,
+      debriefs,
+      wedges: wedgeSave,
+      unit,
+      plans: planSave,
+      localShots: shots,
+      putts,
+      penalties,
+      conditions,
+      marks,
+    };
+  }, [holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, conditions, marks]);
+
   const value = useMemo<LocalStore>(() => {
     const observations: DistanceObservation[] = [];
     for (const shot of shots) {
@@ -558,6 +594,21 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         return { saved: true, message: saved.message };
       },
       holes,
+      completePersonalRound: async (commit) => {
+        if (clearingScores.current) return false;
+        clearingScores.current = true;
+        try {
+          if (!await writeRound({ ...roundSave, holes: [...EMPTY_HOLES], currentHole: 1 })) return false;
+          if (!commit()) return false;
+          setHoles([...EMPTY_HOLES]);
+          setCurrentHole(1);
+          return true;
+        } finally {
+          clearingScores.current = false;
+          // Save any unrelated edits whose effect was paused during the finish.
+          setSaveRevision((revision) => revision + 1);
+        }
+      },
       setStrokes: (hole, strokes) => {
         setHoles((current) => current.map((value, index) => (index === hole - 1 ? strokes : value)));
         setDebriefs((current) => current.filter((item) => item.hole !== hole));
@@ -724,7 +775,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave]);
 
   useEffect(() => {
     let cancel = false;
@@ -801,38 +852,9 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
-    const manual: Record<string, number> = {};
-    for (const [hole, yards] of Object.entries(manualYards)) {
-      if (yards != null && yards > 0) manual[hole] = yards;
-    }
-    const wedgeSave: RoundSave['wedges'] = {};
-    for (const [clubId, cells] of Object.entries(wedges)) {
-      const next: Partial<Record<WedgeLength, number>> = {};
-      for (const [length, yards] of Object.entries(cells ?? {})) {
-        if (typeof yards === 'number' && yards > 0) next[length as WedgeLength] = yards;
-      }
-      if (Object.keys(next).length > 0) wedgeSave[clubId] = next;
-    }
-    const planSave: RoundSave['plans'] = {};
-    for (const [hole, plan] of Object.entries(plans)) planSave[hole] = plan;
-    void writeRound({
-      version: 1,
-      holes,
-      currentHole,
-      manualYards: manual,
-      tagged,
-      debriefs,
-      wedges: wedgeSave,
-      unit,
-      plans: planSave,
-      localShots: shots,
-      putts,
-      penalties,
-      conditions,
-      marks,
-    });
-  }, [hydrated, holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, conditions, marks]);
+    if (!hydrated || clearingScores.current) return;
+    void writeRound(roundSave);
+  }, [hydrated, roundSave, saveRevision]);
 
   if (!hydrated) return fallback;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

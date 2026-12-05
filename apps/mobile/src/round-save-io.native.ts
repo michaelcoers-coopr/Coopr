@@ -33,11 +33,19 @@ export async function readRound(): Promise<RoundSave | null> {
   }
 }
 
-export async function writeRound(save: RoundSave): Promise<void> {
-  try {
-    const db = await openRoundDb();
-    db.set(JSON.stringify(save));
-  } catch {
-    // The round stays on screen. A storage failure does not invent a score.
-  }
+// Preserve write order across the asynchronous database import/open, including Finish.
+let pendingWrite: Promise<unknown> = Promise.resolve();
+export function writeRound(save: RoundSave): Promise<boolean> {
+  const json = JSON.stringify(save);
+  const result = pendingWrite.then(async () => {
+    try {
+      const db = await openRoundDb();
+      db.set(json);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  pendingWrite = result;
+  return result;
 }

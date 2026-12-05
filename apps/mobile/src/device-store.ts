@@ -1,6 +1,6 @@
 import type { ScanClub, StoredFit } from './bag-scan/types';
 import { sanitizeClub, sanitizeFit } from './bag-scan/logic';
-import { installBackend, load, readSnapshot, resetRuntime, subscribeSnapshot, updateSnapshot } from './device/runtime';
+import { commitSnapshot, installBackend, load, readSnapshot, resetRuntime, retrySnapshotSave, snapshotSaveFailed, subscribeSnapshot, updateSnapshot } from './device/runtime';
 import {
   emptySnapshot,
   mergePlayingIntoBag,
@@ -88,11 +88,9 @@ function readBacking(): string | null {
 }
 
 function writeBacking(json: string): void {
-  try {
-    webStorage()?.setItem(DEVICE_KEY, json);
-  } catch {
-    // A private browser can refuse the write. This visit still has the copy.
-  }
+  const store = webStorage();
+  if (!store) throw new Error('Storage is unavailable.');
+  store.setItem(DEVICE_KEY, json);
 }
 
 export function hydrateDevice(): void {
@@ -115,6 +113,14 @@ export function updateDevice(change: (current: DeviceSnapshot) => DeviceSnapshot
 
 export function subscribeDevice(listener: () => void): () => void {
   return subscribeSnapshot(listener);
+}
+
+export const deviceSaveFailed = snapshotSaveFailed;
+export const retryDeviceSave = retrySnapshotSave;
+
+export function tryUpdateDevice(change: (current: DeviceSnapshot) => DeviceSnapshot): boolean {
+  if (!installed) hydrateDevice();
+  return commitSnapshot(change);
 }
 
 /** Drops the in-memory copy and reads the same backing bytes again. */

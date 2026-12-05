@@ -1,6 +1,6 @@
 import type { ScanClub, StoredFit } from './bag-scan/types';
 import { sanitizeClub, sanitizeFit } from './bag-scan/logic';
-import { installBackend, load, readSnapshot, resetRuntime, subscribeSnapshot, updateSnapshot } from './device/runtime';
+import { commitSnapshot, installBackend, load, readSnapshot, resetRuntime, retrySnapshotSave, snapshotSaveFailed, subscribeSnapshot, updateSnapshot } from './device/runtime';
 import { mergePlayingIntoBag, playingFromBag, type DeviceSettings, type DeviceSnapshot, type PlayingClubView } from './device/snapshot';
 
 let installed = false;
@@ -30,7 +30,7 @@ export async function hydrateDevice(): Promise<void> {
     } catch {
       installBackend({
         read: () => null,
-        write: () => undefined,
+        write: () => { throw new Error('Storage is unavailable.'); },
       });
       installed = true;
     }
@@ -49,6 +49,10 @@ export function updateDevice(change: (current: DeviceSnapshot) => DeviceSnapshot
 export function subscribeDevice(listener: () => void): () => void {
   return subscribeSnapshot(listener);
 }
+
+export const deviceSaveFailed = snapshotSaveFailed;
+export const retryDeviceSave = retrySnapshotSave;
+export const tryUpdateDevice = commitSnapshot;
 
 export function resetDeviceFromStorage(): void {
   load();
