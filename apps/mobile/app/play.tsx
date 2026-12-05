@@ -1,3 +1,4 @@
+import { useFullToolsSave } from '../src/full-tools-save';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -238,6 +239,7 @@ function DictateButton({ live, onPress }: { live: boolean; onPress: () => void }
 }
 
 export default function PlayScreen() {
+  const roundSaving = useFullToolsSave();
   const {
     clubs,
     profiles,
@@ -1256,7 +1258,7 @@ export default function PlayScreen() {
             accessibilityRole="button"
             accessibilityLabel="Home"
             hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
-            onPress={() => router.push('/')}
+            onPress={() => { void roundSaving.leave(() => router.push('/')); }}
             style={styles.pillBallHit}
           >
             <View style={styles.pillBall}>
@@ -1513,7 +1515,7 @@ export default function PlayScreen() {
                   {SHOT_LOG_TIP.split(', or ')[0]}
                 </Text>
                 <Text style={styles.tip}>, or </Text>
-                <Text accessibilityRole="button" accessibilityLabel="Upload a TrackMan photo" onPress={() => router.push('/import')} style={styles.tipLink}>
+                <Text accessibilityRole="button" accessibilityLabel="Upload a TrackMan photo" onPress={() => { void roundSaving.leave(() => router.push('/import')); }} style={styles.tipLink}>
                   {SHOT_LOG_TIP.split(', or ')[1]}
                 </Text>
               </Text>
@@ -1617,7 +1619,7 @@ export default function PlayScreen() {
                 </View>
               </View>
               <ThruBar label={thru.label ?? 'THRU'} pips={thru.pips} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Analysis" onPress={() => router.push('/analysis')} style={styles.textHit}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Analysis" onPress={() => { void roundSaving.leave(() => router.push('/analysis')); }} style={styles.textHit}>
                 <Text style={styles.body}>Analysis</Text>
               </Pressable>
             </ScrollView>
@@ -1664,6 +1666,19 @@ export default function PlayScreen() {
             <Text style={[styles.savedTitle, { fontFamily: display }]}>{saved}</Text>
           </Glass>
         </View>
+      ) : null}
+      {(roundSaving.failed || roundSaving.saving) ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Retry save"
+          accessibilityState={{ disabled: roundSaving.saving, busy: roundSaving.saving }}
+          disabled={roundSaving.saving}
+          onPress={() => { void roundSaving.retry(); }}
+          style={[styles.saveWarning, { bottom: Math.max(insets.bottom, 8) }]}
+        >
+          <Text accessibilityRole="alert" style={styles.saveWarningText}>{roundSaving.saving ? 'Saving round…' : 'Save failed. Keep this screen open.'}</Text>
+          <Text style={styles.saveWarningText}>{roundSaving.saving ? 'Please wait' : 'Retry save'}</Text>
+        </Pressable>
       ) : null}
       {talk.overlay}
     </View>
@@ -1939,6 +1954,8 @@ const styles = StyleSheet.create({
   markFill: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   markText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   quiet: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, padding: 24 },
+  saveWarning: { position: 'absolute', left: 10, right: 10, zIndex: 100, minHeight: 96, borderRadius: 16, padding: 12, justifyContent: 'center', gap: 8, backgroundColor: colors.navy },
+  saveWarningText: { color: colors.white, fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   savedWrap: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   saved: { minWidth: 200 },
   savedFill: { paddingVertical: 28, paddingHorizontal: 32, alignItems: 'center', gap: 4 },

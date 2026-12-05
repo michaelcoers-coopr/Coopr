@@ -1,6 +1,6 @@
 import { nextRoundRevision, type RoundIdentity } from './round-revision';
 import type { SharedRound } from './round-bridge';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PERSONALITY_LABELS, type CaddiePersonality, type EnvironmentName } from '@coopr/domain';
 import {
   buildProfiles,
@@ -173,6 +173,9 @@ interface LocalStore {
   holes: Array<number | null>;
   setStrokes: (hole: number, strokes: number | null) => void;
   completePersonalRound: (commit: () => boolean) => Promise<boolean>;
+  roundSaveFailed: boolean;
+  roundSavePending: boolean;
+  retryRoundSave: () => Promise<boolean>;
   sharedRound?: RoundIdentity;
   adoptPersonalRound: (round: SharedRound) => void;
   profiles: DistanceProfile[];
@@ -427,6 +430,9 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
 
   const clearingScores = useRef(false);
   const [saveRevision, setSaveRevision] = useState(0);
+  const [roundSaveFailed, setRoundSaveFailed] = useState(false);
+  const [roundSavePending, setRoundSavePending] = useState(false);
+  const saveAttempt = useRef(0);
   const roundSave = useMemo<RoundSave>(() => {
     const manual: Record<string, number> = {};
     for (const [hole, yards] of Object.entries(manualYards)) {
@@ -460,6 +466,27 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       marks,
     };
   }, [holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, conditions, marks, sharedRound]);
+
+  const storeMounted = useRef(true);
+  const confirmedRoundSave = useRef<RoundSave | null>(null);
+  const latestRoundSave = useRef(roundSave);
+  latestRoundSave.current = roundSave;
+  const retryRoundSave = useCallback(async () => {
+    if (clearingScores.current) return false;
+    const copy = latestRoundSave.current;
+    const attempt = ++saveAttempt.current;
+    setRoundSavePending(true);
+    let saved = false;
+    try { saved = await writeRound(copy); } catch { saved = false; }
+    const current = copy === latestRoundSave.current;
+    if (storeMounted.current && attempt === saveAttempt.current) {
+      if (saved && current) confirmedRoundSave.current = copy;
+      setRoundSaveFailed(!saved);
+      setRoundSavePending(false);
+    }
+    // A confirmed old copy cannot authorize leaving after another edit.
+    return saved && current && attempt === saveAttempt.current;
+  }, []);
 
   const value = useMemo<LocalStore>(() => {
     const markRoundEdited = () => {
@@ -605,6 +632,9 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       },
       holes,
       sharedRound,
+      roundSaveFailed,
+      roundSavePending: roundSavePending || confirmedRoundSave.current !== roundSave,
+      retryRoundSave,
       adoptPersonalRound: (round) => {
         setHoles([...round.strokes]);
         setCurrentHole(round.hole);
@@ -796,9 +826,10 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound, roundSaveFailed, roundSavePending, retryRoundSave]);
 
   useEffect(() => {
+    storeMounted.current = true;
     let cancel = false;
     const apply = (save: RoundSave | null) => {
       if (cancel) return;
@@ -835,8 +866,8 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       const next = bagSubscriptionUpdate({ bagLength: snap.bag.length, founderTools: FOUNDER_TOOLS_ENABLED, sawBag });
       sawBag = next.sawBag;
       if (next.clear) {
-        setClubs([]);
-        setWedges({});
+        setClubs((current) => current.length ? [] : current);
+        setWedges((current) => Object.keys(current).length ? {} : current);
         return;
       }
       if (!next.clear && snap.bag.length === 0) return;
@@ -869,14 +900,15 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
     })();
     return () => {
       cancel = true;
+      storeMounted.current = false;
       unsub();
     };
   }, []);
 
   useEffect(() => {
     if (!hydrated || clearingScores.current) return;
-    void writeRound(roundSave);
-  }, [hydrated, roundSave, saveRevision]);
+    void retryRoundSave();
+  }, [hydrated, roundSave, saveRevision, retryRoundSave]);
 
   if (!hydrated) return fallback;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

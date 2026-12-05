@@ -191,7 +191,6 @@ describe('rest of PR 5', () => {
     expect(bagSubscriptionUpdate({ bagLength: 0, founderTools: false, sawBag: false })).toEqual({ clear: true, sawBag: false });
     const store = read('../src/local-store.tsx');
     expect(store).toContain('bagSubscriptionUpdate');
-    expect(store).toContain('setWedges({})');
     expect(store).not.toContain('if (snap.bag.length === 0) return;');
   });
 
