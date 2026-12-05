@@ -22,8 +22,6 @@ import { COURSE_CARDS } from '../src/courses/generated/scorecards';
 import { listCourseOpens } from '../src/course-round';
 import { courseIsPlayable } from '../src/imagery/access';
 
-const auburnHole = auburnCourse.holes[0];
-
 function toPar(strokes: readonly (number | null)[]): number | null {
   let sum = 0;
   let any = false;
@@ -51,7 +49,8 @@ export default function HomeScreen() {
   const auburnEntered = openRound?.strokes.filter((value) => value != null).length ?? 0;
   const started = auburnEntered > 0;
   const resumeHole = openRound?.hole ?? 1;
-  const holeWord = started ? 'NEXT HOLE' : 'FIRST HOLE';
+  const auburnHole = auburnCourse.holes[resumeHole - 1];
+  const holeWord = started || resumeHole > 1 ? 'NEXT HOLE' : 'FIRST HOLE';
   const pillLine = coursePill({ course: 'Auburn', hole: resumeHole, par: auburnHole?.par ?? 4 });
   const versus = openRound ? toPar(openRound.strokes) : null;
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
@@ -88,7 +87,7 @@ export default function HomeScreen() {
     const text = askDraft.trim();
     if (!text) return;
     setAskDraft('');
-    const holeNo = started ? resumeHole : 1;
+    const holeNo = resumeHole;
     const par = auburnHole?.par ?? null;
     const context = buildTalkContext({
       hole: holeNo,

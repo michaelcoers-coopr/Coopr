@@ -24,7 +24,7 @@ describe('home tee sheet', () => {
     expect(home).toContain("'/courses'");
     expect(home).toContain("router.push('/bag')");
     expect(home).toContain('coursePill(');
-    expect(home).toContain("started ? 'NEXT HOLE' : 'FIRST HOLE'");
+    expect(home).toContain("started || resumeHole > 1 ? 'NEXT HOLE' : 'FIRST HOLE'");
     expect(home).toContain('summary.kept >= 3 && summary.lastKept?.gross != null');
     expect(home).toContain("router.push('/rounds')");
     expect(home).toContain('backgroundColor: colors.bg');

@@ -49,6 +49,7 @@ function notifyStore() {
 }
 
 vi.mock('react-native', () => ({
+  Modal: 'Modal',
   View: 'View',
   ScrollView: 'ScrollView',
   Text: 'Text',

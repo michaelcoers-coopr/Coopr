@@ -1,6 +1,6 @@
 import { nextRoundRevision } from '../../src/round-revision';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -289,11 +289,14 @@ export default function CedarsPlay() {
         }
       />
       {savingFinish ? (
+        <Modal transparent animationType="none" onRequestClose={() => undefined}>
         <View style={styles.sheetScrim} accessibilityViewIsModal>
           <View style={styles.sheet}><Text accessibilityRole="alert" style={styles.body}>Saving round…</Text></View>
         </View>
+        </Modal>
       ) : null}
       {teesOpen ? (
+        <Modal transparent animationType="none" onRequestClose={() => setTeesOpen(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             {highCedarsCourse.tees.map((item) => (
@@ -306,8 +309,10 @@ export default function CedarsPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
       {confirmExit ? (
+        <Modal transparent animationType="none" onRequestClose={() => setConfirmExit(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             <Text style={styles.body}>Scores stay on this phone.</Text>
@@ -319,6 +324,7 @@ export default function CedarsPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
       {talk.overlay}
     </View>

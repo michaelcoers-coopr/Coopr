@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '@coopr/tokens';
@@ -201,7 +201,7 @@ export function HoleShell(props: HoleShellProps) {
         </View>
       </View>
       {scoring ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setScoring(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{`Hole ${props.hole} score${props.strokes == null ? '' : ` · ${props.strokes}`}`}</Text>
@@ -216,16 +216,16 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Cancel</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
       {strategyOpen ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setStrategyOpen(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>Strategy</Text>
             {props.strategy}
             {props.onAsk ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={props.onAsk} style={styles.close}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={() => { setStrategyOpen(false); props.onAsk?.(); }} style={styles.close}>
                 <Text style={styles.dockText}>Ask</Text>
               </Pressable>
             ) : null}
@@ -233,10 +233,10 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
       {notesOpen ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setNotesOpen(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <ScrollView contentContainerStyle={styles.sheetBody}>
@@ -246,7 +246,7 @@ export function HoleShell(props: HoleShellProps) {
                 </Pressable>
               ) : null}
               {props.onTools ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={props.onTools} style={styles.close}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={() => { setNotesOpen(false); props.onTools?.(); }} style={styles.close}>
                   <Text style={styles.dockText}>Full tools</Text>
                 </Pressable>
               ) : null}
@@ -256,10 +256,10 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
       {picker && props.onSelectHole ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setPicker(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <View style={styles.pickerGrid}>
@@ -282,9 +282,17 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
     </View>
+  );
+}
+
+function HoleDialog({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  return (
+    <Modal transparent animationType="none" onRequestClose={onClose}>
+      <View style={styles.modal} accessibilityViewIsModal>{children}</View>
+    </Modal>
   );
 }
 

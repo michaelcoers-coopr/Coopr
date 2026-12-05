@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -279,6 +279,7 @@ export default function AuburnPlay() {
         }
       />
       {teesOpen ? (
+        <Modal transparent animationType="none" onRequestClose={() => setTeesOpen(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             {auburnCourse.tees.map((item) => (
@@ -291,8 +292,10 @@ export default function AuburnPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
       {confirmExit ? (
+        <Modal transparent animationType="none" onRequestClose={() => setConfirmExit(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             <Text style={styles.body}>Scores stay on this phone.</Text>
@@ -304,6 +307,7 @@ export default function AuburnPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
       {talk.overlay}
     </View>
