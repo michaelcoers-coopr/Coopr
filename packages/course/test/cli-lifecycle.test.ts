@@ -33,25 +33,50 @@ describe('public course CLI', () => {
     try {
       mkdirSync(join(courses, 'high-cedars'), { recursive: true });
       writeFileSync(join(courses, 'high-cedars/package.json'), readFileSync(join(repo, 'courses/high-cedars/package.json')));
+      // Establish this runtime's assembled baseline before testing candidate-only changes.
+      run('courses:build', ['--root', courses]);
       const meta = join(work, 'ai.json');
       writeFileSync(meta, JSON.stringify({ tool: 'ChatGPT', promptId: 'cli', generatedOn: '2026-12-04', importedBy: 'cli-lifecycle', termsRef: 'fixture', derivedFrom: [] }));
       const fileA = jpeg(work, 'a.jpg', '10, 20, 30');
+      // Exercise actual content detection, downscaling and master/delivery hash differences.
+      execFileSync('python3', ['-c', `from PIL import Image\nImage.new('RGB', (2160, 3840), (10,20,30)).save(${JSON.stringify(fileA)}, format='PNG')`]);
       const fileB = jpeg(work, 'b.jpg', '40, 50, 60');
       const fileC = jpeg(work, 'c.jpg', '70, 80, 90');
       const common = ['high-cedars', '--root', courses, '--masters', masters, '--hole', '1', '--view', 'cinematic', '--meta', meta];
+      const original = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
       run('courses:import-ai', [...common, '--file', fileA]);
-      run('courses:approve', ['high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--visual', '--by', 'mike', '--note', 'plate A', '--date', '2026-12-04']);
+      run('courses:build', ['--root', courses]);
+      const pendingA = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
+      expect(pendingA.version).toBe(original.version);
+      expect(pendingA.holes[0]!.images.cinematic).toBeUndefined();
+      expect(pendingA.candidates).toHaveLength(1);
+      const pendingSha = pendingA.candidates[0]!.sha256;
+      const sheet = join(courses, 'high-cedars/review', `hole-01-cinematic-${pendingSha.slice(0, 12)}`);
+      run('courses:approve', ['high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--geographic', '--by', 'test', '--date', '2026-12-04']);
+      expect(JSON.parse(readFileSync(`${sheet}.json`, 'utf8')).status).toBe('pending');
+      const pendingPng = sha256(readFileSync(`${sheet}.png`));
+      run('courses:approve', ['high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--visual', '--sha', sha256(readFileSync(fileA)).slice(0, 12), '--by', 'mike', '--note', 'plate A', '--date', '2026-12-04']);
       run('courses:build', ['--root', courses]);
       const afterA = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
       const liveA = afterA.holes[0]!.images.cinematic!.sha256;
-      expect(liveA).toBe(sha256(readFileSync(fileA)));
+      expect(liveA).toBe(pendingSha);
+      expect(liveA).not.toBe(sha256(readFileSync(fileA)));
+      expect(readFileSync(join(work, afterA.holes[0]!.images.cinematic!.file)).subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
       const versionA = afterA.version;
+      expect(JSON.parse(readFileSync(`${sheet}.json`, 'utf8')).status).toBe('approved');
+      expect(sha256(readFileSync(`${sheet}.png`))).not.toBe(pendingPng);
+      expect(afterA.holes[0]!.images.cinematic!.alignmentReview?.sheetSha256).toBe(sha256(readFileSync(`${sheet}.png`)));
+      const beforeDuplicate = readFileSync(join(courses, 'high-cedars/package.json'), 'utf8');
+      run('courses:import-ai', [...common, '--file', fileA]);
+      expect(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')).toBe(beforeDuplicate);
       run('courses:import-ai', [...common, '--file', fileB]);
       run('courses:approve', ['high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--reject']);
       const afterB = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
       expect(afterB.holes[0]!.images.cinematic!.sha256).toBe(liveA);
       expect(afterB.candidates.some((item) => item.state === 'rejected')).toBe(true);
       expect(afterB.version).toBe(versionA);
+      run('courses:import-ai', [...common, '--file', fileB]);
+      expect(JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')).candidates).toEqual(afterB.candidates);
       run('courses:import-ai', [...common, '--file', fileC]);
       run('courses:approve', ['high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--visual', '--by', 'mike', '--note', 'plate C', '--date', '2026-12-04']);
       const beforeBuild = JSON.parse(readFileSync(join(courses, 'high-cedars/package.json'), 'utf8')) as CoursePackage;
@@ -65,6 +90,15 @@ describe('public course CLI', () => {
       expect(images).toContain('high-cedars:1:cinematic');
       expect(shipped).not.toContain('sample-links');
       expect(readFileSync(join(work, 'apps/mobile/src/courses/generated/registry.shipped.ts'), 'utf8')).not.toContain('sample-links');
+      // Reject newest then older pending candidate without an explicit SHA.
+      const fileD = jpeg(work, 'd.jpg', '90, 100, 110');
+      const fileE = jpeg(work, 'e.jpg', '120, 130, 140');
+      for (const file of [fileD, fileE]) run('courses:import-ai', [...common, '--file', file, '--delivery', 'courses/high-cedars/delivery/custom.png']);
+      for (const file of [fileE, fileD]) {
+        run('courses:approve', ['high-cedars', '--root', courses, '--hole', '1', '--view', 'cinematic', '--reject']);
+        const stem = `hole-01-cinematic-${sha256(readFileSync(file)).slice(0, 12)}`;
+        expect(JSON.parse(readFileSync(join(courses, 'high-cedars/review', `${stem}.json`), 'utf8')).status).toBe('rejected');
+      }
     } finally {
       rmSync(work, { recursive: true, force: true });
       rmSync(masters, { recursive: true, force: true });

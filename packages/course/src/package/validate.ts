@@ -165,6 +165,7 @@ export function checkDeliveredFiles(course: CoursePackage, read: (file: string) 
 }
 
 function voidApprovals(course: CoursePackage, hole: HolePackage, recordedSha: string) {
+  course.plateApprovals = (course.plateApprovals ?? []).filter((item) => !(item.hole === hole.hole && item.sha256 === recordedSha));
   if (hole.georef?.visualApprovalSha256 === recordedSha) hole.georef.visualApprovalSha256 = null;
   if (hole.georef?.geographicApprovalSha256 === recordedSha) hole.georef.geographicApprovalSha256 = null;
   if (course.approval.visual?.assetSha256 === recordedSha) course.approval.visual = { ...course.approval.visual, assetSha256: null };

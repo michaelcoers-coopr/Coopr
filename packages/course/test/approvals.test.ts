@@ -10,12 +10,56 @@ import { deliveryRecord } from '../src/package/render-registry';
 import { sha256, stableStringify } from '../src/package/hash';
 import { importExternalPlate } from '../src/package/pipeline';
 import { renderRegistryModule } from '../src/package/render-registry';
-import { validateCourse } from '../src/package/validate';
+import { checkDeliveredFiles, validateCourse } from '../src/package/validate';
 import type { CoursePackage } from '../src/package/types';
 
 const facts: Record<number, AssetFact> = Object.fromEntries(Array.from({ length: 18 }, (_, index) => [index + 1, { file: `plate-${index + 1}.jpg`, sha256: 'a'.repeat(64), bytes: 10, width: 100, height: 100 }]));
 
 describe('plate approvals', () => {
+  it('does not restore baseline registration onto a replacement tactical plate', () => {
+    const baseline = JSON.parse(readFileSync(join(process.cwd(), 'courses/high-cedars/package.json'), 'utf8')) as CoursePackage;
+    const previous = JSON.parse(JSON.stringify(baseline)) as CoursePackage;
+    previous.holes[0]!.images.tactical = { ...previous.holes[0]!.images.tactical!, aiGenerated: true, sha256: 'b'.repeat(64) };
+    previous.holes[0]!.georef = null;
+    previous.holes[0]!.featuresVerified = false;
+    const rebuilt = reconcileDelivery(previous, baseline).course;
+    expect(rebuilt.holes[0]!.images.tactical!.sha256).toBe('b'.repeat(64));
+    expect(rebuilt.holes[0]!.georef).toBeNull();
+    expect(rebuilt.holes[0]!.featuresVerified).toBe(false);
+  });
+  it('keeps baseline revocation effective after rebuild for AI and photographic plates', () => {
+    const baseline = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'fixture');
+    baseline.holes[0]!.images.cinematic!.aiGenerated = false;
+    const revoked = revokePlateApproval(baseline, { hole: 1, view: 'cinematic', gate: 'visual', sha256: 'a'.repeat(64) });
+    const rebuilt = reconcileDelivery(revoked, baseline).course;
+    expect(plateVisuallyApproved(rebuilt, 1, 'cinematic', 'a'.repeat(64))).toBe(false);
+    expect(playerCourse(rebuilt, baseline).holes[0]!.images.cinematic).toBeUndefined();
+    expect(playerCourse(rebuilt, baseline).holes[1]!.images.cinematic).toBeDefined();
+  });
+
+  it('voids the per-plate ledger when delivered bytes change', () => {
+    const baseline = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'fixture');
+    const checked = checkDeliveredFiles(baseline, () => Buffer.from('tampered'));
+    expect(checked.issues.length).toBeGreaterThan(0);
+    expect(checked.course.plateApprovals).toEqual([]);
+    expect(baseline.plateApprovals).toHaveLength(18);
+  });
+
+  it('resolves a master prefix to the delivered asset and refuses ambiguity', () => {
+    const baseline = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'fixture');
+    baseline.holes[0]!.images.cinematic!.derivedFromSha256 = 'b'.repeat(64);
+    expect(resolvePlateSha(baseline, 1, 'cinematic', 'bbbbbbbbbbbb')).toBe('a'.repeat(64));
+    baseline.plateApprovals.push({ ...baseline.plateApprovals[0]!, sha256: 'b'.repeat(64) });
+    expect(() => resolvePlateSha(baseline, 1, 'cinematic', 'bbbbbbbbbbbb')).toThrow(/matches 2 plates/);
+  });
+
+  it('refuses malformed approval metadata', () => {
+    const baseline = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'fixture');
+    const input = { hole: 1, view: 'cinematic' as const, gate: 'visual' as const, by: 'reviewer', date: '2026-12-04', note: 'fixture' };
+    for (const score of [NaN, -1, 101]) expect(() => recordPlateApproval(baseline, { ...input, score })).toThrow(/score/);
+    expect(() => recordPlateApproval(baseline, { ...input, by: ' ' })).toThrow(/reviewer/);
+    for (const date of ['2026-02-30', '2026-13-01', 'not-a-date']) expect(() => recordPlateApproval(baseline, { ...input, date })).toThrow(/date/);
+  });
   it('records a shipped baseline and voids it when that file changes', () => {
     const assembled = withBaselineApprovals(assembleAuburn(facts), 'cinematic', 'Shipped Auburn illustration. Approved baseline.');
     expect(plateVisuallyApproved(assembled, 1, 'cinematic', 'a'.repeat(64))).toBe(true);

@@ -57,10 +57,11 @@ function masters(): string {
   return resolve(dir);
 }
 
-function optimizeCourse(course: CoursePackage): string[] {
+function optimizeCourse(course: CoursePackage, candidateFiles?: Set<string>): string[] {
   const regenerated: string[] = [];
   for (const hole of course.holes) {
     for (const image of Object.values(hole.images)) {
+      if (candidateFiles) continue;
       if (!image?.storage.assetId || image.storage.scheme !== 'file') continue;
       const master = join(masters(), image.storage.assetId);
       if (!existsSync(master)) continue;
@@ -71,6 +72,7 @@ function optimizeCourse(course: CoursePackage): string[] {
       execFileSync('python3', [join(root, 'scripts/courses/pillow_opt.py'), master, delivery, thumb, report, '800000']);
       const body = JSON.parse(readFileSync(report, 'utf8')) as { regenerated: string[]; deliverySha256?: string; width?: number; height?: number };
       if (body.deliverySha256) {
+        const previousSha = image.sha256;
         const bytes = readFileSync(delivery);
         image.sha256 = body.deliverySha256;
         image.bytes = bytes.length;
@@ -78,7 +80,7 @@ function optimizeCourse(course: CoursePackage): string[] {
         image.height = body.height && body.height > 0 ? body.height : image.height;
         image.recipe = 'pillow-jpeg-q80-box1080x1920@2';
         image.derivedFromSha256 = sha256(readFileSync(master));
-        if (hole.georef?.bindsToImageSha256 === image.derivedFromSha256 && image.view === 'tactical') {
+        if (previousSha !== image.sha256 && hole.georef?.bindsToImageSha256 === previousSha && image.view === 'tactical') {
           hole.georef.bindsToImageSha256 = image.sha256;
           hole.georef.visualApprovalSha256 = null;
           hole.georef.geographicApprovalSha256 = null;
@@ -90,6 +92,7 @@ function optimizeCourse(course: CoursePackage): string[] {
   }
   for (const candidate of course.candidates ?? []) {
     const image = candidate.image;
+    if (candidateFiles && !candidateFiles.has(image.file)) continue;
     if (!image.storage.assetId || image.storage.scheme !== 'file') continue;
     const master = join(masters(), image.storage.assetId);
     if (!existsSync(master)) continue;
@@ -208,15 +211,19 @@ if (command === 'init') {
     meta = JSON.parse(readFileSync(flag('--meta')!, 'utf8')) as AiImportMeta;
     jobs.push({ hole: Number(flag('--hole')), view: flag('--view') as ImageryView, file: flag('--file')!, assetId: flag('--asset') ?? undefined, delivery: flag('--delivery') ?? undefined });
   }
-  for (const job of jobs) course = importOne(course, job, meta);
-  const regenerated = optimizeCourse(course);
+  const added: { hole: number; view: ImageryView; file: string }[] = [];
   for (const job of jobs) {
-    const pending = (course.candidates ?? []).filter((item) => item.hole === job.hole && item.view === job.view && item.state === 'pending');
-    const file = pending.at(-1)?.image.file ?? course.holes.find((item) => item.hole === job.hole)?.images[job.view]?.file ?? job.file;
-    writeSheet(course, job.hole, job.view, file);
+    const count = course.candidates?.length ?? 0;
+    course = importOne(course, job, meta);
+    if ((course.candidates?.length ?? 0) > count) {
+      const candidate = course.candidates!.at(-1)!;
+      added.push({ hole: candidate.hole, view: candidate.view, file: candidate.image.file });
+    }
   }
-  writeCourse(course);
-  console.log(`imported ${jobs.length} plate${jobs.length === 1 ? '' : 's'} for ${id}; optimize regenerated ${regenerated.length}; overlays stay off until the alignment gate passes`);
+  const regenerated = added.length ? optimizeCourse(course, new Set(added.map((item) => item.file))) : [];
+  for (const job of added) writeSheet(course, job.hole, job.view, job.file);
+  if (added.length) writeCourse(course);
+  console.log(`imported ${added.length} new plates for ${id}; ${jobs.length - added.length} unchanged; optimize regenerated ${regenerated.length}; overlays stay off until the alignment gate passes`);
 } else if (command === 'register') {
   const holeNumber = Number(flag('--hole'));
   const controls = JSON.parse(readFileSync(flag('--controls')!, 'utf8')) as { controls: ControlInput[]; frame: { widthPx: number; heightPx: number; center: { lat: number; lng: number }; matrix: { m00: number; m01: number; m10: number; m11: number } } | null };

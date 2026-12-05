@@ -21,9 +21,9 @@ export function playerCourse(stored: CoursePackage, assembled: CoursePackage | n
     const shipped = assembled?.holes.find((item) => item.hole === hole.hole);
     for (const view of VIEWS) {
       const image = hole.images[view];
-      if (!image || !isImport(image) || plateVisuallyApproved(stored, hole.hole, view, image.sha256)) continue;
+      if (!image || plateVisuallyApproved(stored, hole.hole, view, image.sha256)) continue;
       const fallback = shipped?.images[view];
-      if (fallback && (!isImport(fallback) || plateVisuallyApproved(stored, hole.hole, view, fallback.sha256))) hole.images[view] = fallback;
+      if (fallback && plateVisuallyApproved(stored, hole.hole, view, fallback.sha256)) hole.images[view] = fallback;
       else delete hole.images[view];
     }
   }
@@ -74,9 +74,10 @@ export function reconcileDelivery(previous: CoursePackage | null, assembled: Cou
       if (prev && isImport(prev) && (!next || prev.sha256 !== next.sha256)) {
         hole.images[view] = JSON.parse(JSON.stringify(prev)) as ImageRecord;
         carryProvenance(course, previous, prev);
-        if (view === 'tactical' && prior.georef?.bindsToImageSha256 === prev.sha256) {
-          hole.georef = JSON.parse(JSON.stringify(prior.georef));
-          hole.featuresVerified = prior.featuresVerified;
+        if (view === 'tactical') {
+          const registered = prior.georef?.bindsToImageSha256 === prev.sha256;
+          hole.georef = registered ? JSON.parse(JSON.stringify(prior.georef)) : null;
+          hole.featuresVerified = registered && prior.featuresVerified;
         }
         continue;
       }
@@ -121,8 +122,11 @@ export function reconcileDelivery(previous: CoursePackage | null, assembled: Cou
   }
   if (previous.approval.legal) course.approval.legal = previous.approval.legal;
   course.candidates = JSON.parse(JSON.stringify(previous.candidates ?? [])) as CoursePackage['candidates'];
+  for (const candidate of course.candidates) carryProvenance(course, previous, candidate.image);
   const kept = (previous.plateApprovals ?? []).filter((item) => !changed.has(item.sha256));
   const added = (assembled.plateApprovals ?? []).filter((item) => {
+    // Existing packages own their approval ledger, including explicit revocations.
+    if (previous.plateApprovals != null) return false;
     if (changed.has(item.sha256) || kept.some((prior) => prior.hole === item.hole && prior.view === item.view && prior.gate === item.gate && prior.sha256 === item.sha256)) return false;
     const shipped = assembled.holes.find((hole) => hole.hole === item.hole)?.images[item.view];
     return shipped?.sha256 === item.sha256;

@@ -249,6 +249,7 @@ export default function CedarsPlay() {
         }
         notes={
           <View>
+            <Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. OpenGolfAPI is a separate copy and is not these yardages.</Text>
             {caddie.notice ? <Text style={styles.note}>{caddie.notice}</Text> : null}
             {selectedLine ? <Text style={styles.note} numberOfLines={2}>{`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}`}</Text> : null}
             {hole.unverified.map((note) => <Text key={note} style={styles.note}>{note}</Text>)}
@@ -258,7 +259,6 @@ export default function CedarsPlay() {
               <Text key={item.hole} style={styles.note}>{`${item.hole} · par ${item.par} · ${strokes[index] == null ? '—' : strokes[index]}`}</Text>
             ))}
             <Text style={styles.note}>{`Tee · ${tee}`}</Text>
-            <Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. OpenGolfAPI is a separate copy and is not these yardages.</Text>
             <Text style={styles.note}>{sky.available ? `Apple Weather · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph` : 'Weather unavailable'}</Text>
           </View>
         }

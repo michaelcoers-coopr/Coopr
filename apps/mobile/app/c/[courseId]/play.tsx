@@ -118,7 +118,9 @@ export default function CoursePlay() {
         revision={revision}
         onRevert={() => {
           if (!revision) return;
-          setStrokes(revertScore(strokes, revision));
+          const reverted = revertScore(strokes, revision);
+          setStrokes(reverted);
+          remember(hole.hole, reverted);
           setRevision(null);
         }}
         onScore={(next) => {
@@ -131,7 +133,7 @@ export default function CoursePlay() {
         onSelectHole={(next) => { setHoleNumber(next); remember(next, strokes); }}
         onExit={() => setConfirmExit(true)}
         onNext={() => {
-          if (hole.hole === card.holeCount) setDone(true);
+          if (hole.hole === card.holeCount) { clearCourseOpen(card.id); setDone(true); }
           else { setHoleNumber(hole.hole + 1); remember(hole.hole + 1, strokes); }
         }}
         nextLabel={hole.hole === card.holeCount ? 'Finish' : 'Next hole'}

@@ -131,7 +131,7 @@ export default function HomeScreen() {
             </Pressable>
           ) : null}
           {listCourseOpens().filter((item) => courseIsPlayable(COURSE_CARDS.find((card) => card.id === item.id) ?? null)).map((item) => (
-            <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Resume ${item.id}`} onPress={() => router.push(`/c/${item.id}/play`)} style={styles.card}>
+            <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Resume ${COURSE_CARDS.find((card) => card.id === item.id)?.name ?? item.id}`} onPress={() => router.push(`/c/${item.id}/play`)} style={styles.card}>
               <Text style={styles.kicker}>RESUME ROUND</Text>
               <Text style={[styles.course, { fontFamily: display }]}>{(COURSE_CARDS.find((card) => card.id === item.id)?.name ?? item.id).toUpperCase()}</Text>
               <Text style={styles.meta}>{`Hole ${item.hole}`}</Text>

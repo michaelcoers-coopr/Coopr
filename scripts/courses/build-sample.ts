@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { projectAffinePx } from '../../packages/course/src/package/affine';
+import { recordPlateApproval, publishApprovedCandidates } from '../../packages/course/src/package/approvals';
 import { sha256 } from '../../packages/course/src/package/hash';
 import {
   addQuarantinedSource,
@@ -80,6 +81,11 @@ course = importExternalPlate(course, {
   meta: { ...meta, promptId: 'sample-fixture-tactical' },
 }).course;
 
+// Explicit approvals apply only to these synthetic test plates, never real assets.
+for (const view of ['cinematic', 'tactical'] as const) {
+  course = recordPlateApproval(course, { hole: 1, view, gate: 'visual', by: 'synthetic-fixture', note: 'Synthetic fixture only', date: '2026-12-04' });
+}
+course = publishApprovedCandidates(course);
 const regenerated: string[] = [];
 for (const image of Object.values(course.holes[0]!.images)) {
   if (!image) continue;
@@ -95,7 +101,7 @@ for (const image of Object.values(course.holes[0]!.images)) {
   image.bytes = bytes.length;
   image.width = 64;
   image.height = 96;
-  image.recipe = 'pillow-jpeg-q80-max1080@1';
+  image.recipe = 'pillow-jpeg-q80-box1080x1920@2';
   image.derivedFromSha256 = sha256(readFileSync(master));
   regenerated.push(...body.regenerated.map((path) => path.startsWith(root) ? path.slice(root.length + 1) : path));
 }

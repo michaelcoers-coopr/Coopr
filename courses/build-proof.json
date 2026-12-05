@@ -5,6 +5,9 @@
     "apps/mobile/src/courses/generated/registry.ts",
     "apps/mobile/src/courses/generated/images.ts",
     "apps/mobile/src/courses/generated/scorecards.ts",
+    "apps/mobile/src/courses/generated/registry.shipped.ts",
+    "apps/mobile/src/courses/generated/images.shipped.ts",
+    "apps/mobile/src/courses/generated/scorecards.shipped.ts",
     "courses/registry.json",
     "courses/auburn/package.json",
     "courses/auburn/manifest.json",
@@ -13,6 +16,6 @@
     "courses/sample-links/package.json",
     "courses/sample-links/manifest.json"
   ],
-  "hash": "a60b040910da6fce05814562d1a71f3060a96129c7a2976282128d1963598d54",
+  "hash": "3c117b4b6903e2c145844ead5c4c28e46e2a897f7dba7bc06e4b0b11b876bbd3",
   "supersedes": "44523452 hashed a different file list, including build-proof.json, before the typed registry was written. It is not a digest of the committed tree."
 }
