@@ -16,9 +16,10 @@ import {
 } from '@coopr/course';
 import { colors, font, type as typeScale } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
-import { archiveRound } from '../../src/analysis/archive';
+import { deviceSaveFailed, retryDeviceSave } from '../../src/device-store';
+import { finishHighCedarsRound, useRoundSaveFailed } from '../../src/personal-round-save';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
-import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
+import { readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
 import { HolePicture } from '../../src/imagery/picture';
 import { resolveHoleImagery } from '../../src/imagery/resolve';
 import { ViewSelector } from '../../src/imagery/selector';
@@ -38,6 +39,12 @@ export default function CedarsPlay() {
   const insets = useSafeAreaInsets();
   const store = useLocalStore();
   const saved = useRef(shareHighCedarsRound(readHighCedarsOpen(), { hole: store.currentHole, strokes: store.holes })).current;
+  const roundId = useRef(saved?.id ?? `high-cedars-${Date.now()}`);
+  const finished = useRef(false);
+  const finishing = useRef(false);
+  const [savingFinish, setSavingFinish] = useState(false);
+  const [finishFailed, setFinishFailed] = useState(false);
+  const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
   const [tee, setTee] = useState<HighCedarsTee>(saved?.tee ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
@@ -86,6 +93,7 @@ export default function CedarsPlay() {
   setHoleRef.current = store.setCurrentHole;
 
   useEffect(() => {
+    if (finishing.current) return;
     const plan = planCedarsSync({
       ready,
       done,
@@ -115,12 +123,13 @@ export default function CedarsPlay() {
     scoreStrokes: strokes[holeNumber - 1] ?? null,
     cardLine: talkHole ? `Hole ${talkHole.hole}, par ${talkHole.par}, ${talkHole.yards[tee]} card` : null,
     onScore: (target, next) => {
+      if (finishing.current) return;
       setStrokes((current) => current.map((value, index) => (index === target - 1 ? next : value)));
     },
     onPutts: () => undefined,
     onSetClub: () => undefined,
     onMiss: () => undefined,
-    onNext: () => setHoleNumber((value) => Math.min(18, value + 1)),
+    onNext: () => { if (!finishing.current) setHoleNumber((value) => Math.min(18, value + 1)); },
   });
 
   const hole = highCedarsCourse.holes[holeNumber - 1];
@@ -134,13 +143,16 @@ export default function CedarsPlay() {
   const scored = strokes.filter((value) => value != null).length;
   const toPar = highCedarsCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
 
+  const interactive = () => !finishing.current && !finished.current;
   const setHoleScore = (next: number | null) => {
+    if (!interactive()) return;
     const previous = strokes[hole.hole - 1] ?? null;
     if (next === previous) return;
     setRevision(markScore(hole.hole, previous));
     setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? next : value)));
   };
   const revert = () => {
+    if (!interactive()) return;
     if (!revision) return;
     setStrokes((current) => revertScore(current, revision));
     setRevision(null);
@@ -151,15 +163,21 @@ export default function CedarsPlay() {
     saveHighCedarsOpen({ hole: holeNumber, tee, strokes, id: open?.id ?? `high-cedars-${Date.now()}` });
   };
   const goHome = () => {
+    if (!interactive()) return;
     persistOpen();
+    if (deviceSaveFailed()) {
+      setConfirmExit(false);
+      return;
+    }
     router.replace('/');
   };
-  const finish = () => {
-    setDone(true);
+  const finish = async () => {
+    if (finished.current || finishing.current) return;
+    finishing.current = true;
+    setSavingFinish(true);
     const open = readHighCedarsOpen();
-    const id = open?.id ?? `high-cedars-${hole.hole}`;
-    if (shouldArchiveRound(strokes)) try {
-      archiveRound({
+    const id = open?.id ?? roundId.current;
+    const savedRound = await finishHighCedarsRound({ hole: holeNumber, tee, strokes, id }, shouldArchiveRound(strokes) ? {
         id,
         playedOn: calendarDate(new Date()),
         courseName: highCedarsCourse.name,
@@ -174,15 +192,13 @@ export default function CedarsPlay() {
           fairway: null,
           gir: null,
         })),
-      });
-    } catch {
-      // The summary still shows.
-    }
-    clearHighCedarsOpen();
-    store.holes.forEach((value, index) => {
-      if (value != null) store.setStrokes(index + 1, null);
-    });
-    if (store.currentHole !== 1) store.setCurrentHole(1);
+      } : null, store.completePersonalRound);
+    finishing.current = false;
+    setSavingFinish(false);
+    setFinishFailed(!savedRound);
+    if (!savedRound) return;
+    finished.current = true;
+    setDone(true);
   };
 
   if (done) {
@@ -211,8 +227,10 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
+        saveFailed={saveFailed || finishFailed}
+        onRetrySave={() => { if (finishFailed) void finish(); else retryDeviceSave(); }}
         background={<HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} />}
-        overlay={<ViewSelector choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={setPicked} />}
+        overlay={<ViewSelector choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={(next) => { if (interactive()) setPicked(next); }} />}
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
@@ -223,18 +241,18 @@ export default function CedarsPlay() {
         weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable'}
         onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
         caddieLine={caddieSummary(caddie)}
-        onSelectHole={(number) => setHoleNumber(number)}
+        onSelectHole={(number) => { if (interactive()) setHoleNumber(number); }}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
         revision={revision}
         onRevert={revert}
         onHome={goHome}
-        onAsk={() => talk.open()}
-        onTools={() => { persistOpen(); router.push('/play'); }}
-        onPrevious={() => setHoleNumber((value) => Math.max(1, value - 1))}
-        onTee={() => setTeesOpen(true)}
-        onExit={() => setConfirmExit(true)}
-        onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
+        onAsk={() => { if (interactive()) talk.open(); }}
+        onTools={() => { if (!interactive()) return; persistOpen(); if (!deviceSaveFailed()) router.push('/play'); }}
+        onPrevious={() => { if (interactive()) setHoleNumber((value) => Math.max(1, value - 1)); }}
+        onTee={() => { if (interactive()) setTeesOpen(true); }}
+        onExit={() => { if (interactive()) setConfirmExit(true); }}
+        onNext={hole.hole === 18 ? finish : () => { if (interactive()) setHoleNumber((value) => Math.min(18, value + 1)); }}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         credit={resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
         strategy={
@@ -263,11 +281,16 @@ export default function CedarsPlay() {
           </View>
         }
       />
+      {savingFinish ? (
+        <View style={styles.sheetScrim} accessibilityViewIsModal>
+          <View style={styles.sheet}><Text accessibilityRole="alert" style={styles.body}>Saving round…</Text></View>
+        </View>
+      ) : null}
       {teesOpen ? (
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             {highCedarsCourse.tees.map((item) => (
-              <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
+              <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { if (!interactive()) return; setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
                 <Text style={styles.body}>{`${item.name} · ${item.totalYards.toLocaleString('en-US')}${item.womenRating ? ` · Women ${item.womenRating.course}/${item.womenRating.slope}` : ''}${item.menRating ? ` · Men ${item.menRating.course}/${item.menRating.slope}` : ''}`}</Text>
               </Pressable>
             ))}

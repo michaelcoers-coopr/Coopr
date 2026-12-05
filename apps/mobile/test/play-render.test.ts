@@ -13,7 +13,34 @@ let playHoles = blank.slice();
 let playHole = 1;
 let notifies = 0;
 const listeners = new Set<() => void>();
-let shellProps: { hole?: number; yardage?: number | null; notes?: unknown; strokes?: number | null; onScore?: (score: number) => void; onRevert?: () => void; onNext?: () => void } = {};
+let shellProps: { hole?: number; yardage?: number | null; notes?: unknown; strokes?: number | null; saveFailed?: boolean; onRetrySave?: () => void; onHome?: () => void; onScore?: (score: number) => void; onRevert?: () => void; onNext?: () => void } = {};
+let writeFailure = false;
+const navigations: string[] = [];
+const finishedRounds: string[] = [];
+
+vi.mock('../src/device-store', () => ({
+  deviceSaveFailed: () => writeFailure,
+  retryDeviceSave: () => { writeFailure = false; return true; },
+}));
+
+vi.mock('../src/personal-round-save', () => ({
+  useRoundSaveFailed: () => writeFailure,
+  finishHighCedarsRound: async (_open: unknown, _round: unknown, complete: (commit: () => boolean) => Promise<boolean>) => {
+    if (writeFailure) return false;
+    return complete(() => {
+      finishedRounds.push('high-cedars');
+      cedarsOpen = null;
+      return true;
+    });
+  },
+  finishPersonalRound: (course: string) => {
+    if (writeFailure) return false;
+    finishedRounds.push(course);
+    if (course === 'auburn') auburnOpen = null;
+    else cedarsOpen = null;
+    return true;
+  },
+}));
 
 function notifyStore() {
   notifies += 1;
@@ -35,7 +62,7 @@ vi.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ courseId: 'sample-links' }),
   Redirect: () => null,
   Stack: { Screen: () => null },
-  router: { push: () => undefined, replace: () => undefined },
+  router: { push: () => undefined, replace: (path: string) => navigations.push(path) },
 }));
 
 vi.mock('react-native-safe-area-context', () => ({
@@ -98,6 +125,13 @@ vi.mock('../src/local-store', () => ({
       return () => listeners.delete(listener);
     }, []);
     return {
+      completePersonalRound: async (commit: () => boolean) => {
+        if (!commit()) return false;
+        playHoles = blank.slice();
+        playHole = 1;
+        notifyStore();
+        return true;
+      },
       holes: playHoles,
       currentHole: playHole,
       setStrokes: (hole: number, strokes: number | null) => {
@@ -131,6 +165,33 @@ describe('hole screens render', () => {
     notifies = 0;
     listeners.clear();
     shellProps = {};
+    writeFailure = false;
+    navigations.length = 0;
+    finishedRounds.length = 0;
+  });
+
+  it.each(['auburn', 'high-cedars'])('keeps %s on the round after failed Exit/Finish and finishes only once after recovery', async (course) => {
+    const open = { hole: 18, tee: 'white' as const, strokes: blank.map((value, i) => i === 17 ? 4 : value) };
+    if (course === 'auburn') auburnOpen = open;
+    else cedarsOpen = { ...open, id: 'same-round' };
+    const component = course === 'auburn' ? (await import('../app/auburn/play')).default : (await import('../app/cedars/play')).default;
+    const renderer = await mount(component);
+    writeFailure = true;
+    await act(async () => shellProps.onScore!(5));
+    expect(shellProps.saveFailed).toBe(true);
+    await act(async () => shellProps.onHome!());
+    expect(navigations).toEqual([]);
+    await act(async () => shellProps.onNext!());
+    expect(finishedRounds).toEqual([]);
+    expect(course === 'auburn' ? auburnOpen : cedarsOpen).not.toBeNull();
+    expect(shellProps.strokes).toBe(5);
+    writeFailure = false; // Storage has recovered independently of the Retry button.
+    await act(async () => shellProps.onRetrySave!());
+    const finish = shellProps.onNext!;
+    await act(async () => { finish(); finish(); });
+    expect(finishedRounds).toEqual([course]);
+    expect(course === 'auburn' ? auburnOpen : cedarsOpen).toBeNull();
+    await act(async () => renderer.unmount());
   });
 
   it('mounts a fresh High Cedars round on hole 1 without a store loop', async () => {

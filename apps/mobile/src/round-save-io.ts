@@ -19,12 +19,14 @@ export async function readRound(): Promise<RoundSave | null> {
   return readRoundSync();
 }
 
-export async function writeRound(save: RoundSave): Promise<void> {
+export async function writeRound(save: RoundSave): Promise<boolean> {
   const store = webStore();
-  if (!store) return;
+  if (!store) return false;
   try {
     store.setItem(ROUND_KEY, JSON.stringify(save));
+    return true;
   } catch {
-    // Private mode can throw on write. The round stays in memory for this visit.
+    // The caller must keep the round open when a required write fails.
+    return false;
   }
 }

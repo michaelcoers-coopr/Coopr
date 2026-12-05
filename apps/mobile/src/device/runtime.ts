@@ -7,6 +7,7 @@ interface Backend {
 
 let snapshot: DeviceSnapshot = emptySnapshot();
 let backend: Backend | null = null;
+let saveFailed = false;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -33,12 +34,41 @@ export function readSnapshot(): DeviceSnapshot {
 
 export function updateSnapshot(change: (current: DeviceSnapshot) => DeviceSnapshot): void {
   snapshot = change(snapshot);
+  retrySnapshotSave();
+}
+
+export function snapshotSaveFailed(): boolean {
+  return saveFailed;
+}
+
+/** Retry the latest in-memory copy, including any score entered while storage failed. */
+export function retrySnapshotSave(): boolean {
   try {
-    backend?.write(serializeSnapshot(snapshot));
+    if (!backend) throw new Error('Storage is unavailable.');
+    backend.write(serializeSnapshot(snapshot));
+    saveFailed = false;
   } catch {
-    // This visit keeps the copy. The next successful write stores it.
+    saveFailed = true;
   }
   notify();
+  return !saveFailed;
+}
+
+/** Destructive transitions commit to storage before replacing the in-memory copy. */
+export function commitSnapshot(change: (current: DeviceSnapshot) => DeviceSnapshot): boolean {
+  try {
+    const next = change(snapshot);
+    if (!backend) throw new Error('Storage is unavailable.');
+    backend.write(serializeSnapshot(next));
+    snapshot = next;
+    saveFailed = false;
+  } catch {
+    saveFailed = true;
+    notify();
+    return false;
+  }
+  notify();
+  return true;
 }
 
 export function subscribeSnapshot(listener: () => void): () => void {
@@ -51,5 +81,6 @@ export function subscribeSnapshot(listener: () => void): () => void {
 export function resetRuntime(): void {
   snapshot = emptySnapshot();
   backend = null;
+  saveFailed = false;
   listeners.clear();
 }

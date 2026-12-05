@@ -40,6 +40,8 @@ export interface HoleShellProps {
   nextLabel: string;
   credit?: string;
   notes?: ReactNode;
+  saveFailed?: boolean;
+  onRetrySave?: () => void;
 }
 
 const SOURCE: Record<YardageSource, string> = {
@@ -152,7 +154,7 @@ export function HoleShell(props: HoleShellProps) {
         </Pressable>
       </View>
       {props.overlay}
-      <View style={styles.yard} pointerEvents="none">
+      <View style={[styles.yard, props.saveFailed ? { bottom: 208 } : null]} pointerEvents="none">
         <View style={styles.yardScrim}>
           <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>
             {props.yardage == null ? '—' : String(props.yardage)}
@@ -165,6 +167,12 @@ export function HoleShell(props: HoleShellProps) {
       </View>
       {props.credit ? <Text style={[styles.credit, { top: insets.top + 128 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        {props.saveFailed ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Retry save" onPress={props.onRetrySave} style={styles.saveWarning}>
+            <Text accessibilityRole="alert" style={styles.caddieLine}>Save failed. Keep this screen open.</Text>
+            <Text style={styles.dockText}>Retry save</Text>
+          </Pressable>
+        ) : (
         <Pressable accessibilityRole="button" accessibilityLabel="COOPR caddie" onPress={() => setStrategyOpen(true)}>
           <Frost wash="rgba(4,10,24,0.92)" style={styles.caddie}>
             <View style={styles.rule} />
@@ -176,6 +184,7 @@ export function HoleShell(props: HoleShellProps) {
             <Text style={styles.chevron}>›</Text>
           </Frost>
         </Pressable>
+        )}
         <View style={styles.dock}>
           <Pressable accessibilityRole="button" accessibilityLabel="Score" onPress={() => setScoring(true)} style={[styles.dockHit, styles.scoreHit]}>
             <Text style={styles.scoreText}>{props.strokes == null ? 'SCORE' : String(props.strokes)}</Text>
@@ -307,6 +316,7 @@ const styles = StyleSheet.create({
   plays: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '700', marginTop: 2 },
   credit: { position: 'absolute', left: 12, zIndex: 3, color: colors.white, fontFamily: font.family, fontSize: 11, lineHeight: 16, fontWeight: '700', backgroundColor: 'rgba(4,10,24,0.88)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
   bottom: { position: 'absolute', left: 10, right: 10, bottom: 0, zIndex: 4, gap: 8 },
+  saveWarning: { minHeight: 96, borderRadius: 16, padding: 12, gap: 8, backgroundColor: '#0B1F3A', justifyContent: 'center' },
   caddie: { minHeight: 56, borderRadius: 16, paddingVertical: 8, paddingRight: 12, paddingLeft: 0, flexDirection: 'row', alignItems: 'center' },
   rule: { width: 4, alignSelf: 'stretch', backgroundColor: '#8AC926', borderTopLeftRadius: 16, borderBottomLeftRadius: 16, marginRight: 10 },
   caddieCopy: { flex: 1 },
