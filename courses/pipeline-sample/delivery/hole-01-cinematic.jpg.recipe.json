@@ -1,0 +1,9 @@
+{
+  "recipe": "pillow-jpeg-q80-max1080@1",
+  "thumbRecipe": "pillow-jpeg-q70-max270@1",
+  "masterSha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+  "deliverySha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+  "thumbSha256": "ada9e4502f667586f9ac6116fcfd86379ed843d0b8eb180dfc6f03fe63a89896",
+  "deliveryBytes": 724,
+  "thumbBytes": 724
+}

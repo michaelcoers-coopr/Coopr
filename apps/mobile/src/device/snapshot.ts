@@ -34,12 +34,15 @@ export interface DeviceSnapshot {
   auburnOpen: AuburnOpenRound | null;
   /** In-progress High Cedars round. Same rule: not a finished round. */
   highCedarsOpen: HighCedarsOpenRound | null;
+  /** In-progress rounds for the generic course route, keyed by course id. */
+  courseOpen: Record<string, { hole: number; strokes: Array<number | null> }> | null;
 }
 
 export interface HighCedarsOpenRound {
   hole: number;
   tee: 'blue' | 'white' | 'gold' | 'red';
   strokes: Array<number | null>;
+  id?: string;
 }
 
 export interface AuburnOpenRound {
@@ -57,7 +60,22 @@ export function emptySettings(): DeviceSettings {
 }
 
 export function emptySnapshot(): DeviceSnapshot {
-  return { version: 1, bag: [], fit: { ...EMPTY_FIT }, settings: emptySettings(), rounds: [], lastFix: null, foursome: null, foursomeHistory: [], auburnOpen: null, highCedarsOpen: null };
+  return { version: 1, bag: [], fit: { ...EMPTY_FIT }, settings: emptySettings(), rounds: [], lastFix: null, foursome: null, foursomeHistory: [], auburnOpen: null, highCedarsOpen: null, courseOpen: null };
+}
+
+function courseOpenOf(value: unknown): DeviceSnapshot['courseOpen'] {
+  if (!value || typeof value !== 'object') return null;
+  const out: NonNullable<DeviceSnapshot['courseOpen']> = {};
+  for (const [id, row] of Object.entries(value as Record<string, unknown>)) {
+    if (!row || typeof row !== 'object') continue;
+    const item = row as Record<string, unknown>;
+    const hole = typeof item.hole === 'number' ? Math.round(item.hole) : 1;
+    const strokes = Array.isArray(item.strokes) && item.strokes.length === 18
+      ? item.strokes.map((stroke) => (typeof stroke === 'number' ? stroke : null))
+      : Array.from({ length: 18 }, () => null);
+    out[id] = { hole, strokes };
+  }
+  return out;
 }
 
 function auburnOpenOf(value: unknown): AuburnOpenRound | null {
@@ -93,7 +111,8 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
     if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
     strokes.push(item);
   }
-  return { hole, tee, strokes };
+  const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;
+  return { hole, tee, strokes, id };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {
@@ -183,6 +202,7 @@ export function parseSnapshot(raw: string | null): DeviceSnapshot {
       foursomeHistory: foursomesOf(row.foursomeHistory).slice(-MAX_ROUNDS),
       auburnOpen: auburnOpenOf(row.auburnOpen),
       highCedarsOpen: highCedarsOpenOf(row.highCedarsOpen),
+      courseOpen: courseOpenOf(row.courseOpen),
     };
   } catch {
     return emptySnapshot();

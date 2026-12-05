@@ -59,6 +59,8 @@ import {
   type WedgeLength,
 } from '@coopr/engine';
 import { loadHighCedarsPilot } from '@coopr/course';
+import { readHighCedarsOpen, saveHighCedarsOpen } from '../src/cedars-round';
+import { shareHighCedarsRound } from '../src/round-bridge';
 import { HoleMap } from '../src/hole-map';
 import { boom, celebrate, holeFeel, pulse, tick } from '../src/haptics';
 import { acceptHoleGesture, shouldAutoAdvance } from '../src/design/hole-nav';
@@ -262,6 +264,24 @@ export default function PlayScreen() {
     removeTag,
   } = useLocalStore();
   const hole = pilot.quality.find((item) => item.holeNumber === currentHole);
+  const bridged = useRef(false);
+  useEffect(() => {
+    if (bridged.current) return;
+    bridged.current = true;
+    const next = shareHighCedarsRound(readHighCedarsOpen(), { hole: currentHole, strokes: holes });
+    if (!next) return;
+    saveHighCedarsOpen(next);
+    next.strokes.forEach((value, index) => {
+      if ((holes[index] ?? null) !== value) setStrokes(index + 1, value);
+    });
+    if (next.hole !== currentHole) setCurrentHole(next.hole);
+  }, [currentHole, holes, setCurrentHole, setStrokes]);
+  useEffect(() => {
+    if (!bridged.current) return;
+    const open = readHighCedarsOpen();
+    if (!open && holes.every((value) => value == null)) return;
+    saveHighCedarsOpen({ hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: open?.id ?? `high-cedars-${Date.now()}` });
+  }, [currentHole, holes]);
   const [player, setPlayer] = useState<LatLon | null>(null);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);

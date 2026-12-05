@@ -1,0 +1,164 @@
+{
+  "hole": 1,
+  "par": 4,
+  "strokeIndex": {
+    "default": 1
+  },
+  "yards": {
+    "white": 300
+  },
+  "bearingDeg": null,
+  "elevationFt": null,
+  "lineYd": null,
+  "hazards": [
+    {
+      "kind": "bunker",
+      "side": "unknown",
+      "basis": "osm"
+    }
+  ],
+  "unverified": [],
+  "featuresVerified": false,
+  "images": {
+    "cinematic": {
+      "view": "cinematic",
+      "file": "courses/pipeline-sample/delivery/hole-01-cinematic.jpg",
+      "sha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+      "bytes": 724,
+      "width": 64,
+      "height": 96,
+      "aiGenerated": true,
+      "captureDate": "2026-12-04",
+      "disclosure": "Illustrative import. Not a measuring surface.",
+      "provenanceRef": [
+        "pipeline-sample-cinematic-import"
+      ],
+      "storage": {
+        "assetId": "pipeline-sample/masters/hole-01-cinematic.jpg",
+        "sourceRef": "pipeline-sample-cinematic-import",
+        "version": "2026-12-04",
+        "sha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/masters/hole-01-cinematic.jpg",
+        "provisional": true,
+        "note": "Master. The delivery file is a later derivative."
+      },
+      "ai": {
+        "tool": "ChatGPT",
+        "promptId": "sample-fixture",
+        "generatedOn": "2026-12-04",
+        "importedBy": "courses:import-ai",
+        "termsRef": "fixture-only",
+        "derivedFrom": []
+      },
+      "alignmentReview": {
+        "by": null,
+        "date": null,
+        "sheetSha256": null,
+        "result": "pending",
+        "featureFidelity": "unreviewed"
+      },
+      "derivedFromSha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+      "recipe": "pillow-jpeg-q80-max1080@1"
+    },
+    "tactical": {
+      "view": "tactical",
+      "file": "courses/pipeline-sample/delivery/hole-01-tactical.jpg",
+      "sha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+      "bytes": 725,
+      "width": 64,
+      "height": 96,
+      "aiGenerated": true,
+      "captureDate": "2026-12-04",
+      "disclosure": "Imported tactical plate. Overlays stay off until an independent review is approved.",
+      "provenanceRef": [
+        "pipeline-sample-tactical-import"
+      ],
+      "storage": {
+        "assetId": "pipeline-sample/masters/hole-01-tactical.jpg",
+        "sourceRef": "pipeline-sample-tactical-import",
+        "version": "2026-12-04",
+        "sha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/masters/hole-01-tactical.jpg",
+        "provisional": true,
+        "note": "Master. The delivery file is a later derivative."
+      },
+      "ai": {
+        "tool": "ChatGPT",
+        "promptId": "sample-fixture-tactical",
+        "generatedOn": "2026-12-04",
+        "importedBy": "courses:import-ai",
+        "termsRef": "fixture-only",
+        "derivedFrom": []
+      },
+      "alignmentReview": {
+        "by": null,
+        "date": null,
+        "sheetSha256": "affa5ae94e2b13564b70cae4a6e20ade6d6f98ebebb2d18b418769920a823a08",
+        "result": "pending",
+        "featureFidelity": "unreviewed"
+      },
+      "derivedFromSha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+      "recipe": "pillow-jpeg-q80-max1080@1"
+    }
+  },
+  "georef": {
+    "projection": "local_equirectangular_affine",
+    "bindsToImageSha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+    "widthPx": 64,
+    "heightPx": 96,
+    "center": {
+      "lat": 47.12,
+      "lng": -122.24
+    },
+    "matrix": {
+      "m00": 1,
+      "m01": 0,
+      "m10": 0,
+      "m11": 1
+    },
+    "teePx": [
+      32,
+      48
+    ],
+    "greenPx": [
+      0,
+      0
+    ],
+    "controlPoints": [
+      {
+        "name": "tee",
+        "lat": 47.12,
+        "lng": -122.24,
+        "expectedPx": [
+          32,
+          48
+        ],
+        "usedInFit": true,
+        "independent": false
+      },
+      {
+        "name": "bunker",
+        "lat": 47.1204,
+        "lng": -122.2404,
+        "expectedPx": [
+          1.734406049544667,
+          92.47797065771984
+        ],
+        "usedInFit": false,
+        "independent": true
+      }
+    ],
+    "visualApprovalSha256": null,
+    "geographicApprovalSha256": null,
+    "humanAlignment": false
+  },
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": false,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

@@ -13,13 +13,27 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "courses:build": "vite-node scripts/courses/build.ts",
+    "courses:validate": "vite-node scripts/courses/validate.ts",
+    "courses:hash": "vite-node scripts/courses/hash.ts",
+    "courses:init": "vite-node scripts/courses/pipeline-cli.ts init",
+    "courses:ingest-geo": "vite-node scripts/courses/pipeline-cli.ts ingest-geo",
+    "courses:ingest-imagery": "vite-node scripts/courses/pipeline-cli.ts ingest-imagery",
+    "courses:import-ai": "vite-node scripts/courses/pipeline-cli.ts import-ai",
+    "courses:register": "vite-node scripts/courses/pipeline-cli.ts register",
+    "courses:optimize": "vite-node scripts/courses/pipeline-cli.ts optimize",
+    "courses:approve": "vite-node scripts/courses/approve.ts",
+    "courses:approvals": "vite-node scripts/courses/approvals.ts",
+    "courses:revoke": "vite-node scripts/courses/revoke.ts",
     "typecheck": "tsc -b && npm run typecheck -w @coopr/mobile",
     "bundle": "npm run bundle -w @coopr/mobile",
     "preview:publish": "npm run preview:publish -w @coopr/mobile"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "react-test-renderer": "^19.3.0",
     "typescript": "~5.9.2",
+    "vite-node": "2.1.9",
     "vitest": "^2.1.8"
   }
 }

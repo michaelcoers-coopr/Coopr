@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coopr.local/schemas/course-dossier.schema.json",
+  "title": "COOPR course research dossier",
+  "description": "Machine-readable research inventory for one golf course. Structural validity does not establish factual accuracy, geographic approval, or commercial-use rights.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dossierVersion",
+    "disclaimer",
+    "sources",
+    "identity",
+    "scorecards",
+    "teeConfigurations",
+    "officialRatings",
+    "aerialSources",
+    "elevationAndLidar",
+    "geometrySources",
+    "conflicts",
+    "missing"
+  ],
+  "properties": {
+    "dossierVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "disclaimer": {
+      "type": "string",
+      "const": "Structural validity does not establish factual accuracy, geographic approval, or commercial-use rights."
+    },
+    "research": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "timezone": { "type": "string" },
+        "repoCommit": { "type": "string", "minLength": 7 },
+        "notes": { "type": "string" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "identity": { "$ref": "#/$defs/identity" },
+    "scorecards": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/scorecard" }
+    },
+    "teeConfigurations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/teeConfiguration" }
+    },
+    "officialRatings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/officialRating" }
+    },
+    "aerialSources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/aerialSource" }
+    },
+    "elevationAndLidar": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/elevationSource" }
+    },
+    "geometrySources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/geometrySource" }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/conflict" }
+    },
+    "missing": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/missingItem" }
+    }
+  },
+  "$defs": {
+    "verificationStatus": {
+      "type": "string",
+      "enum": ["unverified", "primary_source_checked", "acquired_and_validated", "conflicting"]
+    },
+    "sourceRefList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "factual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "sourceRefs", "verificationStatus"],
+      "properties": {
+        "value": true,
+        "sourceRefs": { "$ref": "#/$defs/sourceRefList" },
+        "verificationStatus": { "$ref": "#/$defs/verificationStatus" },
+        "notes": { "type": "string" },
+        "unit": { "type": "string" }
+      }
+    },
+    "sourceKind": {
+      "type": "string",
+      "enum": [
+        "primary_document",
+        "primary_dataset",
+        "acquired_file",
+        "ai_research_summary",
+        "secondary"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "title"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/sourceKind" },
+        "title": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "retrieved": { "type": "string" },
+        "publisher": { "type": "string" },
+        "datasetId": { "type": "string" },
+        "repoPath": { "type": "string" },
+        "commit": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "localPath": { "type": "string" },
+        "tool": { "type": "string" },
+        "date": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "acquired_file" } }, "required": ["kind"] },
+          "then": { "required": ["sha256", "localPath"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ai_research_summary" } }, "required": ["kind"] },
+          "then": { "required": ["tool", "date"] }
+        }
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "courseKey", "country", "locality", "region", "latitude", "longitude", "holeCount", "par"],
+      "properties": {
+        "name": { "$ref": "#/$defs/factual" },
+        "courseKey": { "$ref": "#/$defs/factual" },
+        "aliases": { "$ref": "#/$defs/factual" },
+        "country": { "$ref": "#/$defs/factual" },
+        "locality": { "$ref": "#/$defs/factual" },
+        "region": { "$ref": "#/$defs/factual" },
+        "county": { "$ref": "#/$defs/factual" },
+        "address": { "$ref": "#/$defs/factual" },
+        "website": { "$ref": "#/$defs/factual" },
+        "timezone": { "$ref": "#/$defs/factual" },
+        "latitude": { "$ref": "#/$defs/factual" },
+        "longitude": { "$ref": "#/$defs/factual" },
+        "holeCount": { "$ref": "#/$defs/factual" },
+        "par": { "$ref": "#/$defs/factual" },
+        "packageVersion": { "$ref": "#/$defs/factual" },
+        "packageStatus": { "$ref": "#/$defs/factual" }
+      }
+    },
+    "scorecard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "$ref": "#/$defs/factual" },
+        "edition": { "$ref": "#/$defs/factual" },
+        "publisher": { "$ref": "#/$defs/factual" },
+        "url": { "$ref": "#/$defs/factual" },
+        "usedByPackage": { "$ref": "#/$defs/factual" },
+        "rights": { "$ref": "#/$defs/factual" },
+        "attribution": { "$ref": "#/$defs/factual" },
+        "evidenceQuality": { "$ref": "#/$defs/factual" }
+      }
+    },
+    "teeConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "name", "totalYards"],
+      "properties": {
+        "key": { "$ref": "#/$defs/factual" },
+        "name": { "$ref": "#/$defs/factual" },
+        "role": { "$ref": "#/$defs/factual" },
+        "totalYards": { "$ref": "#/$defs/factual" },
+        "notes": { "type": "string" }
+      }
+    },
+    "officialRating": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["teeKey", "gender", "courseRating", "slope"],
+      "properties": {
+        "teeKey": { "$ref": "#/$defs/factual" },
+        "teeName": { "$ref": "#/$defs/factual" },
+        "gender": { "$ref": "#/$defs/factual" },
+        "courseRating": { "$ref": "#/$defs/factual" },
+        "slope": { "$ref": "#/$defs/factual" },
+        "claimedBy": { "$ref": "#/$defs/factual" },
+        "evidenceQuality": { "$ref": "#/$defs/factual" }
+      }
+    },
+    "aerialSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "productName"],
+      "properties": {
+        "id": { "type": "string" },
+        "productName": { "$ref": "#/$defs/factual" },
+        "datasetId": { "$ref": "#/$defs/factual" },
+        "url": { "$ref": "#/$defs/factual" },
+        "acquiredDate": { "$ref": "#/$defs/factual" },
+        "retrievedDate": { "$ref": "#/$defs/factual" },
+        "resolution": { "$ref": "#/$defs/factual" },
+        "coverage": { "$ref": "#/$defs/factual" },
+        "rights": { "$ref": "#/$defs/factual" },
+        "attribution": { "$ref": "#/$defs/factual" },
+        "inPackageProvenance": { "$ref": "#/$defs/factual" },
+        "usableForShipping": { "$ref": "#/$defs/factual" },
+        "evidenceQuality": { "$ref": "#/$defs/factual" }
+      }
+    },
+    "elevationSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "productName"],
+      "properties": {
+        "id": { "type": "string" },
+        "productName": { "$ref": "#/$defs/factual" },
+        "datasetId": { "$ref": "#/$defs/factual" },
+        "url": { "$ref": "#/$defs/factual" },
+        "collectionStart": { "$ref": "#/$defs/factual" },
+        "collectionEnd": { "$ref": "#/$defs/factual" },
+        "publishedDate": { "$ref": "#/$defs/factual" },
+        "retrievedDate": { "$ref": "#/$defs/factual" },
+        "resolution": { "$ref": "#/$defs/factual" },
+        "qualityLevel": { "$ref": "#/$defs/factual" },
+        "coverage": { "$ref": "#/$defs/factual" },
+        "tiles": { "$ref": "#/$defs/factual" },
+        "rights": { "$ref": "#/$defs/factual" },
+        "attribution": { "$ref": "#/$defs/factual" },
+        "inPackageProvenance": { "$ref": "#/$defs/factual" },
+        "usedForPackageElevations": { "$ref": "#/$defs/factual" },
+        "evidenceQuality": { "$ref": "#/$defs/factual" }
+      }
+    },
+    "geometrySource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "productName"],
+      "properties": {
+        "id": { "type": "string" },
+        "productName": { "$ref": "#/$defs/factual" },
+        "datasetId": { "$ref": "#/$defs/factual" },
+        "url": { "$ref": "#/$defs/factual" },
+        "extractedOrRetrieved": { "$ref": "#/$defs/factual" },
+        "retrievedDate": { "$ref": "#/$defs/factual" },
+        "coverage": { "$ref": "#/$defs/factual" },
+        "rights": { "$ref": "#/$defs/factual" },
+        "attribution": { "$ref": "#/$defs/factual" },
+        "inPackageProvenance": { "$ref": "#/$defs/factual" },
+        "evidenceQuality": { "$ref": "#/$defs/factual" },
+        "packageObservations": { "$ref": "#/$defs/factual" }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "topic", "description", "sourceRefs", "verificationStatus"],
+      "properties": {
+        "id": { "type": "string" },
+        "topic": { "type": "string" },
+        "description": { "type": "string" },
+        "values": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/factual" }
+        },
+        "sourceRefs": { "$ref": "#/$defs/sourceRefList" },
+        "verificationStatus": { "$ref": "#/$defs/verificationStatus" },
+        "notes": { "type": "string" }
+      }
+    },
+    "missingItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "what", "sourceRefs"],
+      "properties": {
+        "id": { "type": "string" },
+        "what": { "type": "string" },
+        "whyItMatters": { "type": "string" },
+        "sourceRefs": { "$ref": "#/$defs/sourceRefList" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

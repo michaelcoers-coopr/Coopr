@@ -257,7 +257,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
       <View pointerEvents="none" style={styles.shade} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={[styles.panel, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}
+        style={[styles.panel, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) }]}
       >
         <View style={styles.top}>
           <Pressable
@@ -278,7 +278,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
           </Pressable>
         </View>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}
-        <Waveform live={live} />
+        <Waveform live={live} compact />
         <Text style={styles.kicker}>{phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : 'You'}</Text>
         <Text style={styles.heard}>{transcript || voiceHint || 'Hold Ask, or type it.'}</Text>
         <Text style={styles.kicker}>Caddie</Text>
@@ -308,7 +308,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
               }}
               style={styles.send}
             >
-              <Text style={styles.closeText}>Send</Text>
+              <Text style={styles.sendText}>Send</Text>
             </Pressable>
           </View>
         ) : (
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    zIndex: 30,
+    zIndex: 80,
   },
   shade: {
     position: 'absolute',
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     left: 0,
     backgroundColor: 'rgba(4,10,24,0.97)',
   },
-  panel: { flex: 1, paddingHorizontal: 22, gap: 12 },
+  panel: { flex: 1, paddingHorizontal: 12, gap: 8 },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   close: { minHeight: 44, justifyContent: 'center' },
   closeText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
@@ -361,10 +361,12 @@ const styles = StyleSheet.create({
   heard: { color: '#FFFFFF', fontFamily: font.family, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   reply: { color: '#FFFFFF', fontFamily: font.family, fontSize: 28, lineHeight: 34, fontWeight: '700' },
   yards: { fontSize: 40, lineHeight: 44 },
-  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto' },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto', width: '100%' },
   input: {
     flex: 1,
-    minHeight: 52,
+    flexShrink: 1,
+    minWidth: 0,
+    minHeight: 56,
     borderRadius: 16,
     paddingHorizontal: 14,
     color: '#FFFFFF',
@@ -372,7 +374,8 @@ const styles = StyleSheet.create({
     fontFamily: font.family,
     fontSize: type.body,
   },
-  send: { minWidth: 64, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 56, height: 56, flexShrink: 0, borderRadius: 16, backgroundColor: '#8AC926', alignItems: 'center', justifyContent: 'center' },
+  sendText: { color: '#0B1F3A', fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
   mic: {
     marginTop: 'auto',
     minHeight: 64,
