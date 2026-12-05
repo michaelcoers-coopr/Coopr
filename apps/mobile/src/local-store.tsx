@@ -1,3 +1,5 @@
+import { nextRoundRevision, type RoundIdentity } from './round-revision';
+import type { SharedRound } from './round-bridge';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PERSONALITY_LABELS, type CaddiePersonality, type EnvironmentName } from '@coopr/domain';
 import {
@@ -171,6 +173,8 @@ interface LocalStore {
   holes: Array<number | null>;
   setStrokes: (hole: number, strokes: number | null) => void;
   completePersonalRound: (commit: () => boolean) => Promise<boolean>;
+  sharedRound?: RoundIdentity;
+  adoptPersonalRound: (round: SharedRound) => void;
   profiles: DistanceProfile[];
   score: ReturnType<typeof scoreRound>;
   courseReviews: Readonly<Record<number, 'verified' | 'rejected'>>;
@@ -400,6 +404,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
   const [keptPhotos, setKeptPhotos] = useState<KeptPhoto[]>([]);
   const [knownClubs, setKnownClubs] = useState<ExistingPhotoRecords['clubs']>([]);
   const [holes, setHoles] = useState<Array<number | null>>(EMPTY_HOLES);
+  const [sharedRound, setSharedRound] = useState<RoundIdentity | undefined>();
   const [clubs, setClubs] = useState<PlayingClub[]>(SHELL?.clubs ?? []);
   const [displayName, setDisplayName] = useState(SHELL?.displayName ?? '');
   const [onboarded, setOnboarded] = useState(false);
@@ -439,6 +444,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
     for (const [hole, plan] of Object.entries(plans)) planSave[hole] = plan;
     return {
       version: 1,
+      sharedRound,
       holes,
       currentHole,
       manualYards: manual,
@@ -453,9 +459,13 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       conditions,
       marks,
     };
-  }, [holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, conditions, marks]);
+  }, [holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, conditions, marks, sharedRound]);
 
   const value = useMemo<LocalStore>(() => {
+    const markRoundEdited = () => {
+      const open = readDevice().highCedarsOpen;
+      setSharedRound({ id: open?.id ?? sharedRound?.id ?? `high-cedars-${Date.now()}`, tee: open?.tee ?? sharedRound?.tee ?? 'white', revision: nextRoundRevision(open?.revision, sharedRound?.revision) });
+    };
     const observations: DistanceObservation[] = [];
     for (const shot of shots) {
       const base = {
@@ -589,17 +599,24 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         const nextClubs = saved.clubs.reduce((next, club) => placeClub(next, club), clubs);
         setClubs(nextClubs);
         writePlayerBag(nextClubs);
-        if (saved.strokes) setHoles(saved.strokes);
+        if (saved.strokes) { markRoundEdited(); setHoles(saved.strokes); }
         if (saved.bagMessage) setBagMessage(saved.bagMessage);
         return { saved: true, message: saved.message };
       },
       holes,
+      sharedRound,
+      adoptPersonalRound: (round) => {
+        setHoles([...round.strokes]);
+        setCurrentHole(round.hole);
+        setSharedRound(round.id && round.revision ? { id: round.id, revision: round.revision, tee: round.tee } : undefined);
+      },
       completePersonalRound: async (commit) => {
         if (clearingScores.current) return false;
         clearingScores.current = true;
         try {
-          if (!await writeRound({ ...roundSave, holes: [...EMPTY_HOLES], currentHole: 1 })) return false;
+          if (!await writeRound({ ...roundSave, sharedRound: undefined, holes: [...EMPTY_HOLES], currentHole: 1 })) return false;
           if (!commit()) return false;
+          setSharedRound(undefined);
           setHoles([...EMPTY_HOLES]);
           setCurrentHole(1);
           return true;
@@ -610,6 +627,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         }
       },
       setStrokes: (hole, strokes) => {
+        markRoundEdited();
         setHoles((current) => current.map((value, index) => (index === hole - 1 ? strokes : value)));
         setDebriefs((current) => current.filter((item) => item.hole !== hole));
       },
@@ -640,12 +658,14 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       unit,
       setUnit,
       currentHole,
-      setCurrentHole: (hole) =>
+      setCurrentHole: (hole) => {
+        markRoundEdited();
         setCurrentHole((current) => {
           const next = typeof hole === 'function' ? hole(current) : hole;
           if (!Number.isFinite(next)) return current;
           return Math.min(18, Math.max(1, Math.round(next)));
-        }),
+        });
+      },
       manualYards,
       setManualYards: (hole, yards) => setManual((current) => ({ ...current, [hole]: yards })),
       tagged,
@@ -761,6 +781,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
           const fix = result.oneFix.status === 'ready' ? result.oneFix.value?.fix : null;
           if (fix && !result.meta.sample) writeLastFix({ id: fix.id, strokesPer18: fix.strokesPer18 });
         }
+        setSharedRound(undefined);
         setHoles(EMPTY_HOLES);
         setCurrentHole(1);
         setManual({});
@@ -775,12 +796,13 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound]);
 
   useEffect(() => {
     let cancel = false;
     const apply = (save: RoundSave | null) => {
       if (cancel) return;
+      setSharedRound(save?.sharedRound);
       applySavedRound(save, {
         setShots,
         setHoles,

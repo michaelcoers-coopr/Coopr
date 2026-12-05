@@ -1,3 +1,4 @@
+import { nextRoundRevision } from './round-revision';
 import { useSyncExternalStore } from 'react';
 import type { StoredRound } from './analysis/from-round';
 import { deviceSaveFailed, subscribeDevice, tryUpdateDevice } from './device-store';
@@ -21,7 +22,7 @@ export async function finishHighCedarsRound(
   round: StoredRound | null,
   clearLegacyScores: (commit: () => boolean) => Promise<boolean>,
 ): Promise<boolean> {
-  if (!tryUpdateDevice((snapshot) => ({ ...snapshot, highCedarsOpen: open }))) return false;
+  if (!tryUpdateDevice((snapshot) => ({ ...snapshot, highCedarsOpen: { ...open, revision: nextRoundRevision(open.revision, snapshot.highCedarsOpen?.revision) } }))) return false;
   try {
     return await clearLegacyScores(() => finishPersonalRound('high-cedars', round));
   } catch {

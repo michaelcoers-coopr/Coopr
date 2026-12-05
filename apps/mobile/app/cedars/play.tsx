@@ -1,5 +1,6 @@
+import { nextRoundRevision } from '../../src/round-revision';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -38,7 +39,7 @@ const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
 export default function CedarsPlay() {
   const insets = useSafeAreaInsets();
   const store = useLocalStore();
-  const saved = useRef(shareHighCedarsRound(readHighCedarsOpen(), { hole: store.currentHole, strokes: store.holes })).current;
+  const saved = useRef(shareHighCedarsRound(readHighCedarsOpen(), { hole: store.currentHole, strokes: store.holes, sharedRound: store.sharedRound })).current;
   const roundId = useRef(saved?.id ?? `high-cedars-${Date.now()}`);
   const finished = useRef(false);
   const finishing = useRef(false);
@@ -87,6 +88,10 @@ export default function CedarsPlay() {
   const holeRef = useRef(store.currentHole);
   const setStrokesRef = useRef(store.setStrokes);
   const setHoleRef = useRef(store.setCurrentHole);
+  const adoptRef = useRef(store.adoptPersonalRound);
+  const sharedRef = useRef(store.sharedRound);
+  adoptRef.current = store.adoptPersonalRound;
+  sharedRef.current = store.sharedRound;
   holesRef.current = store.holes;
   holeRef.current = store.currentHole;
   setStrokesRef.current = store.setStrokes;
@@ -104,9 +109,9 @@ export default function CedarsPlay() {
       currentHole: holeRef.current,
       open: readHighCedarsOpen(),
     });
-    if (plan.save) saveHighCedarsOpen(plan.save);
-    for (const index of plan.strokeIndexes) setStrokesRef.current(index + 1, strokes[index] ?? null);
-    if (plan.setHole != null) setHoleRef.current(plan.setHole);
+    if (plan.save) saveHighCedarsOpen({ ...plan.save, revision: nextRoundRevision(readHighCedarsOpen()?.revision, sharedRef.current?.revision) });
+    const open = readHighCedarsOpen();
+    if (open && (plan.save || plan.strokeIndexes.length > 0 || plan.setHole != null)) adoptRef.current(open);
   }, [ready, done, holeNumber, tee, strokes]);
 
   const talkHole = highCedarsCourse.holes[holeNumber - 1];
@@ -160,7 +165,7 @@ export default function CedarsPlay() {
   const persistOpen = () => {
     const open = readHighCedarsOpen();
     if (!strokes.some((value) => value != null) && !open) return;
-    saveHighCedarsOpen({ hole: holeNumber, tee, strokes, id: open?.id ?? `high-cedars-${Date.now()}` });
+    saveHighCedarsOpen({ hole: holeNumber, tee, strokes, id: open?.id ?? roundId.current, revision: open?.revision });
   };
   const goHome = () => {
     if (!interactive()) return;
@@ -206,14 +211,16 @@ export default function CedarsPlay() {
     return (
       <View style={styles.root}>
         <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
-        <View style={[styles.summaryWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
+            <ScrollView style={styles.recapScroll}>
             <Text style={styles.note}>HIGH CEDARS</Text>
             <Text style={styles.gross}>{recap.gross == null ? '—' : String(recap.gross)}</Text>
             <Text style={styles.note}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} holes`}</Text>
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}
+            </ScrollView>
             <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.finish}>
               <Text style={styles.finishText}>Exit</Text>
             </Pressable>
@@ -343,6 +350,7 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   teeHit: { minHeight: 56, justifyContent: 'center' },
   summaryWrap: { flex: 1, justifyContent: 'flex-end', padding: 16 },
-  summary: { backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
+  recapScroll: { flexShrink: 1 },
+  summary: { flexShrink: 1, backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
   gross: { color: colors.white, fontSize: 64, lineHeight: 66 },
 });

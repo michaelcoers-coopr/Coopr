@@ -11,7 +11,7 @@ describe('one High Cedars round', () => {
     expect(shareHighCedarsRound(null, { hole: 1, strokes: blank })).toBeNull();
   });
 
-  it('keeps the open score and fills a blank from the full tools round', () => {
+  it('migrates an unidentified legacy round by keeping its scores and filling missing entries', () => {
     const openStrokes = blank.map((value, index) => (index === 6 ? 5 : value));
     const playStrokes = blank.map((value, index) => (index === 0 ? 4 : value));
     const shared = shareHighCedarsRound({ hole: 7, tee: 'blue', strokes: openStrokes }, { hole: 3, strokes: playStrokes });
@@ -26,6 +26,20 @@ describe('one High Cedars round', () => {
     const playStrokes = blank.map((value, index) => (index === 6 ? 6 : value));
     const shared = shareHighCedarsRound({ hole: 7, tee: 'white', strokes: openStrokes }, { hole: 7, strokes: playStrokes });
     expect(shared?.strokes[6]).toBe(5);
+  });
+});
+
+describe('identified High Cedars resume', () => {
+  it('preserves an intentional Undo blank even if the legacy record still has a score', () => {
+    const open = { hole: 1, tee: 'blue' as const, strokes: blank, id: 'existing-round', revision: 2 };
+    const resumed = shareHighCedarsRound(open, { hole: 18, strokes: [5, ...blank.slice(1)] });
+    expect(resumed).toEqual(open);
+    expect(resumed?.strokes).not.toBe(open.strokes);
+  });
+
+  it('keeps identified full-tools edits and skips without filling from stale legacy values', () => {
+    const open = { hole: 8, tee: 'red' as const, strokes: blank.map((v, i) => i === 6 ? 7 : v), id: 'tools-round', revision: 2 };
+    expect(shareHighCedarsRound(open, { hole: 3, strokes: blank.map((v, i) => i === 0 ? 4 : v) })).toEqual(open);
   });
 });
 

@@ -1,3 +1,4 @@
+import { validRoundRevision } from '../round-revision';
 import type { FairwayResult, FixId } from '@coopr/analysis';
 import { parseFoursomeSave, type FoursomeSave } from '@coopr/games';
 import type { StoredRound } from '../analysis/from-round';
@@ -43,6 +44,7 @@ export interface HighCedarsOpenRound {
   tee: 'blue' | 'white' | 'gold' | 'red';
   strokes: Array<number | null>;
   id?: string;
+  revision?: number;
 }
 
 export interface AuburnOpenRound {
@@ -112,7 +114,7 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
     strokes.push(item);
   }
   const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;
-  return { hole, tee, strokes, id };
+  return { hole, tee, strokes, id, ...(validRoundRevision(row.revision) ? { revision: row.revision } : {}) };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {

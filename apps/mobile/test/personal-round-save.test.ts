@@ -3,7 +3,7 @@ import { deviceSaveFailed, hydrateDevice, readDevice, resetDeviceForTests, reset
 import { finishHighCedarsRound, finishPersonalRound } from '../src/personal-round-save';
 import { readRoundSync, writeRound } from '../src/round-save-io';
 import { parseRoundSave, ROUND_KEY } from '../src/round-save';
-import { shareHighCedarsRound } from '../src/round-bridge';
+import { shareHighCedarsRound, planCedarsSync } from '../src/round-bridge';
 import type { StoredRound } from '../src/analysis/from-round';
 
 let fail = false;
@@ -115,6 +115,27 @@ describe('High Cedars coordinated finish', () => {
     const cleared = readRoundSync()!;
     expect(shareHighCedarsRound(readDevice().highCedarsOpen, { hole: cleared.currentHole, strokes: cleared.holes })).toBeNull();
     expect(readDevice().rounds.map((round) => round.id)).toEqual([completed.id]);
+    expect(readDevice().auburnOpen!.strokes).toEqual(strokes);
+  });
+});
+
+describe('Undo survives a refused legacy autosave', () => {
+  it('reloads the authoritative blank rather than restoring an old stroke', async () => {
+    const open = { ...readDevice().highCedarsOpen!, hole: 1, id: 'undo-preserved' };
+    updateDevice((s) => ({ ...s, highCedarsOpen: open }));
+    const legacy = parseRoundSave(JSON.stringify({ version: 1, holes: strokes, currentHole: 1, unit: 'yd' }))!;
+    await writeRound(legacy);
+    failKey = ROUND_KEY;
+    const undone = Array<number | null>(18).fill(null);
+    const plan = planCedarsSync({ ready: true, done: false, holeNumber: 1, tee: open.tee, strokes: undone, holes: strokes, currentHole: 1, open });
+    updateDevice((s) => ({ ...s, highCedarsOpen: { ...plan.save!, revision: 2 } }));
+    expect(await writeRound({ ...legacy, holes: undone })).toBe(false);
+    resetDeviceFromStorage();
+    const old = readRoundSync()!;
+    expect(old.holes[0]).toBe(4);
+    const resumed = shareHighCedarsRound(readDevice().highCedarsOpen, { hole: old.currentHole, strokes: old.holes });
+    expect(resumed?.strokes).toEqual(undone);
+    expect(resumed?.id).toBe('undo-preserved');
     expect(readDevice().auburnOpen!.strokes).toEqual(strokes);
   });
 });

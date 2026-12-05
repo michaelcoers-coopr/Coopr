@@ -50,6 +50,7 @@ function notifyStore() {
 
 vi.mock('react-native', () => ({
   View: 'View',
+  ScrollView: 'ScrollView',
   Text: 'Text',
   Pressable: 'Pressable',
   Image: 'Image',
@@ -125,6 +126,11 @@ vi.mock('../src/local-store', () => ({
       return () => listeners.delete(listener);
     }, []);
     return {
+      adoptPersonalRound: (round: NonNullable<typeof cedarsOpen>) => {
+        playHoles = [...round.strokes];
+        playHole = round.hole;
+        notifyStore();
+      },
       completePersonalRound: async (commit: () => boolean) => {
         if (!commit()) return false;
         playHoles = blank.slice();
