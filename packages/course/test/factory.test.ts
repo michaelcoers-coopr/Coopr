@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hasEligibleMeasuredSample } from '@coopr/engine';
+import { projectAffinePx } from '../src/package/affine';
 import { assembleSampleLinks } from '../src/package/assemble';
 import { COMBINED_HASH_INPUTS, combinedBuildHash } from '../src/package/hash';
 import { masterPath } from '../src/package/masters';
@@ -69,16 +70,30 @@ describe('course factory phase 1', () => {
     hole.featuresVerified = true;
     hole.georef!.humanAlignment = true;
     hole.georef!.geographicApprovalSha256 = image.sha256;
-    for (const point of hole.georef!.controlPoints) {
-      if (point.name !== 'tee' && point.name !== 'green_center') {
-        point.independent = true;
-        point.usedInFit = false;
-      }
-    }
+    const geo = hole.georef!;
+    // Synthetic independent observations exercise the gate, not real survey evidence.
+    const holdouts = [[-0.001, -0.001], [-0.001, 0.001], [0.001, -0.001], [0.001, 0.001]].map(([lat, lng], i) => {
+      const point = { name: `fixture-${i}`, lat: geo.center.lat + lat!, lng: geo.center.lng + lng!, independent: true, usedInFit: false };
+      const projected = projectAffinePx(geo, point.lat, point.lng);
+      return { ...point, expectedPx: [projected.x, projected.y] as [number, number] };
+    });
+    geo.controlPoints.push(...holdouts.slice(0, 3));
     expect(validateCourse(course).holes[0]!.geographicOverlays).toBe(false);
-    const pin = hole.georef!.controlPoints.find((point) => point.name === 'pin')!;
-    hole.georef!.controlPoints.push({ ...pin, name: 'bunker' });
+    geo.controlPoints.push({ ...holdouts[0]!, name: 'duplicate' });
+    expect(validateCourse(course).holes[0]!.geographicOverlays).toBe(false);
+    geo.controlPoints.push(holdouts[3]!);
     expect(validateCourse(course).holes[0]!.geographicOverlays).toBe(true);
+    const singular = clone(course);
+    singular.holes[0]!.georef!.matrix = { m00: 0, m01: 0, m10: 0, m11: 0 };
+    const singularReport = validateCourse(singular);
+    expect(singularReport.holes[0]!.geographicOverlays).toBe(false);
+    expect(singularReport.errors.some((item) => item.id === 'A02')).toBe(true);
+    const invalid = clone(course);
+    invalid.holes[0]!.georef!.matrix.m00 = NaN;
+    expect(validateCourse(invalid).holes[0]!.geographicOverlays).toBe(false);
+    const fitReuse = clone(course);
+    fitReuse.holes[0]!.georef!.controlPoints.push({ ...holdouts[3]!, name: 'fit-copy', usedInFit: true, independent: false });
+    expect(validateCourse(fitReuse).holes[0]!.geographicOverlays).toBe(false);
     image.sha256 = '0'.repeat(64);
     const rejected = validateCourse(course);
     expect(rejected.holes[0]!.geographicOverlays).toBe(false);
@@ -89,6 +104,10 @@ describe('course factory phase 1', () => {
     const quarantined = clone(auburn);
     quarantined.holes[0]!.images.cinematic!.provenanceRef.push('google-earth-stills');
     expect(validateCourse(quarantined).errors.some((item) => item.id === 'L-quarantine')).toBe(true);
+    // Legacy/tampered imports cannot hide ancestry solely in AI metadata.
+    const hidden = clone(auburn);
+    hidden.holes[0]!.images.cinematic!.ai = { tool: 'test', promptId: 'test', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: ['google-earth-stills'] };
+    expect(validateCourse(hidden).errors.some((item) => item.id === 'L-quarantine')).toBe(true);
 
     const cinematic = clone(cedars);
     const tactical = cinematic.holes[0]!.images.tactical!;

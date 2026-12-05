@@ -224,6 +224,14 @@ export function importExternalPlate(course: CoursePackage, input: {
   }
   if (input.view !== 'cinematic' && input.view !== 'tactical') throw new Error('Invalid imagery view.');
   if (!course.holes.some((hole) => hole.hole === input.hole)) throw new Error(`Hole ${input.hole} is not in ${course.id}.`);
+  if (!Array.isArray(input.meta.derivedFrom) || input.meta.derivedFrom.some((ref) => typeof ref !== 'string' || !ref.trim())) {
+    throw new Error('AI import derivedFrom must list provenance source IDs.');
+  }
+  for (const ref of input.meta.derivedFrom) {
+    const source = course.provenance.find((item) => item.id === ref);
+    if (!source) throw new Error(`AI import source ${ref} is missing from provenance.`);
+    if (source.rightsState === 'quarantined') throw new Error(`AI import source ${ref} is quarantined and cannot be used for generation or distribution.`);
+  }
   const digest = sha256(input.bytes);
   const existing = [course.holes.find((hole) => hole.hole === input.hole)?.images[input.view],
     ...(course.candidates ?? []).filter((item) => item.hole === input.hole && item.view === input.view).map((item) => item.image)]
@@ -264,7 +272,7 @@ export function importExternalPlate(course: CoursePackage, input: {
     aiGenerated: true,
     captureDate: input.meta.generatedOn,
     disclosure: input.view === 'cinematic' ? 'Illustrative import. Not a measuring surface.' : 'Imported tactical plate. Overlays stay off until an independent review is approved.',
-    provenanceRef: [sourceId],
+    provenanceRef: [...new Set([sourceId, ...input.meta.derivedFrom])],
     storage: storageRef({
       assetId: input.assetId,
       sourceRef: sourceId,

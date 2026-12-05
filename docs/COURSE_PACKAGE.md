@@ -74,3 +74,7 @@ A production export sets `EXPO_PUBLIC_FOUNDER_TOOLS=0`. Metro then loads `regist
 `courses:optimize` shells out to Python Pillow (`scripts/courses/pillow_opt.py`). A second run with the same master sha256 and recipe verifies cached checksums and the byte limit, leaves derivative bytes unchanged, and refreshes only its report. Replacing one master regenerates only that derivative. The visual score stays empty. The 90/100 threshold is a human gate. Pillow does not approve an image, and a fitted affine does not turn overlays on.
 
 `courses/pipeline-sample` is a synthetic draft produced by `scripts/courses/build-sample.ts`. It is not public and it is not in the mobile registry. Its review sheet is `courses/pipeline-sample/review/hole-01-tactical.png`.
+
+AI import `meta.derivedFrom` lists existing provenance source IDs (or an empty list when none were used). Unknown and quarantined source IDs are refused before writing a master; accepted ancestry is carried into the image provenance. Validation also checks ancestry on stored imports. Visual approval cannot override quarantine.
+
+The provisional geographic gate counts distinct geographic and pixel locations, excluding fit locations; copied hold-out rows do not count twice. The affine must have finite values and be invertible. The existing 50 m maximum-pair spread check is only a coarse distribution check, not a survey certification or proof of feature coverage; independent source evidence, human alignment and separate feature verification remain required.

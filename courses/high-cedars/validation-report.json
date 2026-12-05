@@ -12,109 +12,109 @@
       "id": "A03",
       "severity": "warn",
       "scope": "hole 1",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 2",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 3",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 4",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 5",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 6",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 7",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 8",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 9",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 10",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 11",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 12",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 13",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 14",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 15",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 16",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 17",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "A03",
       "severity": "warn",
       "scope": "hole 18",
-      "message": "0 independent hold-out points. Overlays need 4 that were not used to fit the transform and were not taken from the image."
+      "message": "0 distinct independent hold-out points. Overlays need 4 distinct geographic and pixel locations, excluding fit locations and points taken from the image."
     },
     {
       "id": "L-commercial",

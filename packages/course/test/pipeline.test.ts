@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +44,19 @@ function jpeg(color: string): Buffer {
 }
 
 describe('course factory phase 2', () => {
+  it('refuses quarantined or unknown ancestry before writing a master and retains permitted source IDs', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'coopr-source-gate-'));
+    try {
+      const course = addQuarantinedSource(applyScorecard(initCourse('custom', 'Custom'), card()), 'blocked', 'blocked.jpg', 'Not for generation.');
+      const input = { mastersDir: dir, assetId: 'new.jpg', bytes: Buffer.from('fixture'), hole: 1, view: 'cinematic' as const, deliveryFile: 'courses/custom/delivery/new.jpg', meta: { tool: 'test', promptId: 'test', generatedOn: '2026-12-04', importedBy: 'test', termsRef: 'fixture', derivedFrom: ['blocked'] } };
+      for (const ref of ['blocked', 'unknown']) {
+        expect(() => importExternalPlate(course, { ...input, meta: { ...input.meta, derivedFrom: [ref] } })).toThrow(/quarantined|missing/);
+        expect(existsSync(join(dir, 'new.jpg'))).toBe(false);
+      }
+      const permitted = importExternalPlate(course, { ...input, meta: { ...input.meta, derivedFrom: ['custom-scorecard'] } });
+      expect(permitted.course.candidates[0]!.image.provenanceRef).toContain('custom-scorecard');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
   it('gives custom delivery paths distinct JPEG filenames for each master', () => {
     const dir = mkdtempSync(join(tmpdir(), 'coopr-custom-delivery-'));
     try {
