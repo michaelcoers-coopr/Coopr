@@ -26,10 +26,10 @@ import { archiveRound, readArchive, readLastFix, writeLastFix } from './analysis
 import { openRound, storedShots, toEngine } from './analysis/from-round';
 import { DEFAULT_VOICE, parseVoice, VOICE_LABELS, type CaddieVoice } from './design/caddie-voice';
 import { bagSubscriptionUpdate } from './device/bag-sync';
-import { hydrateDevice, readDevice, readPlayerFit, subscribeDevice, writePlayerBag, writePlayerFit, writePlayerSettings } from './device-store';
+import { deviceReadFailed, hydrateDevice, readDevice, readPlayerFit, subscribeDevice, writePlayerBag, writePlayerFit, writePlayerSettings } from './device-store';
 import { playingFromBag, type PlayingClubView } from './device/snapshot';
 import { FOUNDER_TOOLS_ENABLED } from './founder-flag';
-import { hasWebStorage, readRound, readRoundSync, writeRound } from './round-save-io';
+import { hasWebStorage, readRound, readRoundSync, roundReadFailed, writeRound } from './round-save-io';
 import { EMPTY_PUTTS, FRESH_CONDITIONS, type RoundConditions, type RoundSave, type SavedLie, type SavedMark } from './round-save';
 
 export type { DistanceUnit };
@@ -396,11 +396,13 @@ function applySavedRound(
   apply.setConditionsState(save.conditions);
 }
 
-export function LocalStoreProvider({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
+export function LocalStoreProvider({ children, fallback = null, loadError }: { children: ReactNode; fallback?: ReactNode; loadError?: (retry: () => void) => ReactNode }) {
   // Server rendering has no localStorage. Reading it in useState made the
   // server paint nothing and the browser paint the round, which is the
   // hydration mismatch. Both sides start empty; the effect fills the round.
   const [hydrated, setHydrated] = useState(false);
+  const [loadingFailed, setLoadingFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [shots, setShots] = useState<LocalShot[]>([]);
   const [reportedAverages, setReportedAverages] = useState<ReportedAverage[]>([]);
   const [photoScorecards, setPhotoScorecards] = useState<PhotoScorecard[]>([]);
@@ -891,9 +893,12 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       await hydrateDevice();
       if (cancel) return;
       try {
-        apply(hasWebStorage() ? readRoundSync() : await readRound());
+        const saved = hasWebStorage() ? readRoundSync() : await readRound();
+        if (deviceReadFailed() || roundReadFailed()) throw new Error('Saved data could not be loaded.');
+        apply(saved);
       } catch {
-        apply(null);
+        if (!cancel) setLoadingFailed(true);
+        return;
       }
       applyDevice();
       if (!cancel) setHydrated(true);
@@ -903,14 +908,17 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       storeMounted.current = false;
       unsub();
     };
-  }, []);
+  }, [loadAttempt]);
 
   useEffect(() => {
     if (!hydrated || clearingScores.current) return;
     void retryRoundSave();
   }, [hydrated, roundSave, saveRevision, retryRoundSave]);
 
-  if (!hydrated) return fallback;
+  if (!hydrated) return loadingFailed && loadError ? loadError(() => {
+    setLoadingFailed(false);
+    setLoadAttempt((current) => current + 1);
+  }) : fallback;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

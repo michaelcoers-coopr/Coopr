@@ -1,6 +1,7 @@
 import type { ScanClub, StoredFit } from './bag-scan/types';
 import { sanitizeClub, sanitizeFit } from './bag-scan/logic';
-import { commitSnapshot, installBackend, load, readSnapshot, resetRuntime, retrySnapshotSave, snapshotSaveFailed, subscribeSnapshot, updateSnapshot } from './device/runtime';
+import { commitSnapshot, installBackend, load, readSnapshot, resetRuntime, retrySnapshotSave, snapshotSaveFailed, snapshotReadFailed, subscribeSnapshot, updateSnapshot } from './device/runtime';
+import { safeSavedRead } from './safe-saved-read';
 import {
   emptySnapshot,
   mergePlayingIntoBag,
@@ -47,11 +48,15 @@ function legacySnapshot(store: Storage): DeviceSnapshot | null {
     const bag = store.getItem(LEGACY_BAG);
     const fit = store.getItem(LEGACY_FIT);
     const voice = store.getItem(LEGACY_VOICE);
-    const hands = store.getItem(LEGACY_HANDS) === '1';
-    const callouts = store.getItem(LEGACY_CALLOUTS) === '1';
+    const handsRaw = store.getItem(LEGACY_HANDS);
+    const calloutsRaw = store.getItem(LEGACY_CALLOUTS);
+    if ([rounds, fix, bag, fit, voice, handsRaw, calloutsRaw].some((raw) => raw === '')
+      || [handsRaw, calloutsRaw].some((raw) => raw !== null && raw !== '0' && raw !== '1')) throw new Error('Invalid previous saved data.');
+    const hands = handsRaw === '1';
+    const callouts = calloutsRaw === '1';
     if (!rounds && !fix && !bag && !fit && !voice && !hands && !callouts) return null;
     const base = emptySnapshot();
-    return parseSnapshot(
+    return safeSavedRead(
       JSON.stringify({
         version: 1,
         bag: bag ? jsonItem(store, LEGACY_BAG) : [],
@@ -64,32 +69,26 @@ function legacySnapshot(store: Storage): DeviceSnapshot | null {
         },
         rounds: rounds ? jsonItem(store, LEGACY_ROUNDS) : [],
         lastFix: fix ? jsonItem(store, LEGACY_FIX) : null,
-      }),
+      }), parseSnapshot,
     );
   } catch {
-    return null;
+    throw new Error('Previous saved data could not be loaded.');
   }
 }
 
 function readBacking(): string | null {
   const store = webStorage();
-  if (!store) return null;
-  try {
-    const existing = store.getItem(DEVICE_KEY);
-    if (existing) return existing;
-    const legacy = legacySnapshot(store);
-    if (!legacy) return null;
-    const json = serializeSnapshot(legacy);
-    store.setItem(DEVICE_KEY, json);
-    return json;
-  } catch {
-    return null;
-  }
+  if (!store) throw new Error('Storage is unavailable.');
+  const existing = store.getItem(DEVICE_KEY);
+  if (existing !== null) return existing;
+  const legacy = legacySnapshot(store);
+  return legacy ? serializeSnapshot(legacy) : null;
 }
 
 function writeBacking(json: string): void {
   const store = webStorage();
   if (!store) throw new Error('Storage is unavailable.');
+  safeSavedRead(store.getItem(DEVICE_KEY), parseSnapshot);
   store.setItem(DEVICE_KEY, json);
 }
 
@@ -116,6 +115,7 @@ export function subscribeDevice(listener: () => void): () => void {
 }
 
 export const deviceSaveFailed = snapshotSaveFailed;
+export const deviceReadFailed = snapshotReadFailed;
 export const retryDeviceSave = retrySnapshotSave;
 
 export function tryUpdateDevice(change: (current: DeviceSnapshot) => DeviceSnapshot): boolean {

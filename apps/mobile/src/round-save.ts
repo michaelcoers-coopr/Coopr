@@ -98,7 +98,7 @@ function holeNumber(value: unknown): number | null {
 }
 
 function positiveYards(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > 1000) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
   return value;
 }
 
@@ -115,7 +115,7 @@ function strokesOf(value: unknown): Array<number | null> | null {
       holes.push(null);
       continue;
     }
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 99) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     holes.push(item);
   }
   return holes;
@@ -237,7 +237,7 @@ function puttsOf(value: unknown): Array<number | null> {
   if (!Array.isArray(value) || value.length !== 18) return [...EMPTY_PUTTS];
   return value.map((item) => {
     if (item == null) return null;
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 0 || item > 99) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 0) return null;
     return item;
   });
 }
@@ -248,7 +248,7 @@ function numericText(value: unknown): string {
   if (trimmed === '') return '';
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed)) return '';
-  return trimmed;
+  return value;
 }
 
 function conditionsOf(value: unknown): RoundConditions {

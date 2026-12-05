@@ -92,7 +92,7 @@ function auburnOpenOf(value: unknown): AuburnOpenRound | null {
       strokes.push(null);
       continue;
     }
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     strokes.push(item);
   }
   return { hole, tee, strokes };
@@ -110,7 +110,7 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
       strokes.push(null);
       continue;
     }
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     strokes.push(item);
   }
   const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;

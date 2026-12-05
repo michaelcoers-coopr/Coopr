@@ -30,6 +30,7 @@ export function parseFoursomeSave(value: unknown): FoursomeSave | null {
     if (game.stake != null && typeof game.stake !== 'number') return null
     const next: FoursomeGame = { kind: game.kind as GameKind, stake: game.stake == null ? null : game.stake }
     for (const key of ['front', 'back', 'total', 'press'] as const) {
+      if (game[key] === null) { next[key] = null; continue }
       if (game[key] == null) continue
       if (typeof game[key] !== 'number') return null
       next[key] = game[key]
@@ -56,6 +57,7 @@ export function parseFoursomeSave(value: unknown): FoursomeSave | null {
     }
     const next: FoursomeHole = { number: hole.number, par: hole.par, strokeIndex: hole.strokeIndex, scores }
     const wolf = record(hole.wolf)
+    if (hole.wolf === null) next.wolf = null
     if (wolf && (wolf.mode === 'partner' || wolf.mode === 'lone' || wolf.mode === 'blind') && typeof wolf.wolfId === 'string') {
       next.wolf = {
         mode: wolf.mode,
@@ -63,7 +65,7 @@ export function parseFoursomeSave(value: unknown): FoursomeSave | null {
         partnerId: typeof wolf.partnerId === 'string' ? wolf.partnerId : null,
       }
     }
-    if (hole.wolfSkipped === true) next.wolfSkipped = true
+    if (typeof hole.wolfSkipped === 'boolean') next.wolfSkipped = hole.wolfSkipped
     if (Array.isArray(hole.coins)) {
       next.coins = hole.coins.flatMap((coin) => {
         const cell = record(coin)
@@ -77,7 +79,7 @@ export function parseFoursomeSave(value: unknown): FoursomeSave | null {
       const id = (key: string) => (typeof bbb[key] === 'string' ? bbb[key] : null)
       next.bbb = { bingo: id('bingo'), bango: id('bango'), bongo: id('bongo') }
     }
-    if (hole.press === true) next.press = true
+    if (typeof hole.press === 'boolean') next.press = hole.press
     holes.push(next)
   }
   return {

@@ -1,4 +1,8 @@
 import { parseRoundSave, type RoundSave } from './round-save';
+import { safeSavedRead, safeSavedWrite } from './safe-saved-read';
+
+let readFailed = false;
+export function roundReadFailed(): boolean { return readFailed; }
 
 export function hasWebStorage(): boolean {
   return false;
@@ -27,8 +31,11 @@ async function openRoundDb(): Promise<{ get(): string | null; set(json: string):
 export async function readRound(): Promise<RoundSave | null> {
   try {
     const db = await openRoundDb();
-    return parseRoundSave(db.get());
+    const saved = safeSavedRead(db.get(), parseRoundSave);
+    readFailed = false;
+    return saved;
   } catch {
+    readFailed = true;
     return null;
   }
 }
@@ -36,10 +43,15 @@ export async function readRound(): Promise<RoundSave | null> {
 // Preserve write order across the asynchronous database import/open, including Finish.
 let pendingWrite: Promise<unknown> = Promise.resolve();
 export function writeRound(save: RoundSave): Promise<boolean> {
-  const json = JSON.stringify(save);
+  let json: string;
+  try { json = safeSavedWrite(save, parseRoundSave); }
+  catch { return Promise.resolve(false); }
   const result = pendingWrite.then(async () => {
+    if (readFailed) return false;
     try {
       const db = await openRoundDb();
+      try { safeSavedRead(db.get(), parseRoundSave); }
+      catch { readFailed = true; return false; }
       db.set(json);
       return true;
     } catch {
