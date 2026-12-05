@@ -8,11 +8,12 @@ const blank = Array.from({ length: 18 }, () => null as number | null);
 
 let cedarsOpen: { hole: number; tee: 'white' | 'blue' | 'gold' | 'red'; strokes: Array<number | null>; id?: string } | null = null;
 let auburnOpen: { hole: number; tee: 'white' | 'blue' | 'gold'; strokes: Array<number | null> } | null = null;
+let courseOpen: { hole: number; strokes: Array<number | null> } | null = null;
 let playHoles = blank.slice();
 let playHole = 1;
 let notifies = 0;
 const listeners = new Set<() => void>();
-let shellProps: { hole?: number; yardage?: number | null; notes?: unknown } = {};
+let shellProps: { hole?: number; yardage?: number | null; notes?: unknown; strokes?: number | null; onScore?: (score: number) => void; onRevert?: () => void; onNext?: () => void } = {};
 
 function notifyStore() {
   notifies += 1;
@@ -31,6 +32,8 @@ vi.mock('react-native', () => ({
 }));
 
 vi.mock('expo-router', () => ({
+  useLocalSearchParams: () => ({ courseId: 'sample-links' }),
+  Redirect: () => null,
   Stack: { Screen: () => null },
   router: { push: () => undefined, replace: () => undefined },
 }));
@@ -47,6 +50,7 @@ vi.mock('../src/hole/shell', () => ({
 }));
 
 vi.mock('../src/hole/aerial', () => ({ HoleAerial: () => null }));
+vi.mock('../src/courses/generated/images', () => ({ COURSE_IMAGES: {} }));
 vi.mock('../src/auburn-renders', () => ({ FittedCover: () => null, auburnRender: () => 0 }));
 vi.mock('../src/analysis/archive', () => ({ archiveRound: () => undefined }));
 vi.mock('../src/auburn-weather', () => ({
@@ -77,6 +81,12 @@ vi.mock('../src/auburn-round', () => ({
   clearAuburnOpen: () => {
     auburnOpen = null;
   },
+}));
+
+vi.mock('../src/course-round', () => ({
+  readCourseOpen: () => courseOpen,
+  saveCourseOpen: (_id: string, round: typeof courseOpen) => { courseOpen = round; },
+  clearCourseOpen: () => { courseOpen = null; },
 }));
 
 vi.mock('../src/local-store', () => ({
@@ -115,6 +125,7 @@ describe('hole screens render', () => {
   beforeEach(() => {
     cedarsOpen = null;
     auburnOpen = null;
+    courseOpen = null;
     playHoles = blank.slice();
     playHole = 1;
     notifies = 0;
@@ -150,5 +161,31 @@ describe('hole screens render', () => {
     const resumed = await mount(AuburnPlay);
     expect(shellProps.hole).toBe(12);
     await act(async () => resumed.unmount());
+  });
+
+  it('persists Undo across remount and clears generic Resume on Finish without Exit', async () => {
+    // Exercise the generic route even in the production-flag test run.
+    vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
+    try {
+      courseOpen = { hole: 18, strokes: blank.map((value, index) => index === 17 ? 4 : value) };
+      const { default: CoursePlay } = await import('../app/c/[courseId]/play');
+      const first = await mount(CoursePlay);
+      expect(shellProps.hole).toBe(18);
+      await act(async () => shellProps.onScore!(7));
+      expect(courseOpen?.strokes[17]).toBe(7);
+      await act(async () => shellProps.onRevert!());
+      expect(courseOpen?.strokes[17]).toBe(4);
+      await act(async () => first.unmount());
+      const resumed = await mount(CoursePlay);
+      expect(shellProps.strokes).toBe(4);
+      await act(async () => shellProps.onNext!());
+      expect(courseOpen).toBeNull();
+      await act(async () => resumed.unmount());
+      const fresh = await mount(CoursePlay);
+      expect(shellProps.hole).toBe(1);
+      await act(async () => fresh.unmount());
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

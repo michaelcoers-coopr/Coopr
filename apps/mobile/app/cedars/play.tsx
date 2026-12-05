@@ -20,6 +20,9 @@ import { archiveRound } from '../../src/analysis/archive';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
 import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
 import { HolePicture } from '../../src/imagery/picture';
+import { resolveHoleImagery } from '../../src/imagery/resolve';
+import { ViewSelector } from '../../src/imagery/selector';
+import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
 import { useLocalStore } from '../../src/local-store';
 import { planCedarsSync, shareHighCedarsRound, shouldArchiveRound } from '../../src/round-bridge';
 import { AERIAL_MARKER_SKIPPED, aerialHoleCreditLine } from '../../src/aerial/project';
@@ -45,6 +48,7 @@ export default function CedarsPlay() {
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
+  const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -207,7 +211,8 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HolePicture course="high-cedars" hole={hole.hole} kind="cinematic" label={`Hole ${hole.hole} at High Cedars`} />}
+        background={<HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} />}
+        overlay={<ViewSelector choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={setPicked} />}
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
@@ -231,7 +236,7 @@ export default function CedarsPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit={aerialHoleCreditLine()}
+        credit={resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
         strategy={
           <View style={styles.plays}>
             {caddie.plays.map((item) => (
@@ -244,6 +249,7 @@ export default function CedarsPlay() {
         }
         notes={
           <View>
+            <Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. OpenGolfAPI is a separate copy and is not these yardages.</Text>
             {caddie.notice ? <Text style={styles.note}>{caddie.notice}</Text> : null}
             {selectedLine ? <Text style={styles.note} numberOfLines={2}>{`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}`}</Text> : null}
             {hole.unverified.map((note) => <Text key={note} style={styles.note}>{note}</Text>)}

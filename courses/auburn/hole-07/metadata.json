@@ -1,0 +1,88 @@
+{
+  "hole": 7,
+  "par": 4,
+  "strokeIndex": {
+    "default": 11,
+    "byTee": {
+      "gold": 5
+    }
+  },
+  "yards": {
+    "blue": 393,
+    "white": 388,
+    "gold": 369
+  },
+  "bearingDeg": 11.8,
+  "elevationFt": -1.8,
+  "lineYd": 351,
+  "hazards": [
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "left",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "left",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    }
+  ],
+  "unverified": [
+    "Front, back, and hazard distances are Estimated."
+  ],
+  "featuresVerified": false,
+  "images": {
+    "cinematic": {
+      "view": "cinematic",
+      "file": "apps/mobile/assets/courses/auburn/auburn-7.jpg",
+      "sha256": "4ce9421f0ea6a82b3a0f4e174731c486a954f6e4900f053f9a53009916682faf",
+      "bytes": 354327,
+      "width": 1080,
+      "height": 1910,
+      "aiGenerated": false,
+      "captureDate": null,
+      "disclosure": "Illustrative, not a measuring surface.",
+      "provenanceRef": [
+        "auburn-illustration"
+      ],
+      "storage": {
+        "assetId": "apps/mobile/assets/courses/auburn/auburn-7.jpg",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": "4ce9421f0ea6a82b3a0f4e174731c486a954f6e4900f053f9a53009916682faf",
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/courses/auburn/auburn-7.jpg",
+        "provisional": false,
+        "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+      }
+    }
+  },
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": true,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

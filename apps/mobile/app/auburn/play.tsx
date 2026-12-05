@@ -26,6 +26,9 @@ import { calendarDate } from '@coopr/games';
 import { archiveRound } from '../../src/analysis/archive';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { HolePicture } from '../../src/imagery/picture';
+import { resolveHoleImagery } from '../../src/imagery/resolve';
+import { ViewSelector } from '../../src/imagery/selector';
+import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
@@ -52,6 +55,7 @@ export default function AuburnPlay() {
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
+  const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -197,7 +201,8 @@ export default function AuburnPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HolePicture course="auburn" hole={hole.hole} kind="cinematic" label={`Hole ${hole.hole} at Auburn`} />}
+        background={<HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} />}
+        overlay={<ViewSelector choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
@@ -221,7 +226,7 @@ export default function AuburnPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit="Illustration: Auburn GC"
+        credit={resolveHoleImagery('auburn', hole.hole, persistedView(viewChoice('auburn', hole.hole), picked) ?? 'cinematic').attribution || 'Illustration: Auburn GC'}
         strategy={
           <View style={styles.plays}>
             {caddie.plays.map((item) => (
@@ -259,6 +264,7 @@ export default function AuburnPlay() {
               <Text key={note.text} style={styles.note}>{note.text}</Text>
             ))}
             <Text style={styles.note}>{`Tee · ${tee}`}</Text>
+            <Text style={styles.note}>Green edges © OpenStreetMap contributors, ODbL. Elevation: USGS 3DEP bare earth, Estimated.</Text>
             {sky.available ? <Text style={{ transform: [{ rotate: `${arrow}deg` }], color: colors.white, fontSize: 16 }}>▲</Text> : null}
           </View>
         }

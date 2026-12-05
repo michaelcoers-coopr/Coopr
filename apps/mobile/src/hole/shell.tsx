@@ -12,6 +12,8 @@ export type YardageSource = 'Card' | 'GPS' | 'Manual';
 
 export interface HoleShellProps {
   background: ReactNode;
+  /** View selector. Omitted when the hole has only one plate. */
+  overlay?: ReactNode;
   courseName: string;
   hole: number;
   par: number;
@@ -149,6 +151,7 @@ export function HoleShell(props: HoleShellProps) {
           <Text style={styles.chipText} numberOfLines={1}>{props.weatherLabel}</Text>
         </Pressable>
       </View>
+      {props.overlay}
       <View style={styles.yard} pointerEvents="none">
         <View style={styles.yardScrim}>
           <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>

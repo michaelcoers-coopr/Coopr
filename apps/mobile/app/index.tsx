@@ -18,6 +18,9 @@ import { readCourseWeather, type CourseWeather } from '../src/auburn-weather';
 import { readHighCedarsOpen } from '../src/cedars-round';
 import { FittedCover, auburnRender } from '../src/auburn-renders';
 import { readAuburnOpen } from '../src/auburn-round';
+import { COURSE_CARDS } from '../src/courses/generated/scorecards';
+import { listCourseOpens } from '../src/course-round';
+import { courseIsPlayable } from '../src/imagery/access';
 
 const auburnHole = auburnCourse.holes[0];
 
@@ -127,6 +130,13 @@ export default function HomeScreen() {
               <Text style={styles.meta}>{`Hole ${cedarsRound.hole}`}</Text>
             </Pressable>
           ) : null}
+          {listCourseOpens().filter((item) => courseIsPlayable(COURSE_CARDS.find((card) => card.id === item.id) ?? null)).map((item) => (
+            <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Resume ${COURSE_CARDS.find((card) => card.id === item.id)?.name ?? item.id}`} onPress={() => router.push(`/c/${item.id}/play`)} style={styles.card}>
+              <Text style={styles.kicker}>RESUME ROUND</Text>
+              <Text style={[styles.course, { fontFamily: display }]}>{(COURSE_CARDS.find((card) => card.id === item.id)?.name ?? item.id).toUpperCase()}</Text>
+              <Text style={styles.meta}>{`Hole ${item.hole}`}</Text>
+            </Pressable>
+          ))}
           {openRound ? (
             <Pressable
               accessibilityRole="button"

@@ -17,6 +17,12 @@ if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '0') {
     path.resolve(projectRoot, 'app/founder/index.tsx'),
     path.resolve(projectRoot, 'app/founder/[demo].tsx'),
   ]);
+  const productionSwaps = new Map([
+    [path.resolve(projectRoot, 'src/courses/generated/registry.ts'), path.resolve(projectRoot, 'src/courses/generated/registry.shipped.ts')],
+    [path.resolve(projectRoot, 'src/courses/generated/images.ts'), path.resolve(projectRoot, 'src/courses/generated/images.shipped.ts')],
+    [path.resolve(projectRoot, 'src/courses/generated/scorecards.ts'), path.resolve(projectRoot, 'src/courses/generated/scorecards.shipped.ts')],
+    [path.resolve(projectRoot, 'src/imagery/fixture-views.tsx'), path.resolve(projectRoot, 'src/imagery/fixture-views-off.tsx')],
+  ]);
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (moduleName === '@coopr/seed') {
       return { filePath: stub, type: 'sourceFile' };
@@ -30,6 +36,9 @@ if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '0') {
     }
     if (resolved && resolved.type === 'sourceFile' && blockedFounderScreens.has(resolved.filePath)) {
       return { filePath: founderOff, type: 'sourceFile' };
+    }
+    if (resolved && resolved.type === 'sourceFile' && productionSwaps.has(resolved.filePath)) {
+      return { filePath: productionSwaps.get(resolved.filePath), type: 'sourceFile' };
     }
     return resolved;
   };

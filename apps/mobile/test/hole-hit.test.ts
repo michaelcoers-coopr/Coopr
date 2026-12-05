@@ -23,9 +23,15 @@ describe('hole chrome hits', () => {
   });
 
   it('allows overlays only on a registered metric plate', () => {
-    expect(resolveHoleImagery('high-cedars', 8, 'tactical').allowOverlays).toBe(true);
-    expect(resolveHoleImagery('high-cedars', 8, 'cinematic').registration).toBe('validated');
-    expect(resolveHoleImagery('auburn', 3, 'tactical')).toMatchObject({ metric: false, allowOverlays: false, registration: 'none' });
+    expect(resolveHoleImagery('high-cedars', 8, 'tactical')).toMatchObject({
+      kind: 'tactical', available: true, metric: true, registration: 'framing-only', allowOverlays: false,
+    });
+    expect(resolveHoleImagery('high-cedars', 8, 'cinematic')).toMatchObject({
+      kind: 'cinematic', available: false, metric: false, registration: 'none', allowOverlays: false,
+    });
+    expect(resolveHoleImagery('auburn', 3, 'tactical')).toMatchObject({
+      kind: 'tactical', available: false, metric: false, allowOverlays: false, registration: 'none',
+    });
   });
 });
 
