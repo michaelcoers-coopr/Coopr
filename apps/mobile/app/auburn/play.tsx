@@ -95,7 +95,7 @@ export default function AuburnPlay() {
   }, [ready, done, holeNumber, tee, strokes]);
 
   const talkHole = auburnCourse.holes[holeNumber - 1];
-  const rules = useRoundPolicy('auburn');
+  const rules = useRoundPolicy('auburn', !done);
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
     cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: rules.policy });
   const talk = useTalkCaddie({

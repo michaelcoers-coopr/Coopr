@@ -67,7 +67,7 @@ export default function CoursePlay() {
       })),
     });
   }, [done, card, strokes]);
-  const rules = useRoundPolicy(id);
+  const rules = useRoundPolicy(id, !done && !dedicated && card != null && courseIsPlayable(card));
   const roundId = useRef(`${id}-${Date.now()}`);
   const activeHole = card?.holes[holeNumber - 1] ?? card?.holes[0];
   const checked = useHoleDecision({ courseId: id, roundId: roundId.current, hole: holeNumber,

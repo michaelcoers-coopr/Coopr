@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { adviceMode, PRACTICE_POLICY, RESTRICTED_POLICY, stricterAdvicePolicy, type RoundAdvicePolicy } from '@coopr/engine';
 import { readDevice, subscribeDevice, tryUpdateDevice, deviceSaveFailed } from './device-store';
@@ -19,7 +20,14 @@ export function useActiveAdvicePolicy(): RoundAdvicePolicy {
   return stricterAdvicePolicy(activeAdvicePolicy(), store.sharedRound?.advicePolicy)!;
 }
 
-export function useRoundPolicy(courseId: string) {
+export function useRoundPolicy(courseId: string, enabled = true) {
+  const [focused, setFocused] = useState(false);
+  const active = useRef(false);
+  active.current = focused && enabled;
+  useFocusEffect(useCallback(() => {
+    setFocused(true);
+    return () => { active.current = false; setFocused(false); };
+  }, []));
   const activePolicy = useActiveAdvicePolicy();
   const store = useLocalStore();
   const [, refresh] = useState(0);
@@ -33,6 +41,7 @@ export function useRoundPolicy(courseId: string) {
   const policy = stricterAdvicePolicy(stored ?? RESTRICTED_POLICY, activePolicy)!;
   const mode = adviceMode(policy);
   const choose = (next: RoundAdvicePolicy) => {
+    if (!active.current) return;
     const chosen = stricterAdvicePolicy(stored, next)!;
     const ok = tryUpdateDevice(current => {
       const strokes = Array.from({ length: 18 }, () => null);
@@ -48,7 +57,7 @@ export function useRoundPolicy(courseId: string) {
     if (ok) setRequested(false);
   };
   const dialog = (
-    <Modal visible={!stored || requested || failed} transparent animationType="none" onRequestClose={() => { if (stored && !failed) setRequested(false); }}>
+    <Modal visible={focused && enabled && (!stored || requested || failed)} transparent animationType="none" onRequestClose={() => { if (stored && !failed) setRequested(false); }}>
       <View style={styles.scrim}>
         <ScrollView style={styles.sheet} contentContainerStyle={styles.body}>
           <Text style={styles.title}>Advice for this round</Text>

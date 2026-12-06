@@ -121,7 +121,7 @@ export default function CedarsPlay() {
   }, [ready, done, holeNumber, tee, strokes]);
 
   const talkHole = highCedarsCourse.holes[holeNumber - 1];
-  const rules = useRoundPolicy('high-cedars');
+  const rules = useRoundPolicy('high-cedars', !done && !savingFinish);
   const checked = useHoleDecision({ courseId: 'high-cedars', roundId: roundId.current, hole: holeNumber, tee,
     cardYards: talkHole?.yards[tee] ?? null, policy: rules.policy });
   const talk = useTalkCaddie({
