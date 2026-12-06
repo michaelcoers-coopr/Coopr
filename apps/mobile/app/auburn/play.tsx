@@ -37,6 +37,7 @@ import { readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
+import { TerrainEntry } from '../../src/terrain/entry';
 import { shouldArchiveRound } from '../../src/round-bridge';
 import { useTalkCaddie } from '../../src/talk-overlay';
 import { useDisplayFace } from '../../src/design/display-font';
@@ -214,10 +215,11 @@ export default function AuburnPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
+        terrain={<TerrainEntry courseId="auburn" hole={hole.hole} roundKey={roundId.current} mode={rules.mode} />}
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
         background={rules.mode === 'practice' ? <HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
-        overlay={<ViewSelector choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
+        overlay={top => <ViewSelector top={top} choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
