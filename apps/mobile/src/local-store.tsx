@@ -718,7 +718,9 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       removeTag: (id) => setTagged((current) => current.filter((shot) => shot.id !== id)),
       tagShot: (shot) => {
         const id = `tag-${tagged.length + 1}`;
-        setTagged((current) => [...current, { ...shot, id }]);
+        // Swing mode belongs to measured observations, not the saved tag schema.
+        const { swingMode, ...tag } = shot;
+        setTagged((current) => [...current, { ...tag, id }]);
         if (shot.carry != null || shot.total != null) {
           setShots((current) => [
             ...current,
@@ -727,7 +729,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
               clubId: shot.clubId,
               clubLabel: shot.clubLabel,
               environment: 'course',
-              swingMode: shot.swingMode,
+              swingMode,
               carry: shot.carry,
               total: shot.total,
               lateralMiss: shot.result === 'left' ? 'left' : shot.result === 'right' ? 'right' : 'none',

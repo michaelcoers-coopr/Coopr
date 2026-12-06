@@ -25,10 +25,8 @@ import {
   layupDecision,
   missReport,
   nearestHazardYards,
-  recommend,
   ringCentroid,
   scoreFace,
-  shortShotCall,
   SHORT_SHOT_YARDS,
   shotBearing,
   taggedHazardLine,
@@ -461,6 +459,15 @@ export default function PlayScreen() {
         elevation: { source: 'terrain', provider: 'Open-Meteo', targetId } },
     },
   });
+  // The checked decision is the only automatic club source. Explicit selection
+  // overrides it for shot logging, without changing the caddie's recommendation.
+  const calledId = rules.mode === 'practice' ? checked.decision.clubId : null;
+  const calledLabel = rules.mode === 'practice' ? checked.decision.clubLabel : null;
+  const shownId = rules.mode === 'practice' ? scrubClub?.id ?? calledId : null;
+  const shownLabel = rules.mode === 'practice'
+    ? (scrubClub ? scrubClub.label.split('·')[0]?.trim() || scrubClub.label : calledLabel)
+    : null;
+  voiceClub.current = { clubId: shownId, clubLabel: shownLabel ?? 'Shot', carryToClearYards: null, carry: null };
   const shotResult = rules.mode === 'practice' ? checked.distance : null;
   const playsLikeYards = checked.decision.adjustedYards;
   const shotShown = shotReadout(playsLikeYards, checked.decision.rawYards);
@@ -826,54 +833,11 @@ export default function PlayScreen() {
   const onGreen = player ? classifyFinish(player, polygons) === 'green' : false;
   const callYards = shotShown;
   const inPlay = clubs.filter((club) => club.slot === 'in_play');
-  const putter = inPlay.find((club) => /putter/i.test(club.label)) ?? null;
   const shortMode = !onGreen && callYards != null && callYards <= SHORT_SHOT_YARDS;
-  const wedgeCells = inPlay.flatMap((club) =>
-    WEDGE_LENGTHS.map((length) => ({
-      clubId: club.id,
-      clubLabel: club.label.split('·')[0]?.trim() || club.label,
-      length,
-      carryYards: wedges[club.id]?.[length] ?? null,
-    })),
-  );
-  const short = shortMode && callYards != null ? shortShotCall(callYards, wedgeCells) : null;
-  const card =
-    onGreen || shortMode || callYards == null
-      ? null
-      : recommend({
-          targetDistanceYards: callYards,
-          targetMetric: 'total',
-          hazards: [],
-          intent: 'neutral',
-          riskPreference: 'neutral',
-          profiles,
-          candidateClubIds: inPlay.map((club) => club.id),
-          personality: 'direct_analytical',
-        });
-  const calledId = onGreen ? putter?.id ?? null : short?.clubId ?? (card && card.posture !== 'decline' ? card.clubId : null);
-  const calledLabel = onGreen
-    ? putter?.label.split('·')[0]?.trim() || null
-    : short?.clubId
-      ? `${short.clubLabel ?? ''} ${short.length ? lengthLabel(short.length) : ''}`.trim()
-      : card && card.posture !== 'decline'
-        ? card.clubLabel?.split('·')[0]?.trim() || card.clubLabel
-        : null;
   const carryStock = carryProfile(profiles, calledId);
   const hazard = taggedHazardLine(pilot.features, hole.holeNumber, player);
-  voiceClub.current = {
-    clubId: calledId,
-    clubLabel: calledLabel ?? 'Shot',
-    carryToClearYards: hazard?.yards ?? null,
-    carry: carryStock,
-  };
   const layup = !shortMode && !onGreen && hazard ? layupDecision({ carry: carryStock, carryToClearYards: hazard.yards }) : null;
   const hazardYards = player ? nearestHazardYards(player, [...polygons.hazards, ...polygons.bunkers]) : null;
-  const fallbackClub = scrubClub == null && calledId == null ? stripClubs[0] ?? null : null;
-  const shownId = scrubClub?.id ?? calledId ?? fallbackClub?.id ?? null;
-  const shownLabel = scrubClub
-    ? scrubClub.label.split('·')[0]?.trim() || scrubClub.label
-    : calledLabel ?? (fallbackClub ? fallbackClub.label.split('·')[0]?.trim() || fallbackClub.label : null);
-  voiceClub.current = { ...voiceClub.current, clubId: shownId, clubLabel: shownLabel ?? 'Shot' };
   const shownProfile = quotedProfile(profiles, shownId);
   const noShots = shownId != null && (shownProfile == null || shownProfile.sampleSize < 1);
   const bearing = shotBearing(overlay.line);
@@ -1026,7 +990,7 @@ export default function PlayScreen() {
         }),
   );
   const shownTotal = totalProfile(profiles, shownId);
-  const longTotal = !onGreen && !short && shownTotal ? longestWords(shownTotal, unit) : null;
+  const longTotal = !onGreen && !shortMode && shownTotal ? longestWords(shownTotal, unit) : null;
   const answered = debriefs.some((item) => item.hole === hole.holeNumber);
   const moveHole = (dir: 'next' | 'prev') => {
     const current = holeNo.current;
@@ -1057,8 +1021,8 @@ export default function PlayScreen() {
       hole: hole.holeNumber,
       lat: player.lat,
       lon: player.lon,
-      clubId: calledId,
-      clubLabel: calledLabel,
+      clubId: shownId,
+      clubLabel: shownLabel,
       close: closed,
     });
     const result = lieResult(closed?.lie ?? null);
@@ -1074,7 +1038,7 @@ export default function PlayScreen() {
         swingMode: 'unknown',
       });
     }
-    setSaved(calledLabel ?? 'Marked');
+    setSaved(shownLabel ?? 'Marked');
     void celebrate();
     if (savedTimer.current) clearTimeout(savedTimer.current);
     savedTimer.current = setTimeout(() => setSaved(null), 1400);

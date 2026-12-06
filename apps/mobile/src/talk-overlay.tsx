@@ -94,7 +94,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   input = { ...input, policy, decision };
   const contextKey = JSON.stringify([input.decisionKey ?? input.decision, policy, input.hole,
     input.gpsYards, input.frontYards, input.backYards, input.headwindMph, input.elevationFeet,
-    input.temperatureF, input.profiles, input.candidateClubIds]);
+    input.temperatureF, input.profiles, input.candidateClubIds, input.selectedClubId, input.selectedClubLabel]);
   const currentKey = useRef(contextKey);
   currentKey.current = contextKey;
   const latest = useRef(input);
