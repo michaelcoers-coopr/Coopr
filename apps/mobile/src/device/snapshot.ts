@@ -1,3 +1,4 @@
+import { validRoundRevision } from '../round-revision';
 import type { FairwayResult, FixId } from '@coopr/analysis';
 import { parseFoursomeSave, type FoursomeSave } from '@coopr/games';
 import type { StoredRound } from '../analysis/from-round';
@@ -39,10 +40,13 @@ export interface DeviceSnapshot {
 }
 
 export interface HighCedarsOpenRound {
+  putts?: Array<number | null>;
+  penalties?: Array<number | null>;
   hole: number;
   tee: 'blue' | 'white' | 'gold' | 'red';
   strokes: Array<number | null>;
   id?: string;
+  revision?: number;
 }
 
 export interface AuburnOpenRound {
@@ -90,10 +94,15 @@ function auburnOpenOf(value: unknown): AuburnOpenRound | null {
       strokes.push(null);
       continue;
     }
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     strokes.push(item);
   }
   return { hole, tee, strokes };
+}
+
+function optionalCounts(value: unknown): Array<number | null> | undefined {
+  if (!Array.isArray(value) || value.length !== 18) return undefined;
+  return value.map((item) => typeof item === 'number' && Number.isSafeInteger(item) && item >= 0 ? item : null);
 }
 
 function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
@@ -108,11 +117,11 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
       strokes.push(null);
       continue;
     }
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     strokes.push(item);
   }
   const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;
-  return { hole, tee, strokes, id };
+  return { hole, tee, strokes, id, ...(row.putts !== undefined ? { putts: optionalCounts(row.putts) } : {}), ...(row.penalties !== undefined ? { penalties: optionalCounts(row.penalties) } : {}), ...(validRoundRevision(row.revision) ? { revision: row.revision } : {}) };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {

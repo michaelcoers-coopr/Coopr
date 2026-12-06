@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -23,14 +23,15 @@ import {
 } from '@coopr/course';
 import { colors, font, type as typeScale } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
-import { archiveRound } from '../../src/analysis/archive';
+import { deviceSaveFailed, retryDeviceSave } from '../../src/device-store';
+import { finishPersonalRound, useRoundSaveFailed } from '../../src/personal-round-save';
 import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
 import { HolePicture } from '../../src/imagery/picture';
 import { resolveHoleImagery } from '../../src/imagery/resolve';
 import { ViewSelector } from '../../src/imagery/selector';
 import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
-import { clearAuburnOpen, readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
+import { readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
@@ -45,6 +46,9 @@ export default function AuburnPlay() {
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const saved = useRef(readAuburnOpen()).current;
+  const roundId = useRef(`auburn-${Date.now()}`);
+  const finished = useRef(false);
+  const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
   const [tee, setTee] = useState<AuburnTee>(saved?.tee ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
@@ -146,13 +150,17 @@ export default function AuburnPlay() {
 
   const goHome = () => {
     saveAuburnOpen({ hole: holeNumber, tee, strokes });
+    if (deviceSaveFailed()) {
+      setConfirmExit(false);
+      return;
+    }
     router.replace('/');
   };
 
   const finish = () => {
-    if (shouldArchiveRound(strokes)) try {
-      archiveRound({
-        id: `auburn-${Date.now()}`,
+    if (finished.current) return;
+    const savedRound = finishPersonalRound('auburn', shouldArchiveRound(strokes) ? {
+        id: roundId.current,
         playedOn: calendarDate(new Date()),
         courseName: auburnCourse.name,
         holes: auburnCourse.holes.map((item, index) => ({
@@ -166,11 +174,9 @@ export default function AuburnPlay() {
           fairway: null,
           gir: null,
         })),
-      });
-    } catch {
-      // The summary still shows.
-    }
-    clearAuburnOpen();
+      } : null);
+    if (!savedRound) return;
+    finished.current = true;
     setDone(true);
   };
 
@@ -180,14 +186,16 @@ export default function AuburnPlay() {
       <View style={styles.root}>
         <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
         <FittedCover source={auburnRender(18)} label="Auburn, 18th hole" />
-        <View style={[styles.summaryWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
+            <ScrollView style={styles.recapScroll}>
             <Text style={[styles.summaryTitle, { fontFamily: display }]}>AUBURN</Text>
             <Text style={[styles.gross, { fontFamily: display }]}>{recap.gross == null ? '—' : String(recap.gross)}</Text>
-            <Text style={styles.note}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} holes`}</Text>
+            <Text style={styles.note}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} ${recap.scored === 1 ? 'hole' : 'holes'}`}</Text>
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}
+            </ScrollView>
             <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.finish}>
               <Text style={styles.finishText}>Exit</Text>
             </Pressable>
@@ -201,6 +209,8 @@ export default function AuburnPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
+        saveFailed={saveFailed}
+        onRetrySave={() => { retryDeviceSave(); }}
         background={<HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} />}
         overlay={<ViewSelector choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
         courseName="Auburn"
@@ -222,7 +232,6 @@ export default function AuburnPlay() {
         onTee={() => setTeesOpen(true)}
         onHome={goHome}
         onAsk={() => talk.open()}
-        onTools={() => router.push('/play')}
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
@@ -270,6 +279,7 @@ export default function AuburnPlay() {
         }
       />
       {teesOpen ? (
+        <Modal transparent animationType="none" onRequestClose={() => setTeesOpen(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             {auburnCourse.tees.map((item) => (
@@ -282,8 +292,10 @@ export default function AuburnPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
       {confirmExit ? (
+        <Modal transparent animationType="none" onRequestClose={() => setConfirmExit(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             <Text style={styles.body}>Scores stay on this phone.</Text>
@@ -295,6 +307,7 @@ export default function AuburnPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
       {talk.overlay}
     </View>
@@ -326,7 +339,8 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   teeHit: { minHeight: 56, justifyContent: 'center' },
   summaryWrap: { flex: 1, justifyContent: 'flex-end', padding: 16 },
-  summary: { backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
+  recapScroll: { flexShrink: 1 },
+  summary: { flexShrink: 1, backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
   summaryTitle: { color: colors.white, fontSize: 56, lineHeight: 56 },
   gross: { color: colors.white, fontSize: 64, lineHeight: 66 },
   sub: { color: colors.white, fontFamily: font.family, fontSize: 16, marginBottom: 8 },

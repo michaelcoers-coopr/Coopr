@@ -1,3 +1,4 @@
+import { useFullToolsSave } from '../src/full-tools-save';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,7 +17,6 @@ import {
   displayToYards,
   formatDistance,
   distanceYards,
-  gpsPreset,
   greenTargets,
   greenYardsFrom,
   holeOverlay,
@@ -238,6 +238,7 @@ function DictateButton({ live, onPress }: { live: boolean; onPress: () => void }
 }
 
 export default function PlayScreen() {
+  const roundSaving = useFullToolsSave();
   const {
     clubs,
     profiles,
@@ -249,6 +250,8 @@ export default function PlayScreen() {
     manualYards,
     setManualYards,
     holes,
+    sharedRound,
+    adoptPersonalRound,
     setStrokes,
     score,
     tagShot,
@@ -257,6 +260,7 @@ export default function PlayScreen() {
     debriefs,
     setDebrief,
     putts,
+    penalties,
     setPutts,
     marks,
     recordMark,
@@ -264,24 +268,32 @@ export default function PlayScreen() {
     removeTag,
   } = useLocalStore();
   const hole = pilot.quality.find((item) => item.holeNumber === currentHole);
+  const selectedTee = sharedRound?.tee ?? readHighCedarsOpen()?.tee ?? 'white';
+  const selectedTeeLabel = `${selectedTee.charAt(0).toUpperCase()}${selectedTee.slice(1)} tees`;
   const bridged = useRef(false);
+  const adopting = useRef<{ hole: number; strokes: Array<number | null>; putts?: Array<number | null>; penalties?: Array<number | null> } | null>(null);
   useEffect(() => {
     if (bridged.current) return;
     bridged.current = true;
-    const next = shareHighCedarsRound(readHighCedarsOpen(), { hole: currentHole, strokes: holes });
+    const next = shareHighCedarsRound(readHighCedarsOpen(), { hole: currentHole, strokes: holes, putts, penalties, sharedRound });
     if (!next) return;
     saveHighCedarsOpen(next);
-    next.strokes.forEach((value, index) => {
-      if ((holes[index] ?? null) !== value) setStrokes(index + 1, value);
-    });
-    if (next.hole !== currentHole) setCurrentHole(next.hole);
+    const adopted = readHighCedarsOpen()!;
+    adopting.current = adopted;
+    adoptPersonalRound(adopted);
   }, [currentHole, holes, setCurrentHole, setStrokes]);
   useEffect(() => {
     if (!bridged.current) return;
+    if (adopting.current) {
+      const expected = adopting.current;
+      if (currentHole !== expected.hole || holes.some((value, index) => value !== expected.strokes[index])) return;
+      if (putts.some((value, index) => value !== (expected.putts?.[index] ?? null)) || penalties.some((value, index) => value !== (expected.penalties?.[index] ?? null))) return;
+      adopting.current = null;
+    }
     const open = readHighCedarsOpen();
-    if (!open && holes.every((value) => value == null)) return;
-    saveHighCedarsOpen({ hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: open?.id ?? `high-cedars-${Date.now()}` });
-  }, [currentHole, holes]);
+    if (!open && holes.every((value) => value == null) && putts.every((value) => value == null) && penalties.every((value) => value == null)) return;
+    saveHighCedarsOpen({ putts: [...putts], penalties: [...penalties], hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: sharedRound?.id ?? open?.id ?? `high-cedars-${Date.now()}`, revision: sharedRound?.revision });
+  }, [currentHole, holes, putts, penalties, sharedRound]);
   const [player, setPlayer] = useState<LatLon | null>(null);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -579,15 +591,13 @@ export default function PlayScreen() {
   }, [currentHole, heroBase, reduceMotion]);
 
   useEffect(() => {
-    const geometry = holeOverlay(pilot.features, pilot.record.scorecard, currentHole);
-    const ring = geometry.green?.rings[0] ?? null;
     return subscribeGps((fix) => {
       setPlayer((current) => {
         if (fix == null) return current == null ? current : null;
         if (current && current.lat === fix.lat && current.lon === fix.lon) return current;
         return fix;
       });
-    }, (stored) => (typeof stored === 'string' ? gpsPreset(stored, geometry.line, ring) : stored));
+    });
   }, [currentHole]);
 
   useEffect(() => {
@@ -1089,7 +1099,7 @@ export default function PlayScreen() {
   const heroSize = heroDigits >= 4 ? 64 : heroDigits >= 3 ? 84 : 112;
   const playsLikeText =
     playsLikeYards != null && shotRaw != null && Math.round(playsLikeYards) !== Math.round(shotRaw)
-      ? `PLAYS LIKE ${formatDistance(playsLikeYards, unit)}`
+      ? `PLAYS LIKE ${formatDistance(playsLikeYards, unit)} · Estimated`
       : null;
   const figure = clubFigure(playsLikeYards, shotRaw, player != null);
   const detail = clubDetail({
@@ -1249,7 +1259,7 @@ export default function PlayScreen() {
             accessibilityRole="button"
             accessibilityLabel="Home"
             hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
-            onPress={() => router.push('/')}
+            onPress={() => { void roundSaving.leave(() => router.push('/')); }}
             style={styles.pillBallHit}
           >
             <View style={styles.pillBall}>
@@ -1271,12 +1281,12 @@ export default function PlayScreen() {
           </Pressable>
         </Glass>
       </View>
-      <View pointerEvents="box-none" style={[styles.hero, { top: insets.top + 58 }]}>
+      <View pointerEvents="box-none" style={[styles.hero, { top: insets.top + 74 }]}>
         <View style={[styles.heroPlate, hole.holeNumber === 2 && styles.heroPlateClear]}>
         {player == null ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={manual == null ? 'Waiting for GPS, or tap to set your position' : `Shot yards${playsLikeText ? `, ${playsLikeText}` : ''}`}
+            accessibilityLabel={manual == null ? 'Waiting for GPS, or tap to set your position' : `Manual ${formatDistance(manual, unit)} ${unit === 'yd' ? 'yards' : 'meters'}${playsLikeText ? `, ${playsLikeText}` : ''}`}
             delayLongPress={450}
             onPress={() => {
               setOverrideDraft(manual == null ? '' : formatDistance(manual, unit));
@@ -1294,7 +1304,7 @@ export default function PlayScreen() {
                 keyboardType="decimal-pad"
                 autoFocus
                 style={[styles.heroInput, { fontFamily: display }]}
-                accessibilityLabel="Manual yards"
+                accessibilityLabel={unit === 'yd' ? 'Manual yards' : 'Manual meters'}
                 onBlur={() => {
                   const accepted = acceptShotYards(Number(overrideDraft));
                   if (typeof accepted === 'number') setManualYards(hole.holeNumber, displayToYards(accepted, unit));
@@ -1304,22 +1314,22 @@ export default function PlayScreen() {
             ) : (
               <Text style={[styles.heroNum, { fontFamily: display, fontSize: heroSize, lineHeight: heroSize * 0.86 }]}>{heroText === '' ? '—' : heroText}</Text>
             )}
-            <Text style={styles.heroCap}>{unit === 'yd' ? 'YARDS TO GREEN' : 'METERS TO GREEN'}</Text>
+            <Text style={styles.heroCap}>{manual == null ? (unit === 'yd' ? 'YARDS TO GREEN' : 'METERS TO GREEN') : (unit === 'yd' ? 'MANUAL YARDS' : 'MANUAL METERS')}</Text>
             {manual == null ? <Text style={styles.fbInvite}>Waiting for GPS · tap to set position</Text> : null}
           </Pressable>
         ) : (
-          <View pointerEvents="none" accessibilityLabel={playsLikeText ? `${heroText} yards to the green. ${playsLikeText}` : undefined}>
+          <View pointerEvents="none" accessibilityLabel={`GPS ${heroText || 'unavailable'} ${unit === 'yd' ? 'yards' : 'meters'} to the green · Estimated${playsLikeText ? `. ${playsLikeText}` : ''}`}>
             <Text style={[styles.heroNum, { fontFamily: display, fontSize: heroSize, lineHeight: heroSize * 0.86 }]}>{heroText === '' ? '—' : heroText}</Text>
-            <Text style={styles.heroCap}>{unit === 'yd' ? 'YARDS TO GREEN' : 'METERS TO GREEN'}</Text>
+            <Text style={styles.heroCap}>{unit === 'yd' ? 'GPS YARDS · ESTIMATED' : 'GPS METERS · ESTIMATED'}</Text>
           </View>
         )}
         {ground ? (
           <View
             pointerEvents="none"
             style={styles.fbLine}
-            accessibilityLabel={`Front ${formatDistance(ground.frontYards, unit)}, back ${formatDistance(ground.backYards, unit)}`}
+            accessibilityLabel={`Estimated front ${formatDistance(ground.frontYards, unit)}, back ${formatDistance(ground.backYards, unit)} ${unit === 'yd' ? 'yards' : 'meters'}`} 
           >
-            <Text style={styles.fbWord}>FRONT</Text>
+            <Text style={styles.fbWord}>EST. FRONT</Text>
             <Text style={[styles.fbNum, { fontFamily: display }]}>{formatDistance(ground.frontYards, unit)}</Text>
             <Text style={styles.fbDot}>·</Text>
             <Text style={styles.fbWord}>BACK</Text>
@@ -1332,7 +1342,7 @@ export default function PlayScreen() {
       {hazardYards != null ? (
         <View pointerEvents="box-none" style={[styles.hazardFloat, { top: insets.top + 210 }]}>
           <Glass radius={18} contentStyle={styles.hazardFill}>
-            <Text style={styles.hint}>{`Hazard ${formatDistance(hazardYards, unit)}`}</Text>
+            <Text style={styles.hint}>{`Hazard ${formatDistance(hazardYards, unit)} · Estimated`}</Text>
           </Glass>
         </View>
       ) : null}
@@ -1364,10 +1374,19 @@ export default function PlayScreen() {
                   <Text style={[styles.tab, sheetTab === tab && styles.tabOn]}>{tab === 'coach' ? 'Coach AI' : tab === 'course' ? 'Course' : 'Stats'}</Text>
                 </Pressable>
               ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={sheetOpen ? 'Collapse tools' : 'Expand tools'}
+                accessibilityState={{ expanded: sheetOpen }}
+                onPress={() => applySheet.current(!sheetOpen)}
+                style={styles.tabHit}
+              >
+                <Text style={styles.pillArrowText}>{sheetOpen ? '⌄' : '⌃'}</Text>
+              </Pressable>
             </View>
             <View style={{ marginTop: SHEET_BALL_TEXT.closedPx }}>
             {sheetTab === 'course' ? (
-              <Text style={styles.line} numberOfLines={2}>{`${courseCall(pilot.record.name)}. ${holeSubline({ hole: hole.holeNumber, par })}`}</Text>
+              <Text style={styles.line} numberOfLines={2}>{`${courseCall(pilot.record.name)}. ${holeSubline({ hole: hole.holeNumber, par, tee: selectedTeeLabel })}`}</Text>
             ) : sheetTab === 'stats' ? (
               sheetOpen ? null : (
                 <View style={styles.statsPeek}>
@@ -1482,6 +1501,7 @@ export default function PlayScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Send question"
+                  style={styles.sendHit}
                   onPress={() => {
                     const text = talk.draft;
                     talk.setDraft('');
@@ -1501,15 +1521,15 @@ export default function PlayScreen() {
               onOpen={() => applySheet.current(false)}
             />
             {noShots ? (
-              <Text style={styles.tip}>
-                <Text accessibilityRole="button" accessibilityLabel="Log a shot after each swing" onPress={markHere} style={styles.tipLink}>
-                  {SHOT_LOG_TIP.split(', or ')[0]}
-                </Text>
-                <Text style={styles.tip}>, or </Text>
-                <Text accessibilityRole="button" accessibilityLabel="Upload a TrackMan photo" onPress={() => router.push('/import')} style={styles.tipLink}>
-                  {SHOT_LOG_TIP.split(', or ')[1]}
-                </Text>
-              </Text>
+              <View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Log a shot after each swing" onPress={markHere} style={styles.textHit}>
+                  <Text style={styles.tipLink}>{SHOT_LOG_TIP.split(', or ')[0]}</Text>
+                </Pressable>
+                <Text style={styles.tip}>or</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Upload a TrackMan photo" onPress={() => { void roundSaving.leave(() => router.push('/import')); }} style={styles.textHit}>
+                  <Text style={styles.tipLink}>{SHOT_LOG_TIP.split(', or ')[1]}</Text>
+                </Pressable>
+              </View>
             ) : !bagEmpty && patternLine ? (
               <Text style={styles.sample}>{patternLine}</Text>
             ) : null}
@@ -1604,13 +1624,13 @@ export default function PlayScreen() {
                     {tempText === '—' ? null : <Text style={styles.statUnit}> °F</Text>}
                   </Text>
                 </View>
-                <View style={styles.statTile}>
+                <View style={[styles.statTile, styles.puttTile]}>
                   <Text style={styles.statLabel}>PUTTS</Text>
                   <PuttStepper value={puttCount} onWrite={writePutts} />
                 </View>
               </View>
               <ThruBar label={thru.label ?? 'THRU'} pips={thru.pips} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Analysis" onPress={() => router.push('/analysis')} style={styles.textHit}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Analysis" onPress={() => { void roundSaving.leave(() => router.push('/analysis')); }} style={styles.textHit}>
                 <Text style={styles.body}>Analysis</Text>
               </Pressable>
             </ScrollView>
@@ -1657,6 +1677,19 @@ export default function PlayScreen() {
             <Text style={[styles.savedTitle, { fontFamily: display }]}>{saved}</Text>
           </Glass>
         </View>
+      ) : null}
+      {(roundSaving.failed || roundSaving.saving) ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Retry save"
+          accessibilityState={{ disabled: roundSaving.saving, busy: roundSaving.saving }}
+          disabled={roundSaving.saving}
+          onPress={() => { void roundSaving.retry(); }}
+          style={[styles.saveWarning, { bottom: Math.max(insets.bottom, 8) }]}
+        >
+          <Text accessibilityRole="alert" style={styles.saveWarningText}>{roundSaving.saving ? 'Saving round…' : 'Save failed. Keep this screen open.'}</Text>
+          <Text style={styles.saveWarningText}>{roundSaving.saving ? 'Please wait' : 'Retry save'}</Text>
+        </Pressable>
       ) : null}
       {talk.overlay}
     </View>
@@ -1728,7 +1761,7 @@ const styles = StyleSheet.create({
   hudTop: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 4 },
   titleGap: { flex: 1 },
   thruRow: { minHeight: 20, justifyContent: 'center', paddingHorizontal: 4 },
-  statsPeek: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  statsPeek: { backgroundColor: '#0B1F3A', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   statsPeekCopy: { flex: 1, gap: 2 },
   thruWord: { color: '#FFFFFF', fontFamily: font.family, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 1.1 },
   statsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44, paddingRight: 4 },
@@ -1761,8 +1794,8 @@ const styles = StyleSheet.create({
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 4 },
   tabs: { flexDirection: 'row', gap: 4, minHeight: 44, alignItems: 'center' },
-  tabHit: { minWidth: 48, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  tab: { color: 'rgba(255,255,255,0.55)', fontFamily: font.family, fontSize: 11, fontWeight: '700' },
+  tabHit: { minWidth: 56, minHeight: 56, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 12, backgroundColor: '#0B1F3A' },
+  tab: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 11, fontWeight: '700' },
   tabOn: { color: '#FFFFFF' },
   tipCard: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   spark: { color: '#8AC926', fontSize: 14, lineHeight: 14 },
@@ -1771,8 +1804,8 @@ const styles = StyleSheet.create({
   clubHeadTitle: { flex: 1 },
   carrySentence: { color: '#FFFFFF', fontFamily: font.family, fontSize: 14, lineHeight: 14, fontWeight: '600' },
   carryNum: { color: '#FFFFFF', fontSize: 16, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  micSlot: { width: 30, height: 18, overflow: 'visible' },
-  micHit: { position: 'absolute', width: 44, height: 44, top: -20, left: -7, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
+  micSlot: { width: 56, height: 56, flexShrink: 0 },
+  micHit: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
   micButton: {
     width: 28,
     height: 28,
@@ -1800,9 +1833,10 @@ const styles = StyleSheet.create({
   micLabel: { color: '#FFFFFF', fontFamily: font.family, fontSize: 13, fontWeight: '700' },
   talkGrow: { flex: 1 },
   typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sendHit: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   askInput: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 56,
     color: '#FFFFFF',
     fontFamily: font.family,
     fontSize: 15,
@@ -1877,7 +1911,7 @@ const styles = StyleSheet.create({
   },
   waitHit: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6 },
   waitText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, fontWeight: font.semibold, textAlign: 'center' },
-  hint: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, textAlign: 'center' },
+  hint: { backgroundColor: '#0B1F3A', color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, textAlign: 'center' },
   chips: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4 },
   chip: {
     flexShrink: 1,
@@ -1898,7 +1932,7 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 12, right: 12, overflow: 'hidden' },
   sheetGlass: { flex: 1 },
   sheetFill: { flex: 1, minHeight: 0 },
-  grab: { paddingTop: 0, paddingHorizontal: 12, paddingBottom: 0, zIndex: 4 },
+  grab: { backgroundColor: '#0B1F3A', paddingTop: 0, paddingHorizontal: 12, paddingBottom: 0, zIndex: 4 },
   tipHit: { marginTop: 2 },
   tip: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, lineHeight: 18, fontWeight: font.semibold },
   tipLink: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, lineHeight: 18, fontWeight: font.semibold, textDecorationLine: 'underline' },
@@ -1912,13 +1946,13 @@ const styles = StyleSheet.create({
   unlock: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 22, fontWeight: font.medium, marginTop: 0 },
   sample: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.caption, lineHeight: 18, fontWeight: font.semibold, fontVariant: ['tabular-nums'] },
   dim: { opacity: 0.55 },
-  kicker: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
+  kicker: { backgroundColor: '#0B1F3A', color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   details: { flex: 1, minHeight: 0, zIndex: 1 },
   scrollMask: {
     maskImage: `linear-gradient(to bottom, transparent, #000 ${SHEET_BALL_SCROLL_FADE}px, #000 calc(100% - ${SHEET_BALL_SCROLL_FADE_BOTTOM}px))`,
   } as unknown as ViewStyle,
-  heard: { paddingHorizontal: 16, paddingBottom: 4, gap: 4, zIndex: 1 },
-  detailsBody: { paddingHorizontal: 16, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 12 },
+  heard: { backgroundColor: '#0B1F3A', paddingHorizontal: 16, paddingBottom: 4, gap: 4, zIndex: 1 },
+  detailsBody: { backgroundColor: '#0B1F3A', paddingHorizontal: 16, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 12 },
   body: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24 },
   textHit: { minHeight: 56, justifyContent: 'center' },
   dock: { position: 'absolute', left: 12, right: 112, zIndex: 6, gap: 4 },
@@ -1932,28 +1966,30 @@ const styles = StyleSheet.create({
   markFill: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   markText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   quiet: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, lineHeight: 24, padding: 24 },
+  saveWarning: { position: 'absolute', left: 10, right: 10, zIndex: 100, minHeight: 96, borderRadius: 16, padding: 12, justifyContent: 'center', gap: 8, backgroundColor: colors.navy },
+  saveWarningText: { color: colors.white, fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   savedWrap: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   saved: { minWidth: 200 },
   savedFill: { paddingVertical: 28, paddingHorizontal: 32, alignItems: 'center', gap: 4 },
-  savedTitle: { color: '#FFFFFF', fontFamily: font.family, fontSize: 40, lineHeight: 46, fontWeight: '700' },
+  savedTitle: { backgroundColor: '#0B1F3A', color: '#FFFFFF', fontFamily: font.family, fontSize: 40, lineHeight: 46, fontWeight: '700' },
   draftBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginBottom: 8, backgroundColor: '#041018', borderRadius: 12, paddingLeft: 12, paddingVertical: 4 },
   draftBannerText: { flex: 1, color: '#FFFFFF', fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  draftDismiss: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  draftDismiss: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   draftDismissText: { color: '#8AC926', fontFamily: font.family, fontSize: 13, fontWeight: '800' },
   heroScrim: { position: 'absolute', left: 0, width: 220, height: 250, zIndex: 3 },
   holePill: { position: 'absolute', left: 12, zIndex: 6 },
-  holePillGlass: { minHeight: 44 },
+  holePillGlass: { minHeight: 56 },
   holePillFill: {
-    minHeight: 44,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 4,
   },
-  pillPair: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pillArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pillPair: { backgroundColor: '#0B1F3A', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pillArrow: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   pillArrowText: { color: 'rgba(255,255,255,0.9)', fontSize: 18, lineHeight: 20, fontWeight: '700' },
-  pillBallHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pillBallHit: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   pillBall: {
     width: 30,
     height: 30,
@@ -2004,7 +2040,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
-  fbLine: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  fbLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 8 },
   fbWord: {
     color: '#FFFFFF',
     fontFamily: font.family,
@@ -2052,7 +2088,7 @@ const styles = StyleSheet.create({
   rail: { position: 'absolute', right: 12, zIndex: 7, gap: 12, alignItems: 'center' },
   railBtn: { width: 56, height: 56 },
   railFill: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
-  railLabel: {
+  railLabel: { backgroundColor: '#0B1F3A',
     color: '#FFFFFF',
     fontFamily: font.family,
     fontSize: 9,
@@ -2094,7 +2130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  statsBody: { paddingHorizontal: 6, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 14 },
+  statsBody: { backgroundColor: '#0B1F3A', paddingHorizontal: 6, paddingTop: SHEET_BALL_SCROLL_FADE, paddingBottom: 48, gap: 14 },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   statTile: {
     width: '48%',
@@ -2106,6 +2142,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  puttTile: { width: '100%' },
   statLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statLabelPair: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statLive: {
@@ -2144,7 +2181,7 @@ const styles = StyleSheet.create({
   },
   windArrowStem: { width: 2, height: 8, backgroundColor: '#FFFFFF', marginTop: -1 },
   puttRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  puttHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  puttHit: { width: 56, height: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   puttRing: {
     width: 36,
     height: 36,

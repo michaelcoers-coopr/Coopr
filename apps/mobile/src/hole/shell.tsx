@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '@coopr/tokens';
@@ -40,6 +40,8 @@ export interface HoleShellProps {
   nextLabel: string;
   credit?: string;
   notes?: ReactNode;
+  saveFailed?: boolean;
+  onRetrySave?: () => void;
 }
 
 const SOURCE: Record<YardageSource, string> = {
@@ -62,6 +64,8 @@ export function HoleShell(props: HoleShellProps) {
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const [bottomHeight, setBottomHeight] = useState(160);
+  const [topHeight, setTopHeight] = useState(64 + insets.top);
   const [picker, setPicker] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [strategyOpen, setStrategyOpen] = useState(false);
@@ -122,17 +126,17 @@ export function HoleShell(props: HoleShellProps) {
       <View style={{ flex: 1, opacity: holeOpacity }} pointerEvents="none">
         {props.background}
       </View>
-      <View style={[styles.topBar, { paddingTop: insets.top }]}>
+      <View style={[styles.topBar, { paddingTop: insets.top }]} onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.brand}>
           <Text style={styles.brandText}>COOPR</Text>
           <View style={styles.brandRule} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Change tee" onPress={props.onTee} style={styles.identity}>
-          <Text style={styles.course} numberOfLines={1}>{props.courseName.toUpperCase()}</Text>
-          <Text style={styles.holeMeta} numberOfLines={1}>{holeLine}</Text>
+          <Text style={styles.course}>{props.courseName.toUpperCase()}</Text>
+          <Text style={styles.holeMeta}>{holeLine}</Text>
         </Pressable>
       </View>
-      <View style={[styles.chips, { top: insets.top + 64 }]} pointerEvents="box-none">
+      <View style={[styles.chips, { top: topHeight }]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => props.onSelectHole && setPicker(true)} style={styles.chip}>
           <Text style={styles.chipText}>HOLES ▾</Text>
         </Pressable>
@@ -152,7 +156,7 @@ export function HoleShell(props: HoleShellProps) {
         </Pressable>
       </View>
       {props.overlay}
-      <View style={styles.yard} pointerEvents="none">
+      <View style={[styles.yard, { bottom: bottomHeight + 8 }]} pointerEvents="none">
         <View style={styles.yardScrim}>
           <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>
             {props.yardage == null ? '—' : String(props.yardage)}
@@ -163,8 +167,14 @@ export function HoleShell(props: HoleShellProps) {
           ) : null}
         </View>
       </View>
-      {props.credit ? <Text style={[styles.credit, { top: insets.top + 128 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      {props.credit ? <Text style={[styles.credit, { top: topHeight + 64 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
+      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]} onLayout={(event) => setBottomHeight(event.nativeEvent.layout.height)}>
+        {props.saveFailed ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Retry save" onPress={props.onRetrySave} style={styles.saveWarning}>
+            <Text accessibilityRole="alert" style={styles.caddieLine}>Save failed. Keep this screen open.</Text>
+            <Text style={styles.dockText}>Retry save</Text>
+          </Pressable>
+        ) : (
         <Pressable accessibilityRole="button" accessibilityLabel="COOPR caddie" onPress={() => setStrategyOpen(true)}>
           <Frost wash="rgba(4,10,24,0.92)" style={styles.caddie}>
             <View style={styles.rule} />
@@ -176,6 +186,7 @@ export function HoleShell(props: HoleShellProps) {
             <Text style={styles.chevron}>›</Text>
           </Frost>
         </Pressable>
+        )}
         <View style={styles.dock}>
           <Pressable accessibilityRole="button" accessibilityLabel="Score" onPress={() => setScoring(true)} style={[styles.dockHit, styles.scoreHit]}>
             <Text style={styles.scoreText}>{props.strokes == null ? 'SCORE' : String(props.strokes)}</Text>
@@ -192,7 +203,7 @@ export function HoleShell(props: HoleShellProps) {
         </View>
       </View>
       {scoring ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setScoring(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{`Hole ${props.hole} score${props.strokes == null ? '' : ` · ${props.strokes}`}`}</Text>
@@ -207,16 +218,16 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Cancel</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
       {strategyOpen ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setStrategyOpen(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>Strategy</Text>
             {props.strategy}
             {props.onAsk ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={props.onAsk} style={styles.close}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={() => { setStrategyOpen(false); props.onAsk?.(); }} style={styles.close}>
                 <Text style={styles.dockText}>Ask</Text>
               </Pressable>
             ) : null}
@@ -224,10 +235,10 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
       {notesOpen ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setNotesOpen(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <ScrollView contentContainerStyle={styles.sheetBody}>
@@ -237,7 +248,7 @@ export function HoleShell(props: HoleShellProps) {
                 </Pressable>
               ) : null}
               {props.onTools ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={props.onTools} style={styles.close}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={() => { setNotesOpen(false); props.onTools?.(); }} style={styles.close}>
                   <Text style={styles.dockText}>Full tools</Text>
                 </Pressable>
               ) : null}
@@ -247,10 +258,10 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
       {picker && props.onSelectHole ? (
-        <View style={styles.modal} accessibilityViewIsModal>
+        <HoleDialog onClose={() => setPicker(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <View style={styles.pickerGrid}>
@@ -273,9 +284,17 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.dockText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </HoleDialog>
       ) : null}
     </View>
+  );
+}
+
+function HoleDialog({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  return (
+    <Modal transparent animationType="none" onRequestClose={onClose}>
+      <View style={styles.modal} accessibilityViewIsModal>{children}</View>
+    </Modal>
   );
 }
 
@@ -298,7 +317,7 @@ const styles = StyleSheet.create({
   holeMeta: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
   chips: { position: 'absolute', left: 12, right: 12, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between' },
   chip: { minWidth: 56, minHeight: 56, maxWidth: 148, borderRadius: 18, paddingHorizontal: 14, backgroundColor: 'rgba(11,31,58,0.78)', alignItems: 'center', justifyContent: 'center' },
-  chipKicker: { color: 'rgba(255,255,255,0.7)', fontFamily: font.family, fontSize: 10, fontWeight: '700' },
+  chipKicker: { color: colors.white, fontFamily: font.family, fontSize: 10, fontWeight: '700' },
   chipText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
   yard: { position: 'absolute', left: 0, right: 0, bottom: 168, zIndex: 3, alignItems: 'center' },
   yardScrim: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(4,10,24,0.88)' },
@@ -307,6 +326,7 @@ const styles = StyleSheet.create({
   plays: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '700', marginTop: 2 },
   credit: { position: 'absolute', left: 12, zIndex: 3, color: colors.white, fontFamily: font.family, fontSize: 11, lineHeight: 16, fontWeight: '700', backgroundColor: 'rgba(4,10,24,0.88)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
   bottom: { position: 'absolute', left: 10, right: 10, bottom: 0, zIndex: 4, gap: 8 },
+  saveWarning: { minHeight: 96, borderRadius: 16, padding: 12, gap: 8, backgroundColor: '#0B1F3A', justifyContent: 'center' },
   caddie: { minHeight: 56, borderRadius: 16, paddingVertical: 8, paddingRight: 12, paddingLeft: 0, flexDirection: 'row', alignItems: 'center' },
   rule: { width: 4, alignSelf: 'stretch', backgroundColor: '#8AC926', borderTopLeftRadius: 16, borderBottomLeftRadius: 16, marginRight: 10 },
   caddieCopy: { flex: 1 },
@@ -323,7 +343,7 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4,10,24,0.55)' },
   sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#0B1F3A', padding: 12, gap: 8, maxHeight: '78%' },
   sheetTitle: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
-  sheetBody: { gap: 8, paddingBottom: 8 },
+  sheetBody: { gap: 8, paddingBottom: 8, paddingRight: Platform.OS === 'web' ? 20 : 0 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   key: { minWidth: 56, minHeight: 56, borderRadius: 14, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   pickerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

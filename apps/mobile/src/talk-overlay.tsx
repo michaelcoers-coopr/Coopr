@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   buildTalkContext,
@@ -252,6 +252,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const insets = useSafeAreaInsets();
   const live = phase === 'listening' || phase === 'speaking';
   const overlay = input.surface === 'sheet' || !open ? null : (
+    <Modal transparent animationType="none" onRequestClose={closeTalk}>
     <View style={styles.bleed} accessibilityViewIsModal>
       <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
       <View pointerEvents="none" style={styles.shade} />
@@ -327,6 +328,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
         )}
       </KeyboardAvoidingView>
     </View>
+    </Modal>
   );
 
   return { overlay, open: openTalk, close: closeTalk, phase, transcript, reply, sample, typed, draft, setDraft, askKind, voiceHint, askFocus, ask };
@@ -351,7 +353,7 @@ const styles = StyleSheet.create({
   },
   panel: { flex: 1, paddingHorizontal: 12, gap: 8 },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  close: { minHeight: 44, justifyContent: 'center' },
+  close: { minWidth: 56, minHeight: 56, justifyContent: 'center' },
   closeText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   sample: { color: '#8AC926', fontFamily: font.family, fontSize: type.caption, fontWeight: '700' },
   wave: { height: 78, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },

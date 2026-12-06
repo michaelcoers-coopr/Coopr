@@ -170,7 +170,8 @@ describe('hole screen elementFromPoint', () => {
           await read(`(${HIT_SCRIPT}).click('Notes')`);
           const tools = await read(`(${HIT_SCRIPT}).probe('Full tools: GPS, voice, shot marks')`) as { missing?: boolean; h: number; owner: string | null };
           const prev = await read(`(${HIT_SCRIPT}).probe('Previous hole')`) as { missing?: boolean; h: number; owner: string | null };
-          if (tools.missing || tools.h < 56 || tools.owner !== 'Full tools: GPS, voice, shot marks') failures.push(`${course} ${size.width} tools ${JSON.stringify(tools)}`);
+          if (course === 'cedars' && (tools.missing || tools.h < 56 || tools.owner !== 'Full tools: GPS, voice, shot marks')) failures.push(`${course} ${size.width} tools ${JSON.stringify(tools)}`);
+          if (course === 'auburn' && !tools.missing) failures.push(`${course} ${size.width} exposes tools for another course`);
           if (prev.missing || prev.h < 56 || prev.owner !== 'Previous hole') failures.push(`${course} ${size.width} prev ${JSON.stringify(prev)}`);
           await read(`(${HIT_SCRIPT}).click('Close notes')`);
           await read(`(${HIT_SCRIPT}).click('Score')`);

@@ -1,3 +1,4 @@
+import { nextRoundRevision } from './round-revision';
 import type { HighCedarsTee } from '@coopr/course';
 import { readDevice, updateDevice } from './device-store';
 import type { HighCedarsOpenRound } from './device/snapshot';
@@ -7,7 +8,7 @@ export function readHighCedarsOpen(): HighCedarsOpenRound | null {
 }
 
 export function saveHighCedarsOpen(round: HighCedarsOpenRound): void {
-  updateDevice((snap) => ({ ...snap, highCedarsOpen: round }));
+  updateDevice((snap) => ({ ...snap, highCedarsOpen: { ...round, revision: round.revision ?? nextRoundRevision(snap.highCedarsOpen?.revision) } }));
 }
 
 export function clearHighCedarsOpen(): void {
