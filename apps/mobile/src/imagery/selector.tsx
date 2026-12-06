@@ -10,11 +10,11 @@ const LABEL: Record<ImageryView, string> = {
 };
 
 /** Pill above the picture. Shown only when the hole has two different plates. */
-export function ViewSelector({ choice, selected, onSelect }: { choice: ViewChoice; selected: ImageryView | null; onSelect: (view: ImageryView) => void }) {
+export function ViewSelector({ choice, selected, onSelect, top }: { choice: ViewChoice; selected: ImageryView | null; onSelect: (view: ImageryView) => void; top?: number }) {
   const insets = useSafeAreaInsets();
   if (!choice.showSelector) return null;
   return (
-    <View style={[styles.bar, { top: insets.top + 168 }]} pointerEvents="box-none">
+    <View style={[styles.bar, { top: top ?? insets.top + 168 }]} pointerEvents="box-none">
       <View style={styles.pill} accessibilityRole="tablist">
         {choice.available.map((view) => {
           const on = view === selected;

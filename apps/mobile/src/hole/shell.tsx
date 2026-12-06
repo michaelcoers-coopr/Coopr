@@ -13,7 +13,8 @@ export type YardageSource = 'Card' | 'GPS' | 'Manual';
 export interface HoleShellProps {
   background: ReactNode;
   /** View selector. Omitted when the hole has only one plate. */
-  overlay?: ReactNode;
+  overlay?: ReactNode | ((top: number) => ReactNode);
+  terrain?: ReactNode;
   courseName: string;
   hole: number;
   par: number;
@@ -68,6 +69,7 @@ export function HoleShell(props: HoleShellProps) {
   const { width } = useWindowDimensions();
   const [bottomHeight, setBottomHeight] = useState(160);
   const [topHeight, setTopHeight] = useState(64 + insets.top);
+  const [sourceHeight, setSourceHeight] = useState(0);
   const [picker, setPicker] = useState(false);
   const [scoring, setScoring] = useState(false);
   const [strategyOpen, setStrategyOpen] = useState(false);
@@ -157,7 +159,14 @@ export function HoleShell(props: HoleShellProps) {
           <Text style={styles.chipText} numberOfLines={1}>{props.weatherLabel}</Text>
         </Pressable>
       </View>
-      {props.overlay}
+      {typeof props.overlay === 'function' ? props.overlay(Math.max(topHeight + 104, topHeight + 56 + sourceHeight + 4)) : props.overlay}
+      <View style={{ position: 'absolute', top: topHeight + 56, left: 12, right: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }} pointerEvents="box-none"
+        onLayout={event => setSourceHeight(event.nativeEvent.layout.height)}>
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start', paddingTop: 8 }} pointerEvents="none">
+          {props.credit ? <Text style={styles.credit} numberOfLines={1}>{props.credit}</Text> : null}
+        </View>
+        {props.terrain}
+      </View>
       <View style={[styles.yard, { bottom: bottomHeight + 8 }]} pointerEvents="none">
         <View style={styles.yardScrim}>
           <Text style={[styles.yards, numerals, { fontSize: yardSize, lineHeight: yardSize }]} accessibilityLabel={props.yardage == null ? sourceLabel : `${props.yardage} ${sourceLabel}`}>
@@ -169,7 +178,6 @@ export function HoleShell(props: HoleShellProps) {
           ) : null}
         </View>
       </View>
-      {props.credit ? <Text style={[styles.credit, { top: topHeight + 64 }]} numberOfLines={1} pointerEvents="none">{props.credit}</Text> : null}
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) }]} onLayout={(event) => setBottomHeight(event.nativeEvent.layout.height)}>
         {props.saveFailed ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Retry save" onPress={props.onRetrySave} style={styles.saveWarning}>
@@ -330,7 +338,7 @@ const styles = StyleSheet.create({
   yards: { color: colors.white, textShadowColor: 'rgba(4,10,24,0.85)', textShadowRadius: 12 },
   source: { color: '#8AC926', fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 1.4, marginTop: 2, textShadowColor: 'rgba(4,10,24,0.75)', textShadowRadius: 6 },
   plays: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '700', marginTop: 2 },
-  credit: { position: 'absolute', left: 12, zIndex: 3, color: colors.white, fontFamily: font.family, fontSize: 11, lineHeight: 16, fontWeight: '700', backgroundColor: 'rgba(4,10,24,0.88)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  credit: { maxWidth: '100%', color: colors.white, fontFamily: font.family, fontSize: 11, lineHeight: 16, fontWeight: '700', backgroundColor: 'rgba(4,10,24,0.88)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
   bottom: { position: 'absolute', left: 10, right: 10, bottom: 0, zIndex: 4, gap: 8 },
   saveWarning: { minHeight: 96, borderRadius: 16, padding: 12, gap: 8, backgroundColor: '#0B1F3A', justifyContent: 'center' },
   caddie: { minHeight: 56, borderRadius: 16, paddingVertical: 8, paddingRight: 12, paddingLeft: 0, flexDirection: 'row', alignItems: 'center' },
