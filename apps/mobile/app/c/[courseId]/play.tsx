@@ -1,3 +1,6 @@
+import { useRoundPolicy } from '../../../src/round-policy';
+import { useHoleDecision, DecisionEvidence } from '../../../src/caddie-decision-view';
+import { useTalkCaddie } from '../../../src/talk-overlay';
 import { useEffect, useRef, useState } from 'react';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -64,6 +67,17 @@ export default function CoursePlay() {
       })),
     });
   }, [done, card, strokes]);
+  const rules = useRoundPolicy(id, !done && !dedicated && card != null && courseIsPlayable(card));
+  const roundId = useRef(`${id}-${Date.now()}`);
+  const activeHole = card?.holes[holeNumber - 1] ?? card?.holes[0];
+  const checked = useHoleDecision({ courseId: id, roundId: roundId.current, hole: holeNumber,
+    tee: card?.teeName ?? '', cardYards: activeHole?.yards ?? null, policy: rules.policy });
+  const talk = useTalkCaddie({ hole: holeNumber, par: activeHole?.par ?? null, gpsYards: null,
+    policy: rules.policy, decision: checked.decision, decisionKey: checked.key,
+    onScore: (target, next) => { const scored = strokes.map((value, index) => index === target - 1 ? next : value); setStrokes(scored); saveCourseOpen(id, { hole: holeNumber, strokes: scored }); },
+    onPutts: () => undefined, onSetClub: () => undefined, onMiss: () => undefined,
+    onNext: () => { const next = Math.min(card?.holeCount ?? 18, holeNumber + 1); setHoleNumber(next); saveCourseOpen(id, { hole: next, strokes }); },
+  });
   if (dedicated) return <Redirect href={dedicated} />;
   if (!card || !courseIsPlayable(card)) {
     return (
@@ -97,7 +111,7 @@ export default function CoursePlay() {
     <View style={styles.play}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<HolePicture course={pictureCourse} hole={hole.hole} kind={view} label={fixture.on ? `Hole ${hole.hole} fixture` : `Hole ${hole.hole} at ${card.name}`} />}
+        background={rules.mode === 'practice' ? <HolePicture course={pictureCourse} hole={hole.hole} kind={view} label={fixture.on ? `Hole ${hole.hole} fixture` : `Hole ${hole.hole} at ${card.name}`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
         overlay={(
           <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
             <FixtureBanner on={fixture.on} />
@@ -108,11 +122,15 @@ export default function CoursePlay() {
         hole={hole.hole}
         par={hole.par}
         teeName={card.teeName}
-        yardage={hole.yards}
-        yardageSource="Card"
+        yardage={checked.decision.rawYards}
+        yardageSource={checked.manual ? 'Manual' : 'Card'}
         playsLike={null}
         weatherLabel={weather}
-        caddieLine={caddieSummary(presentCaddie([], { par: hole.par, lineYards: null, greenYards: hole.yards }))}
+        caddieLine={checked.decision.action}
+        caddieReason={checked.decision.reason}
+        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
+        onPolicy={rules.open}
+        onAsk={talk.open}
         credit={view ? resolveHoleImagery(pictureCourse, hole.hole, view).attribution : ''}
         strokes={strokes[hole.hole - 1] ?? null}
         revision={revision}
@@ -138,6 +156,8 @@ export default function CoursePlay() {
         }}
         nextLabel={hole.hole === card.holeCount ? 'Finish' : 'Next hole'}
       />
+      {rules.dialog}
+      {talk.overlay}
       {confirmExit ? (
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>

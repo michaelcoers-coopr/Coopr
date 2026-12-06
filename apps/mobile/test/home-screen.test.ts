@@ -38,7 +38,7 @@ describe('home tee sheet', () => {
     const play = readFileSync(join(here, '../app/auburn/play.tsx'), 'utf8');
     expect(play).toContain("router.replace('/')");
     expect(play).not.toContain("router.replace('/courses')");
-    expect(play).toContain('playTitle(');
+    expect(play).toContain('DecisionEvidence');
     expect(play).toContain('onHome={goHome}');
   });
 });

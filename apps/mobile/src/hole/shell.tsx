@@ -24,6 +24,7 @@ export interface HoleShellProps {
   weatherLabel: string;
   onWeather?: () => void;
   caddieLine: string;
+  caddieReason?: string;
   strategy?: ReactNode;
   strokes: number | null;
   onScore: (next: number | null) => void;
@@ -32,6 +33,7 @@ export interface HoleShellProps {
   onHome?: () => void;
   onSelectHole?: (hole: number) => void;
   onTools?: () => void;
+  onPolicy?: () => void;
   onAsk?: () => void;
   onPrevious?: () => void;
   onTee?: () => void;
@@ -181,6 +183,7 @@ export function HoleShell(props: HoleShellProps) {
             <View style={styles.caddieCopy}>
               <Text style={styles.kicker}>COOPR CADDIE</Text>
               <Text style={styles.caddieLine} numberOfLines={2}>{props.caddieLine}</Text>
+              {props.caddieReason ? <Text style={styles.more} numberOfLines={2}>{props.caddieReason}</Text> : null}
               <Text style={styles.more}>Tap for available strategy</Text>
             </View>
             <Text style={styles.chevron}>›</Text>
@@ -225,7 +228,7 @@ export function HoleShell(props: HoleShellProps) {
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>Strategy</Text>
-            {props.strategy}
+            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.sheetBody}>{props.strategy}</ScrollView>
             {props.onAsk ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={() => { setStrategyOpen(false); props.onAsk?.(); }} style={styles.close}>
                 <Text style={styles.dockText}>Ask</Text>
@@ -242,6 +245,9 @@ export function HoleShell(props: HoleShellProps) {
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <ScrollView contentContainerStyle={styles.sheetBody}>
+              {props.onPolicy ? <Pressable accessibilityRole="button" accessibilityLabel="Round advice rules" onPress={() => { setNotesOpen(false); props.onPolicy?.(); }} style={styles.close}>
+                <Text style={styles.dockText}>Round advice rules</Text>
+              </Pressable> : null}
               {props.onPrevious ? (
                 <Pressable accessibilityRole="button" accessibilityLabel="Previous hole" onPress={() => { setNotesOpen(false); props.onPrevious?.(); }} style={styles.close}>
                   <Text style={styles.dockText}>Previous hole</Text>

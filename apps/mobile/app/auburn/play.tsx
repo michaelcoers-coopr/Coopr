@@ -1,3 +1,5 @@
+import { useRoundPolicy } from '../../src/round-policy';
+import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -93,7 +95,11 @@ export default function AuburnPlay() {
   }, [ready, done, holeNumber, tee, strokes]);
 
   const talkHole = auburnCourse.holes[holeNumber - 1];
+  const rules = useRoundPolicy('auburn', !done);
+  const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
+    cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: rules.policy });
   const talk = useTalkCaddie({
+    decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
     hole: holeNumber,
     par: talkHole?.par ?? null,
     atTee: true,
@@ -102,7 +108,6 @@ export default function AuburnPlay() {
     elevationFeet: talkHole?.elevationFt ?? null,
     temperatureF: sky.available ? sky.temperatureF : null,
     windMph: sky.available ? sky.windMph : null,
-    profiles: [],
     scoreStrokes: strokes[holeNumber - 1] ?? null,
     cardLine: talkHole ? `Hole ${talkHole.hole}, par ${talkHole.par}` : null,
     onScore: (target, next) => {
@@ -211,18 +216,20 @@ export default function AuburnPlay() {
       <HoleShell
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
-        background={<HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} />}
+        background={rules.mode === 'practice' ? <HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
         overlay={<ViewSelector choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
         teeName={tee}
-        yardage={distances.center}
-        yardageSource="Card"
-        playsLike={plays.yards}
+        yardage={checked.decision.rawYards}
+        yardageSource={checked.manual ? 'Manual' : 'Card'}
+        playsLike={checked.decision.adjustedYards}
         weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable'}
         onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
-        caddieLine={caddieSummary(caddie)}
+        caddieLine={checked.decision.action}
+        caddieReason={checked.decision.reason}
+        onPolicy={rules.open}
         onSelectHole={(number) => setHoleNumber(number)}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
@@ -236,47 +243,20 @@ export default function AuburnPlay() {
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         credit={resolveHoleImagery('auburn', hole.hole, persistedView(viewChoice('auburn', hole.hole), picked) ?? 'cinematic').attribution || 'Illustration: Auburn GC'}
-        strategy={
-          <View style={styles.plays}>
-            {caddie.plays.map((item) => (
-              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={playTitle(item.id)} accessibilityState={{ selected: item.id === lineId }} onPress={() => setLineId(selectPlayLine(lineId, item.id, caddie.plays.map((line) => line.id)))} style={[styles.play, item.id === lineId && styles.lineOn]}>
-                <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
-                <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
-              </Pressable>
-            ))}
-          </View>
-        }
-        notes={
-          <View>
-            {calledClub ? <Text style={styles.note}>{calledClub}</Text> : null}
-            {caddie.notice ? <Text style={styles.note}>{caddie.notice}</Text> : null}
-            {selectedLine ? (
-              <Text style={styles.note} numberOfLines={2}>
-                {`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}${selectedLine.playsLikeYards != null ? ` · Plays like ${selectedLine.playsLikeYards} Estimated` : ''}`}
-              </Text>
-            ) : null}
+        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
+        notes={<View><Text style={styles.note}>Illustration: Auburn GC. Card yardage is an overview; target geometry is not verified for hazard clearance.</Text>
+          {rules.mode === 'practice' ? <>
+            <Text style={styles.noteSection}>COURSE NOTES · NOT VERIFIED SHOT ADVICE</Text>
             <Text style={styles.note}>{hole.tip}</Text>
-            <Text style={styles.noteSection}>CADDIE</Text>
             <Text style={styles.note}>{hole.secret}</Text>
             <Text style={styles.noteSection}>HAZARDS · ESTIMATED</Text>
-            {hole.hazards.slice(0, 6).map((hazard, index) => (
-              <Text key={`${hazard.kind}-${index}`} style={styles.note}>{hazardLine(hazard, tee)}</Text>
-            ))}
-            <Text style={styles.note}>
-              {sky.available
-                ? `${Math.round(sky.temperatureF)}° · ${wind?.phrase ?? ''}${sky.windGustMph != null ? ` · gust ${sky.windGustMph}` : ''}`
-                : 'Weather unavailable'}
-              {plays.yards != null ? ` · Plays like ${plays.yards} Estimated` : ` · Slope ${hole.slopeAdjustYd} yd Estimated`}
-            </Text>
-            <Text style={styles.noteSection}>GREEN</Text>
-            {notesFor(hole, ['green', 'pins']).map((note) => (
-              <Text key={note.text} style={styles.note}>{note.text}</Text>
-            ))}
-            <Text style={styles.note}>{`Tee · ${tee}`}</Text>
-            <Text style={styles.note}>Green edges © OpenStreetMap contributors, ODbL. Elevation: USGS 3DEP bare earth, Estimated.</Text>
-            {sky.available ? <Text style={{ transform: [{ rotate: `${arrow}deg` }], color: colors.white, fontSize: 16 }}>▲</Text> : null}
-          </View>
-        }
+            {hole.hazards.slice(0, 6).map((hazard, index) => <Text key={index} style={styles.note}>{hazardLine(hazard, tee)}</Text>)}
+            <Text style={styles.noteSection}>GREEN NOTES</Text>
+            {notesFor(hole, ['green', 'pins']).map(note => <Text key={note.text} style={styles.note}>{note.text}</Text>)}
+          </> : null}
+          <Text style={styles.note}>{`Tee · ${tee}`}</Text>
+          <Text style={styles.note}>Green edges © OpenStreetMap contributors, ODbL. Elevation: USGS 3DEP bare earth, Estimated.</Text>
+        </View>}
       />
       {teesOpen ? (
         <Modal transparent animationType="none" onRequestClose={() => setTeesOpen(false)}>
@@ -284,7 +264,7 @@ export default function AuburnPlay() {
           <View style={styles.sheet}>
             {auburnCourse.tees.map((item) => (
               <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
-                <Text style={styles.body}>{`${item.name} · ${item.totalYards.toLocaleString('en-US')}`}</Text>
+                <Text style={styles.body}>{`${item.name}${rules.mode === 'devices_prohibited' ? '' : ` · ${item.totalYards.toLocaleString('en-US')}`}`}</Text>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Close tees" onPress={() => setTeesOpen(false)} style={styles.primary}>
@@ -309,6 +289,7 @@ export default function AuburnPlay() {
         </View>
         </Modal>
       ) : null}
+      {rules.dialog}
       {talk.overlay}
     </View>
   );

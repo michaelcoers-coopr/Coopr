@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useActiveAdvicePolicy } from '../src/round-policy';
+import { useDecision } from '../src/caddie-decision-view';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildTalkContext } from '@coopr/engine';
@@ -83,13 +85,23 @@ export default function HomeScreen() {
     };
   }, []);
 
+  const policy = useActiveAdvicePolicy();
+  const checked = useDecision({ scope: { roundId: 'home', courseId: 'unknown', hole: 0, tee: '', targetId: 'unknown', profileRevision: '' }, policy, metric: 'carry', distanceInput: null });
+  const askScope = JSON.stringify([checked.key, openRound, cedarsRound, listCourseOpens()]);
+  const askKey = useRef(askScope); askKey.current = askScope;
+  const requestNumber = useRef(0);
+  useEffect(() => { requestNumber.current++; setAskReply(null); setAskDraft(''); }, [askScope, askOn]);
+  useFocusEffect(useCallback(() => () => { requestNumber.current++; setAskReply(null); setAskOn(false); }, []));
   const sendAsk = () => {
     const text = askDraft.trim();
     if (!text) return;
     setAskDraft('');
+    const key = askKey.current;
+    const sequence = ++requestNumber.current;
     const holeNo = resumeHole;
     const par = auburnHole?.par ?? null;
     const context = buildTalkContext({
+      policy, decision: checked.decision,
       hole: holeNo,
       par,
       atTee: !started,
@@ -102,7 +114,8 @@ export default function HomeScreen() {
       cardLine: par == null ? `Hole ${holeNo}` : `Hole ${holeNo}, par ${par}`,
     });
     void requestTalk(text, context).then((reply) => {
-      setAskReply(reply.line);
+      if (askKey.current !== key || requestNumber.current !== sequence) return;
+      setAskReply(reply.tools.some(tool => tool.action != null) ? 'Open your round to record scores or shots.' : reply.line);
       setAskSample(reply.mode === 'sample');
     });
   };
@@ -115,7 +128,7 @@ export default function HomeScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}>
         <View style={[styles.hero, screenHeight < 700 || cedarsRound || openRound ? styles.heroShort : null]}>
-          <FittedCover source={auburnRender(openRound?.hole ?? 1)} label="Auburn Golf Course" />
+          {policy.mode === 'practice' ? <FittedCover source={auburnRender(openRound?.hole ?? 1)} label="Auburn Golf Course" /> : null}
         </View>
         <View style={styles.body}>
           {who ? <Text style={styles.who}>{who}</Text> : null}

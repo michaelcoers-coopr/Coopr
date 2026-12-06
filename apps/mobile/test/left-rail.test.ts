@@ -10,7 +10,7 @@ const map = readFileSync(join(here, '../src/hole-map-canvas.tsx'), 'utf8');
 describe('left rail hole screen', () => {
   it('floats the yardage and the thumb rail, and keeps weather in Stats', () => {
     expect(play).toContain('YARDS TO GREEN');
-    expect(play).toContain('TEE SHOT ');
+    expect(play).toContain('checked.decision.action');
     expect(play).toContain('ellipseScale={1.2}');
     expect(play).toContain('labels={[]}');
     expect(play).toContain('creditLeft={14}');

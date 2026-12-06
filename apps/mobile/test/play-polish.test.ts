@@ -112,7 +112,7 @@ describe('club card without shots', () => {
     ).toBeNull();
     const play = readFileSync(new URL('../app/play.tsx', import.meta.url), 'utf8');
     expect(play).toContain('emptyBag: bagEmpty');
-    expect(play).toContain('!bagEmpty && patternLine');
+    expect(play).toContain('<DecisionEvidence decision={checked.decision} distance={checked.distance} />');
     expect(cardGravity(true)).toBe('center');
     expect(cardGravity(false)).toBe('flex-start');
     const sheet = closedPlaySheet(200);

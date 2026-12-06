@@ -1,3 +1,5 @@
+import { useRoundPolicy } from '../src/round-policy';
+import { useDecision, DecisionEvidence } from '../src/caddie-decision-view';
 import { useFullToolsSave } from '../src/full-tools-save';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { router, Stack } from 'expo-router';
@@ -23,10 +25,8 @@ import {
   layupDecision,
   missReport,
   nearestHazardYards,
-  recommend,
   ringCentroid,
   scoreFace,
-  shortShotCall,
   SHORT_SHOT_YARDS,
   shotBearing,
   taggedHazardLine,
@@ -292,12 +292,16 @@ export default function PlayScreen() {
     }
     const open = readHighCedarsOpen();
     if (!open && holes.every((value) => value == null) && putts.every((value) => value == null) && penalties.every((value) => value == null)) return;
-    saveHighCedarsOpen({ putts: [...putts], penalties: [...penalties], hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: sharedRound?.id ?? open?.id ?? `high-cedars-${Date.now()}`, revision: sharedRound?.revision });
+    saveHighCedarsOpen({ ...(sharedRound?.advicePolicy ? { advicePolicy: sharedRound.advicePolicy } : {}), putts: [...putts], penalties: [...penalties], hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: sharedRound?.id ?? open?.id ?? `high-cedars-${Date.now()}`, revision: sharedRound?.revision });
   }, [currentHole, holes, putts, penalties, sharedRound]);
+  const rules = useRoundPolicy('high-cedars');
+  const [gpsObservedAt, setGpsObservedAt] = useState<number | null>(null);
   const [player, setPlayer] = useState<LatLon | null>(null);
   const [sky, setSky] = useState<WeatherRead | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideDraft, setOverrideDraft] = useState('');
+  const [manualShotDraft, setManualShotDraft] = useState('');
+  useEffect(() => { setManualShotDraft(''); }, [currentHole, selectedTee, sharedRound?.id]);
   const [saved, setSaved] = useState<string | null>(null);
   const [roll, setRoll] = useState<number | null>(null);
   const [mapH, setMapH] = useState(844);
@@ -433,25 +437,42 @@ export default function PlayScreen() {
   const greenRing = overlay?.green?.rings[0] ?? null;
   const ground = player && greenRing ? greenYardsFrom(player, greenRing) : null;
   const manual = hole ? manualYards[hole.holeNumber] ?? null : null;
-  const shotYards = player ? ground?.centerYards ?? null : manual;
+  const shotYards = manual ?? (player ? ground?.centerYards ?? null : null);
   const stripClubs = clubs.filter((club) => club.slot === 'in_play' && !/putter/i.test(club.label));
   const scrubClub = scrubIndex != null && stripClubs.length > 0 ? stripClubs[Math.min(scrubIndex, stripClubs.length - 1)] ?? null : null;
   const hasFix = player != null || manual != null;
   const shotRaw = hasFix ? shotYards : null;
-  const shotPlay =
-    !conditions.usePlaysLike || shotRaw == null
-      ? null
-      : playsLike({
-          rawYards: shotRaw,
-          headwindMph: sky?.headwindMph ?? null,
-          elevationFeet: sky?.elevationFeet ?? null,
-          temperatureF: sky?.current?.temperatureF ?? null,
-        });
-  const shotResult = shotPlay && !('error' in shotPlay) ? shotPlay : null;
-  const playsLikeYards = shotResult?.playsLikeYards ?? null;
-  const shotShown = shotReadout(playsLikeYards, shotRaw);
+  const targetKey = JSON.stringify([sharedRound?.id ?? readHighCedarsOpen()?.id ?? 'high-cedars', currentHole, selectedTee, manual != null ? 'manual' : player, greenRing]);
+  const targetId = `${targetKey}:${manual != null ? 'manual' : 'green'}`;
+  const matchingSky = manual == null && sky?.targetKey === targetKey ? sky : null;
+  const checked = useDecision({
+    scope: { roundId: sharedRound?.id ?? readHighCedarsOpen()?.id ?? 'high-cedars', courseId: 'high-cedars', hole: currentHole, tee: selectedTee, targetId, profileRevision: '' },
+    policy: rules.policy, metric: 'carry', gpsTargetVerified: false,
+    distanceInput: shotRaw == null ? null : {
+      rawYards: shotRaw, context: 'shot', target: { id: targetId, kind: manual != null ? 'manual' : 'green' },
+      headwindMph: conditions.usePlaysLike ? matchingSky?.headwindMph ?? null : null,
+      elevationFeet: conditions.usePlaysLike ? matchingSky?.elevationFeet ?? null : null,
+      temperatureF: conditions.usePlaysLike ? matchingSky?.current?.temperatureF ?? null : null,
+      evidence: { raw: { source: manual != null ? 'manual' : 'gps', observedAt: manual != null ? undefined : gpsObservedAt },
+        wind: { source: 'weather', observedAt: matchingSky?.current?.observedAt, provider: 'Open-Meteo', targetId },
+        temperature: { source: 'weather', observedAt: matchingSky?.current?.observedAt, provider: 'Open-Meteo' },
+        elevation: { source: 'terrain', provider: 'Open-Meteo', targetId } },
+    },
+  });
+  // The checked decision is the only automatic club source. Explicit selection
+  // overrides it for shot logging, without changing the caddie's recommendation.
+  const calledId = rules.mode === 'practice' ? checked.decision.clubId : null;
+  const calledLabel = rules.mode === 'practice' ? checked.decision.clubLabel : null;
+  const shownId = rules.mode === 'practice' ? scrubClub?.id ?? calledId : null;
+  const shownLabel = rules.mode === 'practice'
+    ? (scrubClub ? scrubClub.label.split('·')[0]?.trim() || scrubClub.label : calledLabel)
+    : null;
+  voiceClub.current = { clubId: shownId, clubLabel: shownLabel ?? 'Shot', carryToClearYards: null, carry: null };
+  const shotResult = rules.mode === 'practice' ? checked.distance : null;
+  const playsLikeYards = checked.decision.adjustedYards;
+  const shotShown = shotReadout(playsLikeYards, checked.decision.rawYards);
   const shotWind = shotResult?.wind?.yards ?? null;
-  const heroBase = shotRaw;
+  const heroBase = checked.decision.rawYards;
   const voiceClubs = clubs.filter((club) => club.slot === 'in_play');
   const ask = useAskCoopr({
     rail: true,
@@ -591,14 +612,15 @@ export default function PlayScreen() {
   }, [currentHole, heroBase, reduceMotion]);
 
   useEffect(() => {
+    if (rules.mode === 'devices_prohibited') { setPlayer(null); setGpsObservedAt(null); return; }
     return subscribeGps((fix) => {
       setPlayer((current) => {
         if (fix == null) return current == null ? current : null;
         if (current && current.lat === fix.lat && current.lon === fix.lon) return current;
         return fix;
       });
-    });
-  }, [currentHole]);
+    }, setGpsObservedAt);
+  }, [currentHole, rules.mode]);
 
   useEffect(() => {
     const geometry = holeOverlay(pilot.features, pilot.record.scorecard, currentHole);
@@ -607,7 +629,7 @@ export default function PlayScreen() {
     const center = geometry.green?.rings[0] ? ringCentroid(geometry.green.rings[0]) : null;
     let cancel = false;
     const timer = setTimeout(() => {
-      void readWeather({ at, holeLine: geometry.line, player, greenCenter: center }).then((read) => {
+      void readWeather({ at, holeLine: geometry.line, player, greenCenter: center, targetKey }).then((read) => {
         if (!cancel) setSky(read);
       });
     }, 350);
@@ -615,7 +637,7 @@ export default function PlayScreen() {
       cancel = true;
       clearTimeout(timer);
     };
-  }, [currentHole, player]);
+  }, [currentHole, player, targetKey]);
 
   useEffect(() => {
     const manual = manualNav.current;
@@ -646,6 +668,8 @@ export default function PlayScreen() {
   const lastMark = [...marks].reverse().find((mark) => mark.hole === currentHole) ?? null;
   const yardsFromLast = player && lastMark ? distanceYards(player, { lat: lastMark.lat, lon: lastMark.lon }) : null;
   const talk = useTalkCaddie({
+    supportsPutts: true, supportsShotMarks: true,
+    decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
     hole: currentHole,
     par: hole?.par ?? null,
     atTee: atTeeNow,
@@ -692,35 +716,18 @@ export default function PlayScreen() {
   const calloutLive = useRef(false);
   const calloutSpeaker = useRef(caddieSpeaker('device'));
   useEffect(() => {
-    if (!talkPrefs.callouts || talk.phase !== 'idle') {
-      if (calloutLive.current) {
-        calloutGate.current.stopped = true;
-        calloutSpeaker.current.stop();
-        calloutLive.current = false;
-      }
-      return;
-    }
-    const call = proactiveCallout({
-      enabled: true,
-      persona: voice,
-      hole: currentHole,
-      par: hole?.par ?? null,
-      atTee: atTeeNow,
-      clubLabel: voiceClub.current.clubLabel,
-      stockYards: voiceClub.current.carry?.stockYards ?? null,
-      greenYards: player ? ground?.centerYards ?? null : null,
-      yardsFromLastShot: yardsFromLast,
-      lastShotId: lastMark?.id ?? null,
-      spokenKey: spokenCallout.current,
-    });
-    if (!call) return;
-    spokenCallout.current = call.key;
-    calloutGate.current = { stopped: false };
+    const cleanup = () => { calloutGate.current.stopped = true; calloutSpeaker.current.stop(); calloutLive.current = false; };
+    cleanup();
+    if (!talkPrefs.callouts || talk.phase !== 'idle' || rules.mode !== 'practice' || !checked.decision.clubId || spokenCallout.current === checked.key) return cleanup;
+    spokenCallout.current = checked.key;
+    const token = { stopped: false };
+    calloutGate.current = token;
     calloutLive.current = true;
-    void speakSentences(calloutSpeaker.current, [call.line], calloutGate.current).finally(() => {
-      calloutLive.current = false;
+    void speakSentences(calloutSpeaker.current, [checked.decision.action, checked.decision.reason], token).finally(() => {
+      if (calloutGate.current === token) calloutLive.current = false;
     });
-  }, [atTeeNow, currentHole, hole?.par, lastMark?.id, player, talk.phase, talkPrefs.callouts, voice, yardsFromLast, ground?.centerYards]);
+    return cleanup;
+  }, [checked.key, rules.mode, talk.phase, talkPrefs.callouts]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -826,54 +833,11 @@ export default function PlayScreen() {
   const onGreen = player ? classifyFinish(player, polygons) === 'green' : false;
   const callYards = shotShown;
   const inPlay = clubs.filter((club) => club.slot === 'in_play');
-  const putter = inPlay.find((club) => /putter/i.test(club.label)) ?? null;
   const shortMode = !onGreen && callYards != null && callYards <= SHORT_SHOT_YARDS;
-  const wedgeCells = inPlay.flatMap((club) =>
-    WEDGE_LENGTHS.map((length) => ({
-      clubId: club.id,
-      clubLabel: club.label.split('·')[0]?.trim() || club.label,
-      length,
-      carryYards: wedges[club.id]?.[length] ?? null,
-    })),
-  );
-  const short = shortMode && callYards != null ? shortShotCall(callYards, wedgeCells) : null;
-  const card =
-    onGreen || shortMode || callYards == null
-      ? null
-      : recommend({
-          targetDistanceYards: callYards,
-          targetMetric: 'total',
-          hazards: [],
-          intent: 'neutral',
-          riskPreference: 'neutral',
-          profiles,
-          candidateClubIds: inPlay.map((club) => club.id),
-          personality: 'direct_analytical',
-        });
-  const calledId = onGreen ? putter?.id ?? null : short?.clubId ?? (card && card.posture !== 'decline' ? card.clubId : null);
-  const calledLabel = onGreen
-    ? putter?.label.split('·')[0]?.trim() || null
-    : short?.clubId
-      ? `${short.clubLabel ?? ''} ${short.length ? lengthLabel(short.length) : ''}`.trim()
-      : card && card.posture !== 'decline'
-        ? card.clubLabel?.split('·')[0]?.trim() || card.clubLabel
-        : null;
   const carryStock = carryProfile(profiles, calledId);
   const hazard = taggedHazardLine(pilot.features, hole.holeNumber, player);
-  voiceClub.current = {
-    clubId: calledId,
-    clubLabel: calledLabel ?? 'Shot',
-    carryToClearYards: hazard?.yards ?? null,
-    carry: carryStock,
-  };
   const layup = !shortMode && !onGreen && hazard ? layupDecision({ carry: carryStock, carryToClearYards: hazard.yards }) : null;
   const hazardYards = player ? nearestHazardYards(player, [...polygons.hazards, ...polygons.bunkers]) : null;
-  const fallbackClub = scrubClub == null && calledId == null ? stripClubs[0] ?? null : null;
-  const shownId = scrubClub?.id ?? calledId ?? fallbackClub?.id ?? null;
-  const shownLabel = scrubClub
-    ? scrubClub.label.split('·')[0]?.trim() || scrubClub.label
-    : calledLabel ?? (fallbackClub ? fallbackClub.label.split('·')[0]?.trim() || fallbackClub.label : null);
-  voiceClub.current = { ...voiceClub.current, clubId: shownId, clubLabel: shownLabel ?? 'Shot' };
   const shownProfile = quotedProfile(profiles, shownId);
   const noShots = shownId != null && (shownProfile == null || shownProfile.sampleSize < 1);
   const bearing = shotBearing(overlay.line);
@@ -969,24 +933,8 @@ export default function PlayScreen() {
         : spoken;
   const noDistance = player == null && manual == null;
   const bagEmpty = inPlay.length === 0;
-  const cardSentence = bagEmpty
-    ? EMPTY_BAG_ADVICE
-    : noDistance
-    ? null
-    : noShots
-      ? shotCardLine({
-          persona: voice,
-          clubLabel: shownLabel,
-          measured: false,
-          stockYards: null,
-          targetYards: shotShown,
-          atTee: player != null && overlay.line[0] != null && distanceYards(player, overlay.line[0]) <= NEXT_TEE_YARDS,
-          par: hole.par,
-        })
-      : oneLiner && /sample is thin|thin sample/i.test(oneLiner) && shotShown == null
-        ? null
-        : oneLiner;
-  visibleCall.current = { line: cardSentence, clubId: shownId, clubLabel: shownLabel };
+  const cardSentence = `${checked.decision.action}. ${checked.decision.reason}`;
+  visibleCall.current = { line: cardSentence, clubId: checked.decision.clubId, clubLabel: checked.decision.clubLabel };
   const patternLine = patternCaption({
     onGreen,
     noShots,
@@ -1009,19 +957,21 @@ export default function PlayScreen() {
   if (lineClock.current.key !== lineKey) lineClock.current = { key: lineKey, at: Date.now() };
   const ageSec = Math.max(0, Math.floor((clock - lineClock.current.at) / 1000));
   const updatedLabel = ageSec < 60 ? 'Just now' : `Updated ${Math.floor(ageSec / 60)}m ago`;
-  const windFrom = sky?.current?.windFromDeg;
+  const observedAt = matchingSky?.current?.observedAt;
+  const freshSky = observedAt != null && observedAt <= clock && clock - observedAt < 15 * 60_000 ? matchingSky : null;
+  const windFrom = freshSky?.current?.windFromDeg;
   const windArrowDeg =
     windFrom != null && bearing != null && Number.isFinite(windFrom) && Number.isFinite(bearing) ? windFrom + 180 - bearing : null;
-  const headText = signedTenths(sky?.headwindMph);
-  const elevText = signedTenths(sky?.elevationFeet);
-  const tempText = wholeDegrees(sky?.current?.temperatureF);
+  const headText = signedTenths(freshSky?.headwindMph);
+  const elevText = signedTenths(checked.distance?.elevation ? matchingSky?.elevationFeet : null);
+  const tempText = wholeDegrees(freshSky?.current?.temperatureF);
   const shotPhase = player != null && onTee && !onGreen ? 'tee shot' : onGreen ? 'green' : player != null ? 'approach' : 'position unknown';
-  const liveSky = sky?.current != null && (Number.isFinite(sky.current.windMph) || Number.isFinite(sky.current.temperatureF));
+  const liveSky = freshSky?.current != null;
   const conditionsNote = [sampleOn ? 'Sample conditions' : null, liveSky ? 'Live sky' : 'Waiting on the sky', `hole ${hole.holeNumber}`, shotPhase]
     .filter((part) => part != null)
     .join(' · ');
-  const windTag = Number.isFinite(sky?.current?.windMph) ? 'LIVE' : sampleOn ? 'SAMPLE' : null;
-  const tempTag = Number.isFinite(sky?.current?.temperatureF) ? 'LIVE' : sampleOn ? 'SAMPLE' : null;
+  const windTag = Number.isFinite(freshSky?.current?.windMph) ? 'LIVE' : null;
+  const tempTag = Number.isFinite(freshSky?.current?.temperatureF) ? 'LIVE' : null;
   const thru = thruScore(pilot.quality.map((item) => ({ par: item.par, strokes: holes[item.holeNumber - 1] ?? null, kept: holes[item.holeNumber - 1] != null })));
   const dispersionLine: LatLon[] = [];
   const strokes = holes[hole.holeNumber - 1] ?? null;
@@ -1040,7 +990,7 @@ export default function PlayScreen() {
         }),
   );
   const shownTotal = totalProfile(profiles, shownId);
-  const longTotal = !onGreen && !short && shownTotal ? longestWords(shownTotal, unit) : null;
+  const longTotal = !onGreen && !shortMode && shownTotal ? longestWords(shownTotal, unit) : null;
   const answered = debriefs.some((item) => item.hole === hole.holeNumber);
   const moveHole = (dir: 'next' | 'prev') => {
     const current = holeNo.current;
@@ -1071,8 +1021,8 @@ export default function PlayScreen() {
       hole: hole.holeNumber,
       lat: player.lat,
       lon: player.lon,
-      clubId: calledId,
-      clubLabel: calledLabel,
+      clubId: shownId,
+      clubLabel: shownLabel,
       close: closed,
     });
     const result = lieResult(closed?.lie ?? null);
@@ -1088,7 +1038,7 @@ export default function PlayScreen() {
         swingMode: 'unknown',
       });
     }
-    setSaved(calledLabel ?? 'Marked');
+    setSaved(shownLabel ?? 'Marked');
     void celebrate();
     if (savedTimer.current) clearTimeout(savedTimer.current);
     savedTimer.current = setTimeout(() => setSaved(null), 1400);
@@ -1150,9 +1100,9 @@ export default function PlayScreen() {
       <Animated.View pointerEvents="box-none" style={[styles.shake, bumpStyle]}>
       <StatusBar style="light" />
       <Stack.Screen options={{ headerShown: false, title: `Hole ${hole.holeNumber}` }} />
-      <ClubPulse clubLabel={shownLabel} yards={landingLabelYards} />
+
       <Animated.View {...pan.panHandlers} style={[styles.mapWrap, mapStyle]}>
-        <HoleMap
+        {rules.mode === 'practice' ? <HoleMap
           bleed
           height={mapH}
           pad={{
@@ -1164,7 +1114,7 @@ export default function PlayScreen() {
             left: 120,
           }}
           orient={bearing != null && overlay.line[0] ? { bearing, origin: overlay.line[0] } : null}
-          camera={{ kind: cameraKind, reachYards, from: player }}
+          camera={{ kind: 'hole', reachYards: null, from: player }}
           labels={[]}
           ellipseScale={1.2}
           line={overlay.line}
@@ -1172,12 +1122,12 @@ export default function PlayScreen() {
           green={overlay.green ? ringsOf([overlay.green]) : []}
           bunkers={ringsOf(overlay.bunkers)}
           hazards={ringsOf(overlay.hazards)}
-          ellipse={ellipse}
+          ellipse={null}
           ellipseCaption={carryChipLine(showSample ? carryYards : null, true)}
           ellipseColor={safety ? patternColor(safety) : null}
-          flight={flight}
+          flight={null}
           reduceMotion={reduceMotion}
-          dispersionLine={dispersionLine}
+          dispersionLine={[]}
           measure={[]}
           marks={greenMarks}
           markReadout={
@@ -1214,7 +1164,7 @@ export default function PlayScreen() {
           creditLeft={14}
           creditRight={88}
           creditBottom={SHEET_CLOSED + Math.max(insets.bottom, 8) + 20}
-        />
+        /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
         <Vignette deep />
       </Animated.View>
       <View pointerEvents="none" style={[styles.heroScrim, { top: insets.top }]}>
@@ -1281,9 +1231,9 @@ export default function PlayScreen() {
           </Pressable>
         </Glass>
       </View>
-      <View pointerEvents="box-none" style={[styles.hero, { top: insets.top + 74 }]}>
+      {rules.mode !== 'devices_prohibited' ? <View pointerEvents="box-none" style={[styles.hero, { top: insets.top + 74 }]}>
         <View style={[styles.heroPlate, hole.holeNumber === 2 && styles.heroPlateClear]}>
-        {player == null ? (
+        {manual != null || player == null ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={manual == null ? 'Waiting for GPS, or tap to set your position' : `Manual ${formatDistance(manual, unit)} ${unit === 'yd' ? 'yards' : 'meters'}${playsLikeText ? `, ${playsLikeText}` : ''}`}
@@ -1327,7 +1277,7 @@ export default function PlayScreen() {
           <View
             pointerEvents="none"
             style={styles.fbLine}
-            accessibilityLabel={`Estimated front ${formatDistance(ground.frontYards, unit)}, back ${formatDistance(ground.backYards, unit)} ${unit === 'yd' ? 'yards' : 'meters'}`} 
+            accessibilityLabel={`Estimated front ${formatDistance(ground.frontYards, unit)}, back ${formatDistance(ground.backYards, unit)} ${unit === 'yd' ? 'yards' : 'meters'}`}
           >
             <Text style={styles.fbWord}>EST. FRONT</Text>
             <Text style={[styles.fbNum, { fontFamily: display }]}>{formatDistance(ground.frontYards, unit)}</Text>
@@ -1339,7 +1289,8 @@ export default function PlayScreen() {
         {playsLikeText ? <Text style={styles.playsLike}>{playsLikeText}</Text> : null}
         </View>
       </View>
-      {hazardYards != null ? (
+      : null}
+      {rules.mode !== 'devices_prohibited' && hazardYards != null ? (
         <View pointerEvents="box-none" style={[styles.hazardFloat, { top: insets.top + 210 }]}>
           <Glass radius={18} contentStyle={styles.hazardFill}>
             <Text style={styles.hint}>{`Hazard ${formatDistance(hazardYards, unit)} · Estimated`}</Text>
@@ -1407,65 +1358,11 @@ export default function PlayScreen() {
               <View style={styles.tipCard} pointerEvents="box-none">
                 <Text pointerEvents="none" style={styles.spark}>✦</Text>
                 <View style={styles.clubCopy} pointerEvents="box-none">
-                  {player == null && manual == null ? (
-                    <View style={styles.clubHead} pointerEvents="box-none">
-                      <Text pointerEvents="box-none" style={[styles.line, styles.clubHeadTitle]}>Waiting for GPS</Text>
-                      <DictateButton
-                        live={talk.phase !== 'idle'}
-                        onPress={() => {
-                          applySheet.current(true);
-                          talk.open();
-                        }}
-                      />
-                    </View>
-                  ) : bagEmpty ? (
-                    <View style={styles.clubHead} pointerEvents="box-none">
-                      <Text accessibilityLabel="Add clubs" pointerEvents="box-none" style={[styles.tipTitle, styles.clubHeadTitle]}>
-                        {EMPTY_BAG_ADVICE}
-                      </Text>
-                      <DictateButton
-                        live={talk.phase !== 'idle'}
-                        onPress={() => {
-                          applySheet.current(true);
-                          talk.open();
-                        }}
-                      />
-                    </View>
-                  ) : (
-                    <>
-                      <View style={styles.clubHead} pointerEvents="box-none">
-                        {player != null && onTee && !onGreen ? (
-                          <View style={styles.teeChip}>
-                            <Text style={styles.teeKicker}>TEE SHOT </Text>
-                          </View>
-                        ) : null}
-                        <Text pointerEvents="box-none" style={[styles.tipTitle, styles.clubHeadTitle]} numberOfLines={1}>
-                          {`${shownLabel ?? 'Club'} · Hole ${hole.holeNumber}`}
-                        </Text>
-                        <Text pointerEvents="box-none" style={styles.clubMeta}>{updatedLabel}</Text>
-                        <DictateButton
-                          live={talk.phase !== 'idle'}
-                          onPress={() => {
-                            applySheet.current(true);
-                            talk.open();
-                          }}
-                        />
-                      </View>
-                      {oneLiner ? (
-                        <Text pointerEvents="box-none" style={styles.line} numberOfLines={2}>
-                          {oneLiner}
-                        </Text>
-                      ) : null}
-                      <Text pointerEvents="box-none" style={styles.carrySentence}>
-                        {carryYards == null ? (
-                          `Carry not measured. ${PATTERN_INVITE}.`
-                        ) : (
-                          <Text style={[styles.carryNum, { fontFamily: display }]}>{`${carryYards} carry`}</Text>
-                        )}
-                        {carryYards != null ? (carrySpread ? <Text style={[styles.carryNum, { fontFamily: display }]}>{` ${carrySpread}`}</Text> : ` ${PATTERN_INVITE}.`) : null}
-                      </Text>
-                    </>
-                  )}
+                  <View style={styles.clubHead}>
+                    <Text style={[styles.tipTitle, styles.clubHeadTitle]} numberOfLines={2}>{checked.decision.action}</Text>
+                    <DictateButton live={talk.phase !== 'idle'} onPress={() => { applySheet.current(true); talk.open(); }} />
+                  </View>
+                  <Text style={styles.line} numberOfLines={2}>{checked.decision.reason}</Text>
                 </View>
               </View>
             )}
@@ -1512,35 +1409,24 @@ export default function PlayScreen() {
                 </Pressable>
               </View>
             ) : null}
-            <ClubStrip
+            {rules.mode === 'practice' ? <View>
+              <Text style={styles.body}>Current ball to intended target · manual yards</Text>
+              <TextInput accessibilityLabel="Current shot distance" keyboardType="decimal-pad" value={manualShotDraft}
+                onChangeText={setManualShotDraft} placeholder="Enter measured yards" placeholderTextColor="#B6C1D0" style={styles.askInput} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Use manual shot distance" style={styles.textHit} onPress={() => {
+                const value = acceptShotYards(Number(manualShotDraft));
+                if (typeof value === 'number') setManualYards(currentHole, value);
+              }}><Text style={styles.body}>Use manual distance</Text></Pressable>
+              {manual != null ? <Pressable accessibilityRole="button" accessibilityLabel="Use GPS distance" style={styles.textHit} onPress={() => setManualYards(currentHole, null)}><Text style={styles.body}>Use GPS distance</Text></Pressable> : null}
+            </View> : null}
+            <DecisionEvidence decision={checked.decision} distance={checked.distance} />
+            {rules.mode === 'practice' ? <ClubStrip
               clubs={stripClubs.map((club) => ({ id: club.id, label: club.label }))}
-              index={stripClubs.findIndex((club) => club.id === shownId)}
-              band={null}
-              peek={false}
-              onIndex={setScrubIndex}
-              onOpen={() => applySheet.current(false)}
-            />
-            {noShots ? (
-              <View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Log a shot after each swing" onPress={markHere} style={styles.textHit}>
-                  <Text style={styles.tipLink}>{SHOT_LOG_TIP.split(', or ')[0]}</Text>
-                </Pressable>
-                <Text style={styles.tip}>or</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Upload a TrackMan photo" onPress={() => { void roundSaving.leave(() => router.push('/import')); }} style={styles.textHit}>
-                  <Text style={styles.tipLink}>{SHOT_LOG_TIP.split(', or ')[1]}</Text>
-                </Pressable>
-              </View>
-            ) : !bagEmpty && patternLine ? (
-              <Text style={styles.sample}>{patternLine}</Text>
-            ) : null}
-            {figure ? <Text style={styles.body}>{`${figure.label} ${formatDistance(figure.yards, unit)}`}</Text> : null}
-            {whyLine ? <Text style={styles.body}>{whyLine}</Text> : null}
-            {ask.banner ? <View>{ask.banner}</View> : null}
-            {detail.median ? <Text style={styles.body}>{detail.median}</Text> : null}
-            {tipCarry ? <Text style={styles.body}>{carryWords(tipCarry, unit)}</Text> : null}
-            {shownId && !tipCarry ? <Text style={styles.body}>Carry was not measured.</Text> : null}
-            {longTotal ? <Text style={styles.body}>{longTotal}</Text> : null}
-            {missLine ? <Text style={styles.body}>{missLine}</Text> : null}
+              index={stripClubs.findIndex((club) => club.id === shownId)} band={null} peek={false}
+              onIndex={setScrubIndex} onOpen={() => applySheet.current(false)} /> : null}
+            <Pressable accessibilityRole="button" accessibilityLabel="Round advice rules" onPress={() => { talk.close(); rules.open(); }} style={styles.textHit}>
+              <Text style={styles.body}>Round advice rules</Text>
+            </Pressable>
             <Text style={styles.body}>Putts stay off the score.</Text>
             {face.suggestion != null && face.suggestion !== face.strokes ? (
               <Pressable
@@ -1552,7 +1438,7 @@ export default function PlayScreen() {
                 <Text style={styles.body}>{`${face.suggestion} from your marks`}</Text>
               </Pressable>
             ) : null}
-            {lastClosed ? (
+            {rules.mode !== 'devices_prohibited' && lastClosed ? (
               <Text style={styles.body}>{`Last shot ${formatDistance(lastClosed.yards ?? 0, unit)}${lastClosed.lie ? `, ${lastClosed.lie}` : ''}`}</Text>
             ) : null}
             {face.blowUp && !answered && strokes != null && par != null ? (
@@ -1594,6 +1480,7 @@ export default function PlayScreen() {
                 />
               </View>
               <View style={styles.statGrid}>
+                {rules.mode === 'practice' ? <>
                 <View style={styles.statTile} accessibilityLabel={headText === '—' ? 'Wind unknown' : `Wind ${headText} miles per hour, ${windTag === 'LIVE' ? 'live' : windTag === 'SAMPLE' ? 'sample' : 'unknown'}`}>
                   <View style={styles.statLabelRow}>
                     <View style={styles.statLabelPair}>
@@ -1624,6 +1511,7 @@ export default function PlayScreen() {
                     {tempText === '—' ? null : <Text style={styles.statUnit}> °F</Text>}
                   </Text>
                 </View>
+                </> : null}
                 <View style={[styles.statTile, styles.puttTile]}>
                   <Text style={styles.statLabel}>PUTTS</Text>
                   <PuttStepper value={puttCount} onWrite={writePutts} />
@@ -1691,6 +1579,7 @@ export default function PlayScreen() {
           <Text style={styles.saveWarningText}>{roundSaving.saving ? 'Please wait' : 'Retry save'}</Text>
         </Pressable>
       ) : null}
+      {rules.dialog}
       {talk.overlay}
     </View>
   );

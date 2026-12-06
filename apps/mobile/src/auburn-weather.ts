@@ -23,7 +23,11 @@ export async function readCourseWeather(latitude: number, longitude: number, fet
       const reason = typeof body === 'object' && body !== null && typeof (body as { reason?: unknown }).reason === 'string' ? (body as { reason: string }).reason : 'Weather is unavailable.';
       return { available: false, reason };
     }
-    return body as LiveSky;
+    const sky = body as LiveSky;
+    if (![sky.temperatureF, sky.windMph, sky.windFromDeg].every(Number.isFinite)
+      || !sky.attribution || typeof sky.attribution.legalUrl !== 'string'
+      || !sky.attribution.legalUrl.startsWith('https://')) return { available: false, reason: 'Weather is unavailable.' };
+    return sky;
   } catch {
     return { available: false, reason: 'Weather is unavailable.' };
   }
