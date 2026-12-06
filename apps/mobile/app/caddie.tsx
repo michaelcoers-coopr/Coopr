@@ -59,7 +59,7 @@ export default function CaddieScreen() {
       <Button label="Ask" onPress={ask} />
       {asked ? (
         <Card>
-          <DecisionEvidence decision={checked.decision} />
+          <DecisionEvidence decision={checked.decision} distance={checked.distance} />
         </Card>
       ) : null}
       <Muted>

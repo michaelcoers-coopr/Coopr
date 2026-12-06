@@ -1455,7 +1455,7 @@ export default function PlayScreen() {
               }}><Text style={styles.body}>Use manual distance</Text></Pressable>
               {manual != null ? <Pressable accessibilityRole="button" accessibilityLabel="Use GPS distance" style={styles.textHit} onPress={() => setManualYards(currentHole, null)}><Text style={styles.body}>Use GPS distance</Text></Pressable> : null}
             </View> : null}
-            <DecisionEvidence decision={checked.decision} />
+            <DecisionEvidence decision={checked.decision} distance={checked.distance} />
             {rules.mode === 'practice' ? <ClubStrip
               clubs={stripClubs.map((club) => ({ id: club.id, label: club.label }))}
               index={stripClubs.findIndex((club) => club.id === shownId)} band={null} peek={false}

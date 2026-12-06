@@ -243,7 +243,7 @@ export default function AuburnPlay() {
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         credit={resolveHoleImagery('auburn', hole.hole, persistedView(viewChoice('auburn', hole.hole), picked) ?? 'cinematic').attribution || 'Illustration: Auburn GC'}
-        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} /></View>}
+        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
         notes={<View><Text style={styles.note}>Illustration: Auburn GC. Card yardage is an overview; target geometry is not verified for hazard clearance.</Text>
           {rules.mode === 'practice' ? <>
             <Text style={styles.noteSection}>COURSE NOTES · NOT VERIFIED SHOT ADVICE</Text>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { adviceMode, buildCaddieDecision, calculateDistance, decisionIdentity, type CaddieDecision, type CaddieDecisionInput, type DistanceInput, type RoundAdvicePolicy } from '@coopr/engine';
+import { adviceMode, buildCaddieDecision, calculateDistance, decisionIdentity, type CaddieDecision, type CaddieDecisionInput, type DistanceInput, type DistanceResult, type RoundAdvicePolicy } from '@coopr/engine';
 import { useLocalStore } from './local-store';
 
 export function useDecision(input: Omit<CaddieDecisionInput, 'profiles' | 'candidateClubIds' | 'wedges' | 'distance'> & { distanceInput: DistanceInput | null }) {
@@ -42,12 +42,28 @@ export function useHoleDecision(input: { courseId: string; roundId: string; hole
   </View> : null;
   return { ...result, editor, manual };
 }
-export function DecisionEvidence({ decision }: { decision: CaddieDecision }) {
+export function DecisionEvidence({ decision, distance }: { decision: CaddieDecision; distance?: DistanceResult | null }) {
+  const observationLabel = (observed: number | null | undefined) => {
+    if (observed == null || !Number.isFinite(observed) || Math.abs(observed) > 8.64e15) return 'observation time unknown';
+    const age = Date.now() - observed;
+    return `${new Date(observed).toISOString()} · ${age < 0 ? 'future timestamp; unavailable' : `${Math.floor(age / 60000)} min old`}`;
+  };
   return <View style={styles.body}>
     <Text style={styles.action}>{decision.action}</Text>
     <Text style={styles.text}>{decision.reason}</Text>
     {decision.observedBand && <Text style={styles.text}>{`${decision.sampleCount} measured shots · observed ${decision.observedBand.metric} P20/P50/P80: ${Math.round(decision.observedBand.p20)} / ${Math.round(decision.observedBand.p50)} / ${Math.round(decision.observedBand.p80)} yd`}</Text>}
     {decision.evidence.map((line, i) => <Text key={i} style={styles.text}>{line}</Text>)}
+    {decision.status !== 'restricted' && distance ? <>
+      <Text style={styles.text}>{`Target: ${distance.context === 'holeCard' ? 'scorecard overview' : distance.target.kind} · source: ${distance.evidence.raw.source}.`}</Text>
+      <Text style={styles.text}>{`Distance observation: ${distance.evidence.raw.provider ?? distance.evidence.raw.source} · ${observationLabel(distance.evidence.raw.observedAt)}.${distance.unavailableReasons.raw ? ` ${distance.unavailableReasons.raw}` : ''}`}</Text>
+      {(['wind', 'elevation', 'temperature'] as const).map(key => {
+        const term = distance[key];
+        const source = distance.evidence[key];
+        const when = observationLabel(source.observedAt);
+        return <Text key={key} style={styles.text}>{`${key[0]!.toUpperCase()}${key.slice(1)}: ${term ? `${Math.round(term.yards)} yd` : 'unavailable'} · ${source.provider ?? source.source} · ${when}.${distance.unavailableReasons[key] ? ` ${distance.unavailableReasons[key]}` : ''}`}</Text>;
+      })}
+      <Text style={styles.text}>Mapped or illustrated hazards do not establish clearance. Verify the required carry from your current ball.</Text>
+    </> : null}
   </View>;
 }
 const styles = StyleSheet.create({ body: { gap: 8, padding: 8, backgroundColor: '#0B1F3A' }, action: { fontSize: 19, fontWeight: '800', color: '#FFFFFF' }, text: { fontSize: 16, lineHeight: 22, color: '#FFFFFF' } });

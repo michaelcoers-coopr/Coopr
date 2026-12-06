@@ -128,7 +128,7 @@ export default function CoursePlay() {
         weatherLabel={weather}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
-        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} /></View>}
+        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
         onPolicy={rules.open}
         onAsk={talk.open}
         credit={view ? resolveHoleImagery(pictureCourse, hole.hole, view).attribution : ''}
