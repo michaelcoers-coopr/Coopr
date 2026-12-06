@@ -22,13 +22,13 @@ export function readStoredFix(): LatLon | 'tee' | 'approach' | 'green' | null {
 export const GPS_DISPLAY_POLICY = { maxAgeMs: 30_000, maxAccuracyMeters: 25, futureToleranceMs: 1_000 } as const;
 
 /** Only fresh device observations may enter live play. Desk presets are never live GPS. */
-export function subscribeGps(onFix: (fix: LatLon | null) => void): () => void {
+export function subscribeGps(onFix: (fix: LatLon | null) => void, onObservation?: (observedAt: number | null) => void): () => void {
   let stopped = false;
   let expiry: ReturnType<typeof setTimeout> | null = null;
   const unavailable = () => {
     if (expiry != null) clearTimeout(expiry);
     expiry = null;
-    if (!stopped) onFix(null);
+    if (!stopped) { onObservation?.(null); onFix(null); }
   };
   unavailable();
   let subscription: { remove: () => void } | null = null;
@@ -53,6 +53,7 @@ export function subscribeGps(onFix: (fix: LatLon | null) => void): () => void {
             return;
           }
           if (expiry != null) clearTimeout(expiry);
+          onObservation?.(position.timestamp);
           onFix({ lat, lon });
           expiry = setTimeout(unavailable, GPS_DISPLAY_POLICY.maxAgeMs - Math.max(0, age));
         },

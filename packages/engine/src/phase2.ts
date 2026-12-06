@@ -3,95 +3,15 @@ import { bearingDegrees } from './geo';
 import type { DistanceProfile } from './profile';
 import { median, quantileType7 } from './stats';
 
-/**
- * Plays-like is an adjustment of the number on screen. It is not a measurement,
- * not a carry, and not a total. Each term is shown beside the raw yardage.
- *
- * Wind: 1% of the raw yardage per 1 mph of headwind, subtracted for a tailwind.
- * A crosswind is not turned into yards.
- * Elevation: 1 yard per 3 feet. Uphill adds.
- * Temperature: 2 yards per 10°F away from 75°F, scaled by raw / 250. Warmer adds.
- */
-export const PLAYS_LIKE_RULES = {
-  windFractionPerMph: 0.01,
-  yardsPerFoot: 1 / 3,
-  temperatureReferenceF: 75,
-  yardsPer10FAt250: 2,
-  referenceDistance: 250,
-  maxWindFraction: 0.4,
-} as const;
+import { calculateDistance, type PlaysLikeInput, type DistanceResult } from './distance-model';
+export { PLAYS_LIKE_RULES } from './distance-model';
+export type { PlaysLikeInput, PlaysLikeTerm, PlaysLikeResult } from './distance-model';
 
-export interface PlaysLikeInput {
-  rawYards: number;
-  /** Positive is a headwind. Negative is a tailwind. Null when the wind is unknown. */
-  headwindMph: number | null;
-  /** Positive is uphill. Null when the elevation change is unknown. */
-  elevationFeet: number | null;
-  /** Null when the temperature was not read and not typed. */
-  temperatureF: number | null;
-}
+function roundTenth(value: number): number { return Math.round(value * 10) / 10; }
 
-export interface PlaysLikeTerm {
-  yards: number;
-  note: string;
-}
-
-export interface PlaysLikeResult {
-  rawYards: number;
-  /** Null until wind, elevation, and temperature are all known. */
-  playsLikeYards: number | null;
-  wind: PlaysLikeTerm | null;
-  elevation: PlaysLikeTerm | null;
-  temperature: PlaysLikeTerm | null;
-  missing: string[];
-}
-
-function roundTenth(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-export function playsLike(input: PlaysLikeInput): PlaysLikeResult | { error: string } {
-  if (!Number.isFinite(input.rawYards) || input.rawYards <= 0 || input.rawYards > 500) {
-    return { error: 'Plays-like needs a raw distance above 0 and at most 500 yards.' };
-  }
-  const missing: string[] = [];
-  let wind: PlaysLikeTerm | null = null;
-  let elevation: PlaysLikeTerm | null = null;
-  let temperature: PlaysLikeTerm | null = null;
-  if (input.headwindMph == null || !Number.isFinite(input.headwindMph)) missing.push('wind');
-  else {
-    const capped = Math.max(-80, Math.min(80, input.headwindMph));
-    let yards = input.rawYards * PLAYS_LIKE_RULES.windFractionPerMph * capped;
-    const cap = input.rawYards * PLAYS_LIKE_RULES.maxWindFraction;
-    if (Math.abs(yards) > cap) yards = Math.sign(yards) * cap;
-    const direction = capped > 0.5 ? 'headwind' : capped < -0.5 ? 'tailwind' : 'crosswind';
-    wind = {
-      yards: roundTenth(yards),
-      note: `${Math.abs(roundTenth(capped))} mph ${direction}. 1% of the raw distance per mph. A crosswind adds nothing.`,
-    };
-  }
-  if (input.elevationFeet == null || !Number.isFinite(input.elevationFeet)) missing.push('elevation');
-  else {
-    const feet = Math.max(-400, Math.min(400, input.elevationFeet));
-    const yards = feet * PLAYS_LIKE_RULES.yardsPerFoot;
-    const way = feet > 0.5 ? 'uphill' : feet < -0.5 ? 'downhill' : 'level';
-    elevation = {
-      yards: roundTenth(yards),
-      note: `${roundTenth(feet)} ft ${way}. 1 yard per 3 feet. A rule of thumb, not a survey.`,
-    };
-  }
-  if (input.temperatureF == null || !Number.isFinite(input.temperatureF)) missing.push('temperature');
-  else {
-    const temp = Math.max(-20, Math.min(130, input.temperatureF));
-    const yards = ((temp - PLAYS_LIKE_RULES.temperatureReferenceF) / 10) * PLAYS_LIKE_RULES.yardsPer10FAt250 * (input.rawYards / PLAYS_LIKE_RULES.referenceDistance);
-    temperature = {
-      yards: roundTenth(yards),
-      note: `${roundTenth(temp)}°F. 2 yards per 10°F from 75°F, scaled by the raw distance over 250.`,
-    };
-  }
-  const playsLikeYards =
-    wind && elevation && temperature ? roundTenth(input.rawYards + wind.yards + elevation.yards + temperature.yards) : null;
-  return { rawYards: input.rawYards, playsLikeYards, wind, elevation, temperature, missing };
+/** Compatibility adapter: a single shot retains its 500-yard range. */
+export function playsLike(input: PlaysLikeInput): DistanceResult | { error: string } {
+  return calculateDistance({ ...input, context: 'shot' });
 }
 
 /** Positive means the wind is in the face along the shot. Wind-from is meteorological degrees. */
@@ -99,12 +19,13 @@ export function headwindMph(input: { windFromDeg: number; windMph: number; shotB
   if (!Number.isFinite(input.windMph) || input.windMph < 0 || input.windMph > 120) return null;
   if (!Number.isFinite(input.windFromDeg) || !Number.isFinite(input.shotBearingDeg)) return null;
   const delta = ((input.shotBearingDeg - input.windFromDeg) * Math.PI) / 180;
-  return roundTenth(input.windMph * Math.cos(delta));
+  const projected = input.windMph * Math.cos(delta);
+  return Math.abs(projected) < 1e-10 ? 0 : projected;
 }
 
 export function elevationChangeFeet(playerMeters: number, targetMeters: number): number | null {
   if (!Number.isFinite(playerMeters) || !Number.isFinite(targetMeters)) return null;
-  return roundTenth((targetMeters - playerMeters) * 3.280839895);
+  return (targetMeters - playerMeters) * 3.280839895;
 }
 
 export function openMeteoCurrentUrl(lat: number, lon: number): string {
@@ -114,6 +35,7 @@ export function openMeteoCurrentUrl(lat: number, lon: number): string {
     current: 'temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m',
     temperature_unit: 'fahrenheit',
     wind_speed_unit: 'mph',
+    timeformat: 'unixtime',
   });
   return `https://api.open-meteo.com/v1/forecast?${query}`;
 }
@@ -123,6 +45,7 @@ export function openMeteoElevationUrl(points: readonly LatLon[]): string {
 }
 
 export interface OpenMeteoCurrent {
+  observedAt?: number | null;
   temperatureF: number;
   windMph: number;
   windFromDeg: number;
@@ -134,12 +57,14 @@ export function parseOpenMeteoCurrent(payload: unknown): OpenMeteoCurrent | { er
   if (typeof payload !== 'object' || payload === null) return { error: 'Weather was not JSON.' };
   const current = (payload as { current?: unknown }).current;
   if (typeof current !== 'object' || current === null) return { error: 'Weather had no current observation.' };
-  const row = current as { temperature_2m?: unknown; wind_speed_10m?: unknown; wind_direction_10m?: unknown; surface_pressure?: unknown };
+  const row = current as { time?: unknown; temperature_2m?: unknown; wind_speed_10m?: unknown; wind_direction_10m?: unknown; surface_pressure?: unknown };
   if (typeof row.temperature_2m !== 'number' || typeof row.wind_speed_10m !== 'number' || typeof row.wind_direction_10m !== 'number') {
     return { error: 'Weather left out temperature or wind. Nothing was filled in.' };
   }
+  if (![row.temperature_2m, row.wind_speed_10m, row.wind_direction_10m].every(Number.isFinite)) return { error: 'Weather contains an invalid observation.' };
   const pressure = typeof row.surface_pressure === 'number' && Number.isFinite(row.surface_pressure) ? row.surface_pressure : null;
-  return { temperatureF: row.temperature_2m, windMph: row.wind_speed_10m, windFromDeg: row.wind_direction_10m, surfacePressureHpa: pressure };
+  return { observedAt: typeof row.time === 'number' && Number.isFinite(row.time) ? row.time * 1000 : null,
+    temperatureF: row.temperature_2m, windMph: row.wind_speed_10m, windFromDeg: row.wind_direction_10m, surfacePressureHpa: pressure };
 }
 
 export function parseOpenMeteoElevation(payload: unknown): { meters: number[] } | { error: string } {

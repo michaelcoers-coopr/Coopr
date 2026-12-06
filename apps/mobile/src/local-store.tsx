@@ -1,3 +1,4 @@
+import { stricterAdvicePolicy, type RoundAdvicePolicy } from '@coopr/engine';
 import { nextRoundRevision, type RoundIdentity } from './round-revision';
 import type { SharedRound } from './round-bridge';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -177,6 +178,7 @@ interface LocalStore {
   roundSavePending: boolean;
   retryRoundSave: () => Promise<boolean>;
   sharedRound?: RoundIdentity;
+  setAdvicePolicy: (policy: RoundAdvicePolicy) => void;
   adoptPersonalRound: (round: SharedRound) => void;
   profiles: DistanceProfile[];
   score: ReturnType<typeof scoreRound>;
@@ -493,11 +495,12 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
   const value = useMemo<LocalStore>(() => {
     const markRoundEdited = () => {
       const open = readDevice().highCedarsOpen;
-      setSharedRound({ id: open?.id ?? sharedRound?.id ?? `high-cedars-${Date.now()}`, tee: open?.tee ?? sharedRound?.tee ?? 'white', revision: nextRoundRevision(open?.revision, sharedRound?.revision) });
+      setSharedRound({ id: open?.id ?? sharedRound?.id ?? `high-cedars-${Date.now()}`, tee: open?.tee ?? sharedRound?.tee ?? 'white', revision: nextRoundRevision(open?.revision, sharedRound?.revision), ...(stricterAdvicePolicy(open?.advicePolicy, sharedRound?.advicePolicy) ? { advicePolicy: stricterAdvicePolicy(open?.advicePolicy, sharedRound?.advicePolicy) } : {}) });
     };
     const observations: DistanceObservation[] = [];
     for (const shot of shots) {
       const base = {
+        observationId: shot.id,
         clubId: shot.clubId,
         clubLabel: shot.clubLabel,
         environment: shot.environment,
@@ -637,13 +640,19 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       roundSaveFailed,
       roundSavePending: roundSavePending || confirmedRoundSave.current !== roundSave,
       retryRoundSave,
+      setAdvicePolicy: (policy) => {
+        const open = readDevice().highCedarsOpen;
+        const advicePolicy = stricterAdvicePolicy(open?.advicePolicy, stricterAdvicePolicy(sharedRound?.advicePolicy, policy))!;
+        setSharedRound({ id: open?.id ?? sharedRound?.id ?? `high-cedars-${Date.now()}`, tee: open?.tee ?? sharedRound?.tee ?? 'white', revision: nextRoundRevision(open?.revision, sharedRound?.revision), advicePolicy });
+      },
       adoptPersonalRound: (round) => {
         const sameRound = round.id != null && round.id === sharedRound?.id;
         setPutts(round.putts ? [...round.putts] : sameRound ? [...putts] : [...EMPTY_PUTTS]);
         setPenalties(round.penalties ? [...round.penalties] : sameRound ? [...penalties] : [...EMPTY_PUTTS]);
         setHoles([...round.strokes]);
         setCurrentHole(round.hole);
-        setSharedRound(round.id && round.revision ? { id: round.id, revision: round.revision, tee: round.tee } : undefined);
+        const advicePolicy = stricterAdvicePolicy(round.advicePolicy, sameRound ? sharedRound?.advicePolicy : undefined);
+        setSharedRound(round.id && round.revision ? { id: round.id, revision: round.revision, tee: round.tee, ...(advicePolicy ? { advicePolicy } : {}) } : undefined);
       },
       completePersonalRound: async (commit) => {
         if (clearingScores.current) return false;

@@ -23,6 +23,12 @@ vi.mock('../src/device-store', () => ({
   retryDeviceSave: () => { writeFailure = false; return true; },
 }));
 
+// These tests exercise the existing round/score lifecycle. Policy persistence and
+// checked decisions have separate real-provider tests; keep this fixture in practice.
+vi.mock('../src/round-policy', () => ({ useRoundPolicy: () => ({
+  policy: { mode: 'practice', competitive: false, confirmed: true }, mode: 'practice', dialog: null, open: () => undefined,
+}) }));
+
 vi.mock('../src/personal-round-save', () => ({
   useRoundSaveFailed: () => writeFailure,
   finishHighCedarsRound: async (_open: unknown, _round: unknown, complete: (commit: () => boolean) => Promise<boolean>) => {
@@ -53,6 +59,7 @@ vi.mock('react-native', () => ({
   View: 'View',
   ScrollView: 'ScrollView',
   Text: 'Text',
+  TextInput: 'TextInput',
   Pressable: 'Pressable',
   Image: 'Image',
   StyleSheet: { create: (styles: unknown) => styles },
@@ -127,6 +134,7 @@ vi.mock('../src/local-store', () => ({
       return () => listeners.delete(listener);
     }, []);
     return {
+      profiles: [], clubs: [], wedges: {},
       adoptPersonalRound: (round: NonNullable<typeof cedarsOpen>) => {
         playHoles = [...round.strokes];
         playHole = round.hole;

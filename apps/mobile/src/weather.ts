@@ -11,6 +11,7 @@ import {
 import type { LatLon } from '@coopr/domain';
 
 export interface WeatherRead {
+  targetKey?: string;
   current: OpenMeteoCurrent | null;
   headwindMph: number | null;
   /** Target height minus player height. Null when either height is missing. */
@@ -27,6 +28,7 @@ export async function readWeather(input: {
   holeLine: readonly LatLon[];
   player: LatLon | null;
   greenCenter: LatLon | null;
+  targetKey?: string;
 }): Promise<WeatherRead> {
   let current: OpenMeteoCurrent | null = null;
   try {
@@ -37,7 +39,7 @@ export async function readWeather(input: {
   } catch {
     current = null;
   }
-  const bearing = shotBearing(input.holeLine);
+  const bearing = input.player && input.greenCenter ? shotBearing([input.player, input.greenCenter]) : null;
   const head = current && bearing != null ? headwindMph({ windFromDeg: current.windFromDeg, windMph: current.windMph, shotBearingDeg: bearing }) : null;
   let elevationFeet: number | null = null;
   if (input.player && input.greenCenter) {
@@ -52,5 +54,5 @@ export async function readWeather(input: {
       elevationFeet = null;
     }
   }
-  return { current, headwindMph: head, elevationFeet };
+  return { targetKey: input.targetKey, current, headwindMph: head, elevationFeet };
 }

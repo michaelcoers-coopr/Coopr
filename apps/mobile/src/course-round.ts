@@ -1,6 +1,8 @@
+import { stricterAdvicePolicy, type RoundAdvicePolicy } from '@coopr/engine';
 import { readDevice, updateDevice } from './device-store';
 
 export interface CourseOpenRound {
+  advicePolicy?: RoundAdvicePolicy;
   hole: number;
   strokes: Array<number | null>;
 }
@@ -10,7 +12,10 @@ export function readCourseOpen(courseId: string): CourseOpenRound | null {
 }
 
 export function saveCourseOpen(courseId: string, round: CourseOpenRound): void {
-  updateDevice((snap) => ({ ...snap, courseOpen: { ...(snap.courseOpen ?? {}), [courseId]: round } }));
+  updateDevice((snap) => {
+    const advicePolicy = stricterAdvicePolicy(snap.courseOpen?.[courseId]?.advicePolicy, round.advicePolicy);
+    return { ...snap, courseOpen: { ...(snap.courseOpen ?? {}), [courseId]: { ...round, ...(advicePolicy ? { advicePolicy } : {}) } } };
+  });
 }
 
 export function listCourseOpens(): { id: string; hole: number }[] {

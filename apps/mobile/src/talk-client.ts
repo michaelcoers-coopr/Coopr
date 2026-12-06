@@ -1,4 +1,5 @@
 import { sampleTalkReply, type TalkAction, type TalkContext, type TalkReply, type TalkToolResult } from '@coopr/engine';
+import { adviceMode } from '@coopr/engine';
 import { extractionUrl } from './extract-client';
 
 /** Shown whenever the reply is the on-phone script, including when no server is set. */
@@ -37,6 +38,11 @@ function parseStream(text: string): TalkReply | null {
 
 /** The hosted caddie when EXPO_PUBLIC_EXTRACT_URL is a real origin. Otherwise a labeled sample. */
 export async function requestTalk(transcript: string, context: TalkContext): Promise<TalkReply> {
+  // The checked card is authoritative. Language cannot replace its decision or restrictions.
+  if (context.decision || adviceMode(context.policy) !== 'practice') {
+    const reply = await sampleTalkReply(context, transcript);
+    return { ...reply, mode: 'deterministic' };
+  }
   const base = extractionUrl();
   if (!base) return sampleTalkReply(context, transcript);
   try {

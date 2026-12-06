@@ -27,6 +27,7 @@ export interface WeatherMark {
 }
 
 export interface LiveSky {
+  observedAt?: number | null;
   available: true;
   temperatureF: number;
   windMph: number;
@@ -109,6 +110,7 @@ export function parseWeatherKit(payload: unknown, attribution: WeatherMark = par
   const current = (payload as { currentWeather?: unknown }).currentWeather;
   if (typeof current !== 'object' || current === null) return { error: 'Weather had no current observation.' };
   const row = current as {
+    asOf?: unknown;
     temperature?: unknown;
     windSpeed?: unknown;
     windGust?: unknown;
@@ -119,10 +121,12 @@ export function parseWeatherKit(payload: unknown, attribution: WeatherMark = par
   if (typeof row.temperature !== 'number' || typeof row.windSpeed !== 'number' || typeof row.windDirection !== 'number') {
     return { error: 'Weather left out temperature or wind.' };
   }
+  if (![row.temperature, row.windSpeed, row.windDirection].every(Number.isFinite)) return { error: 'Weather contains an invalid observation.' };
   const precip = typeof row.precipitationIntensity === 'number' && Number.isFinite(row.precipitationIntensity) ? millimetersPerHourToInches(row.precipitationIntensity) : null;
   const gust = typeof row.windGust === 'number' && Number.isFinite(row.windGust) ? kilometersPerHourToMph(row.windGust) : null;
   return {
     available: true,
+    observedAt: typeof row.asOf === 'string' && /(?:Z|[+-]\d\d:\d\d)$/.test(row.asOf) && Number.isFinite(Date.parse(row.asOf)) ? Date.parse(row.asOf) : null,
     temperatureF: celsiusToFahrenheit(row.temperature),
     windMph: kilometersPerHourToMph(row.windSpeed),
     windGustMph: gust,

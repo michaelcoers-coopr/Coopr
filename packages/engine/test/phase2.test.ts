@@ -37,17 +37,17 @@ describe('plays-like', () => {
     const full = playsLike({ rawYards: 160, headwindMph: 10, elevationFeet: 30, temperatureF: 65 });
     if ('error' in full) throw new Error(full.error);
     expect(full.elevation?.yards).toBeCloseTo(10, 5);
-    expect(full.temperature?.yards).toBeCloseTo(-1.3, 1);
-    expect(full.playsLikeYards).toBeCloseTo(160 + 16 + 10 - 1.3, 1);
-    expect(full.wind?.note).toMatch(/headwind/);
+    expect(full.temperature?.yards).toBeCloseTo(1.28, 5);
+    expect(full.playsLikeYards).toBeCloseTo(187.28, 5);
+    expect(full.wind?.note).toMatch(/Headwind/);
     expect(full.elevation?.note).toMatch(/not a survey/);
   });
 
   it('treats a tailwind and a crosswind differently and does not invent a unit conversion', () => {
     const tail = playsLike({ rawYards: 150, headwindMph: -10, elevationFeet: 0, temperatureF: 75 });
     if ('error' in tail) throw new Error(tail.error);
-    expect(tail.wind?.yards).toBeCloseTo(-15, 5);
-    expect(tail.playsLikeYards).toBeCloseTo(135, 5);
+    expect(tail.wind?.yards).toBeCloseTo(-7.5, 5);
+    expect(tail.playsLikeYards).toBeCloseTo(142.5, 5);
     const cross = playsLike({ rawYards: 150, headwindMph: 0, elevationFeet: 0, temperatureF: 75 });
     if ('error' in cross) throw new Error(cross.error);
     expect(cross.wind?.yards).toBe(0);
