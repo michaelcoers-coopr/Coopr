@@ -17,6 +17,8 @@ export {
 } from './auburn';
 export type { AuburnCourse, AuburnHole, AuburnTee, DrawerStop, HoleDistances } from './auburn';
 export { besideTheLine, buildPlayLines, clubCall, hazardsForTee, holePlan, planFromLatLon, playTitle, pointAtFraction, rankedHazards, selectPlayLine } from './lines';
+export { caddieSummary, playOnLine, presentCaddie } from './caddie-view';
+export type { CaddiePlayView, CaddieView } from './caddie-view';
 export type { PlanPoint, PlayLine, PlayLineId } from './lines';
 export { commercialCourseStub } from './commercial';
 export { HIGH_CEDARS_KEY, highCedarsProviders, loadHighCedarsPilot, renderPilotReport } from './high-cedars';

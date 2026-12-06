@@ -70,6 +70,11 @@ export interface CaddieCard {
 }
 
 const SAMPLE_FLOOR = 5;
+
+/** True when a measured sample is large enough to call a club. The floor is SAMPLE_FLOOR. */
+export function hasEligibleMeasuredSample(sampleSize: number): boolean {
+  return sampleSize >= SAMPLE_FLOOR;
+}
 const FIRM_SAMPLE = 8;
 const STOCK_GAP_YARDS = 8;
 /** A stock farther than this from the shot is not called. The gap is yards, not a probability. */
@@ -223,7 +228,7 @@ function closerLeftOut(request: CaddieRequest, metric: DistanceMetric, winner: D
   const lines = closer.slice(0, 2).map((profile) => {
     const gap = Math.abs(profile.stockYards - request.targetDistanceYards);
     const head = `Closer club left out: ${profile.clubLabel} ${metric} ${yards(profile.stockYards)} is ${yards(gap)} yards off from ${profile.sampleSize} shots`;
-    if (profile.sampleSize < SAMPLE_FLOOR) return `${head}, only ${profile.sampleSize} shots, so it stays out.`;
+    if (!hasEligibleMeasuredSample(profile.sampleSize)) return `${head}, only ${profile.sampleSize} shots, so it stays out.`;
     if (front.length > 0 && !clearsFront(profile, front)) return `${head}, and it does not clear the carry line, so it stays out.`;
     return `${head}, and those shots scatter, so it stays out.`;
   });
@@ -253,7 +258,7 @@ export function recommend(request: CaddieRequest): CaddieCard {
   if (request.recordOutcome && request.intendedClubId) {
     const metric = decisionMetric(request);
     const existing = metric ? poolFor(request, metric).find((profile) => profile.clubId === request.intendedClubId) : undefined;
-    if (!existing || existing.sampleSize < SAMPLE_FLOOR) {
+    if (!existing || !hasEligibleMeasuredSample(existing.sampleSize)) {
       return decline(request, {
         clubId: request.intendedClubId,
         clubLabel: request.intendedClubLabel ?? request.intendedClubId,
@@ -286,7 +291,7 @@ export function recommend(request: CaddieRequest): CaddieCard {
   }
 
   const front = request.hazards.filter((hazard) => hazard.side === 'front');
-  let candidates = poolFor(request, metric).filter((profile) => profile.sampleSize >= SAMPLE_FLOOR);
+  let candidates = poolFor(request, metric).filter((profile) => hasEligibleMeasuredSample(profile.sampleSize));
   if (front.length > 0) {
     candidates = candidates.filter((profile) => clearsFront(profile, front));
   }
@@ -301,7 +306,7 @@ export function recommend(request: CaddieRequest): CaddieCard {
             .map((profile) => `${profile.clubLabel} total median ${yards(profile.stockYards)} is not a carry`)
             .join('. ')}.`
         : '';
-    const thin = poolFor(request, metric).filter((profile) => profile.sampleSize < SAMPLE_FLOOR);
+    const thin = poolFor(request, metric).filter((profile) => !hasEligibleMeasuredSample(profile.sampleSize));
     const thinNote =
       thin.length > 0
         ? ` Sample too small (${thin.map((profile) => `${profile.clubLabel} n=${profile.sampleSize}`).join(', ')}).`

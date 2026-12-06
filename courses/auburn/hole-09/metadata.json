@@ -1,0 +1,98 @@
+{
+  "hole": 9,
+  "par": 5,
+  "strokeIndex": {
+    "default": 3,
+    "byTee": {
+      "gold": 1
+    }
+  },
+  "yards": {
+    "blue": 482,
+    "white": 472,
+    "gold": 403
+  },
+  "bearingDeg": 198.7,
+  "elevationFt": -7.5,
+  "lineYd": 474,
+  "hazards": [
+    {
+      "kind": "water",
+      "side": "crosses",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "left",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "left",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    }
+  ],
+  "unverified": [
+    "Front, back, and hazard distances are Estimated."
+  ],
+  "featuresVerified": false,
+  "images": {
+    "cinematic": {
+      "view": "cinematic",
+      "file": "apps/mobile/assets/courses/auburn/auburn-9.jpg",
+      "sha256": "7668cc28d1c81abb845d1e45f3db25da614360b47a1e8d99b6aaf066c546205d",
+      "bytes": 367759,
+      "width": 1080,
+      "height": 1910,
+      "aiGenerated": false,
+      "captureDate": null,
+      "disclosure": "Illustrative, not a measuring surface.",
+      "provenanceRef": [
+        "auburn-illustration"
+      ],
+      "storage": {
+        "assetId": "apps/mobile/assets/courses/auburn/auburn-9.jpg",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": "7668cc28d1c81abb845d1e45f3db25da614360b47a1e8d99b6aaf066c546205d",
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/courses/auburn/auburn-9.jpg",
+        "provisional": false,
+        "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+      }
+    }
+  },
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": true,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

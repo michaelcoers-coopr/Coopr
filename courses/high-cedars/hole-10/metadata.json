@@ -1,0 +1,142 @@
+{
+  "hole": 10,
+  "par": 5,
+  "strokeIndex": {
+    "default": 4,
+    "byTee": {
+      "red": 2
+    }
+  },
+  "yards": {
+    "blue": 525,
+    "white": 517,
+    "gold": 485,
+    "red": 475
+  },
+  "bearingDeg": 27.031258270397984,
+  "elevationFt": null,
+  "lineYd": 508,
+  "hazards": [],
+  "unverified": [
+    "No bunker or water polygon meets the hole line.",
+    "Tee color is not on the map. Front, back, and hazard distances are Estimated."
+  ],
+  "featuresVerified": false,
+  "images": {
+    "tactical": {
+      "view": "tactical",
+      "file": "apps/mobile/assets/aerials/corrected/hole10.jpg",
+      "sha256": "2bab99c72e01b175533889266d608fd69b9e531ace24ff72fb6d1ca1c6825171",
+      "bytes": 657704,
+      "width": 780,
+      "height": 1688,
+      "aiGenerated": false,
+      "captureDate": "2023-08-16",
+      "disclosure": "Tonal correction of USDA NAIP. Not a measuring surface until overlays are approved.",
+      "provenanceRef": [
+        "usda-naip-2023"
+      ],
+      "storage": {
+        "assetId": "apps/mobile/assets/aerials/corrected/hole10.jpg",
+        "sourceRef": "usda-naip-2023",
+        "version": "delivery",
+        "sha256": "2bab99c72e01b175533889266d608fd69b9e531ace24ff72fb6d1ca1c6825171",
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/aerials/corrected/hole10.jpg",
+        "provisional": false,
+        "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+      }
+    }
+  },
+  "georef": {
+    "projection": "local_equirectangular_affine",
+    "bindsToImageSha256": "2bab99c72e01b175533889266d608fd69b9e531ace24ff72fb6d1ca1c6825171",
+    "widthPx": 780,
+    "heightPx": 1688,
+    "center": {
+      "lat": 47.118100862,
+      "lng": -122.238086061
+    },
+    "matrix": {
+      "m00": 1.498028000722834,
+      "m01": -0.7645809733065875,
+      "m10": -0.7669671037345143,
+      "m11": -1.493367457638271
+    },
+    "teePx": [
+      407.683,
+      1165.22
+    ],
+    "greenPx": [
+      407.686,
+      397.18
+    ],
+    "controlPoints": [
+      {
+        "name": "tee",
+        "lat": 47.116525,
+        "lng": -122.239112,
+        "expectedPx": [
+          407.683,
+          1165.22
+        ],
+        "usedInFit": true,
+        "independent": false
+      },
+      {
+        "name": "green_center",
+        "lat": 47.12018961,
+        "lng": -122.23636337,
+        "expectedPx": [
+          407.686,
+          397.18
+        ],
+        "usedInFit": true,
+        "independent": false
+      },
+      {
+        "name": "pin",
+        "lat": 47.1202046,
+        "lng": -122.236353,
+        "expectedPx": [
+          407.586,
+          394.089
+        ],
+        "usedInFit": false,
+        "independent": false
+      },
+      {
+        "name": "image_top_left_corner",
+        "lat": 47.12308063,
+        "lng": -122.23779165,
+        "expectedPx": [
+          0.002,
+          -0.001
+        ],
+        "usedInFit": false,
+        "independent": false
+      },
+      {
+        "name": "image_bottom_right_corner",
+        "lat": 47.11312108,
+        "lng": -122.23838041,
+        "expectedPx": [
+          780.002,
+          1687.999
+        ],
+        "usedInFit": false,
+        "independent": false
+      }
+    ],
+    "visualApprovalSha256": null,
+    "geographicApprovalSha256": null,
+    "humanAlignment": false
+  },
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": false,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

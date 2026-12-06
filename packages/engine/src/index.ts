@@ -17,3 +17,6 @@ export * from './export-data';
 export * from './signature';
 export * from './conversation';
 export * from './bag-fit';
+export * from './distance-model';
+export * from './advice-policy';
+export * from './caddie-decision';

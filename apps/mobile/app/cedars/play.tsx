@@ -1,25 +1,36 @@
+import { useRoundPolicy } from '../../src/round-policy';
+import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
+import { nextRoundRevision } from '../../src/round-revision';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   type HighCedarsTee,
   type PlayLineId,
-  buildPlayLines,
   highCedarsCourse,
-  highCedarsPlan,
   highCedarsStrokeIndex,
-  planFromLatLon,
+  caddieSummary,
+  presentCaddie,
+  buildPlayLines,
   playTitle,
   selectPlayLine,
-  windArrowDegrees,
   windOnHole,
 } from '@coopr/course';
 import { colors, font, type as typeScale } from '@coopr/tokens';
-import { archiveRound } from '../../src/analysis/archive';
+import { calendarDate } from '@coopr/games';
+import { deviceSaveFailed, retryDeviceSave } from '../../src/device-store';
+import { finishHighCedarsRound, useRoundSaveFailed } from '../../src/personal-round-save';
 import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
-import { clearHighCedarsOpen, readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
-import { HoleOverlay } from '../../src/hole/overlay';
+import { readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
+import { HolePicture } from '../../src/imagery/picture';
+import { resolveHoleImagery } from '../../src/imagery/resolve';
+import { ViewSelector } from '../../src/imagery/selector';
+import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/views';
+import { useLocalStore } from '../../src/local-store';
+import { planCedarsSync, shareHighCedarsRound, shouldArchiveRound } from '../../src/round-bridge';
+import { AERIAL_MARKER_SKIPPED, aerialHoleCreditLine } from '../../src/aerial/project';
+import { useTalkCaddie } from '../../src/talk-overlay';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
@@ -29,7 +40,14 @@ const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
 /** High Cedars uses the same hole shell as Auburn. The picture is the mapped plan. There is no photo set. */
 export default function CedarsPlay() {
   const insets = useSafeAreaInsets();
-  const saved = useRef(readHighCedarsOpen()).current;
+  const store = useLocalStore();
+  const saved = useRef(shareHighCedarsRound(readHighCedarsOpen(), { hole: store.currentHole, strokes: store.holes, putts: store.putts, penalties: store.penalties, sharedRound: store.sharedRound })).current;
+  const roundId = useRef(saved?.id ?? `high-cedars-${Date.now()}`);
+  const finished = useRef(false);
+  const finishing = useRef(false);
+  const [savingFinish, setSavingFinish] = useState(false);
+  const [finishFailed, setFinishFailed] = useState(false);
+  const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
   const [tee, setTee] = useState<HighCedarsTee>(saved?.tee ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
@@ -40,6 +58,7 @@ export default function CedarsPlay() {
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
+  const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -57,6 +76,10 @@ export default function CedarsPlay() {
   }, []);
 
   useEffect(() => {
+    const open = readHighCedarsOpen();
+    const missingStats = saved?.id === open?.id && ((open?.putts == null && saved?.putts != null) || (open?.penalties == null && saved?.penalties != null));
+    const missingPolicy = saved?.id === open?.id && saved?.advicePolicy != null && JSON.stringify(saved.advicePolicy) !== JSON.stringify(open?.advicePolicy);
+    if (saved && (!open || (saved.revision ?? 0) > (open.revision ?? 0) || missingStats || missingPolicy)) saveHighCedarsOpen(saved);
     setReady(true);
     let cancelled = false;
     void readCourseWeather(highCedarsCourse.latitude, highCedarsCourse.longitude).then((next) => {
@@ -67,44 +90,110 @@ export default function CedarsPlay() {
     };
   }, []);
 
+  const holesRef = useRef(store.holes);
+  const holeRef = useRef(store.currentHole);
+  const setStrokesRef = useRef(store.setStrokes);
+  const setHoleRef = useRef(store.setCurrentHole);
+  const adoptRef = useRef(store.adoptPersonalRound);
+  const sharedRef = useRef(store.sharedRound);
+  adoptRef.current = store.adoptPersonalRound;
+  sharedRef.current = store.sharedRound;
+  holesRef.current = store.holes;
+  holeRef.current = store.currentHole;
+  setStrokesRef.current = store.setStrokes;
+  setHoleRef.current = store.setCurrentHole;
+
   useEffect(() => {
-    if (!ready || done) return;
-    saveHighCedarsOpen({ hole: holeNumber, tee, strokes });
+    if (finishing.current) return;
+    const plan = planCedarsSync({
+      ready,
+      done,
+      holeNumber,
+      tee,
+      strokes,
+      holes: holesRef.current,
+      currentHole: holeRef.current,
+      open: readHighCedarsOpen(),
+    });
+    if (plan.save) saveHighCedarsOpen({ ...plan.save, revision: nextRoundRevision(readHighCedarsOpen()?.revision, sharedRef.current?.revision) });
+    const open = readHighCedarsOpen();
+    if (open && (plan.save || plan.strokeIndexes.length > 0 || plan.setHole != null)) adoptRef.current(open);
   }, [ready, done, holeNumber, tee, strokes]);
+
+  const talkHole = highCedarsCourse.holes[holeNumber - 1];
+  const rules = useRoundPolicy('high-cedars', !done && !savingFinish);
+  const checked = useHoleDecision({ courseId: 'high-cedars', roundId: roundId.current, hole: holeNumber, tee,
+    cardYards: talkHole?.yards[tee] ?? null, policy: rules.policy });
+  const talk = useTalkCaddie({
+    decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
+    hole: holeNumber,
+    par: talkHole?.par ?? null,
+    atTee: true,
+    gpsYards: null,
+    headwindMph: sky.available && talkHole?.bearingDeg != null ? windOnHole({ windFromDeg: sky.windFromDeg, windMph: sky.windMph, bearingDeg: talkHole.bearingDeg }).headwindMph : null,
+    elevationFeet: null,
+    temperatureF: sky.available ? sky.temperatureF : null,
+    windMph: sky.available ? sky.windMph : null,
+    scoreStrokes: strokes[holeNumber - 1] ?? null,
+    cardLine: talkHole ? `Hole ${talkHole.hole}, par ${talkHole.par}, ${talkHole.yards[tee]} card` : null,
+    onScore: (target, next) => {
+      if (finishing.current) return;
+      setStrokes((current) => current.map((value, index) => (index === target - 1 ? next : value)));
+    },
+    onPutts: () => undefined,
+    onSetClub: () => undefined,
+    onMiss: () => undefined,
+    onNext: () => { if (!finishing.current) setHoleNumber((value) => Math.min(18, value + 1)); },
+  });
 
   const hole = highCedarsCourse.holes[holeNumber - 1];
   if (!hole) return null;
-  const plan = highCedarsPlan(hole.hole);
-  const drawn = plan ? planFromLatLon(plan.line, plan.green) : null;
   const wind = sky.available && hole.bearingDeg != null
     ? windOnHole({ windFromDeg: sky.windFromDeg, windMph: sky.windMph, bearingDeg: hole.bearingDeg })
     : null;
-  const arrow = sky.available && hole.bearingDeg != null ? windArrowDegrees({ windFromDeg: sky.windFromDeg, bearingDeg: hole.bearingDeg }) : 0;
   const playLines = buildPlayLines(hole, tee, { headwindMph: wind?.headwindMph ?? null, temperatureF: sky.available ? sky.temperatureF : null });
-  const selectedLine = playLines.find((item) => item.id === lineId) ?? null;
+  const caddie = presentCaddie(playLines, { par: hole.par, lineYards: hole.lineMissing ? null : hole.lineYd, greenYards: hole.greenMissing ? null : hole.yards[tee] });
+  const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
   const scored = strokes.filter((value) => value != null).length;
   const toPar = highCedarsCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
 
+  const interactive = () => !finishing.current && !finished.current;
   const setHoleScore = (next: number | null) => {
+    if (!interactive()) return;
     const previous = strokes[hole.hole - 1] ?? null;
     if (next === previous) return;
     setRevision(markScore(hole.hole, previous));
     setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? next : value)));
   };
   const revert = () => {
+    if (!interactive()) return;
     if (!revision) return;
     setStrokes((current) => revertScore(current, revision));
     setRevision(null);
   };
+  const persistOpen = () => {
+    const open = readHighCedarsOpen();
+    if (!strokes.some((value) => value != null) && !open) return;
+    saveHighCedarsOpen({ ...open, hole: holeNumber, tee, strokes, id: open?.id ?? roundId.current, revision: open?.revision });
+  };
   const goHome = () => {
-    saveHighCedarsOpen({ hole: holeNumber, tee, strokes });
+    if (!interactive()) return;
+    persistOpen();
+    if (deviceSaveFailed()) {
+      setConfirmExit(false);
+      return;
+    }
     router.replace('/');
   };
-  const finish = () => {
-    try {
-      archiveRound({
-        id: `high-cedars-${Date.now()}`,
-        playedOn: new Date().toISOString().slice(0, 10),
+  const finish = async () => {
+    if (finished.current || finishing.current) return;
+    finishing.current = true;
+    setSavingFinish(true);
+    const open = readHighCedarsOpen();
+    const id = open?.id ?? roundId.current;
+    const savedRound = await finishHighCedarsRound({ ...open, hole: holeNumber, tee, strokes, id }, shouldArchiveRound(strokes) ? {
+        id,
+        playedOn: calendarDate(new Date()),
         courseName: highCedarsCourse.name,
         holes: highCedarsCourse.holes.map((item, index) => ({
           number: item.hole,
@@ -112,16 +201,17 @@ export default function CedarsPlay() {
           yards: item.yards[tee],
           strokeIndex: highCedarsStrokeIndex(item, tee),
           strokes: strokes[index] ?? null,
-          putts: null,
-          penalties: null,
+          putts: open?.putts?.[index] ?? null,
+          penalties: open?.penalties?.[index] ?? null,
           fairway: null,
           gir: null,
         })),
-      });
-      clearHighCedarsOpen();
-    } catch {
-      // The summary still shows.
-    }
+      } : null, store.completePersonalRound);
+    finishing.current = false;
+    setSavingFinish(false);
+    setFinishFailed(!savedRound);
+    if (!savedRound) return;
+    finished.current = true;
     setDone(true);
   };
 
@@ -130,16 +220,18 @@ export default function CedarsPlay() {
     return (
       <View style={styles.root}>
         <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
-        <View style={[styles.summaryWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
-            <Text style={styles.tip}>HIGH CEDARS</Text>
+            <ScrollView style={styles.recapScroll}>
+            <Text style={styles.note}>HIGH CEDARS</Text>
             <Text style={styles.gross}>{recap.gross == null ? '—' : String(recap.gross)}</Text>
-            <Text style={styles.body}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} holes`}</Text>
+            <Text style={styles.note}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} ${recap.scored === 1 ? 'hole' : 'holes'}`}</Text>
             {recap.rows.map((row) => (
-              <Text key={row.number} style={styles.body}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
+              <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}
-            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.primary}>
-              <Text style={styles.primaryText}>Exit</Text>
+            </ScrollView>
+            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.finish}>
+              <Text style={styles.finishText}>Exit</Text>
             </Pressable>
           </View>
         </View>
@@ -151,71 +243,59 @@ export default function CedarsPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        background={<View style={styles.ground} />}
+        saveFailed={saveFailed || finishFailed}
+        onRetrySave={() => { if (finishFailed) void finish(); else retryDeviceSave(); }}
+        background={rules.mode === 'practice' ? <HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
+        overlay={<ViewSelector choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={(next) => { if (interactive()) setPicked(next); }} />}
+        courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
-        yardage={hole.yards[tee]}
-        overlay={drawn && drawn.green.length > 2 ? (
-          <HoleOverlay
-            line={drawn.line}
-            green={drawn.green}
-            selected={selectedLine}
-            centerYards={hole.yards[tee]}
-            frontYards={null}
-            backYards={null}
-            windMph={sky.available ? sky.windMph : null}
-            windDegrees={arrow}
-          />
-        ) : null}
+        teeName={tee}
+        yardage={checked.decision.rawYards}
+        yardageSource={checked.manual ? 'Manual' : 'Card'}
+        playsLike={checked.decision.adjustedYards}
+        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable'}
+        onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
+        caddieLine={checked.decision.action}
+        caddieReason={checked.decision.reason}
+        onPolicy={rules.open}
+        onSelectHole={(number) => { if (interactive()) setHoleNumber(number); }}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
         revision={revision}
         onRevert={revert}
         onHome={goHome}
-        onPrevious={() => setHoleNumber((value) => Math.max(1, value - 1))}
-        onTee={() => setTeesOpen(true)}
-        onExit={() => setConfirmExit(true)}
-        onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
+        onAsk={() => { if (interactive()) talk.open(); }}
+        onTools={() => { if (!interactive()) return; persistOpen(); if (!deviceSaveFailed()) router.push('/play'); }}
+        onPrevious={() => { if (interactive()) setHoleNumber((value) => Math.max(1, value - 1)); }}
+        onTee={() => { if (interactive()) setTeesOpen(true); }}
+        onExit={() => { if (interactive()) setConfirmExit(true); }}
+        onNext={hole.hole === 18 ? finish : () => { if (interactive()) setHoleNumber((value) => Math.min(18, value + 1)); }}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        corner={sky.available ? (
-          <Pressable accessibilityRole="link" accessibilityLabel="Apple Weather" onPress={() => void Linking.openURL(sky.attribution.legalUrl)} style={[styles.appleChip, { top: insets.top + 72 }]}>
-            <Text style={styles.appleText}> Weather</Text>
-          </Pressable>
-        ) : null}
-        notes={
-          <View>
-            <View style={styles.plays}>
-              {playLines.map((item) => (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={playTitle(item.id)}
-                  accessibilityState={{ selected: item.id === lineId }}
-                  onPress={() => setLineId(selectPlayLine(lineId, item.id, playLines.map((line) => line.id)))}
-                  style={[styles.play, item.id === lineId && styles.lineOn]}
-                >
-                  <Text style={styles.playName} numberOfLines={1}>{playTitle(item.id)}</Text>
-                  <Text style={styles.playYards} numberOfLines={1}>{`${item.carryYards} ${item.carryLabel}`}</Text>
-                </Pressable>
-              ))}
-            </View>
-            {selectedLine ? <Text style={styles.body} numberOfLines={2}>{`${selectedLine.reason}${selectedLine.hazard ? ` · ${selectedLine.hazard}` : ''}`}</Text> : null}
-            {hole.unverified.map((note) => <Text key={note} style={styles.body}>{note}</Text>)}
-            <Text style={styles.section}>SCORECARD</Text>
-            {highCedarsCourse.holes.map((item, index) => (
-              <Text key={item.hole} style={styles.body}>{`${item.hole} · par ${item.par} · ${strokes[index] == null ? '—' : strokes[index]}`}</Text>
-            ))}
-            <Text style={styles.body}>{`Tee · ${tee}`}</Text>
-            <Text style={styles.body}>{sky.available ? `Apple Weather · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph` : 'Weather unavailable'}</Text>
-          </View>
-        }
+        credit={resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
+        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
+        notes={<View><Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. Target geometry is not verified for hazard clearance.</Text>
+          {rules.mode === 'practice' ? hole.unverified.map(note => <Text key={note} style={styles.note}>{note}</Text>) : null}
+          <Text style={styles.note}>{AERIAL_MARKER_SKIPPED}</Text>
+          <Text style={styles.noteSection}>SCORECARD</Text>
+          {highCedarsCourse.holes.map((item, index) => <Text key={item.hole} style={styles.note}>{`${item.hole} · par ${item.par} · ${strokes[index] == null ? '—' : strokes[index]}`}</Text>)}
+          <Text style={styles.note}>{`Tee · ${tee}`}</Text>
+        </View>}
       />
+      {savingFinish ? (
+        <Modal transparent animationType="none" onRequestClose={() => undefined}>
+        <View style={styles.sheetScrim} accessibilityViewIsModal>
+          <View style={styles.sheet}><Text accessibilityRole="alert" style={styles.body}>Saving round…</Text></View>
+        </View>
+        </Modal>
+      ) : null}
       {teesOpen ? (
+        <Modal transparent animationType="none" onRequestClose={() => setTeesOpen(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             {highCedarsCourse.tees.map((item) => (
-              <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
-                <Text style={styles.body}>{`${item.name} · ${item.totalYards.toLocaleString('en-US')}`}</Text>
+              <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { if (!interactive()) return; setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
+                <Text style={styles.body}>{`${item.name}${rules.mode === 'devices_prohibited' ? '' : ` · ${item.totalYards.toLocaleString('en-US')}`}${item.womenRating ? ` · Women ${item.womenRating.course}/${item.womenRating.slope}` : ''}${item.menRating ? ` · Men ${item.menRating.course}/${item.menRating.slope}` : ''}`}</Text>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Close tees" onPress={() => setTeesOpen(false)} style={styles.primary}>
@@ -223,8 +303,10 @@ export default function CedarsPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
       {confirmExit ? (
+        <Modal transparent animationType="none" onRequestClose={() => setConfirmExit(false)}>
         <View style={styles.sheetScrim}>
           <View style={styles.sheet}>
             <Text style={styles.body}>Scores stay on this phone.</Text>
@@ -236,32 +318,40 @@ export default function CedarsPlay() {
             </Pressable>
           </View>
         </View>
+        </Modal>
       ) : null}
+      {rules.dialog}
+      {talk.overlay}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
+  root: { flex: 1, backgroundColor: colors.navy, overflow: 'hidden' },
   ground: { flex: 1, backgroundColor: '#E7F0D8' },
-  appleChip: { position: 'absolute', right: 10, minWidth: 56, minHeight: 56, maxWidth: 112, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  appleText: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  appleChip: { width: 112, height: 56, borderRadius: 14, backgroundColor: 'rgba(11,31,58,0.92)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  appleText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800', textAlign: 'center' },
   plays: { flexDirection: 'row', gap: 6, marginTop: 6 },
-  play: { flex: 1, minHeight: 56, borderRadius: 14, paddingHorizontal: 6, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center' },
-  playName: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
-  playYards: { color: colors.navy, fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
+  play: { flex: 1, minHeight: 56, borderRadius: 14, paddingHorizontal: 6, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.14)', justifyContent: 'center' },
+  playName: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
+  playYards: { color: colors.white, fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
   lineOn: { borderWidth: 2, borderColor: '#8AC926' },
   tip: { color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '700' },
   section: { color: colors.muted, fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },
+  note: { color: colors.white, fontFamily: font.family, fontSize: 15, lineHeight: 20, marginTop: 4 },
+  noteSection: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },
   body: { color: colors.navy, fontFamily: font.family, fontSize: 15, lineHeight: 20, marginTop: 4 },
   primary: { minHeight: 56, borderRadius: 16, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { color: colors.white, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
+  finish: { minHeight: 56, borderRadius: 16, backgroundColor: '#8AC926', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  finishText: { color: colors.navy, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
   secondary: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: colors.navy, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
-  sheetScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(11,31,58,0.35)', justifyContent: 'flex-end' },
+  sheetScrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4,10,24,0.55)', justifyContent: 'flex-end', zIndex: 60 },
   sheet: { backgroundColor: 'rgba(255,255,255,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   teeHit: { minHeight: 56, justifyContent: 'center' },
   summaryWrap: { flex: 1, justifyContent: 'flex-end', padding: 16 },
-  summary: { backgroundColor: colors.white, borderRadius: 24, padding: 16 },
-  gross: { color: colors.navy, fontSize: 64, lineHeight: 66 },
+  recapScroll: { flexShrink: 1 },
+  summary: { flexShrink: 1, backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
+  gross: { color: colors.white, fontSize: 64, lineHeight: 66 },
 });

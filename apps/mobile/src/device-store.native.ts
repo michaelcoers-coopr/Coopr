@@ -1,7 +1,8 @@
 import type { ScanClub, StoredFit } from './bag-scan/types';
 import { sanitizeClub, sanitizeFit } from './bag-scan/logic';
-import { installBackend, load, readSnapshot, resetRuntime, subscribeSnapshot, updateSnapshot } from './device/runtime';
-import { mergePlayingIntoBag, playingFromBag, type DeviceSettings, type DeviceSnapshot, type PlayingClubView } from './device/snapshot';
+import { commitSnapshot, installBackend, load, readSnapshot, resetRuntime, retrySnapshotSave, snapshotSaveFailed, snapshotReadFailed, subscribeSnapshot, updateSnapshot } from './device/runtime';
+import { mergePlayingIntoBag, parseSnapshot, playingFromBag, type DeviceSettings, type DeviceSnapshot, type PlayingClubView } from './device/snapshot';
+import { safeSavedRead } from './safe-saved-read';
 
 let installed = false;
 
@@ -25,14 +26,17 @@ export async function hydrateDevice(): Promise<void> {
   if (!installed) {
     try {
       const db = await openDeviceDb();
-      installBackend({ read: () => db.get(), write: (json) => db.set(json) });
+      installBackend({ read: () => db.get(), write: (json) => {
+        safeSavedRead(db.get(), parseSnapshot);
+        db.set(json);
+      } });
       installed = true;
     } catch {
       installBackend({
-        read: () => null,
-        write: () => undefined,
+        read: () => { throw new Error('Storage is unavailable.'); },
+        write: () => { throw new Error('Storage is unavailable.'); },
       });
-      installed = true;
+      installed = false;
     }
   }
   load();
@@ -49,6 +53,11 @@ export function updateDevice(change: (current: DeviceSnapshot) => DeviceSnapshot
 export function subscribeDevice(listener: () => void): () => void {
   return subscribeSnapshot(listener);
 }
+
+export const deviceSaveFailed = snapshotSaveFailed;
+export const deviceReadFailed = snapshotReadFailed;
+export const retryDeviceSave = retrySnapshotSave;
+export const tryUpdateDevice = commitSnapshot;
 
 export function resetDeviceFromStorage(): void {
   load();

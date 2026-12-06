@@ -3,6 +3,8 @@ import { recommend } from './caddie';
 import { playsLike } from './phase2';
 import { PATTERN_INVITE } from './signature';
 import { conditionAnswer, parseAsk, type AskMiss } from './voice';
+import { adviceMode, type RoundAdvicePolicy } from './advice-policy';
+import type { CaddieDecision } from './caddie-decision';
 
 /** Chill is short. Chirpy is the default. Neither may invent a number. */
 export type TalkPersona = 'chirpy' | 'chill';
@@ -27,6 +29,8 @@ export interface TalkTurn {
 }
 
 export interface TalkContext {
+  decision?: CaddieDecision;
+  policy?: RoundAdvicePolicy;
   hole: number;
   par: number | null;
   atTee: boolean;
@@ -58,6 +62,10 @@ export interface TalkContext {
 }
 
 export interface TalkContextInput {
+  decision?: CaddieDecision;
+  policy?: RoundAdvicePolicy;
+  /** Full input identity, used by the UI to invalidate asynchronous work. */
+  decisionKey?: string;
   hole: number;
   par: number | null;
   atTee?: boolean;
@@ -100,7 +108,7 @@ export interface TalkToolResult {
 }
 
 export interface TalkReply {
-  mode: 'sample' | 'live';
+  mode: 'sample' | 'live' | 'deterministic';
   line: string;
   sentences: string[];
   tools: TalkToolResult[];
@@ -163,6 +171,11 @@ function clubsFromProfiles(profiles: readonly DistanceProfile[], candidateClubId
 
 /** The model sees this. Profiles stay on the server copy for tool calls and are not a license to invent. */
 export function talkPromptView(context: TalkContext): Record<string, unknown> {
+  if (context.decision || adviceMode(context.policy) !== 'practice') return {
+    hole: context.hole, par: context.par, decision: context.decision,
+    policy: context.policy, gpsYards: context.gpsYards,
+    scoreStrokes: context.scoreStrokes, scorePutts: context.scorePutts,
+  };
   return {
     hole: context.hole,
     par: context.par,
@@ -190,6 +203,16 @@ export function talkPromptView(context: TalkContext): Record<string, unknown> {
 }
 
 export function buildTalkContext(input: TalkContextInput): TalkContext {
+  const mode = adviceMode(input.policy);
+  const restricted = mode !== 'practice';
+  const decision = input.decision && (restricted ? {
+    ...input.decision, status: 'restricted' as const, clubId: null, clubLabel: null,
+    scope: { ...input.decision.scope, profileRevision: '' },
+    adjustedYards: null, aim: null, sampleCount: 0, observedBand: null, evidence: [],
+    rawYards: mode === 'devices_prohibited' ? null : input.decision.rawYards,
+    action: mode === 'devices_prohibited' ? 'Distance devices prohibited' : 'Distance only',
+    reason: 'Follow the restrictions for this round.',
+  } : input.decision);
   const gpsYards = finiteOrNull(input.gpsYards);
   const headwindMph = finiteOrNull(input.headwindMph);
   const elevationFeet = finiteOrNull(input.elevationFeet);
@@ -203,7 +226,8 @@ export function buildTalkContext(input: TalkContextInput): TalkContext {
     .filter((turn) => (turn.role === 'player' || turn.role === 'caddie') && turn.text.trim().length > 0)
     .slice(-TURN_LIMIT)
     .map((turn) => ({ role: turn.role, text: turn.text.trim() }));
-  return {
+  const context: TalkContext = {
+    decision, policy: input.policy,
     hole: Number.isFinite(input.hole) ? input.hole : 0,
     par: finiteOrNull(input.par),
     atTee: input.atTee === true,
@@ -230,6 +254,20 @@ export function buildTalkContext(input: TalkContextInput): TalkContext {
     turns,
     cardLine: input.cardLine?.trim() ? input.cardLine.trim() : null,
   };
+  if (decision || restricted) {
+    context.gpsYards = mode === 'devices_prohibited' ? null : decision ? decision.rawYards : context.gpsYards;
+    context.frontYards = null; context.backYards = null;
+    context.playsLikeYards = restricted ? null : decision?.adjustedYards ?? null;
+    context.windYards = null; context.elevationYards = null; context.temperatureYards = null;
+    context.headwindMph = null; context.elevationFeet = null; context.temperatureF = null; context.windMph = null;
+    context.playsLikeMissing = [];
+    context.clubs = []; context.profiles = [];
+    context.selectedClubId = restricted ? null : decision?.clubId ?? null;
+    context.selectedClubLabel = restricted ? null : decision?.clubLabel ?? null;
+    context.cardLine = decision ? `${decision.action}. ${decision.reason}` : null;
+    context.turns = [];
+  }
+  return context;
 }
 
 /**
@@ -317,6 +355,18 @@ function teeLine(persona: TalkPersona, par: number, club: string): string {
 
 export function runTalkTool(name: string, args: unknown, context: TalkContext): TalkToolResult {
   const record = typeof args === 'object' && args != null ? (args as Record<string, unknown>) : {};
+  if ((context.decision || adviceMode(context.policy) !== 'practice') && (name === 'get_plays_like' || name === 'recommend_club' || name === 'set_club')) {
+    const d = context.decision;
+    const restricted = adviceMode(context.policy) !== 'practice' || d?.status === 'restricted';
+    const line = restricted ? d?.reason ?? 'Advice is restricted for this round.'
+      : name === 'get_plays_like' ? playsLikeLine(context, d?.adjustedYards ?? null, d?.rawYards ?? null)
+      : d ? `${d.action}. ${d.reason}` : 'Set your shot distance.';
+    return { name, ok: true, action: null, line, data: {
+      clubId: restricted ? null : d?.clubId ?? null, clubLabel: restricted ? null : d?.clubLabel ?? null,
+      playsLikeYards: restricted ? null : d?.adjustedYards ?? null,
+      rawYards: adviceMode(context.policy) === 'devices_prohibited' ? null : d?.rawYards ?? context.gpsYards,
+    } };
+  }
   if (name === 'get_plays_like') {
     const raw = context.gpsYards;
     const sky =
@@ -519,6 +569,17 @@ export async function sampleTalkReply(context: TalkContext, transcript: string):
       tools: [{ name: 'next_hole', ok: true, action: { tool: 'next_hole' }, data: {}, line }],
       heard: false,
     };
+  }
+  if (context.decision || adviceMode(context.policy) !== 'practice') {
+    const d = context.decision;
+    const restricted = adviceMode(context.policy) !== 'practice' || d?.status === 'restricted';
+    const line = intent.question === 'distance' && context.gpsYards != null
+      ? `${Math.round(context.gpsYards)} yards${d?.scope.targetId.includes('card') ? ' on the card' : ''}.`
+      : intent.question === 'plays_like' ? say(runTalkTool('get_plays_like', {}, context))
+      : restricted ? d ? `${d.action}. ${d.reason}` : 'Advice is restricted for this round.'
+      : d ? `${d.action}. ${d.reason}${/\b(why|evidence|confidence)\b/i.test(spoken) && d.evidence.length ? ` ${d.evidence.join(' ')}` : ''}`
+      : 'Set your shot distance.';
+    return { mode: 'deterministic', line, sentences: talkSentences(line), tools, heard: false };
   }
   if (intent.question === 'plays_like' || (/\bplay/.test(spoken.toLowerCase()) && /like/.test(spoken.toLowerCase()))) {
     const line = say(runTalkTool('get_plays_like', {}, context));

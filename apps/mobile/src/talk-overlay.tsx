@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   buildTalkContext,
+  buildCaddieDecision,
+  stricterAdvicePolicy,
   createTalkMachine,
   talkTransition,
   type TalkAction,
@@ -20,10 +23,13 @@ import { readTalkPreview } from './talk-preview';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from './talk-client';
 import { webStore } from './web-storage';
 import { useTalkPrefs } from './talk-prefs';
+import { useActiveAdvicePolicy } from './round-policy';
 
 const BARS = [0.35, 0.62, 0.9, 0.48, 1, 0.7, 0.4, 0.82, 0.55];
 
 export interface TalkHandlers {
+  supportsPutts?: boolean;
+  supportsShotMarks?: boolean;
   onScore: (hole: number, strokes: number | null) => void;
   onPutts: (hole: number, count: number | null) => void;
   onSetClub: (clubId: string) => void;
@@ -78,12 +84,26 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   askFocus: number;
   ask: (text: string, kind?: 'typed' | 'voice') => Promise<void>;
 } {
+  const activePolicy = useActiveAdvicePolicy();
+  const policy = stricterAdvicePolicy(input.policy, activePolicy)!;
+  // Surfaces without a checked card cannot fall back to the former one-shot club picker.
+  const decision = input.decision ?? buildCaddieDecision({
+    scope: { roundId: 'utility', courseId: 'unknown', hole: input.hole, tee: '', targetId: 'unknown', profileRevision: '' },
+    policy, distance: null, metric: 'carry', profiles: [],
+  });
+  input = { ...input, policy, decision };
+  const contextKey = JSON.stringify([input.decisionKey ?? input.decision, policy, input.hole,
+    input.gpsYards, input.frontYards, input.backYards, input.headwindMph, input.elevationFeet,
+    input.temperatureF, input.profiles, input.candidateClubIds, input.selectedClubId, input.selectedClubLabel]);
+  const currentKey = useRef(contextKey);
+  currentKey.current = contextKey;
   const latest = useRef(input);
   latest.current = input;
   const prefs = useTalkPrefs();
   const machine = useRef(createTalkMachine(false));
   const gate = useRef({ stopped: false });
   const ear = useRef<HeardSpeech | null>(null);
+  const earSession = useRef(0);
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<TalkMachine['phase']>('idle');
   const [transcript, setTranscript] = useState('');
@@ -94,6 +114,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const [askKind, setAskKind] = useState<'typed' | 'voice' | null>(null);
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
   const [askFocus, setAskFocus] = useState(0);
+  const [pendingScore, setPendingScore] = useState<{ key: string; hole: number; actions: TalkAction[] } | null>(null);
   const TYPE_INSTEAD = 'Voice needs the TestFlight build. Type it instead';
   const turns = useRef<TalkTurn[]>([]);
   const preview = useRef(false);
@@ -116,6 +137,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   };
 
   const stopEar = () => {
+    earSession.current++;
     ear.current?.stop();
     ear.current = null;
   };
@@ -136,8 +158,15 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     const spoken = text.trim();
     if (!spoken) return;
     setAskKind(kind);
+    setPendingScore(null);
     stopEar();
-    gate.current = { stopped: false };
+    gate.current.stopped = true;
+    speaker.current.stop();
+    const requestGate = { stopped: false };
+    gate.current = requestGate;
+    const requestKey = currentKey.current;
+    const current = () => !requestGate.stopped && gate.current === requestGate && currentKey.current === requestKey;
+    machine.current = { ...machine.current, phase: 'listening' };
     move('think');
     setTranscript(spoken);
     setReply('');
@@ -150,23 +179,31 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
       cardLine: snap?.line ?? null,
     });
     const result = await requestTalk(spoken, context);
-    if (gate.current.stopped) return;
+    if (!current()) return;
     setSample(result.mode === 'sample');
     const nextTurns: TalkTurn[] = [...turns.current, { role: 'player', text: spoken }, { role: 'caddie', text: result.line }];
     turns.current = nextTurns.slice(-6);
-    apply(result.tools.flatMap((tool) => (tool.action ? [tool.action] : [])));
+    const requestedActions = result.tools.flatMap((tool) => tool.action ? [tool.action] : []);
+    const unsupported = requestedActions.some(action => action.tool === 'log_score' && action.putts != null && !latest.current.supportsPutts)
+      ? 'Putts cannot be saved from this screen.'
+      : requestedActions.some(action => action.tool === 'mark_shot' && !latest.current.supportsShotMarks) ? 'Shot marks cannot be saved from this screen.' : null;
+    const actions = unsupported ? [] : requestedActions;
+    const scores = actions.filter(action => action.tool === 'log_score');
+    if (scores.length) setPendingScore({ key: requestKey, hole: context.hole, actions: scores });
+    apply(actions.filter(action => action.tool !== 'log_score'));
+    const sentences = unsupported ? [unsupported] : scores.length ? [`Confirm the score for hole ${context.hole} before it is saved.`] : result.sentences;
     move('speak');
-    const saying = speakSentences(speaker.current, result.sentences, gate.current);
+    const saying = speakSentences(speaker.current, sentences, requestGate);
     let shown = '';
-    for (const sentence of result.sentences) {
-      if (gate.current.stopped) break;
+    for (const sentence of sentences) {
+      if (!current()) break;
       shown = shown ? `${shown} ${sentence}` : sentence;
       setReply(shown);
       void tick();
       await new Promise((resolve) => setTimeout(resolve, 80));
     }
     await saying;
-    if (gate.current.stopped) return;
+    if (!current()) return;
     const done = move('finish');
     if (done.phase === 'listening') void startEar();
   };
@@ -183,6 +220,13 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
 
   const startEar = async () => {
     stopEar();
+    gate.current.stopped = true;
+    speaker.current.stop();
+    const listeningGate = { stopped: false };
+    gate.current = listeningGate;
+    const session = earSession.current;
+    const listeningKey = currentKey.current;
+    const current = () => earSession.current === session && !listeningGate.stopped && gate.current === listeningGate && currentKey.current === listeningKey;
     // Web and Expo Go have no on-device recognizer. The TestFlight build does.
     if (Platform.OS === 'web') {
       typeInstead();
@@ -190,6 +234,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     }
     let heardText = false;
     const heard = await listenForSpeech((text, final) => {
+      if (!current()) return;
       if (text) {
         heardText = true;
         setTranscript(text);
@@ -199,6 +244,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
       // The recognizer ended without a word. Leave the typed line focused.
       if (final && !heardText) typeInstead();
     });
+    if (!current()) { heard?.stop(); return; }
     ear.current = heard;
     if (heard == null) {
       typeInstead();
@@ -214,14 +260,20 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     speaker.current.stop();
     stopEar();
     setOpen(false);
+    setPendingScore(null);
   };
 
   const openTalk = () => {
+    gate.current.stopped = true;
+    const openingGate = { stopped: false };
+    gate.current = openingGate;
+    const openingKey = currentKey.current;
     setOpen(true);
     setReply('');
     setVoiceHint(null);
     void tick();
     void deviceSpeechAvailable().then((ready) => {
+      if (openingGate.stopped || gate.current !== openingGate || currentKey.current !== openingKey) return;
       if (!ready || Platform.OS === 'web') {
         typeInstead();
         return;
@@ -247,17 +299,32 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input.hole, input.gpsYards]);
 
-  useEffect(() => () => stopEar(), []);
+  useEffect(() => {
+    gate.current.stopped = true;
+    speaker.current.stop();
+    stopEar();
+    turns.current = [];
+    setPendingScore(null);
+    setReply(''); setTranscript(''); setDraft('');
+    machine.current = { ...machine.current, phase: 'idle' };
+    setPhase('idle');
+    return () => { gate.current.stopped = true; speaker.current.stop(); stopEar(); };
+  }, [contextKey]);
+  useFocusEffect(useCallback(() => () => {
+    gate.current.stopped = true; speaker.current.stop(); stopEar();
+    turns.current = []; setReply(''); setPendingScore(null); setOpen(false);
+  }, []));
 
   const insets = useSafeAreaInsets();
   const live = phase === 'listening' || phase === 'speaking';
   const overlay = input.surface === 'sheet' || !open ? null : (
+    <Modal transparent animationType="none" onRequestClose={closeTalk}>
     <View style={styles.bleed} accessibilityViewIsModal>
       <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill} />
       <View pointerEvents="none" style={styles.shade} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={[styles.panel, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}
+        style={[styles.panel, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) }]}
       >
         <View style={styles.top}>
           <Pressable
@@ -278,7 +345,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
           </Pressable>
         </View>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}
-        <Waveform live={live} />
+        <Waveform live={live} compact />
         <Text style={styles.kicker}>{phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : 'You'}</Text>
         <Text style={styles.heard}>{transcript || voiceHint || 'Hold Ask, or type it.'}</Text>
         <Text style={styles.kicker}>Caddie</Text>
@@ -308,7 +375,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
               }}
               style={styles.send}
             >
-              <Text style={styles.closeText}>Send</Text>
+              <Text style={styles.sendText}>Send</Text>
             </Pressable>
           </View>
         ) : (
@@ -327,9 +394,23 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
         )}
       </KeyboardAvoidingView>
     </View>
+    </Modal>
   );
 
-  return { overlay, open: openTalk, close: closeTalk, phase, transcript, reply, sample, typed, draft, setDraft, askKind, voiceHint, askFocus, ask };
+  const confirmation = pendingScore ? <Modal transparent animationType="none" onRequestClose={() => setPendingScore(null)}>
+    <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: '#000B' }}>
+      <View style={{ backgroundColor: '#0B1F3A', padding: 16, borderRadius: 16, gap: 12 }}>
+        <Text style={styles.heard}>{`Confirm hole ${pendingScore.hole}`}</Text>
+        <Text style={styles.heard}>{pendingScore.actions.map(action => [action.strokes != null ? `${action.strokes} strokes` : '', action.putts != null ? `${action.putts} putts (separate)` : ''].filter(Boolean).join(' · ')).join(', ')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Confirm score" style={styles.close} onPress={() => {
+          if (pendingScore.key === currentKey.current) apply(pendingScore.actions);
+          setPendingScore(null);
+        }}><Text style={styles.closeText}>Confirm score</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cancel score" style={styles.close} onPress={() => setPendingScore(null)}><Text style={styles.closeText}>Cancel</Text></Pressable>
+      </View>
+    </View>
+  </Modal> : null;
+  return { overlay: <>{overlay}{confirmation}</>, open: openTalk, close: closeTalk, phase, transcript, reply, sample, typed, draft, setDraft, askKind, voiceHint, askFocus, ask };
 }
 
 const styles = StyleSheet.create({
@@ -339,7 +420,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    zIndex: 30,
+    zIndex: 80,
   },
   shade: {
     position: 'absolute',
@@ -349,9 +430,9 @@ const styles = StyleSheet.create({
     left: 0,
     backgroundColor: 'rgba(4,10,24,0.97)',
   },
-  panel: { flex: 1, paddingHorizontal: 22, gap: 12 },
+  panel: { flex: 1, paddingHorizontal: 12, gap: 8 },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  close: { minHeight: 44, justifyContent: 'center' },
+  close: { minWidth: 56, minHeight: 56, justifyContent: 'center' },
   closeText: { color: '#FFFFFF', fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   sample: { color: '#8AC926', fontFamily: font.family, fontSize: type.caption, fontWeight: '700' },
   wave: { height: 78, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
@@ -361,10 +442,12 @@ const styles = StyleSheet.create({
   heard: { color: '#FFFFFF', fontFamily: font.family, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   reply: { color: '#FFFFFF', fontFamily: font.family, fontSize: 28, lineHeight: 34, fontWeight: '700' },
   yards: { fontSize: 40, lineHeight: 44 },
-  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto' },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto', width: '100%' },
   input: {
     flex: 1,
-    minHeight: 52,
+    flexShrink: 1,
+    minWidth: 0,
+    minHeight: 56,
     borderRadius: 16,
     paddingHorizontal: 14,
     color: '#FFFFFF',
@@ -372,7 +455,8 @@ const styles = StyleSheet.create({
     fontFamily: font.family,
     fontSize: type.body,
   },
-  send: { minWidth: 64, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 56, height: 56, flexShrink: 0, borderRadius: 16, backgroundColor: '#8AC926', alignItems: 'center', justifyContent: 'center' },
+  sendText: { color: '#0B1F3A', fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
   mic: {
     marginTop: 'auto',
     minHeight: 64,

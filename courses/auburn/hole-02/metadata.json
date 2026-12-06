@@ -1,0 +1,57 @@
+{
+  "hole": 2,
+  "par": 4,
+  "strokeIndex": {
+    "default": 5,
+    "byTee": {
+      "gold": 3
+    }
+  },
+  "yards": {
+    "blue": 393,
+    "white": 380,
+    "gold": 370
+  },
+  "bearingDeg": 141.3,
+  "elevationFt": -4.4,
+  "lineYd": 383,
+  "hazards": [],
+  "unverified": [
+    "Front, back, and hazard distances are Estimated."
+  ],
+  "featuresVerified": false,
+  "images": {
+    "cinematic": {
+      "view": "cinematic",
+      "file": "apps/mobile/assets/courses/auburn/auburn-2.jpg",
+      "sha256": "9fa384f03a9443ac20bb8af07c54c78437e151d1b1183c8e2caf90fe223d5bb4",
+      "bytes": 382521,
+      "width": 1080,
+      "height": 1910,
+      "aiGenerated": false,
+      "captureDate": null,
+      "disclosure": "Illustrative, not a measuring surface.",
+      "provenanceRef": [
+        "auburn-illustration"
+      ],
+      "storage": {
+        "assetId": "apps/mobile/assets/courses/auburn/auburn-2.jpg",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": "9fa384f03a9443ac20bb8af07c54c78437e151d1b1183c8e2caf90fe223d5bb4",
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/courses/auburn/auburn-2.jpg",
+        "provisional": false,
+        "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+      }
+    }
+  },
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": true,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

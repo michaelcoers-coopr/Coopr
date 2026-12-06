@@ -18,24 +18,19 @@ export function readStoredFix(): LatLon | 'tee' | 'approach' | 'green' | null {
   }
 }
 
-/** Phone GPS, or the desk fix when one is stored. A failure stays null. */
-export function subscribeGps(onFix: (fix: LatLon | null) => void, resolve: (stored: LatLon | 'tee' | 'approach' | 'green') => LatLon | null): () => void {
+/** Provisional display eligibility, not survey accuracy or hazard-clearance assurance. */
+export const GPS_DISPLAY_POLICY = { maxAgeMs: 30_000, maxAccuracyMeters: 25, futureToleranceMs: 1_000 } as const;
+
+/** Only fresh device observations may enter live play. Desk presets are never live GPS. */
+export function subscribeGps(onFix: (fix: LatLon | null) => void, onObservation?: (observedAt: number | null) => void): () => void {
   let stopped = false;
-  const stored = readStoredFix();
-  if (stored) {
-    const emit = () => {
-      const next = readStoredFix();
-      onFix(next && typeof next !== 'string' ? next : next ? resolve(next) : null);
-    };
-    emit();
-    const timer = setInterval(() => {
-      if (!stopped) emit();
-    }, 700);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
-  }
+  let expiry: ReturnType<typeof setTimeout> | null = null;
+  const unavailable = () => {
+    if (expiry != null) clearTimeout(expiry);
+    expiry = null;
+    if (!stopped) { onObservation?.(null); onFix(null); }
+  };
+  unavailable();
   let subscription: { remove: () => void } | null = null;
   void (async () => {
     try {
@@ -45,18 +40,34 @@ export function subscribeGps(onFix: (fix: LatLon | null) => void, resolve: (stor
         if (!stopped) onFix(null);
         return;
       }
-      subscription = await Location.watchPositionAsync(
+      const watch = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 1, timeInterval: 1500 },
         (position) => {
-          if (!stopped) onFix({ lat: position.coords.latitude, lon: position.coords.longitude });
+          if (stopped) return;
+          const { latitude: lat, longitude: lon, accuracy } = position.coords;
+          const age = Date.now() - position.timestamp;
+          if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180 ||
+              accuracy == null || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > GPS_DISPLAY_POLICY.maxAccuracyMeters ||
+              !Number.isFinite(age) || age < -GPS_DISPLAY_POLICY.futureToleranceMs || age >= GPS_DISPLAY_POLICY.maxAgeMs || position.mocked === true) {
+            unavailable();
+            return;
+          }
+          if (expiry != null) clearTimeout(expiry);
+          onObservation?.(position.timestamp);
+          onFix({ lat, lon });
+          expiry = setTimeout(unavailable, GPS_DISPLAY_POLICY.maxAgeMs - Math.max(0, age));
         },
+        unavailable,
       );
+      if (stopped) watch.remove();
+      else subscription = watch;
     } catch {
-      if (!stopped) onFix(null);
+      unavailable();
     }
   })();
   return () => {
     stopped = true;
+    if (expiry != null) clearTimeout(expiry);
     subscription?.remove();
   };
 }

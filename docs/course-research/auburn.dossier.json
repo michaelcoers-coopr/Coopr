@@ -1,0 +1,1609 @@
+{
+  "dossierVersion": "1.1.0",
+  "disclaimer": "Structural validity does not establish factual accuracy, geographic approval, or commercial-use rights.",
+  "research": {
+    "date": "2026-12-04",
+    "timezone": "America/Los_Angeles",
+    "repoCommit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+    "notes": "Seeded only from the 2026-12-04 research audit citations and from a read-only inspection of commit abfc675. v1.0.0 had no acquired files. Perplexity was not called while building this dossier. v1.1.0 (2026-12-04): added acquired_file sources for the windowed NAIP 2023 and 3DEP 1 m DEM clips stored outside git under /workspace/coopr-masters/sources/auburn/ (authorized by Mike Coers, t250u). acquired_and_validated on a field means only that the value was checked against the acquired file; it is not geographic, factual, visual or legal approval."
+  },
+  "sources": [
+    {
+      "id": "src-repo-course",
+      "kind": "primary_document",
+      "title": "Shipped Auburn course package",
+      "repoPath": "courses/auburn/course.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:courses/auburn/course.json."
+    },
+    {
+      "id": "src-repo-fixture",
+      "kind": "primary_document",
+      "title": "Auburn scorecard/OSM/3DEP fixture",
+      "repoPath": "packages/course/src/fixtures/auburn/course.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:packages/course/src/fixtures/auburn/course.json. Records OSM Overpass extract timestamp 2026-12-01T02:04:36Z and that tee-to-green elevation is USGS 3DEP bare earth, without a product or resolution."
+    },
+    {
+      "id": "src-repo-holes",
+      "kind": "primary_document",
+      "title": "Auburn per-hole package metadata (holes 1-18)",
+      "repoPath": "courses/auburn/hole-01/metadata.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show of courses/auburn/hole-01 through hole-18 metadata.json at abfc675. elevationFt is present on every hole. No independent hold-out points are recorded."
+    },
+    {
+      "id": "src-repo-validation",
+      "kind": "primary_document",
+      "title": "Auburn package validation report",
+      "repoPath": "courses/auburn/validation-report.json",
+      "commit": "abfc6756ff4cf6dc57c7fe7fc0bcea329ee93759",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR repository",
+      "notes": "Read-only git show abfc675:courses/auburn/validation-report.json."
+    },
+    {
+      "id": "src-auburn-scorecard-page",
+      "kind": "primary_document",
+      "title": "Auburn Golf Course scorecard page",
+      "url": "https://www.auburngolf.org/scorecard/",
+      "retrieved": "2026-12-04",
+      "publisher": "Auburn Golf Course",
+      "notes": "Page fetched on 2026-12-04 still showed the 2022 card image (sc_side_a.jpg). The PDF itself was not stored as an acquired_file with sha256 in this workflow."
+    },
+    {
+      "id": "src-auburn-scorecard-pdf",
+      "kind": "primary_document",
+      "title": "March 2022 Auburn Golf Course scorecard PDF (Golf ScoreCards Inc.), as cited by the package",
+      "url": "https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf",
+      "retrieved": "2026-12-04",
+      "publisher": "Golf ScoreCards Inc. / Auburn Golf Course",
+      "notes": "URL is recorded on the shipped package and fixture. A fetch confirmed the PDF exists; it was not hashed or retained as an acquired_file, and printed yardages were not re-keyed from the PDF in this workflow."
+    },
+    {
+      "id": "src-king-2025-license",
+      "kind": "primary_document",
+      "title": "King County 2025 imagery item info (licence text)",
+      "url": "https://gis.shorelinewa.gov/server/rest/services/Imagery/2025_Aerial/MapServer/89/iteminfo",
+      "retrieved": "2026-12-04",
+      "publisher": "King County / EagleView (via Shoreline GIS item info)",
+      "notes": "licenseInfo: used exclusively by the obtainer; may not be reproduced or redistributed without express written authorization of King County; constrained by license agreements between EagleView and King County. Not distributed to the general public."
+    },
+    {
+      "id": "src-google-geo",
+      "kind": "primary_document",
+      "title": "Google Geo Guidelines",
+      "url": "https://www.google.com/permissions/geoguidelines/",
+      "retrieved": "2026-12-04",
+      "publisher": "Google",
+      "notes": "Revenue-generating app use goes through Google Maps Platform; imagery may not be significantly altered without context; attribution must stay with the image."
+    },
+    {
+      "id": "src-naip-stac",
+      "kind": "primary_dataset",
+      "title": "Microsoft Planetary Computer STAC: NAIP collection and item search",
+      "url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip",
+      "retrieved": "2026-12-04",
+      "publisher": "Microsoft Planetary Computer / USDA",
+      "datasetId": "naip",
+      "notes": "Queried live on 2026-12-04 without an API key. The collection license field on this catalog reads 'proprietary'."
+    },
+    {
+      "id": "src-naip-datagov",
+      "kind": "primary_document",
+      "title": "NAIP Imagery dataset record (data.gov), U.S. public-domain label",
+      "url": "https://catalog.data.gov/dataset/national-agriculture-imagery-program-naip-imagery",
+      "retrieved": "2026-12-04",
+      "publisher": "USDA / data.gov",
+      "notes": "Lists the U.S. public-domain label (https://www.usa.gov/publicdomain/label/1.0/) and Access Constraints: None."
+    },
+    {
+      "id": "src-fpac-naip",
+      "kind": "primary_dataset",
+      "title": "USDA FPAC conus_naip ImageServer identify (latest NAIP service)",
+      "url": "https://gis.apfo.usda.gov/arcgis/rest/services/",
+      "retrieved": "2026-12-04",
+      "publisher": "USDA FPAC / APFO",
+      "notes": "The FPAC latest-NAIP identify returned NoData at both course coordinates on 2026-12-04."
+    },
+    {
+      "id": "src-usgs-wesm",
+      "kind": "primary_dataset",
+      "title": "USGS 3DEP Elevation Index (WESM) MapServer",
+      "url": "https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey"
+    },
+    {
+      "id": "src-usgs-tnm",
+      "kind": "primary_dataset",
+      "title": "USGS The National Map Access API (products)",
+      "url": "https://tnmaccess.nationalmap.gov/api/v1/products",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey"
+    },
+    {
+      "id": "src-usgs-3dep-about",
+      "kind": "primary_document",
+      "title": "About 3DEP Products & Services",
+      "url": "https://www.usgs.gov/3d-elevation-program/about-3dep-products-services",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey",
+      "notes": "States that all 3DEP products are available free of charge and without use restrictions."
+    },
+    {
+      "id": "src-usgs-ql",
+      "kind": "primary_document",
+      "title": "Topographic Data Quality Levels (QLs)",
+      "url": "https://www.usgs.gov/3d-elevation-program/topographic-data-quality-levels-qls",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey",
+      "notes": "QL1: RMSEz 10 cm, at least 8 points per m2, 0.5 m DEM cell."
+    },
+    {
+      "id": "src-usgs-credit",
+      "kind": "primary_document",
+      "title": "Acknowledging or Crediting USGS",
+      "url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey",
+      "notes": "Most USGS information is in the public domain. Requested credit includes 'Source of (product): U.S. Geological Survey' when value is added for resale."
+    },
+    {
+      "id": "src-watech",
+      "kind": "primary_document",
+      "title": "WaTech Statewide Geospatial Initiatives",
+      "url": "https://watech.wa.gov/statewide-geospatial-initiatives",
+      "retrieved": "2026-12-04",
+      "publisher": "Washington Technology Solutions",
+      "notes": "Statewide imagery service is for government consortium members; commercial firms only while working for them."
+    },
+    {
+      "id": "src-osm-odbl",
+      "kind": "primary_document",
+      "title": "OSM Attribution Guidelines",
+      "url": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines",
+      "retrieved": "2026-12-04",
+      "publisher": "OpenStreetMap Foundation"
+    },
+    {
+      "id": "src-osm-produced-work",
+      "kind": "primary_document",
+      "title": "OSM Produced Work Guideline",
+      "url": "https://osmfoundation.org/wiki/Licence/Community_Guidelines/Produced_Work_-_Guideline",
+      "retrieved": "2026-12-04",
+      "publisher": "OpenStreetMap Foundation"
+    },
+    {
+      "id": "src-osm-key-golf",
+      "kind": "primary_document",
+      "title": "OpenStreetMap Key:golf",
+      "url": "https://wiki.openstreetmap.org/wiki/Key:golf",
+      "retrieved": "2026-12-04",
+      "publisher": "OpenStreetMap"
+    },
+    {
+      "id": "src-audit",
+      "kind": "secondary",
+      "title": "COOPR Retrospective Research Audit, 4 December 2026",
+      "retrieved": "2026-12-04",
+      "publisher": "COOPR research audit",
+      "localPath": "/workspace/coopr-research-audit/COOPR_Research_Audit_2026-12-04.pdf",
+      "notes": "Secondary synthesis of the 2026-12-04 source audit. Not a primary geographic or legal source."
+    },
+    {
+      "id": "src-acq-naip-2023",
+      "kind": "acquired_file",
+      "title": "USDA NAIP 2023 0.6 m RGBIR, course clip of wa_m_4712247_nw_10_060_20231007_20240209",
+      "url": "https://naipeuwest.blob.core.windows.net/naip/v002/wa/2023/wa_060cm_2023/47122/m_4712247_nw_10_060_20231007_20240209.tif",
+      "retrieved": "2026-12-04",
+      "publisher": "USDA FPAC-BC (via Microsoft Planetary Computer)",
+      "datasetId": "wa_m_4712247_nw_10_060_20231007_20240209",
+      "sha256": "e0d90ab190ba184f76f599ef4554f75955bcb189f9eb542d5dbfa966e6cdfb1c",
+      "localPath": "/workspace/coopr-masters/sources/auburn/wa_m_4712247_nw_10_060_20231007_20240209__clip-auburn.tif",
+      "date": "2026-12-04",
+      "notes": "GDAL /vsicurl windowed read, no resampling. Window (src px) col 4922 row 6149 1801x3110; bounds EPSG:26910 [559369.2, 5241804.6, 560449.8, 5243670.6]. 15412722 bytes. Stored outside git; NOT backed up off-box. Full record: /workspace/coopr-masters/sources/SOURCE_INVENTORY.json."
+    },
+    {
+      "id": "src-acq-dem1m-x55y525",
+      "kind": "acquired_file",
+      "title": "USGS 3DEP 1 m DEM, course clip of USGS_1M_10_x55y525_WA_KingCounty_2021_B21",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WA_KingCounty_2021_B21/TIFF/USGS_1M_10_x55y525_WA_KingCounty_2021_B21.tif",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey (prd-tnm S3)",
+      "datasetId": "USGS_1M_10_x55y525_WA_KingCounty_2021_B21",
+      "sha256": "f42d478c8e2d67b83f74f3ec156b408f43ad2180a72ff17a20996ebf1f367572",
+      "localPath": "/workspace/coopr-masters/sources/auburn/USGS_1M_10_x55y525_WA_KingCounty_2021_B21__clip-auburn.tif",
+      "date": "2026-12-04",
+      "notes": "GDAL /vsicurl windowed read, no resampling. Window (src px) col 9375 row 6335 637x1867; bounds EPSG:26910 [559369.0, 5241804.0, 560006.0, 5243671.0]. 2640407 bytes. Stored outside git; NOT backed up off-box. Full record: /workspace/coopr-masters/sources/SOURCE_INVENTORY.json."
+    },
+    {
+      "id": "src-acq-dem1m-x56y525",
+      "kind": "acquired_file",
+      "title": "USGS 3DEP 1 m DEM, course clip of USGS_1M_10_x56y525_WA_KingCounty_2021_B21",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WA_KingCounty_2021_B21/TIFF/USGS_1M_10_x56y525_WA_KingCounty_2021_B21.tif",
+      "retrieved": "2026-12-04",
+      "publisher": "U.S. Geological Survey (prd-tnm S3)",
+      "datasetId": "USGS_1M_10_x56y525_WA_KingCounty_2021_B21",
+      "sha256": "6b82af830947626ea7e48128a5e6b4b2b17a1d91bb1986c01b7ca67e239db4d8",
+      "localPath": "/workspace/coopr-masters/sources/auburn/USGS_1M_10_x56y525_WA_KingCounty_2021_B21__clip-auburn.tif",
+      "date": "2026-12-04",
+      "notes": "GDAL /vsicurl windowed read, no resampling. Window (src px) col 0 row 6335 456x1867; bounds EPSG:26910 [559994.0, 5241804.0, 560450.0, 5243671.0]. 1984543 bytes. Stored outside git; NOT backed up off-box. Full record: /workspace/coopr-masters/sources/SOURCE_INVENTORY.json."
+    }
+  ],
+  "identity": {
+    "name": {
+      "value": "Auburn Golf Course",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "courseKey": {
+      "value": "auburn",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "country": {
+      "value": "US",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "locality": {
+      "value": "Auburn",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "region": {
+      "value": "WA",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "county": {
+      "value": "King County",
+      "sourceRefs": [
+        "src-usgs-wesm",
+        "src-usgs-tnm",
+        "src-audit"
+      ],
+      "verificationStatus": "primary_source_checked",
+      "notes": "Taken from the 3DEP work unit WA_KingCo_1_2021 / project WA_KingCounty_2021_B21 returned at the package coordinates on 2026-12-04. Not a parcel-map lookup."
+    },
+    "address": {
+      "value": "29630 Green River Rd SE, Auburn, WA 98092",
+      "sourceRefs": [
+        "src-repo-fixture"
+      ],
+      "verificationStatus": "unverified",
+      "notes": "Recorded in the repo fixture. Not checked against a live club contact page on 2026-12-04."
+    },
+    "timezone": {
+      "value": "America/Los_Angeles",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "latitude": {
+      "value": 47.3226,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "longitude": {
+      "value": -122.2023,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "holeCount": {
+      "value": 18,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "par": {
+      "value": 71,
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "packageVersion": {
+      "value": "1.0.3",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    },
+    "packageStatus": {
+      "value": "shipped",
+      "sourceRefs": [
+        "src-repo-course"
+      ],
+      "verificationStatus": "primary_source_checked"
+    }
+  },
+  "scorecards": [
+    {
+      "id": "auburn-card-2022",
+      "label": {
+        "value": "March 2022 Auburn Golf Course scorecard",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-auburn-scorecard-page"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "edition": {
+        "value": "March 2022",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-fixture",
+          "src-auburn-scorecard-page"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "The package and fixture cite the March 2022 Golf ScoreCards Inc. PDF. The club scorecard page still showed a 2022 card image on 2026-12-04. Printed hole yardages were not re-keyed from the PDF in this workflow."
+      },
+      "publisher": {
+        "value": "Golf ScoreCards Inc.",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "url": {
+        "value": "https://www.auburngolf.org/wp-content/uploads/sites/4809/2022/03/AuburnGolfScorecard.pdf",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-auburn-scorecard-pdf"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usedByPackage": {
+        "value": true,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "license": "course card, use as recorded on the 2022 card",
+          "commercialUse": "pending",
+          "rightsState": "unresolved",
+          "packageNote": "Do not alter printed yardages."
+        },
+        "sourceRefs": [
+          "src-repo-course",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "No licence grant was found on the club site. Commercial-use remains pending. This is a record of package and site status, not a legal determination."
+      },
+      "attribution": {
+        "value": "Yardages, par, and stroke index are the March 2022 Auburn Golf Course scorecard (Golf ScoreCards Inc.).",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Club page fetched on 2026-12-04 still showed the 2022 image. The PDF was not retained as an acquired_file (no sha256 in this dossier).",
+        "sourceRefs": [
+          "src-auburn-scorecard-page",
+          "src-auburn-scorecard-pdf"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    }
+  ],
+  "teeConfigurations": [
+    {
+      "key": {
+        "value": "blue",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "name": {
+        "value": "Blue",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "role": {
+        "value": "Back",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "totalYards": {
+        "value": 6314,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "yd"
+      }
+    },
+    {
+      "key": {
+        "value": "white",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "name": {
+        "value": "White",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "role": {
+        "value": "Middle",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "totalYards": {
+        "value": 6034,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "yd"
+      }
+    },
+    {
+      "key": {
+        "value": "gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "name": {
+        "value": "Gold",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "role": {
+        "value": "Forward",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "totalYards": {
+        "value": 5119,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "yd"
+      }
+    }
+  ],
+  "officialRatings": [],
+  "aerialSources": [
+    {
+      "id": "naip-2023",
+      "productName": {
+        "value": "USDA NAIP 2023 (0.6 m)",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "wa_m_4712247_nw_10_060_20231007_20240209",
+        "sourceRefs": [
+          "src-acq-naip-2023",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Full item id including processing date, read from the acquired file name and STAC. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "url": {
+        "value": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "acquiredDate": {
+        "value": "2023-10-07",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-acq-naip-2023",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "acquired_and_validated"
+      },
+      "resolution": {
+        "value": "0.6 m",
+        "sourceRefs": [
+          "src-acq-naip-2023",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Pixel size read from the acquired clip. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "coverage": {
+        "value": {
+          "courseClipBboxWgs84": [
+            -122.21428,
+            47.326917,
+            -122.199727,
+            47.343805
+          ],
+          "crs": "EPSG:26910",
+          "boundsSrcCrs": [
+            559369.2,
+            5241804.6,
+            560449.8,
+            5243670.6
+          ]
+        },
+        "sourceRefs": [
+          "src-acq-naip-2023"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Clip of the course bbox +0.003 deg. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "rights": {
+        "value": {
+          "usdaDataGov": "U.S. public-domain label; access constraints none",
+          "planetaryComputerStacLicenseField": "proprietary",
+          "packageCommercialUse": "not listed in the shipped package provenance"
+        },
+        "sourceRefs": [
+          "src-naip-datagov",
+          "src-naip-stac",
+          "src-repo-course"
+        ],
+        "verificationStatus": "conflicting",
+        "notes": "USDA/data.gov labels NAIP public domain; the Planetary Computer STAC collection field reads proprietary. Counsel should rely on USDA as the source and review Planetary Computer terms of use. This is not a legal determination."
+      },
+      "attribution": {
+        "value": "Courtesy line optional under the USDA public-domain mark; record USDA as the source.",
+        "sourceRefs": [
+          "src-naip-datagov"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "The shipped package provenance lists google-earth-stills, auburn-card-2022, and auburn-illustration only. No NAIP entry."
+      },
+      "usableForShipping": {
+        "value": "Not yet in the shipped package. The 2023 0.6 m scene is the newest free imagery found at this location and is a candidate for an optional tactical view (audit R16), subject to rights review.",
+        "sourceRefs": [
+          "src-naip-stac",
+          "src-fpac-naip",
+          "src-repo-course",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Live STAC query on 2026-12-04. The imagery file itself was not acquired or hashed in this workflow.",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "naip-2019",
+      "productName": {
+        "value": "USDA NAIP 2019 (0.6 m)",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "wa_m_4712247_nw (2019-10-11 scene, 0.6 m)",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "The audit recorded the acquisition date and resolution for this tile and year. A full STAC item id with processing suffix was not recorded."
+      },
+      "acquiredDate": {
+        "value": "2019-10-11",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "resolution": {
+        "value": "0.6 m",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Same NAIP tile wa_m_4712247_nw as the 2023 scene.",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "usdaDataGov": "U.S. public-domain label; access constraints none",
+          "planetaryComputerStacLicenseField": "proprietary"
+        },
+        "sourceRefs": [
+          "src-naip-datagov",
+          "src-naip-stac"
+        ],
+        "verificationStatus": "conflicting"
+      },
+      "attribution": {
+        "value": "Courtesy line optional under the USDA public-domain mark; record USDA as the source.",
+        "sourceRefs": [
+          "src-naip-datagov"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": "Older than the 2023 scene; not used in the shipped package.",
+        "sourceRefs": [
+          "src-naip-stac",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Live STAC query on 2026-12-04. File not acquired.",
+        "sourceRefs": [
+          "src-naip-stac"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "fpac-latest-naip",
+      "productName": {
+        "value": "USDA FPAC latest-NAIP service",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Identify at the package coordinates returned NoData on 2026-12-04. No 2025 NAIP scene was found at this point via that service.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": "Not applicable; no scene was returned.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Not applicable; no scene was returned.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": false,
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Live identify on 2026-12-04 returned NoData.",
+        "sourceRefs": [
+          "src-fpac-naip"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "king-2025-eagleview",
+      "productName": {
+        "value": "King County 2025 EagleView orthophoto",
+        "sourceRefs": [
+          "src-king-2025-license"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-king-2025-license"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "resolution": {
+        "value": "3 in (west) and 6 in (east), captured March-June 2025, as recorded in the 2026-12-04 audit from the King County 2025 imagery materials.",
+        "sourceRefs": [
+          "src-king-2025-license",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "King County program imagery. Not confirmed by a parcel or footprint lookup for this course in this dossier.",
+        "sourceRefs": [
+          "src-king-2025-license"
+        ],
+        "verificationStatus": "unverified",
+        "notes": "The licence text was fetched. Course-specific coverage was not independently confirmed beyond the county program description."
+      },
+      "rights": {
+        "value": "Used exclusively by the obtainer; may not be reproduced or redistributed without the express written authorization of King County; constrained by EagleView-King County licence agreements. Not distributed to the general public.",
+        "sourceRefs": [
+          "src-king-2025-license"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Not usable without a written licence.",
+        "sourceRefs": [
+          "src-king-2025-license"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": false,
+        "sourceRefs": [
+          "src-king-2025-license"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Sharper than NAIP but not redistributable under the fetched licence text."
+      },
+      "evidenceQuality": {
+        "value": "Licence text fetched on 2026-12-04. Imagery not acquired.",
+        "sourceRefs": [
+          "src-king-2025-license"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "watech-statewide",
+      "productName": {
+        "value": "WaTech statewide imagery service (6 in and 1 ft)",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "resolution": {
+        "value": "6 in and 1 ft, for government consortium members only.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Washington statewide service; membership-restricted.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": "For government consortium members. Commercial firms only while working for a member.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Not eligible for this project as a redistributable source.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": false,
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Agency page fetched on 2026-12-04.",
+        "sourceRefs": [
+          "src-watech"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "google-earth-stills",
+      "productName": {
+        "value": "Google Earth reference stills",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "license": "unresolved",
+          "commercialUse": "denied",
+          "rightsState": "quarantined",
+          "quarantineReason": "Licence unresolved. Quarantined. Not for AI generation or distribution."
+        },
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-validation",
+          "src-google-geo"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Package already quarantines these stills. Google geo guidelines require Maps Platform for revenue-generating use and keep attribution with the image."
+      },
+      "attribution": {
+        "value": "Google Earth reference stills",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": true,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-google-geo"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Package provenance and validation warning L-quarantine, plus the Google geo guidelines page fetched on 2026-12-04. The stills themselves were not inspected as files in this dossier.",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-validation",
+          "src-google-geo"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "auburn-illustration",
+      "productName": {
+        "value": "Existing Auburn app illustration (cinematic JPEGs)",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "license": "existing app illustration",
+          "commercialUse": "pending",
+          "rightsState": "unresolved",
+          "derivativeRestrictions": "Delivery JPEG only. No tactical registration."
+        },
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Illustration: Auburn GC",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": true,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usableForShipping": {
+        "value": "Already shipped as cinematic imagery only. Cinematic is never metric. Commercial-use remains pending.",
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-validation"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Package provenance only. Illustration rights were not independently documented.",
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    }
+  ],
+  "elevationAndLidar": [
+    {
+      "id": "king-2021-ql1",
+      "productName": {
+        "value": "WA_KingCounty_2021_B21 lidar / 3DEP (QL1)",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "datasetId": {
+        "value": "WA_KingCounty_2021_B21 / work unit WA_KingCo_1_2021",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "url": {
+        "value": "https://tnmaccess.nationalmap.gov/api/v1/products",
+        "sourceRefs": [
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "collectionStart": {
+        "value": "2021-04-01",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "collectionEnd": {
+        "value": "2021-04-24",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "publishedDate": {
+        "value": "2023-03-03",
+        "sourceRefs": [
+          "src-usgs-tnm",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Publication date of the 1 m DEM tiles as recorded from the TNM product records on 2026-12-04."
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "resolution": {
+        "value": "1 m; horizontal EPSG:26910 NAD83 / UTM 10N (metres); vertical NAVD88 metres per ScienceBase product description. The GeoTIFFs carry no vertical GeoKeys, so the vertical datum comes from metadata, not the file.",
+        "sourceRefs": [
+          "src-acq-dem1m-x55y525",
+          "src-acq-dem1m-x56y525",
+          "src-usgs-tnm",
+          "src-usgs-ql"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Horizontal CRS and pixel size read from the acquired clips. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "qualityLevel": {
+        "value": "QL1 (RMSEz 10 cm, at least 8 points per m2, 0.5 m DEM cell per the USGS QL table).",
+        "sourceRefs": [
+          "src-usgs-ql"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": [
+          {
+            "tile": "USGS_1M_10_x55y525_WA_KingCounty_2021_B21",
+            "clipBboxWgs84": [
+              -122.214283,
+              47.326953,
+              -122.205602,
+              47.343809
+            ],
+            "clippedAtTileEdge": true
+          },
+          {
+            "tile": "USGS_1M_10_x56y525_WA_KingCounty_2021_B21",
+            "clipBboxWgs84": [
+              -122.206012,
+              47.326912,
+              -122.199724,
+              47.343752
+            ],
+            "clippedAtTileEdge": true
+          }
+        ],
+        "sourceRefs": [
+          "src-acq-dem1m-x55y525",
+          "src-acq-dem1m-x56y525"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Clips of the course bbox +0.003 deg. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "tiles": {
+        "value": [
+          "USGS_1M_10_x55y525_WA_KingCounty_2021_B21",
+          "USGS_1M_10_x56y525_WA_KingCounty_2021_B21"
+        ],
+        "sourceRefs": [
+          "src-acq-dem1m-x55y525",
+          "src-acq-dem1m-x56y525",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "acquired_and_validated",
+        "notes": "Tile clips acquired 2026-12-04. File-level check only (sha256, CRS, resolution, extent read from the acquired file). This is not geographic, factual, visual or legal approval."
+      },
+      "rights": {
+        "value": "3DEP products are free of charge and without use restrictions. Most USGS information is public domain. USGS requests a credit line when value is added for resale.",
+        "sourceRefs": [
+          "src-usgs-3dep-about",
+          "src-usgs-credit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "attribution": {
+        "value": "Source of 3DEP data: U.S. Geological Survey",
+        "sourceRefs": [
+          "src-usgs-credit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "The fixture credits USGS 3DEP bare earth but does not name this project, work unit, tile, or resolution. The shipped package provenance has no 3DEP entry."
+      },
+      "usedForPackageElevations": {
+        "value": "Unknown. The fixture says elevations are USGS 3DEP bare earth; the specific product was not recorded and was not re-derived in the audit.",
+        "sourceRefs": [
+          "src-repo-fixture",
+          "src-repo-holes",
+          "src-audit"
+        ],
+        "verificationStatus": "unverified"
+      },
+      "evidenceQuality": {
+        "value": "Live WESM and TNM queries on 2026-12-04. Lidar/DEM files were not acquired or hashed in this workflow.",
+        "sourceRefs": [
+          "src-usgs-wesm",
+          "src-usgs-tnm"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    },
+    {
+      "id": "package-elevations",
+      "productName": {
+        "value": "Tee-to-green elevationFt values stored in the Auburn package",
+        "sourceRefs": [
+          "src-repo-holes",
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "tiles": {
+        "value": [
+          {
+            "hole": 1,
+            "elevationFt": 2.8
+          },
+          {
+            "hole": 2,
+            "elevationFt": -4.4
+          },
+          {
+            "hole": 3,
+            "elevationFt": -1.2
+          },
+          {
+            "hole": 4,
+            "elevationFt": -3.2
+          },
+          {
+            "hole": 5,
+            "elevationFt": -1.6
+          },
+          {
+            "hole": 6,
+            "elevationFt": -0.6
+          },
+          {
+            "hole": 7,
+            "elevationFt": -1.8
+          },
+          {
+            "hole": 8,
+            "elevationFt": 0.8
+          },
+          {
+            "hole": 9,
+            "elevationFt": -7.5
+          },
+          {
+            "hole": 10,
+            "elevationFt": 2.5
+          },
+          {
+            "hole": 11,
+            "elevationFt": 81.8
+          },
+          {
+            "hole": 12,
+            "elevationFt": 45
+          },
+          {
+            "hole": 13,
+            "elevationFt": -48.8
+          },
+          {
+            "hole": 14,
+            "elevationFt": -3
+          },
+          {
+            "hole": 15,
+            "elevationFt": -93.3
+          },
+          {
+            "hole": 16,
+            "elevationFt": -0.2
+          },
+          {
+            "hole": 17,
+            "elevationFt": -25.1
+          },
+          {
+            "hole": 18,
+            "elevationFt": -2.8
+          }
+        ],
+        "sourceRefs": [
+          "src-repo-holes",
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "unit": "ft"
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "usedForPackageElevations": {
+        "value": true,
+        "sourceRefs": [
+          "src-repo-holes"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Elevation numbers are on hole metadata and in the fixture. The shipped provenance list has no 3DEP or USGS entry."
+      },
+      "rights": {
+        "value": "Depends on the unidentified 3DEP product. USGS 3DEP is public domain with a requested credit line; the actual product is not recorded.",
+        "sourceRefs": [
+          "src-repo-fixture",
+          "src-usgs-3dep-about",
+          "src-usgs-credit"
+        ],
+        "verificationStatus": "unverified"
+      },
+      "attribution": {
+        "value": "Fixture text: Tee-to-green elevation is USGS 3DEP bare earth. The slope adjustment is a rule of thumb, labeled Estimated.",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "evidenceQuality": {
+        "value": "Package values only. Product, resolution, and a re-derivation from a named DEM are missing.",
+        "sourceRefs": [
+          "src-repo-holes",
+          "src-repo-fixture",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked"
+      }
+    }
+  ],
+  "geometrySources": [
+    {
+      "id": "osm-overpass-fixture",
+      "productName": {
+        "value": "OpenStreetMap Overpass extract (hole lines and green shapes)",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "extractedOrRetrieved": {
+        "value": "2026-12-01T02:04:36Z",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Timestamp recorded on the fixture (osmTimestamp / attribution.osm). This is the extract timestamp in the repo, not a new pull."
+      },
+      "retrievedDate": {
+        "value": "2026-12-04",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "url": {
+        "value": "https://www.openstreetmap.org/copyright",
+        "sourceRefs": [
+          "src-repo-fixture",
+          "src-osm-odbl"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "coverage": {
+        "value": "Fixture attribution: hole lines and green shapes from the Overpass extract. OSM Key:golf documents tags such as tee, green, fairway, bunker, and water_hazard.",
+        "sourceRefs": [
+          "src-repo-fixture",
+          "src-osm-key-golf"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "rights": {
+        "value": {
+          "license": "ODbL 1.0",
+          "packageCommercialUse": "no OSM provenance entry on the shipped package; fixture credits ODbL",
+          "openQuestion": "Whether packaged per-hole geometry is a Derivative Database that must be offered under ODbL is for counsel."
+        },
+        "sourceRefs": [
+          "src-repo-fixture",
+          "src-osm-odbl",
+          "src-osm-produced-work",
+          "src-repo-course"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "This is a record of stated licences, not a legal determination."
+      },
+      "attribution": {
+        "value": "© OpenStreetMap contributors, ODbL. Hole lines and green shapes from the Overpass extract 2026-12-01T02:04:36Z.",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "inPackageProvenance": {
+        "value": false,
+        "sourceRefs": [
+          "src-repo-course",
+          "src-repo-fixture",
+          "src-audit"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "Research recommendation R3: the fixture credits OSM, but the shipped package provenance does not list an OSM entry."
+      },
+      "evidenceQuality": {
+        "value": "Repo fixture only. The extract was not re-pulled on 2026-12-04.",
+        "sourceRefs": [
+          "src-repo-fixture"
+        ],
+        "verificationStatus": "primary_source_checked"
+      },
+      "packageObservations": {
+        "value": {
+          "independentHoldOutsByHole": [
+            {
+              "hole": 1,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 2,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 3,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 4,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 5,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 6,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 7,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 8,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 9,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 10,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 11,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 12,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 13,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 14,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 15,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 16,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 17,
+              "independentHoldOuts": 0
+            },
+            {
+              "hole": 18,
+              "independentHoldOuts": 0
+            }
+          ],
+          "tacticalView": false,
+          "cinematicOnly": true
+        },
+        "sourceRefs": [
+          "src-repo-holes",
+          "src-repo-validation"
+        ],
+        "verificationStatus": "primary_source_checked",
+        "notes": "0 independent hold-out points on all 18 holes. A tactical view is not shipped (cinematic illustration only), so A03 is not yet required for a metric overlay claim."
+      }
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "naip-license-label",
+      "topic": "NAIP licence label",
+      "description": "USDA/data.gov lists NAIP under the U.S. public-domain label with access constraints none. The Planetary Computer STAC collection license field reads proprietary.",
+      "values": [
+        {
+          "value": "USDA/data.gov: U.S. public-domain label; access constraints none",
+          "sourceRefs": [
+            "src-naip-datagov"
+          ],
+          "verificationStatus": "primary_source_checked"
+        },
+        {
+          "value": "Planetary Computer STAC collection license field: proprietary",
+          "sourceRefs": [
+            "src-naip-stac"
+          ],
+          "verificationStatus": "primary_source_checked"
+        }
+      ],
+      "sourceRefs": [
+        "src-naip-datagov",
+        "src-naip-stac"
+      ],
+      "verificationStatus": "conflicting",
+      "notes": "Both labels were fetched on 2026-12-04. Planetary Computer terms of use were not fetched. For counsel; not a legal determination."
+    }
+  ],
+  "missing": [
+    {
+      "id": "official-ratings",
+      "what": "Official USGA/NCRDB (or WA Golf) course rating and slope for Auburn tees",
+      "whyItMatters": "The shipped package and fixture record tee yardages and roles but no rating or slope. Ratings were not checked against the NCRDB.",
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-fixture",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "3dep-product",
+      "what": "Which 3DEP product and resolution produced the packaged elevationFt values",
+      "whyItMatters": "Fixture text says USGS 3DEP bare earth only. The King County 2021 QL1 1 m DEM is available at this location but is not recorded as the source.",
+      "sourceRefs": [
+        "src-repo-fixture",
+        "src-repo-holes",
+        "src-usgs-tnm",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "package-osm-3dep-provenance",
+      "what": "OSM and USGS 3DEP entries on the shipped package provenance list",
+      "whyItMatters": "The fixture credits both, and elevations and OSM geometry are used, but courses/auburn/course.json provenance omits them (audit R3).",
+      "sourceRefs": [
+        "src-repo-course",
+        "src-repo-fixture",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "independent-holdouts",
+      "what": "Independent geographic hold-out points",
+      "whyItMatters": "0 independent hold-outs on all 18 holes. Not yet required for a cinematic-only plate, but needed before a metric overlay is claimed.",
+      "sourceRefs": [
+        "src-repo-holes",
+        "src-repo-validation"
+      ]
+    },
+    {
+      "id": "naip-acquired-file",
+      "what": "A hashed local copy of the NAIP 2023-10-07 0.6 m scene",
+      "whyItMatters": "STAC identity is known; the file has not been acquired, so no field can be marked acquired_and_validated.",
+      "sourceRefs": [
+        "src-naip-stac",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "scorecard-commercial-rights",
+      "what": "Written permission to use the club name, marks, and scorecard data commercially",
+      "whyItMatters": "Package commercialUse is pending. No licence grant was found on the club site.",
+      "sourceRefs": [
+        "src-repo-course",
+        "src-auburn-scorecard-page",
+        "src-audit"
+      ]
+    },
+    {
+      "id": "missing-masters-backup",
+      "what": "Off-box backup of the acquired masters under /workspace/coopr-masters (box persistent disk only). Decision for Mike.",
+      "sourceRefs": [
+        "src-acq-naip-2023",
+        "src-acq-dem1m-x55y525",
+        "src-acq-dem1m-x56y525"
+      ]
+    }
+  ]
+}

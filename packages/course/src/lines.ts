@@ -164,11 +164,11 @@ function hazardName(row: PlayHazard | undefined): string | null {
   return `${row.kind} ${row.side}`;
 }
 
-function playsLike<Tee extends string>(yards: number, hole: LineHole<Tee>, headwindMph: number | null, temperatureF: number | null): number | null {
+function playsLike(yards: number, elevationFeet: number | null, headwindMph: number | null, temperatureF: number | null): number | null {
   const played = estimatedPlaysLike({
     rawYards: yards,
     headwindMph,
-    elevationFeet: hole.elevationFt,
+    elevationFeet,
     temperatureF,
   });
   return played.yards;
@@ -196,7 +196,7 @@ export function buildPlayLines<Tee extends string>(
       reason: `Short of the ${first.kind} ${first.side}.`,
       carryYards: Math.round(first.reach),
       carryLabel: 'Estimated',
-      playsLikeYards: playsLike(first.reach, hole, input.headwindMph, input.temperatureF),
+      playsLikeYards: playsLike(first.reach, null, input.headwindMph, input.temperatureF),
       hazard: hazardName(first),
     });
   }
@@ -207,7 +207,7 @@ export function buildPlayLines<Tee extends string>(
     reason: balancedTarget,
     carryYards: center,
     carryLabel: 'Card',
-    playsLikeYards: playsLike(center, hole, input.headwindMph, input.temperatureF),
+    playsLikeYards: playsLike(center, hole.elevationFt, input.headwindMph, input.temperatureF),
     hazard: null,
   });
   if (first && first.carry < center) {
@@ -218,7 +218,7 @@ export function buildPlayLines<Tee extends string>(
       reason: `Carry the ${first.kind} ${first.side}.`,
       carryYards: Math.round(first.carry),
       carryLabel: 'Estimated',
-      playsLikeYards: playsLike(first.carry, hole, input.headwindMph, input.temperatureF),
+      playsLikeYards: playsLike(first.carry, null, input.headwindMph, input.temperatureF),
       hazard: hazardName(first),
     });
   }

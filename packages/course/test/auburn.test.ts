@@ -86,7 +86,7 @@ describe('Auburn 2022 card', () => {
     });
     expect(played.label).toBe('Estimated');
     expect(played.missing).toEqual([]);
-    expect(played.yards).toBe(345.1);
+    expect(played.yards).toBeCloseTo(345.1, 10);
     const hole15 = auburnCourse.holes[14]!;
     const helping = windOnHole({ windFromDeg: 180, windMph: 14, bearingDeg: hole15.bearingDeg });
     const downwind = estimatedPlaysLike({
