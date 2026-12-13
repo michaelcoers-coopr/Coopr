@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors } from '@coopr/tokens';
+import { colors, touch } from '@coopr/tokens';
 import { loadHighCedarsPilot } from '@coopr/course';
 import { useLocalStore } from '../src/local-store';
 import { Card, Muted, Screen, Title } from '../src/ui';
@@ -47,15 +47,15 @@ export default function PlanScreen() {
 
 const styles = StyleSheet.create({
   hole: { color: colors.navy, fontSize: 22, fontWeight: '800' },
-  row: { flexDirection: 'row', gap: 8 },
-  half: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  half: { flexBasis: 136, flexGrow: 1, minWidth: 0 },
   input: {
     color: colors.navy,
     backgroundColor: colors.white,
     borderColor: colors.navy,
     borderWidth: 2,
     borderRadius: 14,
-    minHeight: 56,
+    minHeight: touch,
     paddingHorizontal: 12,
     fontSize: 18,
   },

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors } from '@coopr/tokens';
+import { colors, touch } from '@coopr/tokens';
 import { wedgeCarry, WEDGE_LENGTHS, type WedgeLength } from '@coopr/engine';
 import { useLocalStore } from '../src/local-store';
 import { Card, Muted, Screen, Title } from '../src/ui';
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     borderColor: colors.navy,
     borderWidth: 2,
     borderRadius: 14,
-    minHeight: 52,
+    minHeight: touch,
     paddingHorizontal: 12,
     fontSize: 18,
   },
