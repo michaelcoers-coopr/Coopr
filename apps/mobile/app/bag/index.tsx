@@ -45,6 +45,7 @@ export default function BagScreen() {
           router.push('/bag/add');
         }}
       />
+      <ScanButton label="TrackMan & distances" tone="ghost" onPress={() => router.push('/bag/distances')} />
       <YourNumbers fit={bag.fit} onSave={bag.saveFit} />
       {saved.length ? (
         <View style={styles.block}>
@@ -81,11 +82,14 @@ export default function BagScreen() {
               fitAck: club.fitAck,
               note: null,
             };
+            const simulator = profiles.filter(p => p.clubId === club.id && p.environment === 'simulator' && !p.blended && !p.reported);
+            const measured = simulator.find(p => p.metric === 'carry' && p.swingMode === 'stock') ?? simulator.find(p => p.metric === 'carry') ?? simulator[0];
             const result = verdict(toFitClub(club), userProfile, userBag, userPicked);
             return (
               <ClubRow
                 key={club.id}
                 club={shown}
+                reading={measured ? `Sim ${measured.metric} · ${formatDistance(measured.stockYards, unit)} · ${measured.sampleSize} shots` : undefined}
                 verdictLabel={VERDICT_LABEL[result.verdict]}
                 onOpen={() => {
                   bag.openSaved(club.id);
@@ -239,11 +243,13 @@ function GapPanel({
 function ClubRow({
   club,
   verdictLabel,
+  reading,
   onOpen,
   onDetails,
 }: {
   club: ShownClub;
   verdictLabel: string;
+  reading?: string;
   onOpen: () => void;
   onDetails?: () => void;
 }) {
@@ -255,7 +261,8 @@ function ClubRow({
         <View style={styles.clubText}>
           {club.sample ? <SampleChip /> : null}
           <Numeral size={28}>{club.slot}</Numeral>
-          <Text style={styles.clubName}>{name || 'Name not set'}</Text>
+          {name !== club.slot && <Text style={styles.clubName}>{name || 'Name not set'}</Text>}
+          {reading && <Text style={styles.clubName}>{reading}</Text>}
           <Text style={styles.clubMeta}>{club.loft == null ? 'Loft not set' : `${club.loft}°`}</Text>
           <Text style={styles.clubMeta}>{verdictLabel}</Text>
           {!club.inPlay ? <Text style={styles.clubMeta}>Out of play</Text> : null}

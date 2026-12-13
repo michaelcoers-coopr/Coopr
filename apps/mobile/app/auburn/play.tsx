@@ -9,11 +9,9 @@ import {
   type PlayLineId,
   auburnCourse,
   buildPlayLines,
-  clubCall,
   distancesForTee,
   estimatedPlaysLike,
   hazardLine,
-  hazardsForTee,
   notesFor,
   playTitle,
   caddieSummary,
@@ -37,7 +35,6 @@ import { readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
 import { roundRecap, toParLabel } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
-import { TerrainEntry } from '../../src/terrain/entry';
 import { shouldArchiveRound } from '../../src/round-bridge';
 import { useTalkCaddie } from '../../src/talk-overlay';
 import { useDisplayFace } from '../../src/design/display-font';
@@ -130,7 +127,6 @@ export default function AuburnPlay() {
   });
   const caddie = presentCaddie(playLines, { par: hole.par, lineYards: hole.lineYd, greenYards: distances.center });
   const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
-  const calledClub = clubCall(distances.center, hazardsForTee(hole, tee));
   const scored = strokes.filter((value) => value != null).length;
   const toPar = auburnCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
 
@@ -208,7 +204,6 @@ export default function AuburnPlay() {
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
       <HoleShell
-        terrain={<TerrainEntry courseId="auburn" hole={hole.hole} roundKey={roundId.current} mode={rules.mode} />}
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
         background={rules.mode === 'practice' ? <HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
@@ -222,6 +217,7 @@ export default function AuburnPlay() {
         playsLike={checked.decision.adjustedYards}
         weatherLabel={weatherLabel}
         onWeather={onWeather}
+        canEnterDistance={rules.mode === 'practice'}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
         onPolicy={rules.open}

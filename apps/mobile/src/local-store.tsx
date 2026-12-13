@@ -1,3 +1,4 @@
+import { reviewSimulator } from './simulator-review';
 import { stricterAdvicePolicy, type RoundAdvicePolicy } from '@coopr/engine';
 import { nextRoundRevision, type RoundIdentity } from './round-revision';
 import type { SharedRound } from './round-bridge';
@@ -6,7 +7,7 @@ import { PERSONALITY_LABELS, type CaddiePersonality, type EnvironmentName } from
 import {
   buildProfiles,
   confirmedPhotoImport,
-  parseSimulatorCsv,
+  type ImportedSimShot,
   rememberDebrief,
   reportedDistanceProfile,
   scoreRound,
@@ -165,7 +166,8 @@ interface LocalStore {
   addClub: (label: string) => void;
   shots: LocalShot[];
   addShot: (shot: Omit<LocalShot, 'id' | 'origin' | 'sourceApp' | 'capturedOn'> & Partial<Pick<LocalShot, 'origin' | 'sourceApp' | 'capturedOn'>>) => void;
-  importCsv: (text: string) => string;
+  recordCarry: (name: string, carry: number) => string | null;
+  saveSimulator: (rows: ImportedSimShot[], stock: boolean, source: 'history' | 'manual' | 'csv') => number;
   reportedAverages: ReportedAverage[];
   photoScorecards: PhotoScorecard[];
   keptPhotos: KeptPhoto[];
@@ -570,33 +572,36 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
             capturedOn: shot.capturedOn ?? null,
           },
         ]),
-      importCsv: (text) => {
-        const result = parseSimulatorCsv(text);
-        if (result.error) return result.error;
-        setShots((current) => [
-          ...current,
-          ...result.shots.map((shot, index) => ({
-            id: `csv-${current.length + index + 1}`,
-            clubId: shot.clubLabel,
-            clubLabel: shot.clubLabel,
-            environment: shot.environment,
-            swingMode: shot.swingMode,
-            carry: shot.carry,
-            total: shot.total,
-            lateralMiss: shot.lateralMiss,
-            origin: 'csv' as const,
-            sourceApp: null,
-            capturedOn: null,
-          })),
-        ]);
-        const nextClubs = result.shots.reduce(
-          (next, shot) => placeClub(next, { id: shot.clubLabel, label: shot.clubLabel, slot: 'in_play', note: 'CSV import on this device' }),
-          clubs,
-        );
-        setClubs(nextClubs);
-        writePlayerBag(nextClubs);
-        const imported = `${result.shots.length} shot${result.shots.length === 1 ? '' : 's'} imported.`;
-        return [imported, ...result.warnings].join(' ');
+      recordCarry: (name, carry) => {
+        if (!name.trim() || name.length > 80 || /^[=+@-]|[\x00-\x1f]/.test(name) || !Number.isFinite(carry) || carry <= 0 || carry > 500)
+          return 'Check your club name and carry.';
+        const review = reviewSimulator([{clubLabel:name,carry,total:null,lateralMiss:'none',environment:'simulator',swingMode:'unknown',note:''}], clubs, []);
+        const shot = review.shots[0];
+        if (!shot || review.error) return review.error ?? 'Check the club name.';
+        if (review.groups[0]?.club.slot !== 'in_play') return 'Put this club in play in Bag first.';
+        setShots(current => {
+          let n = current.length;
+          const ids = new Set(current.map(s => s.id));
+          while (ids.has('practice-' + n)) n++;
+          return [...current, {...shot, id:'practice-' + n, environment:'course', swingMode:'stock', origin:'manual', sourceApp:null}];
+        });
+        if (review.clubs.length !== clubs.length) {
+          setClubs(review.clubs);
+          writePlayerBag(review.clubs);
+        }
+        return null;
+      },
+      saveSimulator: (rows, stock, source) => {
+        const review = reviewSimulator(rows, clubs, shots);
+        if (review.error || !review.shots.length) return 0;
+        setShots(current => [...current, ...review.shots.map(s => ({
+          ...s, swingMode: stock ? 'stock' : source === 'history' ? 'starter' : 'unknown',
+          origin: source === 'manual' ? 'manual' as const : 'csv' as const,
+          sourceApp: source === 'history' ? 'TrackMan transcription' : source === 'manual' ? null : 'Simulator',
+        }))]);
+        setClubs(review.clubs);
+        writePlayerBag(review.clubs);
+        return review.shots.length;
       },
       reportedAverages,
       photoScorecards,

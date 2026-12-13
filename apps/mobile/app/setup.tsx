@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
 import { colors } from '@coopr/tokens';
@@ -5,9 +6,7 @@ import { useLocalStore } from '../src/local-store';
 import { Button, Card, Muted, Screen, Title } from '../src/ui';
 
 export default function SetupScreen() {
-  const { clubs, bagNote, bagStatus, bagMessage, moveClub, founderTools, addClub, importCsv } = useLocalStore();
-  const [csv, setCsv] = useState('Club,Carry,Total\n');
-  const [importNote, setImportNote] = useState('Paste a TrackMan TPS CSV, or Club, Carry, Total. Blank cells stay unknown.');
+  const { clubs, bagNote, bagStatus, bagMessage, moveClub, founderTools, addClub } = useLocalStore();
   const [clubName, setClubName] = useState('');
   const inPlay = clubs.filter((club) => club.slot === 'in_play');
   const testing = clubs.filter((club) => club.slot === 'testing');
@@ -15,30 +14,14 @@ export default function SetupScreen() {
   return (
     <Screen>
       <Title>Setup</Title>
-      <Muted>Imports and the provisional bag stay here. The bag screen is the fourteen clubs.</Muted>
+      <Muted>Choose up to 14 clubs for play. Other clubs stay available for testing.</Muted>
       {inPlay.length === 0 ? <Muted>No clubs yet. Add a name below, or import a CSV. This build does not include a sample bag.</Muted> : null}
       {founderTools && bagNote ? (
         <Card>
           <Muted>{`In play is ${bagStatus ?? 'unspecified'}. ${bagNote}`}</Muted>
         </Card>
       ) : null}
-      <Card>
-        <Text style={styles.label}>Import a sim session</Text>
-        <TextInput
-          value={csv}
-          onChangeText={setCsv}
-          multiline
-          placeholder="Club,Carry,Total"
-          placeholderTextColor={colors.muted}
-          style={styles.csv}
-          accessibilityLabel="Simulator CSV"
-        />
-        <Button
-          label="Import CSV"
-          onPress={() => setImportNote(importCsv(csv))}
-        />
-        <Muted>{importNote}</Muted>
-      </Card>
+      <Button label="TrackMan & distances" onPress={() => router.push('/bag/distances')} />
       <Card>
         <Text style={styles.label}>Add a club</Text>
         <TextInput value={clubName} onChangeText={setClubName} placeholder="Club name" placeholderTextColor={colors.muted} style={styles.input} />

@@ -24,6 +24,7 @@ export interface HoleShellProps {
   playsLike: number | null;
   weatherLabel: string;
   onWeather?: () => void;
+  canEnterDistance?: boolean;
   caddieLine: string;
   caddieReason?: string;
   strategy?: ReactNode;
@@ -194,7 +195,7 @@ export function HoleShell(props: HoleShellProps) {
               <Text style={styles.kicker}>COOPR CADDIE</Text>
               <Text style={styles.caddieLine} numberOfLines={2}>{props.caddieLine}</Text>
               {props.caddieReason ? <Text style={styles.more} numberOfLines={2}>{props.caddieReason}</Text> : null}
-              <Text style={styles.more}>Tap for available strategy</Text>
+              <Text style={styles.more}>{props.canEnterDistance ? 'Tap to enter yards or see club advice' : 'View details'}</Text>
             </View>
             <Text style={styles.chevron}>›</Text>
           </Frost>
@@ -237,8 +238,8 @@ export function HoleShell(props: HoleShellProps) {
         <HoleDialog onClose={() => setStrategyOpen(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>Strategy</Text>
-            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.sheetBody}>{props.strategy}</ScrollView>
+            <Text style={styles.sheetTitle}>{props.canEnterDistance ? 'Club advice' : 'Round details'}</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flexShrink: 1 }} contentContainerStyle={styles.sheetBody}>{props.strategy}</ScrollView>
             {props.onAsk ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={() => { setStrategyOpen(false); props.onAsk?.(); }} style={styles.close}>
                 <Text style={styles.dockText}>Ask</Text>

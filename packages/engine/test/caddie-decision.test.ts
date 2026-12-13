@@ -23,8 +23,13 @@ function request(n = 8): CaddieDecisionInput {
 }
 
 describe('measured evidence decision', () => {
-  it('uses five preliminary and eight firm comparable shots, without treating aggregates as shots', () => {
-    expect(buildCaddieDecision(request(4)).clubId).toBeNull();
+  it('starts at one shot and needs eight for firm advice, without treating aggregates as shots', () => {
+    for (const n of [1,2,3,4]) {
+      expect(buildCaddieDecision(request(n))).toMatchObject({clubId:'7i',status:'preliminary',sampleCount:n,observedBand:null});
+    }
+    expect(buildCaddieDecision({...request(),profiles:[profile(10,{swingMode:'starter'})]}).status).toBe('preliminary');
+    expect(buildCaddieDecision({...request(1),candidateClubIds:[]}).clubId).toBeNull();
+    expect(buildCaddieDecision({...request(1),distance:distance(150,'hazard')}).clubId).toBeNull();
     expect(buildCaddieDecision(request(5)).status).toBe('preliminary');
     expect(buildCaddieDecision(request(8)).status).toBe('recommend');
     const reported = reportedDistanceProfile({ clubLabel: '7 iron', metric: 'carry', yards: 155, sampleSize: 100, environment: 'range', sourceApp: 'Example' });
@@ -66,6 +71,7 @@ describe('measured evidence decision', () => {
     expect(supported.reason).toBe('Measured sample supports this carry; not guaranteed.');
     expect(supported.evidence.join(' ')).toMatch(/not a success probability/);
     for (const patch of [
+      {profiles:[profile(20,{swingMode:'starter'})],forcedCarry:{...base.forcedCarry,swingMode:'starter'}},
       { profiles: [profile(13)] }, { profiles: [profile(14, { yards: 155 })] },
       { profiles: [profile(14, { metric: 'total' })] },
       { forcedCarry: { ...base.forcedCarry, geometryVerified: false } },
