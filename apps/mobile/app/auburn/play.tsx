@@ -1,7 +1,7 @@
 import { useRoundPolicy } from '../../src/round-policy';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -27,7 +27,7 @@ import { colors, font, type as typeScale } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
 import { deviceSaveFailed, retryDeviceSave } from '../../src/device-store';
 import { finishPersonalRound, useRoundSaveFailed } from '../../src/personal-round-save';
-import { readAuburnWeather, type CourseWeather } from '../../src/auburn-weather';
+import { useCourseWeather } from '../../src/use-course-weather';
 import { HolePicture } from '../../src/imagery/picture';
 import { resolveHoleImagery } from '../../src/imagery/resolve';
 import { ViewSelector } from '../../src/imagery/selector';
@@ -61,7 +61,7 @@ export default function AuburnPlay() {
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
-  const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
+  const { sky, weatherLabel, onWeather } = useCourseWeather(auburnCourse);
   const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
@@ -81,13 +81,6 @@ export default function AuburnPlay() {
 
   useEffect(() => {
     setReady(true);
-    let cancelled = false;
-    void readAuburnWeather().then((next) => {
-      if (!cancelled) setSky(next);
-    });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   useEffect(() => {
@@ -227,8 +220,8 @@ export default function AuburnPlay() {
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}
         playsLike={checked.decision.adjustedYards}
-        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable'}
-        onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
+        weatherLabel={weatherLabel}
+        onWeather={onWeather}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
         onPolicy={rules.open}

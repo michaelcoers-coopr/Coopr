@@ -2,7 +2,7 @@ import { useRoundPolicy } from '../../src/round-policy';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { nextRoundRevision } from '../../src/round-revision';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -21,7 +21,7 @@ import { colors, font, type as typeScale } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
 import { deviceSaveFailed, retryDeviceSave } from '../../src/device-store';
 import { finishHighCedarsRound, useRoundSaveFailed } from '../../src/personal-round-save';
-import { readCourseWeather, type CourseWeather } from '../../src/auburn-weather';
+import { useCourseWeather } from '../../src/use-course-weather';
 import { readHighCedarsOpen, saveHighCedarsOpen } from '../../src/cedars-round';
 import { HolePicture } from '../../src/imagery/picture';
 import { resolveHoleImagery } from '../../src/imagery/resolve';
@@ -58,7 +58,7 @@ export default function CedarsPlay() {
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [revision, setRevision] = useState<ScoreMark | null>(null);
-  const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
+  const { sky, weatherLabel, onWeather } = useCourseWeather(highCedarsCourse);
   const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
@@ -82,13 +82,6 @@ export default function CedarsPlay() {
     const missingPolicy = saved?.id === open?.id && saved?.advicePolicy != null && JSON.stringify(saved.advicePolicy) !== JSON.stringify(open?.advicePolicy);
     if (saved && (!open || (saved.revision ?? 0) > (open.revision ?? 0) || missingStats || missingPolicy)) saveHighCedarsOpen(saved);
     setReady(true);
-    let cancelled = false;
-    void readCourseWeather(highCedarsCourse.latitude, highCedarsCourse.longitude).then((next) => {
-      if (!cancelled) setSky(next);
-    });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   const holesRef = useRef(store.holes);
@@ -256,8 +249,8 @@ export default function CedarsPlay() {
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}
         playsLike={checked.decision.adjustedYards}
-        weatherLabel={sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable'}
-        onWeather={sky.available ? () => void Linking.openURL(sky.attribution.legalUrl) : undefined}
+        weatherLabel={weatherLabel}
+        onWeather={onWeather}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
         onPolicy={rules.open}

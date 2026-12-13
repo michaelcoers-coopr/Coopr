@@ -154,7 +154,9 @@ export function HoleShell(props: HoleShellProps) {
             <Text style={styles.chipText}>{`Hole ${props.revision?.hole}`}</Text>
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Apple Weather" onPress={props.onWeather} style={styles.chip}>
+        <Pressable accessibilityRole={props.onWeather ? 'button' : 'text'}
+          accessibilityLabel={`Apple Weather, ${props.weatherLabel}`} disabled={!props.onWeather}
+          onPress={props.onWeather} style={styles.chip}>
           <Text style={styles.chipKicker}>Weather</Text>
           <Text style={styles.chipText} numberOfLines={1}>{props.weatherLabel}</Text>
         </Pressable>
