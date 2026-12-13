@@ -76,6 +76,7 @@ import {
 import { recapPreview, shareFailure } from '../src/games/recap-preview';
 import { RecapCard } from '../src/games/recap-card';
 import { downloadPng } from '../src/games/recap-bitmap';
+import { clearExpiredRecaps, shareRecapImage } from '../src/games/share-image';
 import { captureRecap } from '../src/games/recap-shot';
 import { finishOpenFoursome, readFoursomeHistory, readOpenFoursome, writeOpenFoursome } from '../src/games/store';
 import type { FoursomeSave } from '@coopr/games';
@@ -151,6 +152,7 @@ export default function GamesScreen() {
   const [showHandicaps, setShowHandicaps] = useState(false);
   const [stripOpen, setStripOpen] = useState(false);
   useEffect(() => {
+    if (Platform.OS !== 'web') void clearExpiredRecaps().catch(() => setShareStatus('Could not clear temporary recap images.'));
     void import('../src/speech/recognize').then(({ deviceSpeechAvailable }) => deviceSpeechAvailable().then(setMic));
   }, []);
   const active = report ?? save;
@@ -325,25 +327,13 @@ export default function GamesScreen() {
       }
       const bytes = await captureRecap(recapRef);
       if (!bytes?.length) throw new Error('Empty image');
-      if (downloadPng(bytes, 'coopr-recap.png')) {
+      if (Platform.OS === 'web') {
+        if (!downloadPng(bytes, 'coopr-recap.png')) throw new Error('Download unavailable');
         setShareStatus('Image download requested.');
         return;
       }
-      // React Native supports sharing a local image URL only on iOS.
-      if (Platform.OS !== 'ios') throw new Error('Image sharing unavailable');
-      const fileSystem = await import('expo-file-system/legacy');
-      if (!fileSystem.cacheDirectory) throw new Error('No temporary storage');
-      let binary = '';
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      const path = `${fileSystem.cacheDirectory}coopr-recap-${Date.now()}.png`;
-      try {
-        await fileSystem.writeAsStringAsync(path, btoa(binary), { encoding: fileSystem.EncodingType.Base64 });
-        const result = await Share.share({ url: path });
-        if (result?.action === Share.dismissedAction) setShareStatus('Sharing canceled.');
-      } finally {
-        await fileSystem.deleteAsync(path, { idempotent: true }).catch(() =>
-          setShareStatus('Could not clear the temporary recap image.'));
-      }
+      if (Platform.OS !== 'ios' && Platform.OS !== 'android') throw new Error('Unsupported platform');
+      await shareRecapImage(bytes, Platform.OS);
     } catch (error) {
       setShareStatus(shareFailure(error, image));
     } finally {
@@ -884,11 +874,10 @@ export default function GamesScreen() {
               accessibilityLabel="Recap card"
             />
             <Text style={styles.copy}>{FOOTER}</Text>
-            {Platform.OS === 'web' || Platform.OS === 'ios' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Save image" disabled={sharing} onPress={() => void share(true)} style={styles.go}>
-                <Text style={[styles.goText, { fontFamily: display }]}>SAVE IMAGE</Text>
-              </Pressable>
-            ) : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={Platform.OS === 'web' ? 'Save image' : 'Share image'}
+              disabled={sharing} onPress={() => void share(true)} style={styles.go}>
+              <Text style={[styles.goText, { fontFamily: display }]}>{Platform.OS === 'web' ? 'SAVE IMAGE' : 'SHARE IMAGE'}</Text>
+            </Pressable>
             <Text style={styles.label}>Text preview</Text>
             <Text selectable style={styles.copy}>{preview.text}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Share recap" disabled={sharing} onPress={() => void share(false)} style={[styles.chip, styles.recapControl]}>

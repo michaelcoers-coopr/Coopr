@@ -9,8 +9,8 @@ import { Button, Muted, Title } from '../src/ui';
 
 const fields = [
   { key: 'name', label: 'Name', hint: `Your entry, up to ${NAME_LIMIT} characters.`, keyboard: 'default' },
-  // iOS decimal-pad lacks a minus key.
-  { key: 'handicap', label: 'Handicap', hint: handicapHint, keyboard: Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'decimal-pad' },
+  // Keep a minus sign available even on numeric keyboards that omit it.
+  { key: 'handicap', label: 'Handicap', hint: handicapHint, keyboard: Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default' },
   { key: 'driverSpeed', label: 'Driver speed', hint: speedHint, keyboard: 'decimal-pad' },
 ] as const;
 

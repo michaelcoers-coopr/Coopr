@@ -668,7 +668,8 @@ describe('foursome QA', () => {
     expect(screen).toContain('accessibilityLabel="Takes the day"');
     expect(screen).toContain('accessibilityLabel="Head to head"');
     expect(screen).toContain('accessibilityLabel="Zero-sum check"');
-    expect(screen).toContain('accessibilityLabel="Save image"');
+    expect(screen).toContain("Platform.OS === 'web' ? 'Save image' : 'Share image'");
+    expect(screen).toContain('await shareRecapImage(bytes, Platform.OS)');
     expect(screen).toContain('accessibilityLabel="Show BB nets"');
     expect(screen).toContain('accessibilityLabel="Show handicaps"');
     expect(screen).toContain('accessibilityLabel="Read-back"');
