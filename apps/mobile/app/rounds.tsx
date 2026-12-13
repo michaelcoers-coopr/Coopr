@@ -28,7 +28,7 @@ export default function RoundsScreen() {
     <View style={styles.screen}>
     <Screen>
       <Stack.Screen options={{ title: 'Rounds', headerShown: false }} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}>
         <Text style={styles.backText}>Back</Text>
       </Pressable>
       <Title>Rounds</Title>
