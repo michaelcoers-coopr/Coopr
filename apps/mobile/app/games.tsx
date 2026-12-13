@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayLine, fmt, gamesForCount, seasonTable, wolfOnHole, type GameKind } from '@coopr/games';
 import { colors, font, play, signal } from '@coopr/tokens';
@@ -49,7 +49,6 @@ import {
   rivalryPick,
   stablefordLine,
   wolfPointsTable,
-  recapFor,
   resumeHole,
   rivalryHero,
   rosterLine,
@@ -74,6 +73,7 @@ import {
   type Sides,
   type StakeDraft,
 } from '../src/games/present';
+import { recapPreview, shareFailure } from '../src/games/recap-preview';
 import { RecapCard } from '../src/games/recap-card';
 import { downloadPng } from '../src/games/recap-bitmap';
 import { captureRecap } from '../src/games/recap-shot';
@@ -114,6 +114,10 @@ export default function GamesScreen() {
   const [step, setStep] = useState<'setup' | 'play' | 'results'>(() => (readOpenFoursome() ? 'play' : 'setup'));
   const [save, setSave] = useState<FoursomeSave | null>(() => readOpenFoursome());
   const [report, setReport] = useState<FoursomeSave | null>(null);
+  const [includeNames, setIncludeNames] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
+  const preview = useMemo(() => report ? recapPreview(report, includeNames) : null, [report, includeNames]);
   const [players, setPlayers] = useState<SetupPlayer[]>(freshPlayers);
   const [ownerId, setOwnerId] = useState('');
   const [kinds, setKinds] = useState<GameKind[]>(['stableford']);
@@ -309,21 +313,41 @@ export default function GamesScreen() {
     setHeard({ transcript: text, readback: applied.readback ?? 'This hole.', question: applied.question });
   };
 
-  const saveImage = async () => {
-    if (!report || !score) return;
+  const share = async (image: boolean) => {
+    if (!preview || sharing) return;
+    setSharing(true);
+    setShareStatus('');
     try {
+      if (!image) {
+        const result = await Share.share({ message: preview.text });
+        if (result?.action === Share.dismissedAction) setShareStatus('Sharing canceled.');
+        return;
+      }
       const bytes = await captureRecap(recapRef);
-      if (!bytes) return;
-      if (downloadPng(bytes, 'coopr-recap.png')) return;
+      if (!bytes?.length) throw new Error('Empty image');
+      if (downloadPng(bytes, 'coopr-recap.png')) {
+        setShareStatus('Image download requested.');
+        return;
+      }
+      // React Native supports sharing a local image URL only on iOS.
+      if (Platform.OS !== 'ios') throw new Error('Image sharing unavailable');
       const fileSystem = await import('expo-file-system/legacy');
-      if (!fileSystem.cacheDirectory) return;
+      if (!fileSystem.cacheDirectory) throw new Error('No temporary storage');
       let binary = '';
       for (const byte of bytes) binary += String.fromCharCode(byte);
-      const path = `${fileSystem.cacheDirectory}coopr-recap.png`;
-      await fileSystem.writeAsStringAsync(path, btoa(binary), { encoding: fileSystem.EncodingType.Base64 });
-      await Share.share({ url: path, message: recapFor(report) });
-    } catch {
-      // Capture, download, or the share sheet failed.
+      const path = `${fileSystem.cacheDirectory}coopr-recap-${Date.now()}.png`;
+      try {
+        await fileSystem.writeAsStringAsync(path, btoa(binary), { encoding: fileSystem.EncodingType.Base64 });
+        const result = await Share.share({ url: path });
+        if (result?.action === Share.dismissedAction) setShareStatus('Sharing canceled.');
+      } finally {
+        await fileSystem.deleteAsync(path, { idempotent: true }).catch(() =>
+          setShareStatus('Could not clear the temporary recap image.'));
+      }
+    } catch (error) {
+      setShareStatus(shareFailure(error, image));
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -334,15 +358,6 @@ export default function GamesScreen() {
     setSave(null);
     setAskFinish(false);
     setStep('results');
-  };
-
-  const share = async () => {
-    if (!report) return;
-    try {
-      await Share.share({ message: recapFor(report) });
-    } catch {
-      // The sheet was dismissed, or this browser has no share sheet.
-    }
   };
 
   const playedCount = save ? holesPlayed(save) : 0;
@@ -794,7 +809,7 @@ export default function GamesScreen() {
             )}
           </View>
         ) : null}
-        {step === 'results' && report && score ? (
+        {step === 'results' && report && score && preview ? (
           <View style={styles.stack}>
             <Text style={styles.disclosure}>{DISCLOSURE}</Text>
             {score.games.some((game) => game.nets) ? (
@@ -839,17 +854,29 @@ export default function GamesScreen() {
               <Text key={line.line} style={[styles.settle, { fontFamily: display, color: colors.white }]}>{line.line}</Text>
             ))}
             {score.settle.length === 0 && score.zeroSumOk ? <Text style={styles.copy}>Squared.</Text> : null}
+            <Text style={styles.label}>Recap preview</Text>
+            <Pressable accessibilityRole="switch" accessibilityLabel="Include player names" accessibilityState={{ checked: includeNames }}
+              disabled={sharing} onPress={() => { setShareStatus(''); setIncludeNames(value => !value); }}
+              style={[styles.chip, styles.recapControl, includeNames && styles.chipOn]}>
+              <Text style={styles.chipText}>Include player names · {includeNames ? 'On' : 'Off'}</Text>
+            </Pressable>
+            <Text style={styles.disclosure}>{includeNames
+              ? 'The image and text use player names.'
+              : 'The image and text use player numbers in roster order. Your saved round keeps the names.'}</Text>
+            <Text style={styles.label}>Image options</Text>
             <View style={styles.row}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Show BB nets" onPress={() => setShowNets((value) => !value)} style={[styles.chip, showNets && styles.chipOn]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Show BB nets" accessibilityState={{ selected: showNets }} disabled={sharing}
+                onPress={() => { setShareStatus(''); setShowNets(value => !value); }} style={[styles.chip, styles.recapControl, showNets && styles.chipOn]}>
                 <Text style={styles.chipText}>Show BB nets</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Show handicaps" onPress={() => setShowHandicaps((value) => !value)} style={[styles.chip, showHandicaps && styles.chipOn]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Show handicaps" accessibilityState={{ selected: showHandicaps }} disabled={sharing}
+                onPress={() => { setShareStatus(''); setShowHandicaps(value => !value); }} style={[styles.chip, styles.recapControl, showHandicaps && styles.chipOn]}>
                 <Text style={styles.chipText}>Show handicaps</Text>
               </Pressable>
             </View>
             <RecapCard
-              save={report}
-              score={score}
+              save={preview.save}
+              score={preview.score}
               showNets={showNets}
               showHandicaps={showHandicaps}
               display={display}
@@ -857,12 +884,17 @@ export default function GamesScreen() {
               accessibilityLabel="Recap card"
             />
             <Text style={styles.copy}>{FOOTER}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Save image" onPress={() => void saveImage()} style={styles.go}>
-              <Text style={[styles.goText, { fontFamily: display }]}>SAVE IMAGE</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Share recap" onPress={() => void share()} style={styles.chip}>
+            {Platform.OS === 'web' || Platform.OS === 'ios' ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Save image" disabled={sharing} onPress={() => void share(true)} style={styles.go}>
+                <Text style={[styles.goText, { fontFamily: display }]}>SAVE IMAGE</Text>
+              </Pressable>
+            ) : null}
+            <Text style={styles.label}>Text preview</Text>
+            <Text selectable style={styles.copy}>{preview.text}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share recap" disabled={sharing} onPress={() => void share(false)} style={[styles.chip, styles.recapControl]}>
               <Text style={styles.chipText}>SHARE RECAP</Text>
             </Pressable>
+            {shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.copy}>{shareStatus}</Text> : null}
             <OnThisPhone current={report} />
           </View>
         ) : null}
@@ -957,6 +989,7 @@ const styles = StyleSheet.create({
   label: { color: play.muted, fontFamily: font.family, fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
   input: { color: colors.white, fontFamily: font.family, fontSize: 17, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.2)', minHeight: 44 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  recapControl: { minHeight: 56, minWidth: 56 },
   chip: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go },
   confirmChip: { minWidth: 44, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go, alignItems: 'center', justifyContent: 'center' },
