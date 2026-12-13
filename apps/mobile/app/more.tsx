@@ -39,6 +39,7 @@ export default function MoreScreen() {
       <Button label="Privacy" tone="ghost" onPress={() => router.push('/privacy')} />
       <Button label="Game plan" tone="ghost" onPress={() => router.push('/plan')} />
       <Button label="Scorecard" tone="ghost" onPress={() => router.push('/scorecard')} />
+      <Button label="Swing review" onPress={() => router.push('/swing')} />
       <Button label="Analysis" tone="ghost" onPress={() => router.push('/analysis')} />
       <Button label="Debrief" tone="ghost" onPress={() => router.push('/debrief')} />
       <Button label="Bag" tone="ghost" onPress={() => router.push('/bag')} />

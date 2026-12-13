@@ -64,6 +64,9 @@ export default function AnalysisScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.backHit}>
           <Text style={styles.back}>Back</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Swing review" onPress={() => router.push('/swing')} style={styles.sampleToggle}>
+          <Text style={[styles.sampleToggleText, { color: LIME, letterSpacing: 0, fontSize: 15 }]}>Swing review</Text>
+        </Pressable>
         {sample ? (
           <Pressable
             accessibilityRole="button"
