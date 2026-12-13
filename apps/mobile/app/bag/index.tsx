@@ -49,10 +49,10 @@ export default function BagScreen() {
       {saved.length ? (
         <View style={styles.block}>
           <View style={styles.row}>
-            <Pressable accessibilityRole="button" accessibilityLabel="In play" onPress={() => setTab('in')} style={styles.link}>
+            <Pressable accessibilityRole="button" accessibilityLabel="In play" accessibilityState={{ selected: tab === 'in' }} onPress={() => setTab('in')} style={styles.link}>
               <Text style={styles.linkText}>{tab === 'in' ? 'IN PLAY' : 'In play'}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Out of play" onPress={() => setTab('out')} style={styles.link}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Out of play" accessibilityState={{ selected: tab === 'out' }} onPress={() => setTab('out')} style={styles.link}>
               <Text style={styles.linkText}>{tab === 'out' ? 'OUT OF PLAY' : 'Out of play'}</Text>
             </Pressable>
           </View>
@@ -249,22 +249,24 @@ function ClubRow({
 }) {
   const name = [club.brand, club.model].filter(Boolean).join(' ');
   return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={styles.club}>
-      <ClubPicture photoUri={club.photoUri} type={club.type} size={64} />
-      <View style={styles.clubText}>
-        {club.sample ? <SampleChip /> : null}
-        <Numeral size={28}>{club.slot}</Numeral>
-        <Text style={styles.clubName}>{name || 'Name not set'}</Text>
-        <Text style={styles.clubMeta}>{club.loft == null ? 'Loft not set' : `${club.loft}°`}</Text>
-        <Text style={styles.clubMeta}>{verdictLabel}</Text>
-        {!club.inPlay ? <Text style={styles.clubMeta}>Out of play</Text> : null}
-        {onDetails ? (
-          <Pressable accessibilityRole="button" onPress={onDetails}>
-            <Text style={styles.details}>Add details</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </Pressable>
+    <View>
+      <Pressable accessibilityRole="button" onPress={onOpen} style={styles.club}>
+        <ClubPicture photoUri={club.photoUri} type={club.type} size={64} />
+        <View style={styles.clubText}>
+          {club.sample ? <SampleChip /> : null}
+          <Numeral size={28}>{club.slot}</Numeral>
+          <Text style={styles.clubName}>{name || 'Name not set'}</Text>
+          <Text style={styles.clubMeta}>{club.loft == null ? 'Loft not set' : `${club.loft}°`}</Text>
+          <Text style={styles.clubMeta}>{verdictLabel}</Text>
+          {!club.inPlay ? <Text style={styles.clubMeta}>Out of play</Text> : null}
+        </View>
+      </Pressable>
+      {onDetails ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Add details for ${name || club.slot}`} onPress={onDetails} style={[styles.link, styles.details]}>
+          <Text style={styles.linkText}>Add details</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -272,8 +274,8 @@ const styles = StyleSheet.create({
   block: { gap: 10 },
   kicker: { color: scan.lime, fontWeight: '800', letterSpacing: 1.2, fontSize: 13 },
   heading: { color: scan.white, fontSize: 22, fontWeight: '800' },
-  row: { flexDirection: 'row', gap: 12 },
-  link: { minHeight: 44, justifyContent: 'center' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  link: { minWidth: 56, minHeight: 56, justifyContent: 'center' },
   linkText: { color: scan.white, fontWeight: '800', textDecorationLine: 'underline' },
   label: { color: scan.white, fontSize: 28, fontWeight: '800' },
   number: { color: scan.white, fontSize: 22, fontWeight: '800' },
@@ -284,5 +286,5 @@ const styles = StyleSheet.create({
   clubText: { flex: 1, gap: 2 },
   clubName: { color: scan.white, fontSize: 16, fontWeight: '700' },
   clubMeta: { color: scan.muted, fontSize: 14 },
-  details: { color: scan.white, fontWeight: '800', textDecorationLine: 'underline', minHeight: 44, paddingVertical: 10 },
+  details: { marginLeft: 76 },
 });
