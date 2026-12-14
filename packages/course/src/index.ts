@@ -27,3 +27,4 @@ export type { HighCedarsHole, HighCedarsTee } from './high-cedars-course';
 export type { HighCedarsPilot } from './high-cedars';
 export { featuresFromOverpass } from './osm';
 export { openCourseFromApi, openGolfApiProvider, yardageDiscrepancies } from './opengolfapi';
+export * from './shot-map';

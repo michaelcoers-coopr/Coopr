@@ -211,6 +211,7 @@ export default function AuburnPlay() {
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
+        plannerCourse={rules.mode === 'practice' ? 'auburn' : undefined}
         teeName={tee}
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}

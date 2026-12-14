@@ -1,3 +1,5 @@
+import { ShotPlanner } from './shot-planner';
+import type { CourseKey } from '@coopr/course';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -12,6 +14,7 @@ export type YardageSource = 'Card' | 'GPS' | 'Manual';
 
 export interface HoleShellProps {
   background: ReactNode;
+  plannerCourse?: CourseKey;
   /** View selector. Omitted when the hole has only one plate. */
   overlay?: ReactNode | ((top: number) => ReactNode);
   terrain?: ReactNode;
@@ -64,6 +67,10 @@ function buzz(kind: 'score' | 'undo' | 'next') {
 
 /** One hole screen. The picture fills the phone. Glass is one card. The dock is four solid buttons. */
 export function HoleShell(props: HoleShellProps) {
+  const scope = [props.plannerCourse, props.hole, props.teeName].join('/');
+  const [planning, setPlanning] = useState(false);
+  const [summary, setSummary] = useState('');
+  useEffect(() => { setPlanning(false); setSummary(''); }, [scope]);
   const display = useDisplayFace();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
@@ -131,6 +138,11 @@ export function HoleShell(props: HoleShellProps) {
       <View style={{ flex: 1, opacity: holeOpacity }} pointerEvents="none">
         {props.background}
       </View>
+      {props.plannerCourse && <>
+        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => setPlanning(true)} />
+        <ShotPlanner key={scope} course={props.plannerCourse} hole={props.hole} tee={props.teeName}
+          visible={planning} close={label => { setSummary(label); setPlanning(false); }} />
+      </>}
       <View style={[styles.topBar, { paddingTop: insets.top }]} onLayout={(event) => setTopHeight(event.nativeEvent.layout.height)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.brand}>
           <Text style={styles.brandText}>COOPR</Text>
@@ -168,6 +180,10 @@ export function HoleShell(props: HoleShellProps) {
         <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start', paddingTop: 8 }} pointerEvents="none">
           {props.credit ? <Text style={styles.credit} numberOfLines={1}>{props.credit}</Text> : null}
         </View>
+        {props.plannerCourse && <Pressable accessibilityRole="button" accessibilityLabel="Plan shot" onPress={() => setPlanning(true)}
+          style={{ minHeight: 44, backgroundColor: '#C3F65A', paddingHorizontal: 13, justifyContent: 'center', borderRadius: 15 }}>
+          <Text style={{ color: '#0B1F3A', fontWeight: '900' }}>{summary || '⊕  Plan shot'}</Text>
+        </Pressable>}
         {props.terrain}
       </View>
       <View style={[styles.yard, { bottom: bottomHeight + 8 }]} pointerEvents="none">

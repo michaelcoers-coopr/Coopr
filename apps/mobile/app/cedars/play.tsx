@@ -243,6 +243,7 @@ export default function CedarsPlay() {
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
+        plannerCourse={rules.mode === 'practice' ? 'high-cedars' : undefined}
         teeName={tee}
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}
