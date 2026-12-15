@@ -118,8 +118,15 @@ const shipped = playerFacing.filter((course) => course.public && !course.synthet
 files.set('apps/mobile/src/courses/generated/registry.ts', renderRegistryModule(playerFacing));
 files.set('apps/mobile/src/courses/generated/images.ts', renderImageModule(playerFacing));
 files.set('apps/mobile/src/courses/generated/scorecards.ts', renderScorecardModule(courses));
-files.set('apps/mobile/src/courses/generated/registry.shipped.ts', renderRegistryModule(shipped));
-files.set('apps/mobile/src/courses/generated/images.shipped.ts', renderImageModule(shipped));
+// Until the High Cedars rights review is complete, keep its card and geometry
+// while omitting both the images and their metadata from the public modules.
+const publicCourses = shipped.map(course => course.id !== 'high-cedars' ? course : {
+  ...course,
+  attribution: { ...course.attribution, short: '', long: '' },
+  holes: course.holes.map(hole => ({ ...hole, images: {} })),
+});
+files.set('apps/mobile/src/courses/generated/registry.shipped.ts', renderRegistryModule(publicCourses));
+files.set('apps/mobile/src/courses/generated/images.shipped.ts', renderImageModule(publicCourses));
 files.set('apps/mobile/src/courses/generated/scorecards.shipped.ts', renderScorecardModule(shipped));
 const hash = combinedBuildHash(COMBINED_HASH_INPUTS.map((path) => ({ path, body: files.get(path) ?? '' })));
 files.set('courses/build-proof.json', json({
