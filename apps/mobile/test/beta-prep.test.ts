@@ -200,6 +200,6 @@ describe('feedback, privacy, and a founder-off first run', () => {
     expect(stub).toContain('Founder tools are off in this build');
     expect(stub).not.toMatch(/Coers|TrackMan/);
     const flag = read('../src/founder-flag.ts');
-    expect(flag).toContain("process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '0'");
+    expect(flag).toContain("process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1'");
   });
 });
