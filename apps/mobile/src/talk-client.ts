@@ -1,5 +1,7 @@
 import { sampleTalkReply, type TalkAction, type TalkContext, type TalkReply, type TalkToolResult } from '@coopr/engine';
-import { adviceMode } from '@coopr/engine';
+import { checkedAnswer } from './checked-answer';
+import type { CourseWeather } from './auburn-weather';
+import { adviceMode, talkSentences } from '@coopr/engine';
 import { extractionUrl } from './extract-client';
 
 /** Shown whenever the reply is the on-phone script, including when no server is set. */
@@ -45,7 +47,9 @@ function asksCurrentHole(transcript: string): boolean {
 }
 
 /** Local checked answers take precedence over the hosted caddie. */
-export async function requestTalk(transcript: string, context: TalkContext): Promise<TalkReply> {
+export async function requestTalk(transcript: string, context: TalkContext, sky?: CourseWeather): Promise<TalkReply> {
+  const answer = checkedAnswer(transcript, context, sky);
+  if (answer) return { mode: 'deterministic', line: answer, sentences: talkSentences(answer), tools: [], heard: false };
   if (asksCurrentHole(transcript) && adviceMode(context.policy) === 'practice' && context.decision?.status !== 'restricted') {
     // This describes the scorecard selection, never a GPS position.
     const scope = context.decision?.scope;

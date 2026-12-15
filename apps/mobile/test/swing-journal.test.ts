@@ -120,3 +120,18 @@ it('fails closed when storage is malformed, unavailable, over capacity or includ
   expect(full.save(summary(c, limit + 1))).toBeNull();
   expect(full.save(summary(c, 1))).toHaveLength(limit);
 });
+
+it('uses recent same-club medians only with enough history, with the chosen best taking priority', () => {
+  const current = { ...summary(c, 8), carry: 125 };
+  const rows = [3.5, 3.7, 6].map((t, i) => ({ ...summary(c, 7 - i), back: t * 0.3, down: 0.3, carry: 130 + i }));
+  const other = { ...summary({ ...c, club: '8i' }, 3), favorite: true, carry: 200 };
+  expect(plan(current, [other, ...rows.slice(0, 2)]).personal).toBe(false);
+  expect(plan(current, [other, ...rows.slice(0, 2)]).carryNote).toBeNull();
+  const result = plan(current, [other, ...rows, current]);
+  expect(result.cue).toContain('3.70 to 1');
+  expect(result.carryNote).toContain('131.0 yd');
+  expect(result.focus).toContain('longer');
+  const chosen = plan(current, [{ ...rows[0]!, favorite: true }, ...rows.slice(1)]);
+  expect(chosen.cue).toContain('3.50 to 1');
+  expect(plan({ ...current, carry: null }, rows).carryNote).toBeNull();
+});

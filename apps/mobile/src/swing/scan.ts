@@ -15,6 +15,7 @@ export async function scan(v: HTMLVideoElement, cancelled: () => boolean, progre
     await seek(v, time);
     if (cancelled()) return;
     const points = await pose(v);
+    if (cancelled()) return;
     ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
     samples.push({ time, points, image: canvas.toDataURL('image/jpeg', 0.67) });
   }
@@ -23,6 +24,7 @@ export async function scan(v: HTMLVideoElement, cancelled: () => boolean, progre
     progress('Scanning swing · ' + Math.round((i / count) * 85) + '%');
     await read((i * v.duration) / count);
   }
+  if (cancelled()) return;
   const rough = detect(samples);
   if (rough) {
     progress('Scanning swing · refining timing');
@@ -31,17 +33,20 @@ export async function scan(v: HTMLVideoElement, cancelled: () => boolean, progre
       for (const offset of [-0.75, -0.5, -0.25, 0.25, 0.5, 0.75]) {
         const t = mark.time + step * offset;
         if (cancelled()) return;
-        if (t >= 0 && t < v.duration) await read(t);
+        if (t >= 0 && t < v.duration && !samples.some((s) => Math.abs(s.time - t) < 0.001)) await read(t);
       }
     }
     samples.sort((a, b) => a.time - b.time);
   }
-  const found = detect(samples) ?? rough;
+  if (cancelled()) return;
+  const found = detect(samples);
   const images: string[] = [];
   if (found)
     for (const f of [...found.marks, found.finish]) {
-      if (!f || cancelled()) break;
+      if (cancelled()) return;
+      if (!f) break;
       await seek(v, f.time);
+      if (cancelled()) return;
       images.push(still(v, f));
     }
   return { samples, found, images };

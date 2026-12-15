@@ -18,6 +18,8 @@ export const css = `
 .sr .step{color:#c1fa53;font-size:23px;font-weight:800;flex:0 0 32px}.sr .art{width:100%;height:auto;max-height:210px}
 .sr fieldset{display:contents}.sr ol{padding-left:20px;margin:0}.sr li{margin:6px 0}.sr a{color:#bcf9fd}
 
+.sr .autodetect{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700}
+.sr .autodetect input{min-height:0;flex:0 0 23px;width:23px;height:23px;margin:0;padding:0;accent-color:#c1fa53}
 .sr .journal{overflow-wrap:anywhere;min-width:0}.sr .journal select{min-width:0;max-width:100%;text-overflow:ellipsis}.sr .journal.box{grid-template-columns:minmax(0,1fr)}
 .sr .lab{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .sr .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}

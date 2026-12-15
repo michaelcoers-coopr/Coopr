@@ -68,7 +68,7 @@ export function SaveReview({
   );
   const shot = available.find((s) => s.id === match);
   const current = summary(clip, id, shot);
-  const { best, focus, drills } = plan(current, entries);
+  const { best, focus, drills, cue, personal, carryNote } = plan(current, entries);
   const full = entries.length >= limit && !saved;
   const unchanged = saved && JSON.stringify({ ...current, favorite: saved.favorite }) === JSON.stringify(saved);
   return (
@@ -124,14 +124,16 @@ export function SaveReview({
       <div className="box journal">
         <div className="eyebrow">NEXT PRACTICE</div>
         <h2>{focus}</h2>
+        <p>{cue}</p>
+        {carryNote && <small>{carryNote}</small>}
         <ol>
           {drills.map((d) => (
             <li key={d}>{d}</li>
           ))}
         </ol>
         <small>
-          {best
-            ? 'Based on the swing you marked as your best for this club.'
+          {personal
+            ? 'Your reference uses this club only. Check contact and ball flight before changing your rhythm.'
             : 'The full-swing tempo reference is a practice cue. Mark a saved swing as your best for a personal reference.'}
         </small>
       </div>

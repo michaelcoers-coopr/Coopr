@@ -119,6 +119,7 @@ export default function CedarsPlay() {
   const checked = useHoleDecision({ courseId: 'high-cedars', roundId: roundId.current, hole: holeNumber, tee,
     cardYards: talkHole?.yards[tee] ?? null, policy: rules.policy });
   const talk = useTalkCaddie({
+    courseWeather: sky,
     decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
     hole: holeNumber,
     par: talkHole?.par ?? null,

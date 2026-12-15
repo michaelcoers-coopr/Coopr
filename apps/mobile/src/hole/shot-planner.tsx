@@ -7,11 +7,13 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type GestureResponderEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polygon, Polyline, Path, Text as Label } from 'react-native-svg';
-import { TargetAdvice } from './target-advice';
+import { GreenSlope } from './green-slope';
+import { CarryMenu, TargetAdvice, useCarryPlan } from './target-advice';
 import {
   assessAim,
   carryBand,
@@ -60,9 +62,11 @@ function Button({
 }
 function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap }) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const compact = windowHeight < 525 || fontScale > 1.15;
   const [target, set] = useState(m.shot);
   const [list, show] = useState(false);
-  const [profile, setProfile] = useState<{ carry: number; low: number; high: number } | null>(null);
+  const [compare, setCompare] = useState(false);
   const [focus, highlight] = useState<number | null>(null);
   const [size, resize] = useState({ width: 320, height: 400 });
   const [cam, move] = useState(initial);
@@ -128,6 +132,7 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
   }
   const choose = (p: XY | null) => {
     highlight(null);
+    setCompare(false);
     set(p);
     move(initial);
     show(false);
@@ -137,6 +142,8 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
   const warning = checks.find((row) => row.caution);
   const selected = focus != null ? checks[focus] : null;
   const caution = selected ?? warning;
+  const plan = useCarryPlan(m, target, !!warning, visible);
+  const profile = plan.pick?.band ?? null;
   const band = target && !warning ? carryBand(m.start, target, profile) : null;
   const caption =
     target === m.layup && target
@@ -149,7 +156,15 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
             : 'Balanced'
           : 'Custom target';
   const [first, last] = band ? [screen(band.low), screen(band.high)] : [null, null];
-  if (!visible) return null;
+  if (!plan.allowed) return null;
+  if (compare && from != null)
+    return (
+      <Modal visible onRequestClose={() => setCompare(false)}>
+        <View style={[s.root, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 8) }]}>
+          <CarryMenu plan={plan} yards={from} onSelect={choose} onClose={() => setCompare(false)} />
+        </View>
+      </Modal>
+    );
   return (
     <Modal visible animationType="fade" onRequestClose={list ? () => show(false) : done}>
       <View style={[s.root, { paddingTop: insets.top, paddingBottom: Math.max(8, insets.bottom) }]}>
@@ -201,6 +216,7 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                 fill="none"
               />
               <Polygon points={points(m.green)} fill="#71BB77" stroke="#BEED99" strokeWidth={2} />
+              <GreenSlope course={course} hole={hole} screen={screen} green={m.green} />
               {m.obstacles.map((o, i) => {
                 const p = screen(o.mark),
                   color = o.kind === 'bunker' ? sand : blue;
@@ -406,56 +422,67 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
             </ScrollView>
           )}
         </View>
-        <View style={[s.row, { justifyContent: 'center', paddingVertical: 6, flexWrap: 'wrap' }]}>
-          {m.layup && (
-            <Button title="Lay up" active={!list && target === m.layup} action={() => choose(m.layup)} />
-          )}
-          {m.shot && (
-            <Button
-              title={m.par === 3 ? 'Green' : 'Balanced'}
-              active={!list && target === m.shot}
-              action={() => choose(m.shot)}
-            />
-          )}
-          {m.aggressive && (
-            <Button title="Attack" active={!list && target === m.aggressive} action={() => choose(m.aggressive)} />
-          )}
-        </View>
-        <View style={{ flexDirection: 'row', paddingHorizontal: 14 }} accessibilityLiveRegion="polite">
-          {['TEE TO TARGET', 'TO GREEN CENTER'].map((name, i) => (
-            <View key={name} style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={s.small}>{name}</Text>
-              <Text style={[s.text, { fontSize: 34, color: i ? 'white' : lime }]}>
-                {(i ? left : from) ?? '—'}
-                <Text style={{ fontSize: 15 }}> yd</Text>
-              </Text>
-            </View>
-          ))}
-        </View>
-        {target && from != null && <TargetAdvice yards={from} hazardous={!!warning} onProfile={setProfile} />}
-        <Text
-          style={[
-            s.note,
-            { textAlign: 'center', marginHorizontal: 8, color: caution ? sand : band ? blue : 'white' },
-          ]}
+        <ScrollView
+          style={{ flexGrow: 0, flexShrink: 1, maxHeight: compact ? '48%' : '60%' }}
+          contentContainerStyle={{ paddingBottom: 3 }}
         >
-          {caution
-            ? (selected ? '' : 'Check ') +
-              caution.obstacle.kind +
-              ' · ' +
-              (caution.onAim ? 'aim' : 'route') +
-              ' ' +
-              caution.near +
-              '–' +
-              caution.far +
-              ' yd'
-            : band && profile
-              ? 'Blue · Carry spread ' + Math.round(profile.low) + '–' + Math.round(profile.high) + ' yd'
-              : caption + ' · Tap or drag to aim'}
-        </Text>
-        <Text style={[s.note, { textAlign: 'center', marginHorizontal: 8, marginTop: 2 }]}>
-          Est. from card tee · {course === 'auburn' ? 'Schematic' : 'Map'} · Partial hazards
-        </Text>
+          <View style={[s.row, { justifyContent: 'center', paddingVertical: 6, flexWrap: 'wrap' }]}>
+            {m.layup && (
+              <Button title="Lay up" active={!list && target === m.layup} action={() => choose(m.layup)} />
+            )}
+            {m.shot && (
+              <Button
+                title={m.par === 3 ? 'Green' : 'Balanced'}
+                active={!list && target === m.shot}
+                action={() => choose(m.shot)}
+              />
+            )}
+            {m.aggressive && (
+              <Button
+                title="Attack"
+                active={!list && target === m.aggressive}
+                action={() => choose(m.aggressive)}
+              />
+            )}
+          </View>
+          <View style={{ flexDirection: 'row', paddingHorizontal: 14 }} accessibilityLiveRegion="polite">
+            {['TEE TO TARGET', 'TO GREEN CENTER'].map((name, i) => (
+              <View key={name} style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={s.small}>{name}</Text>
+                <Text style={[s.text, { fontSize: 34, color: i ? 'white' : lime }]}>
+                  {(i ? left : from) ?? '—'}
+                  <Text style={{ fontSize: 15 }}> yd</Text>
+                </Text>
+              </View>
+            ))}
+          </View>
+          {target && from != null && (
+            <TargetAdvice yards={from} hazardous={!!warning} plan={plan} onCompare={() => setCompare(true)} />
+          )}
+          <Text
+            style={[
+              s.note,
+              { textAlign: 'center', marginHorizontal: 8, color: caution ? sand : band ? blue : 'white' },
+            ]}
+          >
+            {caution
+              ? (selected ? '' : 'Check ') +
+                caution.obstacle.kind +
+                ' · ' +
+                (caution.onAim ? 'aim' : 'route') +
+                ' ' +
+                caution.near +
+                '–' +
+                caution.far +
+                ' yd'
+              : band && profile
+                ? 'Blue · Carry spread ' + Math.round(profile.low) + '–' + Math.round(profile.high) + ' yd'
+                : caption + ' · Tap or drag to aim'}
+          </Text>
+          <Text style={[s.note, { textAlign: 'center', marginHorizontal: 8, marginTop: 2 }]}>
+            Card tee estimate · Unadjusted · Partial hazards
+          </Text>
+        </ScrollView>
       </View>
     </Modal>
   );

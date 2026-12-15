@@ -57,3 +57,15 @@ it('reports signed screen displacement, converts only with scale, suppresses mis
   f.points[11]!.score = 0;
   expect(movement(c, f).sway).toBeNull();
 });
+
+it('rejects ambiguous motion, jumping body scale, lone spikes and unsupported timing', () => {
+  const two = [...swing, ...swing.map((f) => ({ ...f, time: f.time + 2 }))];
+  expect(detect(two)).toBeNull();
+  const jumping = swing.map((f) => ({ ...f, points: f.points.map((p) => ({ ...p })) }));
+  jumping[9]!.points[11]!.y = jumping[9]!.points[12]!.y = 350;
+  expect(detect(jumping)).toBeNull();
+  expect(
+    detect([190, 190, 190, 190, 190, 190, 32, 190, 190, 190, 140, 70, 23, 25].map((y, i) => frame(i / 10, y))),
+  ).toBeNull();
+  expect(detect([...swing, swing[1]!])).toBeNull();
+});

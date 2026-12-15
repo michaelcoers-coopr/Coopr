@@ -91,6 +91,7 @@ export default function AuburnPlay() {
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
     cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: rules.policy });
   const talk = useTalkCaddie({
+    courseWeather: sky,
     decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
     hole: holeNumber,
     par: talkHole?.par ?? null,

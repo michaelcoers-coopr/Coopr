@@ -54,6 +54,11 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
   const [frames, setFrames] = useState(blank),
     [stills, setStills] = useState<string[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
+  const [auto, setAuto] = useState(true);
+  const [suggested, setSuggested] = useState(false);
+  const scanToken = useRef(0);
+  const loaded = useRef(false);
+  const resumeTime = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(''),
     [msg, setMsg] = useState(''),
@@ -111,6 +116,10 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
     }
   }
   function reset() {
+    scanToken.current++;
+    loaded.current = false;
+    setSuggested(false);
+    setBusy('');
     video.current?.pause();
     setPlaying(false);
     setClip(null);
@@ -152,42 +161,49 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
       return out;
     });
   }
+  function cancelScan() {
+    scanToken.current++;
+    show(resumeTime.current);
+    setMsg('Scan canceled. Mark the checkpoints by hand or retry.');
+    setBusy('');
+  }
   async function autoScan() {
     const v = video.current!;
     v.pause();
-    cancel.current = false;
+    const token = ++scanToken.current;
+    const cancelled = () => scanToken.current !== token || video.current !== v;
     setBusy('Scanning swing…');
     setMsg('');
-    const restore = time;
+    resumeTime.current = time;
     try {
       const { scan } = require('./scan') as typeof import('./scan');
-      const result = await scan(v, () => cancel.current, setBusy);
-      if (!result || cancel.current) return;
+      const result = await scan(v, cancelled, (text) => {
+        if (!cancelled()) setBusy(text);
+      });
+      if (!result || cancelled()) return;
       setSamples(result.samples);
       if (result.found && !frames.some(Boolean)) {
         const { marks, finish } = result.found;
         setFrames([...marks, finish]);
         setStills(result.images);
+        setSuggested(true);
         setPhase(0);
         show(marks[0]!.time);
-        setMsg('Estimated checkpoints. Review each one, especially impact. Use Replace to correct timing.');
       } else {
-        show(restore);
+        show(time);
         setMsg(
           frames.some(Boolean)
             ? 'Motion captured. Your manual marks are unchanged.'
-            : 'No clear swing found. Mark Start, Top and Impact by hand. Motion samples are available.',
+            : 'No clear swing found. Mark Start, Top and Impact by hand or try a steadier clip of one swing.',
         );
       }
     } catch {
-      show(restore);
-      setMsg('Scan unavailable. Mark your checkpoints manually.');
-    } finally {
-      if (cancel.current && video.current) {
-        show(restore);
-        setMsg('Scan canceled.');
+      if (!cancelled()) {
+        show(time);
+        setMsg('Scan unavailable. Mark your checkpoints manually.');
       }
-      setBusy('');
+    } finally {
+      if (!cancelled()) setBusy('');
     }
   }
   async function mark() {
@@ -344,7 +360,16 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
                   </g>
                 ))}
               </svg>
-              <p>Find your swing checkpoints, replay your movement and compare two swings side by side.</p>
+              <p>Replay your swing and compare it with your own timing. Check each estimate before reviewing.</p>
+              <label className="autodetect">
+                <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+                Auto-detect checkpoints
+              </label>
+              <small>
+                {auto
+                  ? 'Your clip is scanned on this device as soon as you choose it.'
+                  : 'Mark frames yourself or run a scan later.'}
+              </small>
               <label className="pick">
                 Choose a swing video
                 <input
@@ -420,7 +445,10 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
                         setMsg('Trim the clip to one swing, up to 12 seconds.');
                         return;
                       }
+                      if (loaded.current) return;
+                      loaded.current = true;
                       setSize([v.videoWidth, v.videoHeight, v.duration]);
+                      if (auto) void autoScan();
                     }}
                     onError={() => {
                       reset();
@@ -438,7 +466,28 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
               </div>
               {!clip && duration > 0 && (
                 <>
-                  {!samples.length && (
+                  {suggested && (
+                    <div className="box">
+                      <strong>Estimated checkpoints</strong>
+                      <small>
+                        Wrist motion suggests these frames. Check the actual contact in your video and use Replace
+                        Impact to adjust.
+                      </small>
+                      <button
+                        onClick={() => {
+                          setFrames(blank());
+                          setStills([]);
+                          setPhase(0);
+                          setJoint(17);
+                          setSuggested(false);
+                          show(0);
+                        }}
+                      >
+                        Clear checkpoints
+                      </button>
+                    </div>
+                  )}
+                  {!samples.length && !busy && (
                     <button className="go" onClick={autoScan}>
                       {frames.some(Boolean) ? 'Scan motion only' : 'Find checkpoints'}
                     </button>
@@ -612,7 +661,6 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
                     <p>
                       {m.back.toFixed(2)} s back · {m.down.toFixed(2)} s down
                     </p>
-                    <strong>{n.highlight}</strong>
                     <p>{n.second}</p>
                     <small>Full-swing reference ≈ 3 : 1. Timing depends on your frame choices.</small>
                   </div>
@@ -754,15 +802,7 @@ export default function Review({ bag, native, share, ledger, shots }: Props) {
         {(busy || msg) && (
           <div role="status" className="notice" style={{ position: 'sticky', bottom: 8 }}>
             {busy || msg}
-            {busy.startsWith('Scanning') && (
-              <button
-                onClick={() => {
-                  cancel.current = true;
-                }}
-              >
-                Cancel scan
-              </button>
-            )}
+            {busy.startsWith('Scanning') && <button onClick={cancelScan}>Cancel scan</button>}
             {busy.startsWith('Drawing') && (
               <button
                 onClick={() => {

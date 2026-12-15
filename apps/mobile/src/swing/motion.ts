@@ -37,6 +37,8 @@ export function movement(c: Clip, f: Frame) {
 // Wrist position relative to the shoulders removes most global image translation.
 // Use the strongest convincing rise-return-rise sequence. A high finish can exceed the top.
 export function detect(frames: Frame[]) {
+  if (frames.some((f, i) => !Number.isFinite(f.time) || f.time < 0 || (i > 0 && frames[i - 1]!.time >= f.time)))
+    return null;
   const track = frames.flatMap((frame) => {
     const p = frame.points,
       shoulders = middle(p, 5),
@@ -45,9 +47,12 @@ export function detect(frames: Frame[]) {
     if (!shoulders || !hips || !hand) return [];
     const length = Math.hypot(hips.x - shoulders.x, hips.y - shoulders.y);
     if (length < 12) return [];
-    return [{ frame, t: frame.time, y: (hand.y - shoulders.y) / length, x: (hand.x - shoulders.x) / length }];
+    return [
+      { frame, length, t: frame.time, y: (hand.y - shoulders.y) / length, x: (hand.x - shoulders.x) / length },
+    ];
   });
   if (track.length < 9 || track.length < frames.length * 0.45) return null;
+  const candidateTops: number[] = [];
   let best: null | { score: number; marks: Frame[]; finish: Frame | null } = null;
   for (let i = 3; i < track.length - 3; i++) {
     const top = track[i]!;
@@ -68,12 +73,22 @@ export function detect(frames: Frame[]) {
     if (!through.length) continue;
     const finish = through.reduce((a, b) => (a.y < b.y ? a : b));
     if (impact.y - finish.y < 0.42) continue;
-    const segment = track.filter((v) => v.t >= start.t && v.t <= impact.t);
+    // Require supporting observations along both arcs. A lone wrist glitch or a
+    // large change in apparent body scale cannot establish timing.
+    const segment = track.filter((v) => v.t >= start.t && v.t <= finish.t);
+    if (segment.some((v) => v.length / start.length < 0.55 || v.length / start.length > 1.8)) continue;
+    const halfway = top.y + rise * 0.5;
+    if (!segment.some((v) => v.t < top.t && v.y < halfway)) continue;
+    if (!segment.some((v) => v.t > top.t && v.t < impact.t && v.y < halfway)) continue;
+    if (!segment.some((v) => v.t > impact.t && v.t !== finish.t && v.y < impact.y - 0.25)) continue;
     if (segment.some((v, k) => k > 0 && v.t - segment[k - 1]!.t > 0.26)) continue;
+    candidateTops.push(top.t);
     const score = rise + impact.y - top.y - Math.abs(start.x - impact.x) * 0.45;
     if (!best || score > best.score)
       best = { score, marks: [start.frame, top.frame, impact.frame], finish: finish.frame };
   }
+  // Multiple plausible transitions can be a rehearsal followed by another swing.
+  if (candidateTops.length && candidateTops[candidateTops.length - 1]! - candidateTops[0]! > 0.45) return null;
   return best;
 }
 

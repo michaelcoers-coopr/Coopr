@@ -157,29 +157,75 @@ export function transact(storage: StorageAdapter, command: Command, shots: SimCa
   }
 }
 
+function median(values: number[]) {
+  const sorted = values.slice().sort((a, b) => a - b);
+  return (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.floor(sorted.length / 2)]!) / 2;
+}
+
 export function plan(current: Entry, entries: Entry[]) {
-  const others = entries.filter((e) => e.club === current.club && e.id !== current.id);
+  const others = entries.filter((e) => current.club && e.club === current.club && e.id !== current.id);
   const best = others.find((e) => e.favorite);
+  const recent = others.slice(0, 5);
+  const personal = best || recent.length >= 3;
   const ratio = tempo(current);
-  const goal = best ? tempo(best) : 3;
+  const goal = best ? tempo(best) : personal ? median(recent.map(tempo)) : 3;
   const delta = ratio - goal;
-  const label = best ? 'your best swing' : 'the 3 to 1 practice reference';
-  const carry =
+  const label = best ? 'your best swing' : personal ? 'your recent rhythm' : 'the 3 to 1 practice reference';
+  const reference = best
+    ? 'your chosen best'
+    : personal
+      ? 'the median of your last ' + recent.length + ' saved swings'
+      : 'the full-swing practice guide';
+  const club = current.club || 'the same club';
+  const readings = others.flatMap((e) => (e.carry === null ? [] : [e.carry])).slice(0, 5);
+  const carryNote =
+    current.carry !== null && readings.length >= 3
+      ? 'Your linked shot carried ' +
+        current.carry +
+        ' yd. Your last ' +
+        readings.length +
+        ' linked carries with this club had a median of ' +
+        median(readings).toFixed(1) +
+        ' yd.'
+      : null;
+  const near = Math.abs(delta) <= 0.3;
+  const cue =
+    'Your ' +
+    (current.club ? current.club + ' ' : '') +
+    'tempo is ' +
+    ratio.toFixed(2) +
+    ' to 1. Compare with ' +
+    reference +
+    ' at ' +
+    goal.toFixed(2) +
+    ' to 1.';
+  const opening = near
+    ? 'Match the same rhythm for 5 slow rehearsals.'
+    : 'Make 5 slow rehearsals. Match ' + label + ' at ' + goal.toFixed(2) + ' to 1.';
+  const reminder =
     current.carry !== null
-      ? 'Record each carry and compare the middle distance with your matched ' + current.carry + ' yd shot.'
+      ? 'Record each carry. Compare the middle distance with your linked ' + current.carry + ' yd shot.'
       : 'Note where each ball lands.';
+  const focus = near
+    ? 'Repeat your rhythm.'
+    : delta < 0
+      ? 'Try a longer count going back.'
+      : 'Try a shorter count going back.';
+  const test = near
+    ? 'How close are your three ratios?'
+    : delta < 0
+      ? 'See whether the ratio rises toward ' + goal.toFixed(2) + ' to 1.'
+      : 'See whether the ratio falls toward ' + goal.toFixed(2) + ' to 1.';
   return {
     best,
-    focus:
-      Math.abs(delta) <= 0.3
-        ? 'Repeat your rhythm.'
-        : delta < 0
-          ? 'Try a longer count going back.'
-          : 'Try a shorter count going back.',
+    personal,
+    carryNote,
+    cue,
+    focus,
     drills: [
-      'Make 5 slow rehearsals. Match ' + label + ' at ' + goal.toFixed(2) + ' to 1.',
-      'Hit 5 shots with ' + (current.club || 'the same club') + ' at one target. ' + carry,
-      'Film 3 swings from the same angle. Compare the timing at the top and at impact.',
+      opening,
+      'Hit 5 shots with ' + club + ' at one target. ' + reminder,
+      'Film 3 swings from the same angle. ' + test,
     ],
   };
 }

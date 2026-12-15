@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { CourseWeather } from './auburn-weather';
+import { ScrollView, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  adviceMode,
   buildTalkContext,
   buildCaddieDecision,
   stricterAdvicePolicy,
@@ -67,6 +69,7 @@ export function Waveform({ live, compact = false }: { live: boolean; compact?: b
 
 export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   surface?: 'overlay' | 'sheet';
+  courseWeather?: CourseWeather;
   cardSnapshot?: () => { line: string | null; clubId: string | null; clubLabel: string | null };
 }): {
   overlay: ReactNode;
@@ -95,7 +98,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   input = { ...input, policy, decision };
   const contextKey = JSON.stringify([input.decisionKey ?? input.decision, policy, input.hole,
     input.gpsYards, input.frontYards, input.backYards, input.headwindMph, input.elevationFeet,
-    input.temperatureF, input.profiles, input.candidateClubIds, input.selectedClubId, input.selectedClubLabel]);
+    input.temperatureF, input.courseWeather, input.profiles, input.candidateClubIds, input.selectedClubId, input.selectedClubLabel]);
   const currentKey = useRef(contextKey);
   currentKey.current = contextKey;
   const latest = useRef(input);
@@ -179,7 +182,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
       selectedClubLabel: snap?.clubLabel ?? latest.current.selectedClubLabel,
       cardLine: snap?.line ?? null,
     });
-    const result = await requestTalk(spoken, context);
+    const result = await requestTalk(spoken, context, latest.current.courseWeather);
     if (!current()) return;
     setSample(result.mode === 'sample');
     const nextTurns: TalkTurn[] = [...turns.current, { role: 'player', text: spoken }, { role: 'caddie', text: result.line }];
@@ -345,12 +348,25 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
             <Text style={styles.closeText}>{prefs.handsFree ? 'Hands-free' : 'Hold to talk'}</Text>
           </Pressable>
         </View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}
         <Waveform live={live} compact />
         <Text style={styles.kicker}>{phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : 'You'}</Text>
         <Text style={styles.heard}>{transcript || voiceHint || 'Hold Ask, or type it.'}</Text>
         <Text style={styles.kicker}>Caddie</Text>
         {reply ? <YardageLine text={reply} /> : <Text style={styles.reply}> </Text>}
+        </ScrollView>
+        {adviceMode(policy) === 'practice' && decision.status !== 'restricted' && decision.scope.courseId !== 'unknown' && (
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[decision.clubLabel ? 'Why that club?' : 'Club pick', ...(input.courseWeather ? ['Wind check'] : []), 'My score'].map(label => (
+              <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
+                style={{ minHeight: 46, flex: 1, justifyContent: 'center', padding: 4, backgroundColor: '#203751', borderRadius: 12 }}
+                onPress={() => void ask(label, 'typed')}>
+                <Text style={{ fontSize: 14, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
         {typed ? (
           <View style={styles.typeRow}>
             <TextInput

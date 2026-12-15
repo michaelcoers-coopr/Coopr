@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import * as Speech from 'expo-speech';
-import { deviceSpeaker, localEnglish, speechOptions, setSpeechOptions } from './tts';
+import { deviceSpeaker, localEnglish, speechOptions, setSpeechOptions, saveSpeechOptions } from './tts';
 
 export function VoiceOptions() {
   const [expanded, open] = useState(false);
@@ -9,6 +9,21 @@ export function VoiceOptions() {
   const [{ choice, pace }, update] = useState(speechOptions);
   const speaker = useRef(deviceSpeaker());
   const turn = useRef(0);
+  const [notice, notify] = useState('');
+  function persist(reset: boolean) {
+    const ok = saveSpeechOptions(reset);
+    if (ok && reset) {
+      speaker.current.stop();
+      update(speechOptions());
+    }
+    notify(
+      ok
+        ? reset
+          ? 'Automatic voice and normal pace restored.'
+          : 'Saved on this device.'
+        : 'Could not update the saved voice. Try again.',
+    );
+  }
   const [playing, play] = useState(false);
   useEffect(() => {
     if (!expanded) return;
@@ -26,6 +41,7 @@ export function VoiceOptions() {
     };
   }, [expanded]);
   function preview(id: string, rate: number) {
+    notify('');
     setSpeechOptions(id, rate);
     update(speechOptions());
     const token = ++turn.current;
@@ -96,9 +112,26 @@ export function VoiceOptions() {
               </Pressable>
             ))}
           </View>
-          <Text style={{ color: 'white' }}>
-            Uses installed voices for this session. Download an enhanced English voice in your phone settings for
-            more choices.
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {['Save voice & pace', 'Reset voice'].map((label, index) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                onPress={() => persist(index === 1)}
+                style={{
+                  minHeight: 46,
+                  paddingHorizontal: 12,
+                  borderRadius: 12,
+                  justifyContent: 'center',
+                  backgroundColor: index ? '#294961' : '#C3F65A',
+                }}
+              >
+                <Text style={{ fontWeight: '700', color: index ? 'white' : '#0B1F3A' }}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text accessibilityLiveRegion="polite" style={{ color: 'white' }}>
+            {notice || 'Try an installed voice. Save to keep it next time, or reset to automatic.'}
           </Text>
         </>
       )}
