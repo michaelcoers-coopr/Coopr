@@ -1,14 +1,17 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { once } from 'node:events';
+import { tmpdir } from 'node:os';
+import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { changeHoleLabel, markScore } from '../src/hole/model';
 import { resolveHoleImagery } from '../src/imagery/resolve';
 
-const DIST = join(dirname(fileURLToPath(import.meta.url)), '../dist');
-const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((path) => existsSync(path));
+// Point COOPR_QA_DIST at a fresh static Expo web export to require browser coverage.
+const DIST = resolve(process.env.COOPR_QA_DIST || join(dirname(fileURLToPath(import.meta.url)), '../dist'));
+const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((path) => existsSync(path));
 
 const SIZES = [
   { width: 320, height: 568 },
@@ -68,7 +71,7 @@ function serveDist(): Promise<{ server: Server; port: number }> {
     const candidates = [clean, `${clean}.html`, join(clean, 'index.html')];
     for (const rel of candidates) {
       const file = normalize(join(DIST, rel));
-      if (!file.startsWith(DIST) || !existsSync(file) || !statSync(file).isFile()) continue;
+      if (!file.startsWith(DIST + sep) || !existsSync(file) || !statSync(file).isFile()) continue;
       res.writeHead(200, { 'content-type': types[file.slice(file.lastIndexOf('.'))] || 'application/octet-stream' });
       createReadStream(file).pipe(res);
       return;
@@ -118,8 +121,7 @@ class Cdp {
   }
 }
 
-async function launchChrome(): Promise<{ child: ChildProcess; cdp: Cdp }> {
-  const child = spawn(CHROME!, ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+async function connectChrome(child: ChildProcess): Promise<Cdp> {
   const ws = await new Promise<string>((resolve, reject) => {
     let buffer = '';
     const timer = setTimeout(() => reject(new Error(buffer || 'chrome did not start')), 10000);
@@ -133,35 +135,49 @@ async function launchChrome(): Promise<{ child: ChildProcess; cdp: Cdp }> {
   });
   const cdp = new Cdp(ws);
   await cdp.ready();
-  return { child, cdp };
+  return cdp;
 }
 
 describe('hole screen elementFromPoint', () => {
-  it.skipIf(!CHROME || !existsSync(join(DIST, 'cedars/play.html')))('hits Tee, Prev, Next, Undo, Change, Ask, Tools, and Exit at 320, 390, and 430', async () => {
+  const available = CHROME && ['cedars', 'auburn'].every(course => existsSync(join(DIST, course, 'play.html')));
+  it.skipIf(!available && !process.env.COOPR_QA_DIST)('hits play controls, score corrections and all holes at 320, 390, and 430', async () => {
+    if (!available) throw new Error('Install Chrome and point COOPR_QA_DIST at a static export with both courses.');
     const { server, port } = await serveDist();
-    const { child, cdp } = await launchChrome();
-    const created = await cdp.send('Target.createTarget', { url: 'about:blank' });
-    const attached = await cdp.send('Target.attachToTarget', { targetId: created.targetId, flatten: true });
-    const session = String(attached.sessionId);
-    const seed = JSON.stringify({ version: 1, settings: { onboarded: true, voice: 'chirpy', handsFree: false, callouts: false, displayName: 'Mike' } });
-    await cdp.send('Page.enable', {}, session);
-    await cdp.send('Runtime.enable', {}, session);
-    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.clear(); localStorage.setItem('coopr.device.v1', ${JSON.stringify(seed)});` }, session);
+    const profile = mkdtempSync(join(tmpdir(), 'coopr-hole-qa-'));
+    const child = spawn(CHROME!, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-networking',
+      '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    const closed = once(child, 'close');
     const failures: string[] = [];
+    let connection: Cdp | undefined;
     try {
+      const cdp = await connectChrome(child);
+      connection = cdp;
+      const created = await cdp.send('Target.createTarget', { url: 'about:blank' });
+      const attached = await cdp.send('Target.attachToTarget', { targetId: created.targetId, flatten: true });
+      const session = String(attached.sessionId);
+      const seed = JSON.stringify({ version: 1, settings: { onboarded: true, voice: 'chirpy', handsFree: false, callouts: false, displayName: 'Test golfer' } });
+      await cdp.send('Page.enable', {}, session);
+      await cdp.send('Runtime.enable', {}, session);
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.clear(); localStorage.setItem('coopr.device.v1', ${JSON.stringify(seed)});` }, session);
+      await cdp.send('Network.enable', {}, session);
+      await cdp.send('Network.setBlockedURLs', { urls: ['https://*'] }, session);
       for (const course of ['cedars', 'auburn']) {
         for (const size of SIZES) {
           await cdp.send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: 1, mobile: true }, session);
           await cdp.send('Page.navigate', { url: 'about:blank' }, session);
           await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/${course}/play?w=${size.width}` }, session);
-          await cdp.send('Runtime.evaluate', { expression: `new Promise((resolve) => { const start = Date.now(); const tick = () => document.querySelector('[aria-label="Change tee"]') ? resolve(true) : Date.now() - start > 8000 ? resolve(false) : setTimeout(tick, 50); tick(); })`, awaitPromise: true }, session);
+          const policy = await cdp.send('Runtime.evaluate', { expression: `new Promise((resolve) => { const start = Date.now(); const tick = () => document.querySelector('[aria-label="Practice · full caddie"]') ? resolve(true) : Date.now() - start > 8000 ? resolve(false) : setTimeout(tick, 50); tick(); })`, awaitPromise: true }, session);
+          expect((policy.result as {value?: boolean}).value, `${course} ${size.width} practice choice`).toBe(true);
           const read = async (expression: string) => {
             const result = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, session);
+            if (result.exceptionDetails) throw new Error(`${course} ${size.width}: ${JSON.stringify(result.exceptionDetails)}`);
             return (result.result as { value?: unknown }).value;
           };
+          await read(`(${HIT_SCRIPT}).click('Practice · full caddie')`);
+          await read(`document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))`);
           const card = await read(`document.body.innerText.includes('CARD YARDS')`) as boolean;
           if (!card) failures.push(`${course} ${size.width} missing card yards label`);
-          const names = ['Change tee', 'Choose hole', 'Next hole', 'Score', 'Exit', 'COOPR caddie'];
+          const names = ['Change tee', 'Choose hole', 'Next hole', 'Score', 'Notes', 'Exit', 'COOPR caddie', 'Plan shot'];
           for (const name of names) {
             const hit = await read(`(${HIT_SCRIPT}).probe(${JSON.stringify(name)})`) as { missing?: boolean; w: number; h: number; owner: string | null };
             if (hit.missing || hit.w < 56 || hit.h < 56 || hit.owner !== name) failures.push(`${course} ${size.width} ${name} ${JSON.stringify(hit)}`);
@@ -222,6 +238,24 @@ describe('hole screen elementFromPoint', () => {
           if (closeHoles.missing || closeHoles.h < 56 || closeHoles.owner !== 'Close holes') failures.push(`${course} ${size.width} Close ${JSON.stringify(closeHoles)}`);
           const covered = await read(`(() => { const top = document.elementFromPoint(${scoreBox.x}, ${scoreBox.y}); const owner = top && top.closest ? top.closest('[aria-label]') : null; return owner ? owner.getAttribute('aria-label') : ''; })()`) as string;
           if (covered === 'Score' || covered === 'Raise score') failures.push(`${course} ${size.width} picker left ${covered} on top`);
+          // A scorecard correction must operate on the selected hole while keeping the golfer on #2.
+          const hitAndPress = async (name: string) => {
+            const hit = await read(`(${HIT_SCRIPT}).probe(${JSON.stringify(name)})`) as { owner: string; w: number; h: number };
+            const label = `${course} ${size.width} ${name}`;
+            expect(hit.owner, label).toBe(name);
+            expect(Math.min(hit.w, hit.h), label).toBeGreaterThanOrEqual(44);
+            await read(`(${HIT_SCRIPT}).click(${JSON.stringify(name)})`);
+          };
+          await hitAndPress('Hole 2');
+          await hitAndPress('Choose hole');
+          await hitAndPress('Edit scores');
+          await hitAndPress('Hole 1');
+          await hitAndPress('Clear score');
+          expect(await read(`document.querySelector('[aria-label="Change tee"]').innerText`)).toContain('HOLE 02');
+          await hitAndPress('Undo hole 1');
+          await hitAndPress('Choose hole');
+          expect(await read(`document.querySelector('[aria-label="Hole 1"]').innerText.trim().split(/\\s+/).pop()`))
+            .toBe(course === 'cedars' ? '4' : '3');
           for (let number = 1; number <= 18; number += 1) {
             const open = await read(`!!document.querySelector('[aria-label="Hole ${number}"]')`) as boolean;
             if (!open) await read(`(${HIT_SCRIPT}).click('Choose hole')`);
@@ -235,8 +269,10 @@ describe('hole screen elementFromPoint', () => {
         }
       }
     } finally {
-      cdp.close();
+      connection?.close();
       child.kill();
+      await closed;
+      rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
       await new Promise((resolve) => server.close(() => resolve(undefined)));
     }
     expect(failures).toEqual([]);
