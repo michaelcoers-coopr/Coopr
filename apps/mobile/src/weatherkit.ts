@@ -1,3 +1,4 @@
+import { checkWeatherBudget, type WeatherBudget } from './weather-budget';
 import { createPrivateKey, sign } from 'node:crypto';
 
 /**
@@ -27,6 +28,7 @@ export interface WeatherMark {
 }
 
 export interface LiveSky {
+  observedAt?: number | null;
   available: true;
   temperatureF: number;
   windMph: number;
@@ -109,6 +111,7 @@ export function parseWeatherKit(payload: unknown, attribution: WeatherMark = par
   const current = (payload as { currentWeather?: unknown }).currentWeather;
   if (typeof current !== 'object' || current === null) return { error: 'Weather had no current observation.' };
   const row = current as {
+    asOf?: unknown;
     temperature?: unknown;
     windSpeed?: unknown;
     windGust?: unknown;
@@ -119,10 +122,12 @@ export function parseWeatherKit(payload: unknown, attribution: WeatherMark = par
   if (typeof row.temperature !== 'number' || typeof row.windSpeed !== 'number' || typeof row.windDirection !== 'number') {
     return { error: 'Weather left out temperature or wind.' };
   }
+  if (![row.temperature, row.windSpeed, row.windDirection].every(Number.isFinite)) return { error: 'Weather contains an invalid observation.' };
   const precip = typeof row.precipitationIntensity === 'number' && Number.isFinite(row.precipitationIntensity) ? millimetersPerHourToInches(row.precipitationIntensity) : null;
   const gust = typeof row.windGust === 'number' && Number.isFinite(row.windGust) ? kilometersPerHourToMph(row.windGust) : null;
   return {
     available: true,
+    observedAt: typeof row.asOf === 'string' && /(?:Z|[+-]\d\d:\d\d)$/.test(row.asOf) && Number.isFinite(Date.parse(row.asOf)) ? Date.parse(row.asOf) : null,
     temperatureF: celsiusToFahrenheit(row.temperature),
     windMph: kilometersPerHourToMph(row.windSpeed),
     windGustMph: gust,
@@ -161,6 +166,7 @@ export async function serveWeather(
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
   now = Date.now(),
+  budget?: WeatherBudget,
 ): Promise<Response> {
   let lat = Number.NaN;
   let lon = Number.NaN;
@@ -186,6 +192,10 @@ export async function serveWeather(
   }
   const config = readWeatherKitConfig(env);
   if (!config) return json(200, { available: false, reason: 'WeatherKit is not configured.' });
+  if (budget) {
+    const blocked = await checkWeatherBudget(budget, request, now);
+    if (blocked) return blocked;
+  }
   try {
     const token = buildWeatherKitJwt(config, Math.floor(now / 1000));
     const headers = { authorization: `Bearer ${token}` };

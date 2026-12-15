@@ -14,7 +14,7 @@ The overlay is full-bleed glass. It shows a waveform, the live transcript, and t
 
 Hands-free and callouts default off. Callouts speak one short line when he arrives at a new tee, or within 30 yards of the last mark. An out-of-reach par 4 or 5 tee uses the same honest line as the card. It does not invent a landing yardage.
 
-The phone posts `{ audioBase64, mediaType }` to `{EXPO_PUBLIC_EXTRACT_URL}/v1/voice`. That is the same origin as photo extract. The hole screen does not ask for a token. If `EXTRACT_TOKEN` is set on the server, leave it unset for a round, or voice requests are refused.
+3. Configure the server credential only at a trusted boundary. Direct phone access remains blocked.
 
 A desk check can set `localStorage['coopr.voice.sim']` to a sentence. Releasing the button uses that sentence and does not record. That is not sample mode. Sample mode is only when the server says the clip was not heard.
 
@@ -108,7 +108,7 @@ Optional:
 
 - `ELEVENLABS_STT_MODEL` — default `scribe_v1`.
 - `ELEVENLABS_STT_URL` — default `https://api.elevenlabs.io/v1/speech-to-text`.
-- `EXTRACT_TOKEN` — when set, the request must send `Authorization: Bearer <token>`. The hole screen does not. Leave it unset to play.
+- The photo route requires a server-managed EXTRACT_TOKEN. Do not ship it to clients.
 - `VOICE_MODE=sample` — canned transcript even when a key is present.
 
 ## On-device speech, and what Expo Go cannot do

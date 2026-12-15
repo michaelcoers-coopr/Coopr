@@ -1,4 +1,5 @@
-import { emptySnapshot, parseSnapshot, serializeSnapshot, type DeviceSnapshot } from './snapshot';
+import { emptySnapshot, parseSnapshot, type DeviceSnapshot } from './snapshot';
+import { safeSavedRead, safeSavedWrite } from '../safe-saved-read';
 
 interface Backend {
   read(): string | null;
@@ -7,6 +8,10 @@ interface Backend {
 
 let snapshot: DeviceSnapshot = emptySnapshot();
 let backend: Backend | null = null;
+let saveFailed = false;
+let readFailed = false;
+let loaded = false;
+let dirty = false;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -19,10 +24,16 @@ export function installBackend(next: Backend): void {
 
 export function load(): void {
   if (!backend) return;
+  // A reload must not replace edits that have not reached storage.
+  if (dirty) return;
   try {
-    snapshot = parseSnapshot(backend.read());
+    snapshot = safeSavedRead(backend.read(), parseSnapshot);
+    loaded = true;
+    readFailed = false;
+    saveFailed = false;
   } catch {
-    snapshot = emptySnapshot();
+    readFailed = true;
+    saveFailed = true;
   }
   notify();
 }
@@ -33,12 +44,46 @@ export function readSnapshot(): DeviceSnapshot {
 
 export function updateSnapshot(change: (current: DeviceSnapshot) => DeviceSnapshot): void {
   snapshot = change(snapshot);
+  dirty = true;
+  retrySnapshotSave();
+}
+
+export function snapshotSaveFailed(): boolean {
+  return saveFailed;
+}
+
+export function snapshotReadFailed(): boolean { return readFailed || !loaded; }
+
+/** Retry the latest in-memory copy, including any score entered while storage failed. */
+export function retrySnapshotSave(): boolean {
   try {
-    backend?.write(serializeSnapshot(snapshot));
+    if (!backend || snapshotReadFailed()) throw new Error('Saved data must be loaded before saving.');
+    backend.write(safeSavedWrite(snapshot, parseSnapshot));
+    saveFailed = false;
+    dirty = false;
   } catch {
-    // This visit keeps the copy. The next successful write stores it.
+    saveFailed = true;
   }
   notify();
+  return !saveFailed;
+}
+
+/** Destructive transitions commit to storage before replacing the in-memory copy. */
+export function commitSnapshot(change: (current: DeviceSnapshot) => DeviceSnapshot): boolean {
+  try {
+    const next = change(snapshot);
+    if (!backend || snapshotReadFailed()) throw new Error('Saved data must be loaded before saving.');
+    backend.write(safeSavedWrite(next, parseSnapshot));
+    snapshot = next;
+    saveFailed = false;
+    dirty = false;
+  } catch {
+    saveFailed = true;
+    notify();
+    return false;
+  }
+  notify();
+  return true;
 }
 
 export function subscribeSnapshot(listener: () => void): () => void {
@@ -51,5 +96,9 @@ export function subscribeSnapshot(listener: () => void): () => void {
 export function resetRuntime(): void {
   snapshot = emptySnapshot();
   backend = null;
+  saveFailed = false;
+  readFailed = false;
+  loaded = false;
+  dirty = false;
   listeners.clear();
 }

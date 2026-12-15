@@ -1,3 +1,4 @@
+import { stricterAdvicePolicy } from '@coopr/engine';
 import type { AuburnTee } from '@coopr/course';
 import { readDevice, updateDevice } from './device-store';
 import type { AuburnOpenRound } from './device/snapshot';
@@ -7,7 +8,10 @@ export function readAuburnOpen(): AuburnOpenRound | null {
 }
 
 export function saveAuburnOpen(round: AuburnOpenRound): void {
-  updateDevice((snap) => ({ ...snap, auburnOpen: round }));
+  updateDevice((snap) => {
+    const advicePolicy = stricterAdvicePolicy(snap.auburnOpen?.advicePolicy, round.advicePolicy);
+    return { ...snap, auburnOpen: { ...round, ...(advicePolicy ? { advicePolicy } : {}) } };
+  });
 }
 
 export function clearAuburnOpen(): void {

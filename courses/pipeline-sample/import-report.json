@@ -1,0 +1,8 @@
+{
+  "id": "pipeline-sample",
+  "tool": "ChatGPT",
+  "generatedHere": false,
+  "overlays": false,
+  "reviewSheet": "courses/pipeline-sample/review/hole-01-tactical.png",
+  "reviewSheetSha256": "affa5ae94e2b13564b70cae4a6e20ade6d6f98ebebb2d18b418769920a823a08"
+}

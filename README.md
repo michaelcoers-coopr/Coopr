@@ -6,11 +6,19 @@ v1 remains on `claude/coopr-product-architecture-5h3cvg`. This branch is a new t
 
 ## Run
 
+Use Node 22.13+ and Python 3.9+. Course pipeline tests need Pillow and the canonical dossier validator needs jsonschema. Install the development tools in a virtual environment before running the suite:
+
 ```bash
-npm install
+python3 -m venv /tmp/coopr-course-tools
+source /tmp/coopr-course-tools/bin/activate
+python3 -m pip install -r scripts/courses/requirements-dev.txt
+```
+
+```bash
+npm ci
 npm test
 npm run typecheck
-npm run bundle
+EXPO_PUBLIC_FOUNDER_TOOLS=0 npm run bundle
 ```
 
 The app:

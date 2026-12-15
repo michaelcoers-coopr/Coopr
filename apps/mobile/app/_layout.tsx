@@ -1,6 +1,6 @@
 import 'react-native-reanimated';
 import { useEffect } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -45,11 +45,22 @@ function HideSplash() {
   return null;
 }
 
+function SavedDataError({ retry }: { retry: () => void }) {
+  return <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#0A1020', gap: 20 }}>
+    <HideSplash />
+    <Text accessibilityRole="alert" style={{ color: 'white', fontSize: 22, fontWeight: '700' }}>Your saved data could not be loaded.</Text>
+    <Text style={{ color: 'white', fontSize: 17, lineHeight: 25 }}>Your existing saved data has not been replaced. Try loading it again before continuing.</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Retry loading" onPress={retry} style={{ padding: 18, minHeight: 56, borderRadius: 14, backgroundColor: 'white' }}>
+      <Text style={{ color: '#0A1020', fontSize: 18, fontWeight: '700' }}>Retry loading</Text>
+    </Pressable>
+  </View>;
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <DisplayFontProvider>
-        <LocalStoreProvider fallback={<LaunchScreen />}>
+        <LocalStoreProvider fallback={<LaunchScreen />} loadError={(retry) => <SavedDataError retry={retry} />}>
           <BagScanProvider>
           <HideSplash />
           <RememberScreen />

@@ -1,3 +1,4 @@
+import { withBrowserAccess } from './browser-access';
 import {
   buildTalkContext,
   sampleTalkReply,
@@ -5,6 +6,9 @@ import {
   talkToolSpecs,
   runTalkTool,
   talkSentences,
+  parseAdvicePolicy,
+  adviceMode,
+  RESTRICTED_POLICY,
   type TalkContext,
   type TalkReply,
   type TalkToolResult,
@@ -13,10 +17,7 @@ import { allowRequest, clientIp } from './api-guard';
 
 const HITS = new Map<string, number[]>();
 
-const CORS: Record<string, string> = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'POST, OPTIONS',
+const RESPONSE_HEADERS: Record<string, string> = {
   'cache-control': 'no-store',
 };
 
@@ -37,7 +38,7 @@ export function readCaddieEnv(env: Record<string, string | undefined> = process.
 }
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...CORS } });
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...RESPONSE_HEADERS } });
 }
 
 function sse(chunks: string[]): Response {
@@ -47,7 +48,7 @@ function sse(chunks: string[]): Response {
       controller.close();
     },
   });
-  return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream', ...CORS } });
+  return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream', ...RESPONSE_HEADERS } });
 }
 
 function event(payload: unknown): string {
@@ -69,6 +70,8 @@ function contextFrom(body: Record<string, unknown>): TalkContext {
   const record = typeof posted === 'object' && posted != null ? (posted as Record<string, unknown>) : {};
   const profiles = Array.isArray(record.profiles) ? record.profiles : [];
   return buildTalkContext({
+    // Invalid posted policy is restrictive. The server never trusts a posted club decision.
+    policy: record.policy === undefined ? undefined : parseAdvicePolicy(record.policy) ?? RESTRICTED_POLICY,
     hole: typeof record.hole === 'number' ? record.hole : 0,
     par: typeof record.par === 'number' ? record.par : null,
     atTee: record.atTee === true,
@@ -185,7 +188,10 @@ async function liveReply(transcript: string, context: TalkContext, env: CaddieEn
 }
 
 export async function serveCaddie(request: Request, env: CaddieEnv = readCaddieEnv(), fetchImpl: typeof fetch = fetch): Promise<Response> {
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  return withBrowserAccess(request, 'POST', () => processCaddie(request, env, fetchImpl));
+}
+
+async function processCaddie(request: Request, env: CaddieEnv = readCaddieEnv(), fetchImpl: typeof fetch = fetch): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'POST the turn.' });
   if (!allowRequest(clientIp(request), HITS, Date.now())) {
     return json(429, { error: 'Too many questions. Wait a minute.' });
@@ -199,6 +205,10 @@ export async function serveCaddie(request: Request, env: CaddieEnv = readCaddieE
   }
   const transcript = typeof body.transcript === 'string' ? body.transcript.slice(0, 500) : '';
   const context = contextFrom(body);
+  if (adviceMode(context.policy) !== 'practice') {
+    const reply = await sampleTalkReply(context, transcript);
+    return sse(replyEvents({ ...reply, mode: 'deterministic' }));
+  }
   const sample = !env.CADDIE_LLM_API_KEY || env.CADDIE_MODE === 'sample';
   if (sample) return sse(replyEvents(await sampleTalkReply(context, transcript)));
   try {

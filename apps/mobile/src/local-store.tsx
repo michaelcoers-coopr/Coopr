@@ -1,4 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { stricterAdvicePolicy, type RoundAdvicePolicy } from '@coopr/engine';
+import { nextRoundRevision, type RoundIdentity } from './round-revision';
+import type { SharedRound } from './round-bridge';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PERSONALITY_LABELS, type CaddiePersonality, type EnvironmentName } from '@coopr/domain';
 import {
   buildProfiles,
@@ -24,10 +27,10 @@ import { archiveRound, readArchive, readLastFix, writeLastFix } from './analysis
 import { openRound, storedShots, toEngine } from './analysis/from-round';
 import { DEFAULT_VOICE, parseVoice, VOICE_LABELS, type CaddieVoice } from './design/caddie-voice';
 import { bagSubscriptionUpdate } from './device/bag-sync';
-import { hydrateDevice, readDevice, readPlayerFit, subscribeDevice, writePlayerBag, writePlayerFit, writePlayerSettings } from './device-store';
+import { deviceReadFailed, hydrateDevice, readDevice, readPlayerFit, subscribeDevice, writePlayerBag, writePlayerFit, writePlayerSettings } from './device-store';
 import { playingFromBag, type PlayingClubView } from './device/snapshot';
 import { FOUNDER_TOOLS_ENABLED } from './founder-flag';
-import { hasWebStorage, readRound, readRoundSync, writeRound } from './round-save-io';
+import { hasWebStorage, readRound, readRoundSync, roundReadFailed, writeRound } from './round-save-io';
 import { EMPTY_PUTTS, FRESH_CONDITIONS, type RoundConditions, type RoundSave, type SavedLie, type SavedMark } from './round-save';
 
 export type { DistanceUnit };
@@ -170,6 +173,13 @@ interface LocalStore {
   savePhotoImport: (input: { items: readonly PhotoReviewItem[]; applyStrokes: boolean; imageUris: readonly string[] }) => { saved: boolean; message: string };
   holes: Array<number | null>;
   setStrokes: (hole: number, strokes: number | null) => void;
+  completePersonalRound: (commit: () => boolean) => Promise<boolean>;
+  roundSaveFailed: boolean;
+  roundSavePending: boolean;
+  retryRoundSave: () => Promise<boolean>;
+  sharedRound?: RoundIdentity;
+  setAdvicePolicy: (policy: RoundAdvicePolicy) => void;
+  adoptPersonalRound: (round: SharedRound) => void;
   profiles: DistanceProfile[];
   score: ReturnType<typeof scoreRound>;
   courseReviews: Readonly<Record<number, 'verified' | 'rejected'>>;
@@ -388,17 +398,20 @@ function applySavedRound(
   apply.setConditionsState(save.conditions);
 }
 
-export function LocalStoreProvider({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
+export function LocalStoreProvider({ children, fallback = null, loadError }: { children: ReactNode; fallback?: ReactNode; loadError?: (retry: () => void) => ReactNode }) {
   // Server rendering has no localStorage. Reading it in useState made the
   // server paint nothing and the browser paint the round, which is the
   // hydration mismatch. Both sides start empty; the effect fills the round.
   const [hydrated, setHydrated] = useState(false);
+  const [loadingFailed, setLoadingFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [shots, setShots] = useState<LocalShot[]>([]);
   const [reportedAverages, setReportedAverages] = useState<ReportedAverage[]>([]);
   const [photoScorecards, setPhotoScorecards] = useState<PhotoScorecard[]>([]);
   const [keptPhotos, setKeptPhotos] = useState<KeptPhoto[]>([]);
   const [knownClubs, setKnownClubs] = useState<ExistingPhotoRecords['clubs']>([]);
   const [holes, setHoles] = useState<Array<number | null>>(EMPTY_HOLES);
+  const [sharedRound, setSharedRound] = useState<RoundIdentity | undefined>();
   const [clubs, setClubs] = useState<PlayingClub[]>(SHELL?.clubs ?? []);
   const [displayName, setDisplayName] = useState(SHELL?.displayName ?? '');
   const [onboarded, setOnboarded] = useState(false);
@@ -419,10 +432,75 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
   const [marks, setMarks] = useState<SavedMark[]>([]);
   const [conditions, setConditionsState] = useState<RoundConditions>({ ...FRESH_CONDITIONS });
 
+  const clearingScores = useRef(false);
+  const [saveRevision, setSaveRevision] = useState(0);
+  const [roundSaveFailed, setRoundSaveFailed] = useState(false);
+  const [roundSavePending, setRoundSavePending] = useState(false);
+  const saveAttempt = useRef(0);
+  const roundSave = useMemo<RoundSave>(() => {
+    const manual: Record<string, number> = {};
+    for (const [hole, yards] of Object.entries(manualYards)) {
+      if (yards != null && yards > 0) manual[hole] = yards;
+    }
+    const wedgeSave: RoundSave['wedges'] = {};
+    for (const [clubId, cells] of Object.entries(wedges)) {
+      const next: Partial<Record<WedgeLength, number>> = {};
+      for (const [length, yards] of Object.entries(cells ?? {})) {
+        if (typeof yards === 'number' && yards > 0) next[length as WedgeLength] = yards;
+      }
+      if (Object.keys(next).length > 0) wedgeSave[clubId] = next;
+    }
+    const planSave: RoundSave['plans'] = {};
+    for (const [hole, plan] of Object.entries(plans)) planSave[hole] = plan;
+    return {
+      version: 1,
+      sharedRound,
+      holes,
+      currentHole,
+      manualYards: manual,
+      tagged,
+      debriefs,
+      wedges: wedgeSave,
+      unit,
+      plans: planSave,
+      localShots: shots,
+      putts,
+      penalties,
+      conditions,
+      marks,
+    };
+  }, [holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, conditions, marks, sharedRound]);
+
+  const storeMounted = useRef(true);
+  const confirmedRoundSave = useRef<RoundSave | null>(null);
+  const latestRoundSave = useRef(roundSave);
+  latestRoundSave.current = roundSave;
+  const retryRoundSave = useCallback(async () => {
+    if (clearingScores.current) return false;
+    const copy = latestRoundSave.current;
+    const attempt = ++saveAttempt.current;
+    setRoundSavePending(true);
+    let saved = false;
+    try { saved = await writeRound(copy); } catch { saved = false; }
+    const current = copy === latestRoundSave.current;
+    if (storeMounted.current && attempt === saveAttempt.current) {
+      if (saved && current) confirmedRoundSave.current = copy;
+      setRoundSaveFailed(!saved);
+      setRoundSavePending(false);
+    }
+    // A confirmed old copy cannot authorize leaving after another edit.
+    return saved && current && attempt === saveAttempt.current;
+  }, []);
+
   const value = useMemo<LocalStore>(() => {
+    const markRoundEdited = () => {
+      const open = readDevice().highCedarsOpen;
+      setSharedRound({ id: open?.id ?? sharedRound?.id ?? `high-cedars-${Date.now()}`, tee: open?.tee ?? sharedRound?.tee ?? 'white', revision: nextRoundRevision(open?.revision, sharedRound?.revision), ...(stricterAdvicePolicy(open?.advicePolicy, sharedRound?.advicePolicy) ? { advicePolicy: stricterAdvicePolicy(open?.advicePolicy, sharedRound?.advicePolicy) } : {}) });
+    };
     const observations: DistanceObservation[] = [];
     for (const shot of shots) {
       const base = {
+        observationId: shot.id,
         clubId: shot.clubId,
         clubLabel: shot.clubLabel,
         environment: shot.environment,
@@ -553,12 +631,49 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         const nextClubs = saved.clubs.reduce((next, club) => placeClub(next, club), clubs);
         setClubs(nextClubs);
         writePlayerBag(nextClubs);
-        if (saved.strokes) setHoles(saved.strokes);
+        if (saved.strokes) { markRoundEdited(); setHoles(saved.strokes); }
         if (saved.bagMessage) setBagMessage(saved.bagMessage);
         return { saved: true, message: saved.message };
       },
       holes,
+      sharedRound,
+      roundSaveFailed,
+      roundSavePending: roundSavePending || confirmedRoundSave.current !== roundSave,
+      retryRoundSave,
+      setAdvicePolicy: (policy) => {
+        const open = readDevice().highCedarsOpen;
+        const advicePolicy = stricterAdvicePolicy(open?.advicePolicy, stricterAdvicePolicy(sharedRound?.advicePolicy, policy))!;
+        setSharedRound({ id: open?.id ?? sharedRound?.id ?? `high-cedars-${Date.now()}`, tee: open?.tee ?? sharedRound?.tee ?? 'white', revision: nextRoundRevision(open?.revision, sharedRound?.revision), advicePolicy });
+      },
+      adoptPersonalRound: (round) => {
+        const sameRound = round.id != null && round.id === sharedRound?.id;
+        setPutts(round.putts ? [...round.putts] : sameRound ? [...putts] : [...EMPTY_PUTTS]);
+        setPenalties(round.penalties ? [...round.penalties] : sameRound ? [...penalties] : [...EMPTY_PUTTS]);
+        setHoles([...round.strokes]);
+        setCurrentHole(round.hole);
+        const advicePolicy = stricterAdvicePolicy(round.advicePolicy, sameRound ? sharedRound?.advicePolicy : undefined);
+        setSharedRound(round.id && round.revision ? { id: round.id, revision: round.revision, tee: round.tee, ...(advicePolicy ? { advicePolicy } : {}) } : undefined);
+      },
+      completePersonalRound: async (commit) => {
+        if (clearingScores.current) return false;
+        clearingScores.current = true;
+        try {
+          if (!await writeRound({ ...roundSave, sharedRound: undefined, holes: [...EMPTY_HOLES], putts: [...EMPTY_PUTTS], penalties: [...EMPTY_PUTTS], currentHole: 1 })) return false;
+          if (!commit()) return false;
+          setSharedRound(undefined);
+          setPutts([...EMPTY_PUTTS]);
+          setPenalties([...EMPTY_PUTTS]);
+          setHoles([...EMPTY_HOLES]);
+          setCurrentHole(1);
+          return true;
+        } finally {
+          clearingScores.current = false;
+          // Save any unrelated edits whose effect was paused during the finish.
+          setSaveRevision((revision) => revision + 1);
+        }
+      },
       setStrokes: (hole, strokes) => {
+        markRoundEdited();
         setHoles((current) => current.map((value, index) => (index === hole - 1 ? strokes : value)));
         setDebriefs((current) => current.filter((item) => item.hole !== hole));
       },
@@ -589,19 +704,23 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       unit,
       setUnit,
       currentHole,
-      setCurrentHole: (hole) =>
+      setCurrentHole: (hole) => {
+        markRoundEdited();
         setCurrentHole((current) => {
           const next = typeof hole === 'function' ? hole(current) : hole;
           if (!Number.isFinite(next)) return current;
           return Math.min(18, Math.max(1, Math.round(next)));
-        }),
+        });
+      },
       manualYards,
       setManualYards: (hole, yards) => setManual((current) => ({ ...current, [hole]: yards })),
       tagged,
       removeTag: (id) => setTagged((current) => current.filter((shot) => shot.id !== id)),
       tagShot: (shot) => {
         const id = `tag-${tagged.length + 1}`;
-        setTagged((current) => [...current, { ...shot, id }]);
+        // Swing mode belongs to measured observations, not the saved tag schema.
+        const { swingMode, ...tag } = shot;
+        setTagged((current) => [...current, { ...tag, id }]);
         if (shot.carry != null || shot.total != null) {
           setShots((current) => [
             ...current,
@@ -610,7 +729,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
               clubId: shot.clubId,
               clubLabel: shot.clubLabel,
               environment: 'course',
-              swingMode: shot.swingMode,
+              swingMode,
               carry: shot.carry,
               total: shot.total,
               lateralMiss: shot.result === 'left' ? 'left' : shot.result === 'right' ? 'right' : 'none',
@@ -639,10 +758,12 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setWedges((current) => ({ ...current, [clubId]: { ...current[clubId], [length]: yards } })),
       putts,
       setPutts: (hole, count) => {
+        markRoundEdited();
         setPutts((current) => current.map((value, index) => (index === hole - 1 ? count : value)));
       },
       penalties,
       setPenalties: (hole, count) => {
+        markRoundEdited();
         setPenalties((current) => current.map((value, index) => (index === hole - 1 ? count : value)));
       },
       marks,
@@ -710,6 +831,7 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
           const fix = result.oneFix.status === 'ready' ? result.oneFix.value?.fix : null;
           if (fix && !result.meta.sample) writeLastFix({ id: fix.id, strokesPer18: fix.strokesPer18 });
         }
+        setSharedRound(undefined);
         setHoles(EMPTY_HOLES);
         setCurrentHole(1);
         setManual({});
@@ -724,12 +846,14 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound, roundSaveFailed, roundSavePending, retryRoundSave]);
 
   useEffect(() => {
+    storeMounted.current = true;
     let cancel = false;
     const apply = (save: RoundSave | null) => {
       if (cancel) return;
+      setSharedRound(save?.sharedRound);
       applySavedRound(save, {
         setShots,
         setHoles,
@@ -762,8 +886,8 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       const next = bagSubscriptionUpdate({ bagLength: snap.bag.length, founderTools: FOUNDER_TOOLS_ENABLED, sawBag });
       sawBag = next.sawBag;
       if (next.clear) {
-        setClubs([]);
-        setWedges({});
+        setClubs((current) => current.length ? [] : current);
+        setWedges((current) => Object.keys(current).length ? {} : current);
         return;
       }
       if (!next.clear && snap.bag.length === 0) return;
@@ -787,54 +911,32 @@ export function LocalStoreProvider({ children, fallback = null }: { children: Re
       await hydrateDevice();
       if (cancel) return;
       try {
-        apply(hasWebStorage() ? readRoundSync() : await readRound());
+        const saved = hasWebStorage() ? readRoundSync() : await readRound();
+        if (deviceReadFailed() || roundReadFailed()) throw new Error('Saved data could not be loaded.');
+        apply(saved);
       } catch {
-        apply(null);
+        if (!cancel) setLoadingFailed(true);
+        return;
       }
       applyDevice();
       if (!cancel) setHydrated(true);
     })();
     return () => {
       cancel = true;
+      storeMounted.current = false;
       unsub();
     };
-  }, []);
+  }, [loadAttempt]);
 
   useEffect(() => {
-    if (!hydrated) return;
-    const manual: Record<string, number> = {};
-    for (const [hole, yards] of Object.entries(manualYards)) {
-      if (yards != null && yards > 0) manual[hole] = yards;
-    }
-    const wedgeSave: RoundSave['wedges'] = {};
-    for (const [clubId, cells] of Object.entries(wedges)) {
-      const next: Partial<Record<WedgeLength, number>> = {};
-      for (const [length, yards] of Object.entries(cells ?? {})) {
-        if (typeof yards === 'number' && yards > 0) next[length as WedgeLength] = yards;
-      }
-      if (Object.keys(next).length > 0) wedgeSave[clubId] = next;
-    }
-    const planSave: RoundSave['plans'] = {};
-    for (const [hole, plan] of Object.entries(plans)) planSave[hole] = plan;
-    void writeRound({
-      version: 1,
-      holes,
-      currentHole,
-      manualYards: manual,
-      tagged,
-      debriefs,
-      wedges: wedgeSave,
-      unit,
-      plans: planSave,
-      localShots: shots,
-      putts,
-      penalties,
-      conditions,
-      marks,
-    });
-  }, [hydrated, holes, currentHole, manualYards, tagged, debriefs, wedges, unit, plans, shots, putts, penalties, conditions, marks]);
+    if (!hydrated || clearingScores.current) return;
+    void retryRoundSave();
+  }, [hydrated, roundSave, saveRevision, retryRoundSave]);
 
-  if (!hydrated) return fallback;
+  if (!hydrated) return loadingFailed && loadError ? loadError(() => {
+    setLoadingFailed(false);
+    setLoadAttempt((current) => current + 1);
+  }) : fallback;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

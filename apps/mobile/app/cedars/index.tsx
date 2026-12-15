@@ -21,7 +21,7 @@ export default function CedarsIntro() {
         <View style={styles.card}>
           <Text style={styles.kicker}>ORTING, WASHINGTON</Text>
           <Text style={[styles.title, { fontFamily: display }]}>HIGH CEDARS</Text>
-          <Text style={styles.sub}>Par 72 · the 2019 club card. The map is OpenStreetMap, not a photo.</Text>
+          <Text style={styles.sub}>Par 72. Yardages and ratings are the 2019 club card. OpenGolfAPI ratings are a separate third-party copy and are not shown.</Text>
           <Text style={styles.body}>{`Blue ${blue?.totalYards.toLocaleString('en-US')} · White ${white?.totalYards.toLocaleString('en-US')}`}</Text>
           <Text style={styles.body}>{`Gold ${gold?.totalYards.toLocaleString('en-US')} · the printed total is 5,579`}</Text>
           <Text style={styles.body}>{`Red ${red?.totalYards.toLocaleString('en-US')}`}</Text>

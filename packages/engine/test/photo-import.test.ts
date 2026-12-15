@@ -11,6 +11,9 @@ import {
   samplePhotoExtraction,
 } from '@coopr/engine';
 
+const fixture = crypto.randomUUID();
+const bearer = 'Bearer ' + fixture;
+
 describe('photo extraction parsing', () => {
   it('drops unreadable fields and does not copy carry into total', () => {
     const parsed = parsePhotoExtraction({
@@ -154,7 +157,7 @@ describe('extract endpoint', () => {
   it('answers with the stub and wipes the image buffer when no key is set', async () => {
     const secret = 'abc123photobytes';
     const body = Buffer.from(JSON.stringify({ imageBase64: secret, mediaType: 'image/jpeg' }));
-    const result = await handleExtractBuffer(body, null, {});
+    const result = await handleExtractBuffer(body, bearer, { EXTRACT_TOKEN: fixture });
     expect(result.status).toBe(200);
     expect(body.every((byte) => byte === 0)).toBe(true);
     expect(JSON.stringify(result.body).includes(secret)).toBe(false);
@@ -175,9 +178,9 @@ describe('extract endpoint', () => {
 
     const secret = 'echo-me-not';
     const leaked = await handleExtractRequest({
-      authorization: null,
+      authorization: bearer,
       payload: { imageBase64: secret },
-      env: { EXTRACT_MODE: 'live', COOPR_VISION_API_KEY: 'server-key' },
+      env: { EXTRACT_TOKEN: fixture, EXTRACT_MODE: 'live', COOPR_VISION_API_KEY: 'server-key' },
       fetchImpl: async () => ({
         ok: true,
         status: 200,
@@ -186,7 +189,7 @@ describe('extract endpoint', () => {
     });
     expect(leaked.status).toBe(200);
     const buffer = Buffer.from(JSON.stringify({ imageBase64: secret }));
-    const refused = await handleExtractBuffer(buffer, null, { EXTRACT_MODE: 'live', COOPR_VISION_API_KEY: 'server-key' }, async () => ({
+    const refused = await handleExtractBuffer(buffer, bearer, { EXTRACT_TOKEN: fixture, EXTRACT_MODE: 'live', COOPR_VISION_API_KEY: 'server-key' }, async () => ({
       ok: true,
       status: 200,
       json: async () => ({ choices: [{ message: { content: JSON.stringify({ notes: [secret] }) } }] }),

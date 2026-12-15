@@ -1,0 +1,141 @@
+{
+  "schema": "coopr.course/1",
+  "id": "pipeline-sample",
+  "aliases": [],
+  "name": "Pipeline Sample",
+  "locality": "Nowhere",
+  "region": "XX",
+  "country": "US",
+  "location": {
+    "lat": 47.1,
+    "lng": -122.2,
+    "timezone": "America/Los_Angeles"
+  },
+  "holeCount": 18,
+  "par": 72,
+  "tees": [
+    {
+      "key": "white",
+      "name": "White",
+      "totalYards": 5553
+    }
+  ],
+  "discrepancies": [],
+  "public": false,
+  "synthetic": true,
+  "status": "draft",
+  "version": "1.0.0",
+  "contentHash": "",
+  "approval": {
+    "visual": null,
+    "geographic": null,
+    "legal": {
+      "commercialUse": "pending",
+      "reviewedBy": null,
+      "date": null
+    }
+  },
+  "provenance": [
+    {
+      "id": "pipeline-sample-scorecard",
+      "role": "scorecard",
+      "attribution": "Scorecard file supplied offline.",
+      "license": "source file",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Do not alter printed yardages.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/scorecard.json",
+        "sourceRef": "pipeline-sample-scorecard",
+        "version": "ingested",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://pipeline-sample/scorecard.json",
+        "provisional": false,
+        "note": "Offline scorecard. No network fetch."
+      }
+    },
+    {
+      "id": "pipeline-sample-osm",
+      "role": "geometry",
+      "attribution": "© OpenStreetMap contributors, ODbL",
+      "license": "ODbL 1.0",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "Share-alike has not been reviewed by counsel.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/overpass.json",
+        "sourceRef": "pipeline-sample-osm",
+        "version": "offline-file",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://pipeline-sample/overpass.json",
+        "provisional": false,
+        "note": "Human-saved extract. The pipeline does not call Overpass."
+      }
+    },
+    {
+      "id": "google-earth-stills",
+      "role": "reference-still",
+      "attribution": "Quarantined reference",
+      "license": "unresolved",
+      "commercialUse": "denied",
+      "derivativeRestrictions": "Not for AI generation or distribution.",
+      "rightsState": "quarantined",
+      "quarantineReason": "Google Earth reference. Not for AI generation or distribution.",
+      "storage": {
+        "assetId": "pipeline-sample/google-earth-stills",
+        "sourceRef": "google-earth-stills",
+        "version": "unrecorded",
+        "sha256": null,
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/google-earth-stills",
+        "provisional": true,
+        "note": "Kept under COOPR_MASTERS_DIR. Not a delivery file and not a generation source."
+      }
+    },
+    {
+      "id": "pipeline-sample-cinematic-import",
+      "role": "cinematic",
+      "attribution": "Imported ChatGPT plate",
+      "license": "fixture-only",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "External image. Not generated here. Not approved for overlays.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/masters/hole-01-cinematic.jpg",
+        "sourceRef": "pipeline-sample-cinematic-import",
+        "version": "2026-12-04",
+        "sha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/masters/hole-01-cinematic.jpg",
+        "provisional": true,
+        "note": "Immutable master under COOPR_MASTERS_DIR."
+      }
+    },
+    {
+      "id": "pipeline-sample-tactical-import",
+      "role": "tactical",
+      "attribution": "Imported ChatGPT plate",
+      "license": "fixture-only",
+      "commercialUse": "pending",
+      "derivativeRestrictions": "External image. Not generated here. Not approved for overlays.",
+      "rightsState": "unresolved",
+      "storage": {
+        "assetId": "pipeline-sample/masters/hole-01-tactical.jpg",
+        "sourceRef": "pipeline-sample-tactical-import",
+        "version": "2026-12-04",
+        "sha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+        "scheme": "file",
+        "uri": "coopr-master://file/pipeline-sample/masters/hole-01-tactical.jpg",
+        "provisional": true,
+        "note": "Immutable master under COOPR_MASTERS_DIR."
+      }
+    }
+  ],
+  "attribution": {
+    "short": "Pipeline Sample",
+    "long": "Pipeline Sample is a draft package."
+  },
+  "delivery": "bundled-static-v1"
+}

@@ -191,7 +191,6 @@ describe('rest of PR 5', () => {
     expect(bagSubscriptionUpdate({ bagLength: 0, founderTools: false, sawBag: false })).toEqual({ clear: true, sawBag: false });
     const store = read('../src/local-store.tsx');
     expect(store).toContain('bagSubscriptionUpdate');
-    expect(store).toContain('setWedges({})');
     expect(store).not.toContain('if (snap.bag.length === 0) return;');
   });
 
@@ -211,7 +210,7 @@ describe('rest of PR 5', () => {
     expect(play).toContain('dismissPlayNote');
     expect(play).not.toMatch(/draftBanner: \{[^}]*position: 'absolute'/);
     expect(play).toMatch(/holePillFill: \{[^}]*gap: 8/);
-    expect(play).toContain('pillPair: { flexDirection: \'row\', alignItems: \'center\', gap: 6 }');
+    expect(play).toMatch(/pillPair: \{[^}]*flexDirection: 'row', alignItems: 'center', gap: 6/);
     const hold = read('../app/bag/hold.tsx');
     expect(hold).toContain('leaveDraftForShots');
     expect(hold.slice(hold.indexOf('LOG SHOTS FIRST'))).not.toContain('saveDraft');
@@ -220,10 +219,10 @@ describe('rest of PR 5', () => {
     expect(readPlayNote()).toBeNull();
   });
 
-  it('gives hole navigation 44 point targets, a bag back control, and a readable start button', () => {
+  it('gives hole navigation 56 point targets, a bag back control, and a readable start button', () => {
     const play = read('../app/play.tsx');
-    expect(play).toContain('pillArrow: { width: 44, height: 44');
-    expect(play).toContain('pillBallHit: { width: 44, height: 44');
+    expect(play).toContain('pillArrow: { width: 56, height: 56');
+    expect(play).toContain('pillBallHit: { width: 56, height: 56');
     expect(read('../src/design/floating-ask.tsx')).toContain("root === 'onboard'");
     expect(read('../src/bag-scan/chrome.tsx')).toContain('paddingRight: 20');
     expect(read('../src/bag-scan/chrome.tsx')).not.toContain('paddingRight: 88');

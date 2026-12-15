@@ -1,3 +1,5 @@
+import { parseAdvicePolicy, type RoundAdvicePolicy } from '@coopr/engine';
+import { validRoundRevision } from '../round-revision';
 import type { FairwayResult, FixId } from '@coopr/analysis';
 import { parseFoursomeSave, type FoursomeSave } from '@coopr/games';
 import type { StoredRound } from '../analysis/from-round';
@@ -34,15 +36,23 @@ export interface DeviceSnapshot {
   auburnOpen: AuburnOpenRound | null;
   /** In-progress High Cedars round. Same rule: not a finished round. */
   highCedarsOpen: HighCedarsOpenRound | null;
+  /** In-progress rounds for the generic course route, keyed by course id. */
+  courseOpen: Record<string, { hole: number; strokes: Array<number | null>; advicePolicy?: RoundAdvicePolicy }> | null;
 }
 
 export interface HighCedarsOpenRound {
+  advicePolicy?: RoundAdvicePolicy;
+  putts?: Array<number | null>;
+  penalties?: Array<number | null>;
   hole: number;
   tee: 'blue' | 'white' | 'gold' | 'red';
   strokes: Array<number | null>;
+  id?: string;
+  revision?: number;
 }
 
 export interface AuburnOpenRound {
+  advicePolicy?: RoundAdvicePolicy;
   hole: number;
   tee: 'blue' | 'white' | 'gold';
   strokes: Array<number | null>;
@@ -57,7 +67,22 @@ export function emptySettings(): DeviceSettings {
 }
 
 export function emptySnapshot(): DeviceSnapshot {
-  return { version: 1, bag: [], fit: { ...EMPTY_FIT }, settings: emptySettings(), rounds: [], lastFix: null, foursome: null, foursomeHistory: [], auburnOpen: null, highCedarsOpen: null };
+  return { version: 1, bag: [], fit: { ...EMPTY_FIT }, settings: emptySettings(), rounds: [], lastFix: null, foursome: null, foursomeHistory: [], auburnOpen: null, highCedarsOpen: null, courseOpen: null };
+}
+
+function courseOpenOf(value: unknown): DeviceSnapshot['courseOpen'] {
+  if (!value || typeof value !== 'object') return null;
+  const out: NonNullable<DeviceSnapshot['courseOpen']> = {};
+  for (const [id, row] of Object.entries(value as Record<string, unknown>)) {
+    if (!row || typeof row !== 'object') continue;
+    const item = row as Record<string, unknown>;
+    const hole = typeof item.hole === 'number' ? Math.round(item.hole) : 1;
+    const strokes = Array.isArray(item.strokes) && item.strokes.length === 18
+      ? item.strokes.map((stroke) => (typeof stroke === 'number' ? stroke : null))
+      : Array.from({ length: 18 }, () => null);
+    out[id] = { hole, strokes, ...(item.advicePolicy !== undefined ? { advicePolicy: parseAdvicePolicy(item.advicePolicy) ?? undefined } : {}) };
+  }
+  return out;
 }
 
 function auburnOpenOf(value: unknown): AuburnOpenRound | null {
@@ -72,10 +97,15 @@ function auburnOpenOf(value: unknown): AuburnOpenRound | null {
       strokes.push(null);
       continue;
     }
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     strokes.push(item);
   }
-  return { hole, tee, strokes };
+  return { hole, tee, strokes, ...(row.advicePolicy !== undefined ? { advicePolicy: parseAdvicePolicy(row.advicePolicy) ?? undefined } : {}) };
+}
+
+function optionalCounts(value: unknown): Array<number | null> | undefined {
+  if (!Array.isArray(value) || value.length !== 18) return undefined;
+  return value.map((item) => typeof item === 'number' && Number.isSafeInteger(item) && item >= 0 ? item : null);
 }
 
 function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
@@ -90,10 +120,11 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
       strokes.push(null);
       continue;
     }
-    if (typeof item !== 'number' || !Number.isInteger(item) || item < 1 || item > 15) return null;
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     strokes.push(item);
   }
-  return { hole, tee, strokes };
+  const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;
+  return { hole, tee, strokes, id, ...(row.advicePolicy !== undefined ? { advicePolicy: parseAdvicePolicy(row.advicePolicy) ?? undefined } : {}), ...(row.putts !== undefined ? { putts: optionalCounts(row.putts) } : {}), ...(row.penalties !== undefined ? { penalties: optionalCounts(row.penalties) } : {}), ...(validRoundRevision(row.revision) ? { revision: row.revision } : {}) };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {
@@ -183,6 +214,7 @@ export function parseSnapshot(raw: string | null): DeviceSnapshot {
       foursomeHistory: foursomesOf(row.foursomeHistory).slice(-MAX_ROUNDS),
       auburnOpen: auburnOpenOf(row.auburnOpen),
       highCedarsOpen: highCedarsOpenOf(row.highCedarsOpen),
+      courseOpen: courseOpenOf(row.courseOpen),
     };
   } catch {
     return emptySnapshot();

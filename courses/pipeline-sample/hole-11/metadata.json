@@ -1,0 +1,25 @@
+{
+  "hole": 11,
+  "par": 4,
+  "strokeIndex": {
+    "default": 11
+  },
+  "yards": {
+    "white": 310
+  },
+  "bearingDeg": null,
+  "elevationFt": null,
+  "lineYd": null,
+  "hazards": [],
+  "unverified": [],
+  "featuresVerified": false,
+  "images": {},
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": false,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

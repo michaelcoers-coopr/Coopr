@@ -2,6 +2,8 @@ import type { ConfidenceBand, DistanceMetric, EnvironmentName, ShotQualityLabel 
 import { iqr, longest, mad, quantileType7 } from './stats';
 
 export interface DistanceObservation {
+  /** Stable underlying shot identity; carry and total may share the same ID. */
+  observationId?: string;
   clubId: string;
   clubLabel: string;
   environment: EnvironmentName;
@@ -14,6 +16,13 @@ export interface DistanceObservation {
 }
 
 export interface DistanceProfile {
+  /** Individual observations only. Absent on historical/aggregate profiles. */
+  measured?: {
+    observationIds: string[] | null;
+    sampleSize: number;
+    minimumYards: number;
+    comparable: boolean;
+  };
   clubId: string;
   clubLabel: string;
   environment: EnvironmentName;
@@ -145,6 +154,9 @@ export function blendSameMetric(group: readonly DistanceProfile[]): DistanceProf
     reported: group.every((profile) => profile.reported),
     dispersionKnown: withDispersion.length > 0,
     sampleWarning,
+    // Blended environment summaries are not a comparable empirical carry sample.
+    // Original unblended profiles remain available to the decision builder.
+    measured: undefined,
   };
 }
 
@@ -200,12 +212,22 @@ function profileKey(obs: DistanceObservation): string {
  * Aggregates are rejected so a summary cannot pose as a sample.
  */
 export function buildProfiles(observations: readonly DistanceObservation[]): DistanceProfile[] {
+  const identities = new Map<string, DistanceObservation>();
+  const conflicting = new Set<string>();
+  for (const obs of observations) {
+    if (!obs.observationId?.trim()) continue;
+    const id = `${obs.observationId}|${obs.metric}`;
+    const previous = identities.get(id);
+    if (obs.qualityLabel === 'invalid' || (previous && (profileKey(previous) !== profileKey(obs) || previous.yards !== obs.yards))) conflicting.add(id);
+    identities.set(id, obs);
+  }
   const groups = new Map<string, DistanceObservation[]>();
   for (const obs of observations) {
     if (obs.aggregation !== 'shot') {
       throw new Error('Refusing to build a profile from an aggregate measurement');
     }
-    if (obs.qualityLabel === 'invalid') continue;
+    if (obs.qualityLabel === 'invalid' || !Number.isFinite(obs.yards) || obs.yards <= 0) continue;
+    if (obs.observationId && conflicting.has(`${obs.observationId}|${obs.metric}`)) continue;
     const key = profileKey(obs);
     const list = groups.get(key);
     if (list) list.push(obs);
@@ -213,7 +235,22 @@ export function buildProfiles(observations: readonly DistanceObservation[]): Dis
   }
 
   const profiles: DistanceProfile[] = [];
-  for (const group of groups.values()) {
+  for (const rows of groups.values()) {
+    const byId = new Map<string, DistanceObservation[]>();
+    for (const row of rows) {
+      if (!row.observationId?.trim()) continue;
+      const list = byId.get(row.observationId) ?? [];
+      list.push(row);
+      byId.set(row.observationId, list);
+    }
+    // Repeated imports of one shot count once. Conflicting copies cannot certify it.
+    const seen = new Set<string>();
+    const group = rows.filter(row => {
+      if (!row.observationId?.trim()) return true;
+      if (seen.has(row.observationId)) return false;
+      seen.add(row.observationId);
+      return byId.get(row.observationId)!.every(copy => copy.yards === row.yards);
+    });
     const first = group[0];
     if (!first) continue;
     const yards = group.map((obs) => obs.yards);
@@ -253,6 +290,12 @@ export function buildProfiles(observations: readonly DistanceObservation[]): Dis
       reported: false,
       dispersionKnown: true,
       sampleWarning: null,
+      measured: {
+        observationIds: group.every(obs => !!obs.observationId?.trim()) ? group.map(obs => obs.observationId!) : null,
+        sampleSize: yards.length,
+        minimumYards: Math.min(...yards),
+        comparable: !!first.swingMode.trim() && first.swingMode !== 'unknown',
+      },
     });
   }
 
