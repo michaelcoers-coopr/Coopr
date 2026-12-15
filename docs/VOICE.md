@@ -14,7 +14,7 @@ The overlay is full-bleed glass. It shows a waveform, the live transcript, and t
 
 Hands-free and callouts default off. Callouts speak one short line when he arrives at a new tee, or within 30 yards of the last mark. An out-of-reach par 4 or 5 tee uses the same honest line as the card. It does not invent a landing yardage.
 
-3. Configure the server credential only at a trusted boundary. Direct phone access remains blocked.
+The photo extraction credential belongs on a trusted server. On-device speech recognition does not need that credential. Do not put it in the mobile app.
 
 A desk check can set `localStorage['coopr.voice.sim']` to a sentence. Releasing the button uses that sentence and does not record. That is not sample mode. Sample mode is only when the server says the clip was not heard.
 

@@ -1,7 +1,6 @@
 import { withBrowserAccess } from './browser-access';
-import { handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
+import { extractAuthorized, handleExtractBuffer, type ExtractEnv } from '@coopr/engine/extract-http';
 import { allowRequest, clientIp, declaredTooLarge, MAX_UPLOAD_BYTES, mediaTypeOf } from './api-guard';
-import { extractAuthorized } from '@coopr/engine';
 
 const HITS = new Map<string, number[]>();
 
