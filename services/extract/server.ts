@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
+import { extractAuthorized, handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
 
 const port = Number(process.env.PORT || 8787);
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -18,6 +18,11 @@ const server = createServer(async (req, res) => {
   if (req.method !== 'POST' || path !== '/v1/extract') {
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: 'Not found.', imageRetained: false }));
+    return;
+  }
+  if (!extractAuthorized(req.headers.authorization ?? null, { EXTRACT_TOKEN: process.env.EXTRACT_TOKEN })) {
+    res.writeHead(401, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Extraction is unavailable.', imageRetained: false }));
     return;
   }
   const chunks: Buffer[] = [];

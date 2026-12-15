@@ -1,4 +1,4 @@
-import { handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
+import { extractAuthorized, handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
 import { allowRequest, clientIp, declaredTooLarge, MAX_UPLOAD_BYTES, mediaTypeOf } from './api-guard';
 
 const HITS = new Map<string, number[]>();
@@ -30,6 +30,9 @@ function json(status: number, body: unknown): Response {
 export async function serveExtract(request: Request, env: ExtractEnv = readExtractEnv()): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (request.method !== 'POST') return json(405, { error: 'POST the photo.', imageRetained: false });
+  if (!extractAuthorized(request.headers.get('authorization'), env)) {
+    return json(401, { error: 'Extraction is unavailable.', imageRetained: false });
+  }
   if (!allowRequest(clientIp(request), HITS, Date.now())) {
     return json(429, { error: 'Too many photos. Wait a minute and try again.', imageRetained: false });
   }
