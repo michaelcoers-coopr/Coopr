@@ -1,3 +1,4 @@
+import './secure-store-mock';
 import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseRoundSave } from '../src/round-save';

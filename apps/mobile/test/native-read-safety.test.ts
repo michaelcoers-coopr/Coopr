@@ -1,3 +1,4 @@
+import './secure-store-mock';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 const db=vi.hoisted(()=>({device:null as string|null,legacy:null as string|null,openFails:false,queryFails:false,writes:0,opens:0}));
 vi.mock('expo-sqlite',()=>({openDatabaseSync:()=>{
@@ -16,7 +17,7 @@ describe('native read protection with a mocked SQLite boundary',()=>{
  it('reopens after initial database failure without replacing the saved data',async()=>{
   db.device=JSON.stringify({...emptySnapshot(),settings:{...emptySnapshot().settings,displayName:'Kept'}});const original=db.device;db.openFails=true;
   await hydrateDevice();expect(deviceReadFailed()).toBe(true);expect(retryDeviceSave()).toBe(false);expect(db.device).toBe(original);
-  db.openFails=false;await hydrateDevice();expect(deviceReadFailed()).toBe(false);expect(readDevice().settings.displayName).toBe('Kept');expect(db.writes).toBe(0);
+  db.openFails=false;await hydrateDevice();expect(deviceReadFailed()).toBe(false);expect(readDevice().settings.displayName).toBe('Kept');expect(db.writes).toBe(1);expect(db.device).not.toContain('Kept');
  });
  it('blocks legacy writes after failed queries until a successful explicit read',async()=>{
   db.legacy=JSON.stringify(record());const original=db.legacy;db.queryFails=true;

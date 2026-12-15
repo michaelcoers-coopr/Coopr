@@ -1,3 +1,4 @@
+import { protectedRecord } from './protected-record.native';
 import type { ScanClub, StoredFit } from './bag-scan/types';
 import { sanitizeClub, sanitizeFit } from './bag-scan/logic';
 import { commitSnapshot, installBackend, load, readSnapshot, resetRuntime, retrySnapshotSave, snapshotSaveFailed, snapshotReadFailed, subscribeSnapshot, updateSnapshot } from './device/runtime';
@@ -10,7 +11,8 @@ async function openDeviceDb(): Promise<{ get(): string | null; set(json: string)
   const sqlite = await import('expo-sqlite');
   const db = sqlite.openDatabaseSync('coopr-round.db');
   db.execSync('CREATE TABLE IF NOT EXISTS device_state (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)');
-  return {
+  db.execSync('PRAGMA secure_delete = ON');
+  return protectedRecord('device', {
     get() {
       const row = db.getFirstSync<{ json: string }>('SELECT json FROM device_state WHERE id = 1');
       return row?.json ?? null;
@@ -18,7 +20,7 @@ async function openDeviceDb(): Promise<{ get(): string | null; set(json: string)
     set(json: string) {
       db.runSync('INSERT INTO device_state (id, json) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json', json);
     },
-  };
+  }, text => { safeSavedRead(text, parseSnapshot); });
 }
 
 /** The bag, settings, and finished rounds live in SQLite on the phone. */
