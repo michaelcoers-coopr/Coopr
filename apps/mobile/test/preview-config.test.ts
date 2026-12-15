@@ -62,7 +62,9 @@ describe('Expo Go preview and TestFlight profile', () => {
     expect(preview.name).toBe('COOPR Preview');
     expect(preview.ios?.bundleIdentifier).toBe('app.coopr.mobile.preview');
     expect(preview.android?.package).toBe('app.coopr.mobile.preview');
-    expect(preview.runtimeVersion).toEqual({ policy: 'sdkVersion' });
+    expect(preview.runtimeVersion).toEqual({ policy: 'fingerprint' });
+    expect(production.runtimeVersion).toEqual({ policy: 'fingerprint' });
+    expect(appJson.expo.version).not.toBe('2.0.0');
     expect(preview.updates?.url).toBe('https://u.expo.dev/11111111-1111-1111-1111-111111111111');
     expect(preview.ios?.infoPlist?.ITSAppUsesNonExemptEncryption).toBe(false);
     expect(production.ios?.bundleIdentifier).toBe('app.coopr.mobile');
@@ -168,17 +170,11 @@ describe('Expo Go preview and TestFlight profile', () => {
     else process.env.COOPR_WEB_STATIC = previous;
   });
 
-  it('refuses to publish without EXPO_TOKEN and does not embed one', () => {
+  it('blocks the legacy SDK-wide publisher even if credentials exist', () => {
     const source = readFileSync(scriptPath, 'utf8');
-    expect(source).toMatch(/EXPO_PUBLIC_FOUNDER_TOOLS: '1'/);
-    expect(source).toMatch(/exposdk:58\.0\.0/);
-    expect(source).not.toMatch(/EXPO_TOKEN\s*=\s*['"][A-Za-z0-9]{8,}/);
-    const result = spawnSync(process.execPath, [scriptPath], {
-      env: { ...process.env, EXPO_TOKEN: '' },
-      encoding: 'utf8',
-    });
+    expect(source).not.toMatch(/exposdk:|child_process|fetch\(/);
+    const result = spawnSync(process.execPath, [scriptPath], { env: {}, encoding: 'utf8' });
     expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/EXPO_TOKEN is not set/);
-    expect(result.stderr).toMatch(/preview:publish/);
+    expect(result.stderr).toContain('preview:publish is disabled');
   });
 });

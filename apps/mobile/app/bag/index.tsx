@@ -45,7 +45,6 @@ export default function BagScreen() {
           router.push('/bag/add');
         }}
       />
-      <ScanButton label="TrackMan & distances" tone="ghost" onPress={() => router.push('/bag/distances')} />
       <YourNumbers fit={bag.fit} onSave={bag.saveFit} />
       {saved.length ? (
         <View style={styles.block}>

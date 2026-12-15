@@ -46,7 +46,6 @@ export default function MoreScreen() {
       <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={styles.heading}>PRACTICE</Text>
         <NavigationList>
-          <NavigationRow label="Swing review" onPress={() => router.push('/swing')} />
           <NavigationRow label="Analysis" onPress={() => router.push('/analysis')} />
           <NavigationRow label="Debrief" onPress={() => router.push('/debrief')} />
         </NavigationList>
@@ -90,7 +89,7 @@ export default function MoreScreen() {
         {founderTools ? <Button label="Course quality" tone="ghost" onPress={() => router.push('/course')} /> : null}
         <Card>
           <Muted>Auburn and High Cedars are both on this phone.</Muted>
-          <Muted>{AERIAL_CREDIT}</Muted>
+          {process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <Muted>{AERIAL_CREDIT}</Muted> : null}
           <Muted>Illustrations and 2023 aerials can differ from current conditions. Sample numbers are labeled Sample.</Muted>
           <Muted>{AI_ATTRIBUTION}</Muted>
           <Muted>{dbStatus}</Muted>

@@ -49,7 +49,6 @@ export default function PracticeScreen() {
   return (
     <Screen>
       <Title>Practice & calibrate</Title>
-      <Button label="Review a swing video" onPress={() => router.push('/swing')} />
       <Muted>Manual shots work offline. Simulator, range, and course stay separate.</Muted>
       <TextInput value={clubLabel} onChangeText={setClubLabel} placeholder="Club" placeholderTextColor={colors.muted} style={styles.input} />
       <View style={styles.row}>

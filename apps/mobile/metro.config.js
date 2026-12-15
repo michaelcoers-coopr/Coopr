@@ -6,7 +6,7 @@ const workspaceRoot = path.resolve(projectRoot, '../..');
 const config = getDefaultConfig(projectRoot);
 
 // Public and store builds set EXPO_PUBLIC_FOUNDER_TOOLS=0 so founder history never enters the bundle.
-if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '0') {
+if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1') {
   const stub = path.resolve(workspaceRoot, 'packages/seed/src/store-stub.ts');
   const founderOff = path.resolve(projectRoot, 'src/founder-off.tsx');
   const sampleOn = path.resolve(projectRoot, 'src/bag-scan/sample-data.ts');
@@ -18,10 +18,11 @@ if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '0') {
     path.resolve(projectRoot, 'app/founder/[demo].tsx'),
   ]);
   const productionSwaps = new Map([
+    [path.resolve(projectRoot, 'src/aerial/registry.ts'), path.resolve(projectRoot, 'src/aerial/registry-off.ts')],
     [path.resolve(projectRoot, 'src/terrain/entry.tsx'), path.resolve(projectRoot, 'src/terrain/entry-off.tsx')],
     [path.resolve(projectRoot, 'src/terrain/registry.ts'), path.resolve(projectRoot, 'src/terrain/registry.shipped.ts')],
-    [path.resolve(projectRoot, 'src/courses/generated/registry.ts'), path.resolve(projectRoot, 'src/courses/generated/registry.shipped.ts')],
-    [path.resolve(projectRoot, 'src/courses/generated/images.ts'), path.resolve(projectRoot, 'src/courses/generated/images.shipped.ts')],
+    [path.resolve(projectRoot, 'src/courses/generated/registry.ts'), path.resolve(projectRoot, 'src/courses/public-registry.ts')],
+    [path.resolve(projectRoot, 'src/courses/generated/images.ts'), path.resolve(projectRoot, 'src/courses/public-images.ts')],
     [path.resolve(projectRoot, 'src/courses/generated/scorecards.ts'), path.resolve(projectRoot, 'src/courses/generated/scorecards.shipped.ts')],
     [path.resolve(projectRoot, 'src/imagery/fixture-views.tsx'), path.resolve(projectRoot, 'src/imagery/fixture-views-off.tsx')],
   ]);

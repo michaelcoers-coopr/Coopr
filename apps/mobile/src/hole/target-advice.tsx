@@ -114,7 +114,7 @@ export function CarryMenu({
           <View style={s.card}>
             <Text style={s.strong}>No eligible target here</Text>
             <Text style={s.note}>
-              Check your in-play clubs and add measured carries in Bag → TrackMan &amp; distances. Short shots,
+              Check your in-play clubs and add a measured practice carry. Short shots,
               targets beyond center and mapped hazard conflicts are excluded.
             </Text>
           </View>

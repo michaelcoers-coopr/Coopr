@@ -7,7 +7,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowD
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { adviceMode, buildTalkContext } from '@coopr/engine';
+import { buildTalkContext } from '@coopr/engine';
 import { colors, font, type } from '@coopr/tokens';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
 import { readArchive } from '../src/analysis/archive';
@@ -120,21 +120,6 @@ function HomeContent() {
           </Pressable>
         </View>
         <HomeAsk key={askKey} selected={selected} policy={policy} decision={checked.decision} />
-        {adviceMode(policy) === 'practice' ? <>
-          <Text accessibilityRole="header" style={styles.kicker}>PRACTICE</Text>
-          <View style={fontScale > 1.15 ? styles.stack : styles.playRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Swing Lab" accessibilityHint="Review a swing video"
-              onPress={() => router.push('/swing')} style={[styles.tool, fontScale <= 1.15 && styles.playHit]}>
-              <Text style={styles.toolTitle}>Swing Lab</Text>
-              <Text style={styles.toolDetail}>Review video</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="TrackMan & distances" accessibilityHint="Import shots or add a measured carry"
-              onPress={() => router.push('/bag/distances')} style={[styles.tool, fontScale <= 1.15 && styles.playHit]}>
-              <Text style={styles.toolTitle}>TrackMan</Text>
-              <Text style={styles.toolDetail}>Add distances</Text>
-            </Pressable>
-          </View>
-        </> : null}
         <View style={fontScale > 1.15 ? styles.stack : styles.recentHeading}>
           <Text accessibilityRole="header" style={styles.kicker}>RECENT ROUNDS</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="View all rounds"

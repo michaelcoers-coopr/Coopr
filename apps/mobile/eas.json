@@ -4,17 +4,6 @@
     "appVersionSource": "remote"
   },
   "build": {
-    "android-test": {
-      "distribution": "internal",
-      "channel": "android-test",
-      "environment": "preview",
-      "autoIncrement": true,
-      "android": { "buildType": "apk" },
-      "env": {
-        "APP_VARIANT": "preview",
-        "EXPO_PUBLIC_FOUNDER_TOOLS": "0"
-      }
-    },
     "preview": {
       "distribution": "store",
       "channel": "preview",
