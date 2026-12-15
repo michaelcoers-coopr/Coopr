@@ -133,3 +133,25 @@ it('shows the average only after three complete rounds with known par and leaves
   expect(content()).toContain('avg E to par');
   expect(content()).toContain('Not an official handicap.');
 });
+
+it('opens Swing Lab and distance import directly and hides both shortcuts during restricted play', async () => {
+  vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
+  await render();
+  button('Swing Lab').props.onPress();
+  expect(nav.push).toHaveBeenLastCalledWith('/swing');
+  button('TrackMan & distances').props.onPress();
+  expect(nav.push).toHaveBeenLastCalledWith('/bag/distances');
+  await act(async () => updateDevice(s => ({ ...s, auburnOpen: { ...auburn, advicePolicy: RESTRICTED_POLICY } })));
+  for (const accessibilityLabel of ['Swing Lab', 'TrackMan & distances']) {
+    expect(tree.root.findAllByProps({ accessibilityLabel })).toHaveLength(0);
+  }
+  expect(button('Resume Auburn, hole 7, gold tees')).toBeTruthy();
+});
+
+it.each([undefined, '0'])('hides lab and import unless opted in (%s)', async flag => {
+  vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', flag);
+  await render();
+  for (const accessibilityLabel of ['Swing Lab', 'TrackMan & distances']) {
+    expect(tree.root.findAllByProps({ accessibilityLabel })).toHaveLength(0);
+  }
+});

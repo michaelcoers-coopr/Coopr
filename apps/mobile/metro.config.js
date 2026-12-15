@@ -14,6 +14,8 @@ if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1') {
   const seasonOn = path.resolve(projectRoot, 'src/analysis/sample-season.ts');
   const seasonOff = path.resolve(projectRoot, 'src/analysis/sample-season-off.ts');
   const blockedFounderScreens = new Set([
+    path.resolve(projectRoot, 'app/swing.tsx'),
+    path.resolve(projectRoot, 'app/bag/distances.tsx'),
     path.resolve(projectRoot, 'app/founder/index.tsx'),
     path.resolve(projectRoot, 'app/founder/[demo].tsx'),
   ]);

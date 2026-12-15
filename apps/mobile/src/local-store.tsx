@@ -7,6 +7,7 @@ import { PERSONALITY_LABELS, type CaddiePersonality, type EnvironmentName } from
 import {
   buildProfiles,
   confirmedPhotoImport,
+  type ImportedSimShot,
   rememberDebrief,
   reportedDistanceProfile,
   scoreRound,
@@ -166,6 +167,7 @@ interface LocalStore {
   shots: LocalShot[];
   addShot: (shot: Omit<LocalShot, 'id' | 'origin' | 'sourceApp' | 'capturedOn'> & Partial<Pick<LocalShot, 'origin' | 'sourceApp' | 'capturedOn'>>) => void;
   recordCarry: (name: string, carry: number) => string | null;
+  saveSimulator: (rows: ImportedSimShot[], stock: boolean, source: 'history' | 'manual' | 'csv') => number;
   reportedAverages: ReportedAverage[];
   photoScorecards: PhotoScorecard[];
   keptPhotos: KeptPhoto[];
@@ -588,6 +590,19 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
           writePlayerBag(review.clubs);
         }
         return null;
+      },
+      saveSimulator: (rows, stock, source) => {
+        if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1') return 0;
+        const review = reviewSimulator(rows, clubs, shots);
+        if (review.error || !review.shots.length) return 0;
+        setShots(current => [...current, ...review.shots.map(s => ({
+          ...s, swingMode: stock ? 'stock' : source === 'history' ? 'starter' : 'unknown',
+          origin: source === 'manual' ? 'manual' as const : 'csv' as const,
+          sourceApp: source === 'history' ? 'TrackMan transcription' : source === 'manual' ? null : 'Simulator',
+        }))]);
+        setClubs(review.clubs);
+        writePlayerBag(review.clubs);
+        return review.shots.length;
       },
       reportedAverages,
       photoScorecards,

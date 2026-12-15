@@ -21,6 +21,7 @@ export default function SetupScreen() {
           <Muted>{`In play is ${bagStatus ?? 'unspecified'}. ${bagNote}`}</Muted>
         </Card>
       ) : null}
+          {process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <Button label="TrackMan & distances" onPress={() => router.push('/bag/distances')} /> : null}
       <Card>
         <Text style={styles.label}>Add a club</Text>
         <TextInput value={clubName} onChangeText={setClubName} placeholder="Club name" placeholderTextColor={colors.muted} style={styles.input} />
