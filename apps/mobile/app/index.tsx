@@ -5,7 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowD
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { buildTalkContext } from '@coopr/engine';
+import { adviceMode, buildTalkContext } from '@coopr/engine';
 import { colors, font, type } from '@coopr/tokens';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
 import { readArchive } from '../src/analysis/archive';
@@ -109,6 +109,21 @@ function HomeContent() {
           </Pressable>
         </View>
         <HomeAsk key={askKey} selected={selected} policy={policy} decision={checked.decision} />
+        {adviceMode(policy) === 'practice' ? <>
+          <Text accessibilityRole="header" style={styles.kicker}>PRACTICE</Text>
+          <View style={fontScale > 1.15 ? styles.stack : styles.playRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Swing Lab" accessibilityHint="Review a swing video"
+              onPress={() => router.push('/swing')} style={[styles.tool, fontScale <= 1.15 && styles.playHit]}>
+              <Text style={styles.toolTitle}>Swing Lab</Text>
+              <Text style={styles.toolDetail}>Review video</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="TrackMan & distances" accessibilityHint="Import shots or add a measured carry"
+              onPress={() => router.push('/bag/distances')} style={[styles.tool, fontScale <= 1.15 && styles.playHit]}>
+              <Text style={styles.toolTitle}>TrackMan</Text>
+              <Text style={styles.toolDetail}>Add distances</Text>
+            </Pressable>
+          </View>
+        </> : null}
         <Text accessibilityRole="header" style={styles.kicker}>RECENT ROUNDS</Text>
         {rows.length === 0 ? <Text style={styles.meta}>No rounds yet. Your first one lands here.</Text> : null}
         {rows.map(row => (
@@ -146,13 +161,15 @@ function Weather({ latitude, longitude }: { latitude: number; longitude: number 
   const [sky, setSky] = useState<CourseWeather | null>(null);
   useEffect(() => {
     let active = true;
-    void readCourseWeather(latitude, longitude).then(next => { if (active) setSky(next); });
-    return () => { active = false; };
+    const update=()=>void readCourseWeather(latitude, longitude).then(next => { if (active) setSky(next); });
+    update();
+    const timer=setInterval(update,300000);
+    return () => { active = false;clearInterval(timer); };
   }, [latitude, longitude]);
   if (!sky?.available) return null;
-  return <Pressable accessibilityRole="link" accessibilityHint="Open Apple Weather attribution"
-    onPress={() => void Linking.openURL('https://weatherkit.apple.com/legal-attribution.html')} style={styles.row}>
-    <Text style={styles.meta}>{`Apple Weather · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph`}</Text>
+  return <Pressable accessibilityRole="link" accessibilityHint="Open weather source"
+    onPress={() => void Linking.openURL('station' in sky ? sky.attribution.legalUrl : 'https://weatherkit.apple.com/legal-attribution.html').catch(()=>{})} style={styles.row}>
+    <Text style={styles.meta}>{`${"station" in sky ? "NWS "+sky.station : "Apple Weather"} · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph`}</Text>
   </Pressable>;
 }
 
@@ -226,7 +243,10 @@ const styles = StyleSheet.create({
   body: { padding: 16, gap: 10 },
   who: { flexShrink: 1, color: colors.navy, fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   card: { backgroundColor: colors.white, borderRadius: 24, padding: 16, gap: 8, borderWidth: 1, borderColor: colors.line },
-  kicker: { color: colors.muted, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  tool: { minHeight: 72, paddingHorizontal: 12, paddingVertical: 10, justifyContent: 'center', borderRadius: 16, backgroundColor: colors.navy, gap: 3 },
+  toolTitle: { fontFamily: font.family, color: colors.white, fontSize: 18, fontWeight: '800' },
+  toolDetail: { fontFamily: font.family, color: colors.white, fontSize: 14, fontWeight: '500' },
+  kicker: { color: colors.muted, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 },
   course: { color: colors.navy, fontSize: 42, lineHeight: 46 },
   meta: { color: colors.navy, fontFamily: font.family, fontSize: 17, lineHeight: 24 },
   tileDisclaimer: { color: colors.muted, fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },

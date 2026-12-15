@@ -109,3 +109,15 @@ describe('measured evidence decision', () => {
     expect(decisionIdentity({ ...input, policy: { mode: 'distance_only', competitive: false, confirmed: true } })).not.toBe(key);
   });
 });
+
+import {planningCarry,PRACTICE_POLICY,RESTRICTED_POLICY} from '@coopr/engine'
+it('compares only unadjusted measured carries on open practice targets',()=>{
+ const input={...request(1),policy:PRACTICE_POLICY}
+ expect(planningCarry(input,155,false)).toMatchObject({label:'7 iron',count:1,band:null})
+ expect(planningCarry({...input,profiles:[profile(9)]},156,false)?.band?.low).toBeGreaterThan(150)
+ expect(planningCarry(input,155,true)).toBeNull()
+ expect(planningCarry({...input,policy:RESTRICTED_POLICY},155,false)).toBeNull()
+ expect(planningCarry({...input,profiles:[profile(8,{metric:'total'})]},155,false)).toBeNull()
+ expect(planningCarry({...input,candidateClubIds:[]},155,false)).toBeNull()
+ expect(planningCarry(input,200,false)).toBeNull()
+})

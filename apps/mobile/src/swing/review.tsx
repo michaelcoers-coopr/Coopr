@@ -5,17 +5,44 @@ import { measure, phases, notes, visible, joints, num, type Frame } from './metr
 import { draw, seek, still } from './drawing';
 import { Replay } from './replay';
 import { steps, type ReviewClip, type Sample } from './motion';
+import { Journal, SaveReview } from './progress';
+import type { Ledger, Entry, Command, SimCarry } from './journal';
 import { css } from './theme';
 
 type Props = {
   bag: { label: string; carry: number | null }[];
   native: boolean;
+  ledger: Ledger;
+  shots: SimCarry[];
   share: (ext: string, chunk: string, first: boolean, last: boolean) => Promise<void>;
   dom?: DOMProps;
 };
 const blank = () => [null, null, null, null] as (Frame | null)[];
 const err = (e: unknown) => (e instanceof Error ? e.message : 'Try another clip.');
-export default function Review({ bag, native, share }: Props) {
+export default function Review({ bag, native, share, ledger, shots }: Props) {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [ready, setReady] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [saveIssue, reportIssue] = useState(false);
+  const [rowId, setId] = useState(0);
+  const [resetLog, askReset] = useState(false);
+  async function act(command: Command) {
+    setPending(true);
+    try {
+      const rows = await ledger(command);
+      if (!rows) throw Error();
+      setEntries(rows);
+      reportIssue(false);
+      setReady(true);
+    } catch {
+      reportIssue(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  useEffect(() => {
+    void act({ type: 'load' });
+  }, []);
   const video = useRef<HTMLVideoElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     cancel = useRef(false);
@@ -105,6 +132,7 @@ export default function Review({ bag, native, share }: Props) {
       setMsg('Choose a video up to 80 MB.');
       return;
     }
+    setId(Date.now());
     setUrl(URL.createObjectURL(f));
   }
   function show(t: number) {
@@ -281,7 +309,7 @@ export default function Review({ bag, native, share }: Props) {
     <div className="sr" style={{ height: native ? '100dvh' : undefined }}>
       <style>{css + (native ? 'body{margin:0;background:#091a30}' : '')}</style>
       <main>
-        <div className="eyebrow">COOPR &nbsp; / &nbsp; SWING LAB 2.0</div>
+        <div className="eyebrow">COOPR &nbsp; / &nbsp; SWING LAB 2.1</div>
         {!url && (
           <>
             <div className="hero">
@@ -327,14 +355,15 @@ export default function Review({ bag, native, share }: Props) {
                 />
               </label>
             </div>
+            <Journal entries={entries} act={act} pending={pending} />
             <h2>Film one full swing</h2>
             <p>
               Use a steady, level phone. Keep one golfer, both feet and the club in view. Include a moment before
               takeaway and after impact.
             </p>
             <small>
-              Up to 12 seconds · 80 MB. Use normal playback speed. Reviews stay on this device and clear when you
-              leave this screen.
+              Up to 12 seconds · 80 MB. Use normal playback speed. Clips clear when you leave. Only summaries you
+              choose to save stay in your log.
             </small>
             <details>
               <summary>Technology &amp; licenses</summary>
@@ -568,6 +597,15 @@ export default function Review({ bag, native, share }: Props) {
               {clip && m && n && (
                 <>
                   <Replay clip={clip} history={history} />
+                  <SaveReview
+                    clip={clip}
+                    id={rowId}
+                    entries={entries}
+                    act={act}
+                    pending={pending}
+                    ready={ready}
+                    shots={shots}
+                  />
                   <div className="box">
                     <div className="eyebrow">BACKSWING / DOWNSWING</div>
                     <div className="value">{m.tempo.toFixed(2)} : 1</div>
@@ -641,15 +679,6 @@ export default function Review({ bag, native, share }: Props) {
                       ))}
                     </div>
                   )}
-                  <div className="box">
-                    <div className="eyebrow">ONE FOCUS</div>
-                    <h2>{n.focus}</h2>
-                    <ol>
-                      {n.drills.map((d) => (
-                        <li key={d}>{d}</li>
-                      ))}
-                    </ol>
-                  </div>
                   <details>
                     <summary>Compare timing & sources</summary>
                     <p>You · {m.tempo.toFixed(2)} : 1</p>
@@ -695,6 +724,32 @@ export default function Review({ bag, native, share }: Props) {
               <button onClick={reset}>Clear clip</button>
             </fieldset>
           </>
+        )}
+        {saveIssue && (
+          <div className="box" role="alert">
+            <p>Saved swings unavailable. You can still review a clip without saving.</p>
+            <button disabled={pending} onClick={() => act({ type: 'load' })}>
+              Reload saved swings
+            </button>
+            {!ready &&
+              (!resetLog ? (
+                <button onClick={() => askReset(true)}>Clear unreadable log</button>
+              ) : (
+                <>
+                  <p>This removes all saved summaries across every club.</p>
+                  <button onClick={() => askReset(false)}>Cancel</button>
+                  <button
+                    disabled={pending}
+                    onClick={() => {
+                      act({ type: 'clear' });
+                      askReset(false);
+                    }}
+                  >
+                    Delete all
+                  </button>
+                </>
+              ))}
+          </div>
         )}
         {(busy || msg) && (
           <div role="status" className="notice" style={{ position: 'sticky', bottom: 8 }}>

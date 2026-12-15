@@ -9,7 +9,24 @@ export interface CaddieSpeaker {
 
 // Expo reports iOS Premium as Default. Check the identifier too. Android
 // engines can advertise network voices alongside downloaded ones.
+let choice = '';
+let pace=0.96;
+export function setSpeechOptions(voice:string,rate:number){
+  choice=voice;
+  pace=[0.86,0.96,1.06].includes(rate)?rate:0.96;
+}
+export const speechOptions=()=>({choice,pace})
+export function localEnglish(voice:Speech.Voice){
+ const label=(voice.identifier+' '+voice.name).toLowerCase()
+ return !!voice.identifier&&/^en([-_]|$)/i.test(voice.language)&&!(/network|online|remote|cloud|novelty/.test(label)||('localService' in voice&&!voice.localService))
+}
+export function spokenGolf(text:string){
+ return text.replace(/\b(\d)\s*[-]?i\b/gi,'$1 iron').replace(/\b(\d)w\b/gi,'$1 wood')
+ .replace(/\bPW\b/g,'pitching wedge').replace(/\bSW\b/g,'sand wedge').replace(/\byds?\b/gi,'yards').replace(/\bmph\b/gi,'miles per hour').replace(/\s*·\s*/g,', ')
+}
 function preferredVoice(voices: Speech.Voice[]): Speech.Voice | undefined {
+  const selected=voices.find(v=>choice===v.identifier&&localEnglish(v))
+  if(selected)return selected
   let best: Speech.Voice | undefined;
   let bestScore = 0;
   for (const voice of voices) {
@@ -42,6 +59,7 @@ async function discoverVoice(): Promise<Speech.Voice | undefined> {
 }
 
 export function deviceSpeaker(): CaddieSpeaker {
+  let lastChoice=choice;
   let selection: Promise<Speech.Voice | undefined> | undefined;
   let cancel: (() => void) | undefined;
   function stop() {
@@ -83,10 +101,10 @@ export function deviceSpeaker(): CaddieSpeaker {
             }
           };
           try {
-            Speech.speak(sentence, {
+            Speech.speak(spokenGolf(sentence), {
               language: voice?.language ?? 'en-US',
               voice: voice?.identifier,
-              rate: 0.96,
+              rate: pace,
               onStart: () => { started = true; },
               onDone: () => { if (!failed) finish(); },
               onStopped: () => { if (!failed) finish(); },
@@ -96,6 +114,7 @@ export function deviceSpeaker(): CaddieSpeaker {
             onError();
           }
         }
+        if(lastChoice!==choice){selection=undefined;lastChoice=choice}
         selection ??= discoverVoice();
         void selection.then(play);
       });

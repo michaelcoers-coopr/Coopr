@@ -26,7 +26,7 @@ export function AppTabs({ current }: { current: 'play' | 'rounds' | 'more' }) {
             onPress={() => {
               if (!on) router.replace(tab.href);
             }}
-            style={styles.hit}
+            style={({ pressed }) => [styles.hit, on && styles.selected, pressed && !on && styles.pressed]}
           >
             <Text style={[styles.label, on && styles.on]}>{tab.label}</Text>
           </Pressable>
@@ -39,11 +39,16 @@ export function AppTabs({ current }: { current: 'play' | 'rounds' | 'more' }) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    gap: 4,
     backgroundColor: colors.white,
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },
-  hit: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
-  label: { color: colors.muted, fontFamily: font.family, fontSize: 15, fontWeight: '800' },
-  on: { color: colors.navy },
+  pressed: { backgroundColor: colors.bg },
+  selected: { backgroundColor: colors.navy },
+  hit: { flex: 1, minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  label: { textAlign: 'center', color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
+  on: { color: colors.white },
 });

@@ -109,11 +109,7 @@ export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision 
     return { ...known, status: call.clubId ? 'preliminary' : 'unavailable', clubId: call.clubId, clubLabel: call.clubLabel,
       action: call.clubLabel ? `${call.clubLabel} · ${call.length?.replace(/_/g, ' ')}` : 'Add a measured wedge carry', reason: call.reason };
   }
-  const allow = input.candidateClubIds ? new Set(input.candidateClubIds) : null;
-  let eligible = input.profiles.filter(p => p.metric === input.metric && independentlyMeasuredCount(p) >= 1
-    && Number.isFinite(p.stockYards) && p.stockYards > 0 && Number.isFinite(p.iqr)
-    && p.dispersionKnown && Number.isFinite(p.p20) && Number.isFinite(p.p50) && Number.isFinite(p.p80)
-    && p.p20 <= p.p50 && p.p50 <= p.p80 && (!allow || allow.has(p.clubId)));
+  let eligible = eligibleProfiles(input);
   if (input.forcedCarry) {
     const carry = input.forcedCarry;
     const adjusted = carry.adjustedCarry;
@@ -128,12 +124,7 @@ export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision 
       && p.environment === carry.environment && p.swingMode === carry.swingMode
       && p.measured!.minimumYards > adjusted.playsLikeYards! + FORCED_CARRY_MARGIN_YARDS);
   }
-  // A single reading has zero observed spread. Don't mistake that for perfect consistency.
-  const cost = (p: DistanceProfile) => Math.abs(p.stockYards - target) + Math.min(5,p.iqr * .1)
-    + Math.max(0, 5 - independentlyMeasuredCount(p)) + (p.swingMode === 'starter' ? 3 : 0);
-  eligible.sort((a, b) => Number(Math.abs(a.stockYards-target)>15) - Number(Math.abs(b.stockYards-target)>15)
-    || cost(a) - cost(b)
-    || a.clubLabel.localeCompare(b.clubLabel) || a.environment.localeCompare(b.environment));
+  rankProfiles(eligible, target);
   const winner = eligible[0];
   if (!winner) return { ...known, action: input.forcedCarry ? 'Verify the carry' : 'Add measured carries for club advice',
     reason: input.forcedCarry ? 'No comparable sample meets the carry evidence gate. Verify the hazard; no safe layup is inferred.' : 'Start with a comfortable swing to an open spot. Add one measured carry for a club pick.' };
@@ -153,4 +144,33 @@ export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision 
       ...(count < 5 ? ['Too few shots to show a reliable spread.'] : ['Observed P20/P50/P80 is not a success probability.']),
       ...(input.forcedCarry ? [`Observed minimum exceeds required carry plus ${FORCED_CARRY_MARGIN_YARDS} yards. The ${FORCED_CARRY_MINIMUM}-shot floor and margin are provisional, not a guarantee.`] : [])],
   };
+}
+
+function eligibleProfiles(input: Pick<CaddieDecisionInput,'candidateClubIds'|'profiles'|'metric'>) {
+  const allow = input.candidateClubIds ? new Set(input.candidateClubIds) : null;
+  return input.profiles.filter(p => p.metric === input.metric && independentlyMeasuredCount(p) >= 1
+    && Number.isFinite(p.stockYards) && p.stockYards > 0 && Number.isFinite(p.iqr)
+    && p.dispersionKnown && Number.isFinite(p.p20) && Number.isFinite(p.p50) && Number.isFinite(p.p80)
+    && p.p20 <= p.p50 && p.p50 <= p.p80 && (!allow || allow.has(p.clubId)));
+}
+
+function rankProfiles(eligible:DistanceProfile[],target:number){
+  // A single reading has zero observed spread. Don't mistake that for perfect consistency.
+  const cost = (p: DistanceProfile) => Math.abs(p.stockYards - target) + Math.min(5,p.iqr * .1)
+    + Math.max(0, 5 - independentlyMeasuredCount(p)) + (p.swingMode === 'starter' ? 3 : 0);
+  eligible.sort((a, b) => Number(Math.abs(a.stockYards-target)>15) - Number(Math.abs(b.stockYards-target)>15)
+    || cost(a) - cost(b)
+    || a.clubLabel.localeCompare(b.clubLabel) || a.environment.localeCompare(b.environment));
+}
+
+// A tee estimate is useful for comparing stock carries, never as a verified ball distance.
+export function planningCarry(input:Pick<CaddieDecisionInput,'candidateClubIds'|'profiles'|'policy'>,yards:number,hazardous:boolean){
+  if(adviceMode(input.policy)!=='practice'||hazardous||!Number.isFinite(yards)||yards<=40)return null;
+  const candidates=eligibleProfiles({...input,metric:'carry'});
+  rankProfiles(candidates,yards);
+  const p=candidates[0];
+  if(!p||Math.abs(p.stockYards-yards)>15)return null;
+  const count=independentlyMeasuredCount(p);
+  return {label:p.clubLabel,environment:p.environment,count,carry:p.stockYards,
+    band:count>=5&&p.swingMode!=='starter'?{low:p.p20,carry:p.stockYards,high:p.p80}:null};
 }

@@ -1,3 +1,4 @@
+import {windLabel} from '../../src/station-weather';
 import { useRoundPolicy } from '../../src/round-policy';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { useEffect, useRef, useState } from 'react';
@@ -216,7 +217,9 @@ export default function AuburnPlay() {
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}
         playsLike={checked.decision.adjustedYards}
-        weatherLabel={weatherLabel}
+        pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
+        weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}
+        weatherLabel={sky.available && rules.mode === 'practice' ? weatherLabel+' · '+windLabel(sky) : weatherLabel}
         onWeather={onWeather}
         canEnterDistance={rules.mode === 'practice'}
         caddieLine={checked.decision.action}
@@ -235,7 +238,7 @@ export default function AuburnPlay() {
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         credit={resolveHoleImagery('auburn', hole.hole, persistedView(viewChoice('auburn', hole.hole), picked) ?? 'cinematic').attribution || 'Illustration: Auburn GC'}
-        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
+        strategy={<View>{sky.available && rules.mode==='practice' ? <Text style={{color:'white',padding:8}}>{('station' in sky ? 'Nearby NWS station '+sky.station : 'Apple Weather')+' · '+weatherLabel+'F · '+windLabel(sky)+(sky.observedAt?' · '+new Date(sky.observedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')}</Text> : null}{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
         notes={<View><Text style={styles.note}>Illustration: Auburn GC. Card yardage is an overview; target geometry is not verified for hazard clearance.</Text>
           {rules.mode === 'practice' ? <>
             <Text style={styles.noteSection}>COURSE NOTES · NOT VERIFIED SHOT ADVICE</Text>

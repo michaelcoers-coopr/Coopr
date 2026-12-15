@@ -1,3 +1,4 @@
+import {windLabel} from '../../src/station-weather';
 import { useRoundPolicy } from '../../src/round-policy';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { nextRoundRevision } from '../../src/round-revision';
@@ -248,7 +249,9 @@ export default function CedarsPlay() {
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}
         playsLike={checked.decision.adjustedYards}
-        weatherLabel={weatherLabel}
+        pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
+        weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}
+        weatherLabel={sky.available && rules.mode === 'practice' ? weatherLabel+' · '+windLabel(sky) : weatherLabel}
         onWeather={onWeather}
         canEnterDistance={rules.mode === 'practice'}
         caddieLine={checked.decision.action}
@@ -268,7 +271,7 @@ export default function CedarsPlay() {
         onNext={hole.hole === 18 ? finish : () => { if (interactive()) setHoleNumber((value) => Math.min(18, value + 1)); }}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
         credit={resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
-        strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
+        strategy={<View>{sky.available && rules.mode==='practice' ? <Text style={{color:'white',padding:8}}>{('station' in sky ? 'Nearby NWS station '+sky.station : 'Apple Weather')+' · '+weatherLabel+'F · '+windLabel(sky)+(sky.observedAt?' · '+new Date(sky.observedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')}</Text> : null}{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
         notes={<View><Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. Target geometry is not verified for hazard clearance.</Text>
           {rules.mode === 'practice' ? hole.unverified.map(note => <Text key={note} style={styles.note}>{note}</Text>) : null}
           <Text style={styles.note}>{AERIAL_MARKER_SKIPPED}</Text>

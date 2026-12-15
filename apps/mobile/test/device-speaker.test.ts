@@ -76,3 +76,16 @@ it('bounds a stalled lookup and never restarts a sentence that already began', a
   await done;
   expect(speak).toHaveBeenCalledTimes(1);
 });
+
+it('speaks golf abbreviations and respects an installed voice and pace',async()=>{
+ const {setSpeechOptions}=await import('../src/speech/tts')
+ voices.mockResolvedValue([voice('Premium'),voice('Mia')])
+ setSpeechOptions('Mia',0.86)
+ const done=caddieSpeaker().speak('7i · 145 yd. Wind 6 mph.')
+ await vi.advanceTimersByTimeAsync(0)
+ expect(speak.mock.calls[0]?.[0]).toBe('7 iron, 145 yards. Wind 6 miles per hour.')
+ expect(speak.mock.calls[0]?.[1]).toMatchObject({voice:'Mia',rate:0.86})
+ speak.mock.calls[0]?.[1]?.onDone?.()
+ await done
+ setSpeechOptions('',0.96)
+})

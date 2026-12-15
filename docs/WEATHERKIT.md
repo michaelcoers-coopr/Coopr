@@ -28,3 +28,7 @@ The app calls `{EXPO_PUBLIC_EXTRACT_URL}/v1/weather` when that origin is set, an
 `apps/mobile/app.json` sets the WeatherKit entitlement `com.apple.developer.weatherkit`. Turn the capability on for the App ID in the Apple Developer account before a store build. Do not run `eas build` or `eas submit` just to check this file.
 
 When a live observation is on screen, the hole shows the words Apple Weather and links to https://weatherkit.apple.com/legal-attribution.html.
+
+## Build 6 station fallback
+
+For the two practice courses, when the hosted weather read fails or is unconfigured, use a nearby US National Weather Service observation. Auburn uses KSEA and High Cedars uses KPLU. Send a fixed station ID, never the player's position, to [NWS observations](https://www.weather.gov/documentation/services-web-api). Show station attribution and observation time in Club advice. A station can differ substantially from local winds. Reject invalid or older-than-90-minute readings. Cache successful observations in memory for up to five minutes. Keep a retry option if no observation qualifies. Treat planner carries as unadjusted. No server or WeatherKit credential changes.

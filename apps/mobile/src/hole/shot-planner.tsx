@@ -1,8 +1,27 @@
 import { useMemo, useRef, useState } from 'react';
-import { Platform, Modal, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import {
+  Platform,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polygon, Polyline, Path, Text as Label } from 'react-native-svg';
-import { shotMap, yardsBetween, along, type CourseKey, type XY, type ShotMap } from '@coopr/course';
+import { TargetAdvice } from './target-advice';
+import {
+  assessAim,
+  carryBand,
+  shotMap,
+  yardsBetween,
+  along,
+  type CourseKey,
+  type XY,
+  type ShotMap,
+} from '@coopr/course';
 
 const lime = '#C3F65A',
   navy = '#0B1F3A',
@@ -43,6 +62,8 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
   const insets = useSafeAreaInsets();
   const [target, set] = useState(m.shot);
   const [list, show] = useState(false);
+  const [profile, setProfile] = useState<{ carry: number; low: number; high: number } | null>(null);
+  const [focus, highlight] = useState<number | null>(null);
   const [size, resize] = useState({ width: 320, height: 400 });
   const [cam, move] = useState(initial);
   const gesture = useRef({ start: zero, cam: initial, span: 0, moved: false, drag: false });
@@ -106,27 +127,28 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
     return { p: { x: p.x + dx / 2, y: p.y + dy / 2 }, span: Math.hypot(dx, dy) };
   }
   const choose = (p: XY | null) => {
+    highlight(null);
     set(p);
     move(initial);
     show(false);
   };
-  const nearby =
-    target &&
-    m.obstacles.find(
-      (o) =>
-        yardsBetween(o.mark, target) < 20 ||
-        o.ring.some((p) => yardsBetween(p, target) < 12) ||
-        (o.offset < 20 &&
-          from != null &&
-          from >= o.near - 10 &&
-          from <= o.far + 10 &&
-          yardsBetween(along(m.line, from), target) < 20),
-    );
   const occupied: XY[] = [];
-  const guide = target === m.shot && m.window && from != null && from >= m.window[0]! && from <= m.window[1]!;
-  const water = m.obstacles.some(
-    (o) => o.kind === 'water' && o.side === 'crosses' && from != null && o.near <= from,
-  );
+  const checks = useMemo(() => assessAim(m, target ?? m.center), [m, target]);
+  const warning = checks.find((row) => row.caution);
+  const selected = focus != null ? checks[focus] : null;
+  const caution = selected ?? warning;
+  const band = target && !warning ? carryBand(m.start, target, profile) : null;
+  const caption =
+    target === m.layup && target
+      ? 'Conservative'
+      : target === m.aggressive && target
+        ? 'Aggressive'
+        : target === m.shot && target
+          ? m.par === 3
+            ? 'Green center'
+            : 'Balanced'
+          : 'Custom target';
+  const [first, last] = band ? [screen(band.low), screen(band.high)] : [null, null];
   if (!visible) return null;
   return (
     <Modal visible animationType="fade" onRequestClose={list ? () => show(false) : done}>
@@ -145,8 +167,10 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
         <View
           style={s.canvas}
           onLayout={(e) => {
-            resize(e.nativeEvent.layout);
-            move(initial);
+            const { width, height } = e.nativeEvent.layout;
+            if (width === w && height === h) return;
+            resize({ width, height });
+            if (width !== w) move(initial);
           }}
         >
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -199,9 +223,11 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                 if (occupied.some((q) => Math.abs(q.y - p.y) < 15 && Math.abs(q.x - x) < 75)) return null;
                 occupied.push({ x, y: p.y });
                 const space = side === 1 ? w - x : x;
+                const range = checks[i]!;
+                const distance = range.onAim ? range.near : o.near;
                 const caption =
                   space > 95 && !(side === 1 && p.y < 160)
-                    ? (o.kind === 'bunker' ? 'Bunker' : 'Water') + ' · ' + o.near
+                    ? (o.kind === 'bunker' ? 'Bunker' : 'Water') + ' · ' + distance
                     : (o.kind === 'bunker' ? 'B' : 'W') + (i + 1);
                 return (
                   <Label
@@ -241,6 +267,39 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                   </Label>
                 );
               })}
+              {selected && (
+                <Circle
+                  cx={screen(selected.obstacle.mark).x}
+                  cy={screen(selected.obstacle.mark).y}
+                  r={16}
+                  fill="none"
+                  stroke="white"
+                  strokeWidth={2}
+                  strokeDasharray="4 3"
+                />
+              )}
+              {band && first && last && (
+                <>
+                  <Line
+                    x1={first.x}
+                    y1={first.y}
+                    x2={last.x}
+                    y2={last.y}
+                    stroke={blue}
+                    strokeOpacity={0.55}
+                    strokeWidth={8}
+                    strokeLinecap="round"
+                  />
+                  <Circle
+                    cx={screen(band.median).x}
+                    cy={screen(band.median).y}
+                    r={5}
+                    fill={blue}
+                    stroke={navy}
+                    strokeWidth={1}
+                  />
+                </>
+              )}
               {a && (
                 <>
                   <Circle
@@ -250,7 +309,7 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                     stroke={lime}
                     strokeWidth={2.5}
                     fill="#0B1F3A"
-                    fillOpacity={0.66}
+                    fillOpacity={band?.median ? 0.2 : 0.66}
                   />
                   <Circle cx={a.x} cy={a.y} r={4} fill={lime} />
                 </>
@@ -259,6 +318,7 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
           </View>
           <View
             style={[StyleSheet.absoluteFill, Platform.OS === 'web' && { touchAction: 'none' }]}
+            pointerEvents={list ? 'none' : 'auto'}
             testID="shot-surface"
             onStartShouldSetResponder={() => true}
             onResponderGrant={(e) => {
@@ -276,15 +336,24 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
               if (!span && yardsBetween(p, r.start) < 5 && !r.moved) return;
               r.moved = true;
               if (!span && (r.drag || cam.z === 1)) {
-                if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) set(world(p));
+                if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) {
+                  highlight(null);
+                  set(world(p));
+                }
               } else change(r.cam, r.cam.z * (span ? span / r.span : 1), r.start, p);
             }}
             onResponderRelease={() => {
               const r = gesture.current;
-              if (!r.moved) set(world(r.start));
+              if (!r.moved) {
+                highlight(null);
+                set(world(r.start));
+              }
             }}
           />
-          <View style={{ position: 'absolute', top: 10, right: 10, gap: 5 }}>
+          <View style={{ position: 'absolute', top: 10, left: 10, display: list ? 'none' : 'flex' }}>
+            <Button title={'Hazards · ' + m.obstacles.length} action={() => show(true)} />
+          </View>
+          <View style={{ position: 'absolute', top: 10, right: 10, gap: 5, display: list ? 'none' : 'flex' }}>
             <Button title="＋" label="Zoom in" action={() => zoom(1.6)} />
             <Button title="−" label="Zoom out" action={() => zoom(1 / 1.6)} />
             <Button title="Fit" action={() => move(initial)} />
@@ -297,18 +366,22 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
               style={[StyleSheet.absoluteFill, { backgroundColor: '#0B1F3AFB' }]}
               contentContainerStyle={{ padding: 16, gap: 12 }}
             >
-              <Text style={s.text}>Hazards along the route</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={[s.text, { flex: 1, fontSize: 18 }]}>Reach &amp; carry</Text>
+                <Button title="Map" action={() => show(false)} />
+              </View>
               <Text style={s.note}>
-                Estimated ranges along the hole from the modeled tee. Nearby features may belong to another hole.
-                Confirm on course before choosing a carry.
+                From the modeled tee. Aim uses your shot line. Route uses the course path. Nearby features may
+                belong to another hole. Verify all carries on the course.
               </Text>
-              {!m.obstacles.length && <Text style={s.text}>No mapped hazards here. Coverage is incomplete.</Text>}
-              {m.obstacles.map((o, i) => (
+              {!checks.length && <Text style={s.text}>No mapped hazards here. Coverage is incomplete.</Text>}
+              {checks.map(({ obstacle: o, index: i, near, far, onAim, caution }) => (
                 <Pressable
                   key={i}
                   accessibilityRole="button"
                   style={[s.row, { backgroundColor: '#213751', borderRadius: 12 }]}
                   onPress={() => {
+                    highlight(i);
                     change(
                       initial,
                       2.5,
@@ -318,33 +391,35 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                     show(false);
                   }}
                 >
-                  <Text style={[s.text, { flex: 1, color: o.kind === 'bunker' ? sand : blue }]}>
-                    {(o.kind === 'bunker' ? 'B' : 'W') + (i + 1)} {o.kind} · {o.side}
-                  </Text>
-                  <Text style={s.text}>
-                    {o.near}–{o.far} yd ›
-                  </Text>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={[s.text, { color: o.kind === 'bunker' ? sand : blue }]}>
+                      {(o.kind === 'bunker' ? 'B' : 'W') + (i + 1)} {o.kind} · {o.side}
+                      {caution ? ' · Check' : ''}
+                    </Text>
+                    <Text style={s.note}>
+                      {onAim ? 'Aim' : 'Route'} · Reach {near} · Carry {far} yd
+                    </Text>
+                  </View>
+                  <Text style={s.text}>›</Text>
                 </Pressable>
               ))}
             </ScrollView>
           )}
         </View>
-        <View style={[s.row, { justifyContent: 'center' }]}>
+        <View style={[s.row, { justifyContent: 'center', paddingVertical: 6, flexWrap: 'wrap' }]}>
+          {m.layup && (
+            <Button title="Lay up" active={!list && target === m.layup} action={() => choose(m.layup)} />
+          )}
           {m.shot && (
             <Button
-              title={m.par === 3 ? 'Green' : 'Tee shot'}
+              title={m.par === 3 ? 'Green' : 'Balanced'}
               active={!list && target === m.shot}
               action={() => choose(m.shot)}
             />
           )}
-          {m.layup && (
-            <Button title="Lay up" active={!list && target === m.layup} action={() => choose(m.layup)} />
+          {m.aggressive && (
+            <Button title="Attack" active={!list && target === m.aggressive} action={() => choose(m.aggressive)} />
           )}
-          <Button
-            title={list ? 'Map' : 'Hazards · ' + m.obstacles.length}
-            active={list}
-            action={() => show(!list)}
-          />
         </View>
         <View style={{ flexDirection: 'row', paddingHorizontal: 14 }} accessibilityLiveRegion="polite">
           {['TEE TO TARGET', 'TO GREEN CENTER'].map((name, i) => (
@@ -357,23 +432,28 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
             </View>
           ))}
         </View>
-        <Text style={[s.note, { textAlign: 'center', marginHorizontal: 12, color: nearby ? sand : 'white' }]}>
-          {nearby
-            ? 'Check nearby ' + nearby.kind
-            : water
-              ? 'Verify water carry'
-              : target === m.shot && target
-                ? m.par === 3
-                  ? 'Green center'
-                  : guide
-                    ? 'Landing window'
-                    : 'Route suggestion'
-                : target === m.layup && target
-                  ? 'Shorter route'
-                  : 'Custom target'}{' '}
-          · Tap or drag to aim
+        {target && from != null && <TargetAdvice yards={from} hazardous={!!warning} onProfile={setProfile} />}
+        <Text
+          style={[
+            s.note,
+            { textAlign: 'center', marginHorizontal: 8, color: caution ? sand : band ? blue : 'white' },
+          ]}
+        >
+          {caution
+            ? (selected ? '' : 'Check ') +
+              caution.obstacle.kind +
+              ' · ' +
+              (caution.onAim ? 'aim' : 'route') +
+              ' ' +
+              caution.near +
+              '–' +
+              caution.far +
+              ' yd'
+            : band && profile
+              ? 'Blue · Carry spread ' + Math.round(profile.low) + '–' + Math.round(profile.high) + ' yd'
+              : caption + ' · Tap or drag to aim'}
         </Text>
-        <Text style={[s.note, { textAlign: 'center', marginHorizontal: 12, marginTop: 3 }]}>
+        <Text style={[s.note, { textAlign: 'center', marginHorizontal: 8, marginTop: 2 }]}>
           Est. from card tee · {course === 'auburn' ? 'Schematic' : 'Map'} · Partial hazards
         </Text>
       </View>
@@ -399,7 +479,7 @@ const s = StyleSheet.create({
     borderRadius: 13,
     minHeight: 44,
     minWidth: 44,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },

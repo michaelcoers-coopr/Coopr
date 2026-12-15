@@ -15,11 +15,15 @@ export function useCourseWeather({ latitude, longitude }: { latitude: number; lo
     return () => { active = false; };
   }, [latitude, longitude, attempt]);
 
+  useEffect(() => {
+    const timer=setInterval(()=>retry(n=>n+1), 5*60*1000);
+    return ()=>clearInterval(timer)
+  },[])
   if (!result) return { sky: loading, weatherLabel: 'Checking…' };
   if (result.available) return {
     sky: result,
     weatherLabel: `${Math.round(result.temperatureF)}°`,
-    onWeather: () => void Linking.openURL(result.attribution.legalUrl),
+    onWeather: () => void Linking.openURL(result.attribution.legalUrl).catch(()=>{}),
   };
   if (result.setup) return {
     sky: result,

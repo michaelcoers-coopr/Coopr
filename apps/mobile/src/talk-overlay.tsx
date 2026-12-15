@@ -70,6 +70,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   cardSnapshot?: () => { line: string | null; clubId: string | null; clubLabel: string | null };
 }): {
   overlay: ReactNode;
+  isOpen: boolean;
   open: () => void;
   close: () => void;
   phase: TalkMachine['phase'];
@@ -410,7 +411,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
       </View>
     </View>
   </Modal> : null;
-  return { overlay: <>{overlay}{confirmation}</>, open: openTalk, close: closeTalk, phase, transcript, reply, sample, typed, draft, setDraft, askKind, voiceHint, askFocus, ask };
+  return { isOpen: open, overlay: <>{overlay}{confirmation}</>, open: openTalk, close: closeTalk, phase, transcript, reply, sample, typed, draft, setDraft, askKind, voiceHint, askFocus, ask };
 }
 
 const styles = StyleSheet.create({

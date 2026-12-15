@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, font } from '@coopr/tokens';
 import { router } from 'expo-router';
 import { AppTabs } from '../src/home/tabs';
 import { Button, Card, Choice, Muted, Screen, Title } from '../src/ui';
@@ -8,6 +9,16 @@ import { useLocalStore } from '../src/local-store';
 import { useTalkPrefs } from '../src/talk-prefs';
 import { AERIAL_CREDIT } from '../src/aerial/project';
 import { AI_ATTRIBUTION } from '../src/bag-scan/copy';
+
+function MoreLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.arrow}>›</Text>
+    </Pressable>
+  );
+}
 
 export default function MoreScreen() {
   const { founderTools, displayName, caddieName, personalityLabel, voice, setVoice, startNewRound, unit, setUnit, conditions, setConditions } = useLocalStore();
@@ -33,19 +44,30 @@ export default function MoreScreen() {
     <View style={{ flex: 1 }}>
     <Screen>
       <Title>More</Title>
-      <Muted>Setup and the card. The round starts from Play.</Muted>
-      <Button label="Foursome games" tone="ghost" onPress={() => router.push('/games')} />
-      <Button label="Send feedback" tone="ghost" onPress={() => router.push('/feedback')} />
-      <Button label="Privacy" tone="ghost" onPress={() => router.push('/privacy')} />
-      <Button label="Game plan" tone="ghost" onPress={() => router.push('/plan')} />
-      <Button label="Scorecard" tone="ghost" onPress={() => router.push('/scorecard')} />
-      <Button label="Swing review" onPress={() => router.push('/swing')} />
-      <Button label="Analysis" tone="ghost" onPress={() => router.push('/analysis')} />
-      <Button label="Debrief" tone="ghost" onPress={() => router.push('/debrief')} />
-      <Button label="Bag" tone="ghost" onPress={() => router.push('/bag')} />
-      <Button label="Wedge matrix" tone="ghost" onPress={() => router.push('/wedges')} />
-      <Button label="Add from photos" tone="ghost" onPress={() => router.push('/import')} />
-      <Button label="Caddie" tone="ghost" onPress={() => router.push('/caddie')} />
+      <Text accessibilityRole="header" style={styles.heading}>PRACTICE</Text>
+      <View style={styles.list}>
+        <MoreLink label="Swing review" onPress={() => router.push('/swing')} />
+        <MoreLink label="Analysis" onPress={() => router.push('/analysis')} />
+        <MoreLink label="Debrief" onPress={() => router.push('/debrief')} />
+      </View>
+      <Text accessibilityRole="header" style={styles.heading}>ON THE COURSE</Text>
+      <View style={styles.list}>
+        <MoreLink label="Scorecard" onPress={() => router.push('/scorecard')} />
+        <MoreLink label="Game plan" onPress={() => router.push('/plan')} />
+        <MoreLink label="Foursome games" onPress={() => router.push('/games')} />
+      </View>
+      <Text accessibilityRole="header" style={styles.heading}>CLUBS &amp; DISTANCES</Text>
+      <View style={styles.list}>
+        <MoreLink label="Bag" onPress={() => router.push('/bag')} />
+        <MoreLink label="Wedge matrix" onPress={() => router.push('/wedges')} />
+        <MoreLink label="Add from photos" onPress={() => router.push('/import')} />
+      </View>
+      <Text accessibilityRole="header" style={styles.heading}>SETTINGS &amp; SUPPORT</Text>
+      <View style={styles.list}>
+        <MoreLink label="Send feedback" onPress={() => router.push('/feedback')} />
+        <MoreLink label="Privacy" onPress={() => router.push('/privacy')} />
+        <MoreLink label="Caddie" onPress={() => router.push('/caddie')} />
+      </View>
       <Card>
         <Muted>Caddie voice. Chirpy is the default. Chill keeps the quieter line. Both use the numbers you actually have.</Muted>
         <Choice label="Chirpy" selected={voice === 'chirpy'} onPress={() => setVoice('chirpy')} />
@@ -86,9 +108,17 @@ export default function MoreScreen() {
         }}
       />
       {armed ? <Muted>Tap clear scores to wipe the strokes, the putts, the penalties, the hole, and the marked shots. Finished rounds stay in Analysis. Wedge carries stay.</Muted> : null}
-      <View style={{ height: 72 }} />
     </Screen>
-    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}><AppTabs current="more" /></View>
+    <AppTabs current="more" />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  heading: { color: colors.muted, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 1 },
+  list: { overflow: 'hidden', borderRadius: 18, backgroundColor: colors.line, padding: 1, gap: 1 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.white },
+  pressed: { backgroundColor: colors.bg },
+  label: { flex: 1, color: colors.navy, fontFamily: font.family, fontWeight: '700', fontSize: 17 },
+  arrow: { color: colors.muted, fontSize: 24, fontWeight: '600' },
+});

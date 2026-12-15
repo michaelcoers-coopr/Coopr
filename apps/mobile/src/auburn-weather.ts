@@ -1,8 +1,9 @@
+import {nearbyStation,stationWeather,type StationSky} from './station-weather'
 import { auburnCourse } from '@coopr/course';
 import type { LiveSky } from './weatherkit';
 import { extractionUrl } from './extract-client';
 
-export type CourseWeather = LiveSky | { available: false; reason: string; setup?: 'host' | 'provider' };
+export type CourseWeather = LiveSky | StationSky | { available: false; reason: string; setup?: 'host' | 'provider' };
 
 /** The caddie host when one is configured, otherwise the same origin on web. The phone never signs WeatherKit. */
 export function weatherUrl(): string | null {
@@ -13,7 +14,7 @@ export function weatherUrl(): string | null {
   return null;
 }
 
-export async function readCourseWeather(latitude: number, longitude: number, fetchImpl: typeof fetch = fetch): Promise<CourseWeather> {
+async function readHosted(latitude: number, longitude: number, fetchImpl: typeof fetch = fetch): Promise<CourseWeather> {
   const origin = weatherUrl();
   if (origin == null) return { available: false, setup: 'host', reason: 'Weather is not connected in this build.' };
   const controller = new AbortController();
@@ -32,7 +33,7 @@ export async function readCourseWeather(latitude: number, longitude: number, fet
     const sky = body as LiveSky;
     if (![sky.temperatureF, sky.windMph, sky.windFromDeg].every(Number.isFinite)
       || !sky.attribution || typeof sky.attribution.legalUrl !== 'string'
-      || !sky.attribution.legalUrl.startsWith('https://')) return { available: false, reason: 'Weather is unavailable.' };
+      || sky.attribution.legalUrl !== 'https://weatherkit.apple.com/legal-attribution.html') return { available: false, reason: 'Weather is unavailable.' };
     return sky;
   } catch {
     return { available: false, reason: 'Could not reach the weather service.' };
@@ -44,4 +45,12 @@ export async function readCourseWeather(latitude: number, longitude: number, fet
 export async function readAuburnWeather(fetchImpl: typeof fetch = fetch): Promise<CourseWeather> {
   const { latitude, longitude } = auburnCourse;
   return readCourseWeather(latitude, longitude, fetchImpl);
+}
+
+export async function readCourseWeather(latitude:number,longitude:number,request:typeof fetch=fetch):Promise<CourseWeather>{
+ const hosted=await readHosted(latitude,longitude,request)
+ if(hosted.available)return hosted
+ const station=nearbyStation(latitude,longitude)
+ if(!station)return hosted
+ return await stationWeather(station,request)??{available:false,reason:'Nearby weather is unavailable.'}
 }

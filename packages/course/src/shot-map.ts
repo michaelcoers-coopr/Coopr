@@ -138,6 +138,79 @@ export function shotMap(course: CourseKey, n: number, tee: string) {
   const shot = par === 3 ? center : pick(Math.min(preferred, card - 45));
   const layup =
     par === 3 ? null : pick(Math.min(card * 0.46, (shot ? yardsBetween(start, shot) : preferred) - 35, 180));
-  return { card, start, center, line, green, fairways, obstacles, shot, layup, par, window };
+  // Longer route option, never a claim that the golfer can fly the intervening hazards.
+  const attack = par === 3 || !shot ? null : pick(Math.min(card - 30, preferred + 35, 285));
+  const aggressive =
+    attack && shot && yardsBetween(start, attack) >= yardsBetween(start, shot) + 15 ? attack : null;
+  return { card, start, center, line, green, fairways, obstacles, shot, layup, aggressive, par, window };
 }
 export type ShotMap = NonNullable<ReturnType<typeof shotMap>>;
+
+export function carryBand(start: XY, target: XY, profile: { carry: number; low: number; high: number } | null) {
+  const d = yardsBetween(start, target);
+  if (!profile || d < 1) return null;
+  const { low, carry, high } = profile;
+  if (![low, carry, high].every(Number.isFinite) || low <= 0 || low > carry || high < carry || low === high)
+    return null;
+  return {
+    low: mix(start, target, low / d),
+    median: mix(start, target, carry / d),
+    high: mix(start, target, high / d),
+  };
+}
+
+// Intersect the selected aiming ray with a mapped polygon. Projected course-route
+// ranges and straight tee-ray ranges are different, especially on a dogleg.
+export function aimRange(start: XY, target: XY, ring: XY[]) {
+  const len = yardsBetween(start, target);
+  if (len < 1 || ring.length < 3) return null;
+  const dx = (target.x - start.x) / len,
+    dy = (target.y - start.y) / len;
+  const coords = ring.map((p) => ({
+    along: (p.x - start.x) * dx + (p.y - start.y) * dy,
+    cross: (p.y - start.y) * dx - (p.x - start.x) * dy,
+  }));
+  const hits: number[] = [];
+  for (let i = 0; i < coords.length; i++) {
+    const a = coords[i]!,
+      b = coords[(i + 1) % coords.length]!;
+    if (a.cross === 0) hits.push(a.along);
+    if (a.cross > 0 !== b.cross > 0) hits.push(a.along + ((b.along - a.along) * a.cross) / (a.cross - b.cross));
+  }
+  if (!hits.length || Math.max(...hits) <= 0) return null;
+  return { near: Math.max(0, Math.floor(Math.min(...hits))), far: Math.ceil(Math.max(...hits)) };
+}
+
+function segmentDistance(p: XY, a: XY, b: XY) {
+  const d = yardsBetween(a, b);
+  if (d === 0) return yardsBetween(p, a);
+  const u = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (d * d);
+  return yardsBetween(p, mix(a, b, Math.max(0, Math.min(1, u))));
+}
+
+export function assessAim(map: ShotMap, target: XY) {
+  const length = yardsBetween(map.start, target);
+  return map.obstacles.map((obstacle, index) => {
+    const exactLine = aimRange(map.start, target, obstacle.ring);
+    const { near, far } = exactLine ?? obstacle;
+    const nearTarget =
+      yardsBetween(obstacle.mark, target) < 20 ||
+      obstacle.ring.some(
+        (p, i) => segmentDistance(target, p, obstacle.ring[(i + 1) % obstacle.ring.length]!) < 15,
+      );
+    const closeToRay =
+      segmentDistance(obstacle.mark, map.start, target) < 18 ||
+      obstacle.ring.some((p) => segmentDistance(p, map.start, target) < 18);
+    const inRoute = obstacle.offset < 22 && obstacle.near <= length + 20;
+    const caution = nearTarget || closeToRay || inRoute || Boolean(exactLine && near <= length + 20);
+    return { obstacle, index, near, far, onAim: !!exactLine, caution };
+  });
+}
+
+// Approximate route ends for opt-in practice navigation only. Tee colors are not surveyed.
+export function routeEnds(course:CourseKey,hole:number){
+ const line=course==='auburn'?geometry.holes[String(hole) as keyof typeof geometry.holes]?.line:highCedarsPlan(hole)?.line
+ if(!line||line.length<2)return null
+ const point=(p:number[])=>({lat:p[0]!,lon:p[1]!})
+ return {tee:point(line[0]!),green:point(line[line.length-1]!)}
+}

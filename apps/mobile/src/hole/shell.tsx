@@ -1,3 +1,5 @@
+import {VoiceOptions} from '../speech/options';
+import {useAutoNext} from './auto-next';
 import { ShotPlanner } from './shot-planner';
 import type { CourseKey } from '@coopr/course';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -15,6 +17,7 @@ export type YardageSource = 'Card' | 'GPS' | 'Manual';
 export interface HoleShellProps {
   background: ReactNode;
   plannerCourse?: CourseKey;
+  pauseAdvance?: boolean;
   /** View selector. Omitted when the hole has only one plate. */
   overlay?: ReactNode | ((top: number) => ReactNode);
   terrain?: ReactNode;
@@ -26,6 +29,7 @@ export interface HoleShellProps {
   yardageSource: YardageSource;
   playsLike: number | null;
   weatherLabel: string;
+  weatherSource?: string;
   onWeather?: () => void;
   canEnterDistance?: boolean;
   caddieLine: string;
@@ -74,7 +78,9 @@ export function HoleShell(props: HoleShellProps) {
   const display = useDisplayFace();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const compact = height < 660 || fontScale > 1.2;
+  const [chipsHeight, setChipsHeight] = useState(56);
   const [bottomHeight, setBottomHeight] = useState(160);
   const [topHeight, setTopHeight] = useState(64 + insets.top);
   const [sourceHeight, setSourceHeight] = useState(0);
@@ -83,12 +89,15 @@ export function HoleShell(props: HoleShellProps) {
   const [strategyOpen, setStrategyOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [holeOpacity, setHoleOpacity] = useState(1);
+  const autoNext = useAutoNext(props.plannerCourse, props.hole, props.strokes != null,
+    !!(props.pauseAdvance || props.saveFailed || planning || picker || scoring || strategyOpen || notesOpen), props.onNext);
   const scoreOnHole = useRef<number | null>(null);
   const numerals = cardNumeralStyle(display);
   const sourceLabel = SOURCE[props.yardageSource];
   const changeLabel = props.revision && props.onRevert ? changeHoleLabel(props.revision, props.hole) : null;
   const sameHoleUndo = props.revision != null && props.revision.hole === props.hole && props.onRevert != null;
-  const yardSize = width >= 390 ? 96 : 80;
+  const yardSize = compact ? 64 : width >= 390 ? 96 : 80;
+  const sourceTop = topHeight + chipsHeight + 6;
   const holeLine = `HOLE ${String(props.hole).padStart(2, '0')} · PAR ${props.par} · ${props.teeName.toUpperCase()}`;
 
   useEffect(() => {
@@ -153,7 +162,8 @@ export function HoleShell(props: HoleShellProps) {
           <Text style={styles.holeMeta}>{holeLine}</Text>
         </Pressable>
       </View>
-      <View style={[styles.chips, { top: topHeight }]} pointerEvents="box-none">
+      <View style={[styles.chips, { top: topHeight }]} pointerEvents="box-none"
+        onLayout={event => setChipsHeight(event.nativeEvent.layout.height)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => props.onSelectHole && setPicker(true)} style={styles.chip}>
           <Text style={styles.chipText}>HOLES ▾</Text>
         </Pressable>
@@ -168,21 +178,24 @@ export function HoleShell(props: HoleShellProps) {
           </Pressable>
         ) : null}
         <Pressable accessibilityRole={props.onWeather ? 'button' : 'text'}
-          accessibilityLabel={`Apple Weather, ${props.weatherLabel}`} disabled={!props.onWeather}
-          onPress={props.onWeather} style={styles.chip}>
-          <Text style={styles.chipKicker}>Weather</Text>
-          <Text style={styles.chipText} numberOfLines={1}>{props.weatherLabel}</Text>
+          accessibilityLabel={`${props.weatherSource ?? 'Weather'}, ${props.weatherLabel}`} disabled={!props.onWeather}
+          onPress={props.onWeather} style={[styles.chip, styles.weather]}>
+          <Text style={styles.chipKicker}>{props.weatherSource ?? 'Weather'}</Text>
+          <Text style={styles.chipText} numberOfLines={2}>{props.weatherLabel}</Text>
         </Pressable>
       </View>
-      {typeof props.overlay === 'function' ? props.overlay(Math.max(topHeight + 104, topHeight + 56 + sourceHeight + 4)) : props.overlay}
-      <View style={{ position: 'absolute', top: topHeight + 56, left: 12, right: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }} pointerEvents="box-none"
+      {typeof props.overlay === 'function' ? props.overlay(sourceTop + sourceHeight + 4) : props.overlay}
+      <View style={{ position: 'absolute', top: sourceTop, left: 12, right: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }} pointerEvents="box-none"
         onLayout={event => setSourceHeight(event.nativeEvent.layout.height)}>
         <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start', paddingTop: 8 }} pointerEvents="none">
           {props.credit ? <Text style={styles.credit} numberOfLines={1}>{props.credit}</Text> : null}
         </View>
-        {props.plannerCourse && <Pressable accessibilityRole="button" accessibilityLabel="Plan shot" onPress={() => setPlanning(true)}
-          style={{ minHeight: 44, backgroundColor: '#C3F65A', paddingHorizontal: 13, justifyContent: 'center', borderRadius: 15 }}>
-          <Text style={{ color: '#0B1F3A', fontWeight: '900' }}>{summary || '⊕  Plan shot'}</Text>
+        {props.plannerCourse && <Pressable accessibilityRole="button" accessibilityLabel="Plan shot"
+          accessibilityHint="Zoom in, move your target and check hazards"
+          accessibilityValue={summary ? { text: summary } : undefined}
+          onPress={() => setPlanning(true)} style={styles.planner}>
+          <Text style={styles.plannerText}>{summary ? 'Edit target' : 'Plan shot'}</Text>
+          <Text style={styles.plannerDetail}>{summary || 'Map & hazards'}</Text>
         </Pressable>}
         {props.terrain}
       </View>
@@ -210,8 +223,8 @@ export function HoleShell(props: HoleShellProps) {
             <View style={styles.caddieCopy}>
               <Text style={styles.kicker}>COOPR CADDIE</Text>
               <Text style={styles.caddieLine} numberOfLines={2}>{props.caddieLine}</Text>
-              {props.caddieReason ? <Text style={styles.more} numberOfLines={2}>{props.caddieReason}</Text> : null}
-              <Text style={styles.more}>{props.canEnterDistance ? 'Tap to enter yards or see club advice' : 'View details'}</Text>
+              {props.caddieReason ? <Text style={styles.more} numberOfLines={compact ? 1 : 2}>{props.caddieReason}</Text> : null}
+              {!compact || !props.caddieReason ? <Text style={styles.more}>{props.canEnterDistance ? 'Enter yards or see club advice' : 'View details'}</Text> : null}
             </View>
             <Text style={styles.chevron}>›</Text>
           </Frost>
@@ -255,7 +268,7 @@ export function HoleShell(props: HoleShellProps) {
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{props.canEnterDistance ? 'Club advice' : 'Round details'}</Text>
-            <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flexShrink: 1 }} contentContainerStyle={styles.sheetBody}>{props.strategy}</ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flexShrink: 1 }} contentContainerStyle={styles.sheetBody}>{props.strategy}{props.plannerCourse ? <VoiceOptions /> : null}{autoNext}</ScrollView>
             {props.onAsk ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Ask" onPress={() => { setStrategyOpen(false); props.onAsk?.(); }} style={styles.close}>
                 <Text style={styles.dockText}>Ask</Text>
@@ -347,11 +360,15 @@ const styles = StyleSheet.create({
   brandRule: { marginTop: 4, width: 72, height: 3, backgroundColor: '#C8102E' },
   identity: { flex: 1, minHeight: 56, alignItems: 'flex-end', justifyContent: 'center', paddingLeft: 12 },
   course: { color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 0.6 },
-  holeMeta: { color: 'rgba(255,255,255,0.82)', fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
-  chips: { position: 'absolute', left: 12, right: 12, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between' },
-  chip: { minWidth: 56, minHeight: 56, maxWidth: 148, borderRadius: 18, paddingHorizontal: 14, backgroundColor: 'rgba(11,31,58,0.78)', alignItems: 'center', justifyContent: 'center' },
-  chipKicker: { color: colors.white, fontFamily: font.family, fontSize: 10, fontWeight: '700' },
-  chipText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
+  holeMeta: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '700', marginTop: 2 },
+  chips: { gap: 4, position: 'absolute', left: 12, right: 12, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between' },
+  chip: { minWidth: 56, minHeight: 56, maxWidth: 148, flexShrink: 1, borderRadius: 16, paddingHorizontal: 10, backgroundColor: 'rgba(11,31,58,0.93)', alignItems: 'center', justifyContent: 'center' },
+  weather: { minWidth: 100, paddingHorizontal: 6 },
+  planner: { maxWidth: '55%', minHeight: 56, backgroundColor: '#C3F65A', paddingHorizontal: 12, paddingVertical: 6, justifyContent: 'center', borderRadius: 16 },
+  plannerText: { fontFamily: font.family, fontSize: 16, color: colors.navy, fontWeight: '900', textAlign: 'center' },
+  plannerDetail: { fontFamily: font.family, fontSize: 13, color: colors.navy, fontWeight: '700', textAlign: 'center' },
+  chipKicker: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '700' },
+  chipText: { textAlign: 'center', color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
   yard: { position: 'absolute', left: 0, right: 0, bottom: 168, zIndex: 3, alignItems: 'center' },
   yardScrim: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(4,10,24,0.88)' },
   yards: { color: colors.white, textShadowColor: 'rgba(4,10,24,0.85)', textShadowRadius: 12 },
@@ -363,9 +380,9 @@ const styles = StyleSheet.create({
   caddie: { minHeight: 56, borderRadius: 16, paddingVertical: 8, paddingRight: 12, paddingLeft: 0, flexDirection: 'row', alignItems: 'center' },
   rule: { width: 4, alignSelf: 'stretch', backgroundColor: '#8AC926', borderTopLeftRadius: 16, borderBottomLeftRadius: 16, marginRight: 10 },
   caddieCopy: { flex: 1 },
-  kicker: { color: colors.white, fontFamily: font.family, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  caddieLine: { color: colors.white, fontFamily: font.family, fontSize: 15, fontWeight: '700' },
-  more: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '700', marginTop: 2 },
+  kicker: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  caddieLine: { color: colors.white, fontFamily: font.family, fontSize: 16, fontWeight: '700' },
+  more: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '700', marginTop: 2 },
   chevron: { color: colors.white, fontSize: 22, fontWeight: '700', marginLeft: 8 },
   dock: { flexDirection: 'row', gap: 8 },
   dockHit: { flex: 1, minHeight: 56, borderRadius: 16, backgroundColor: '#0B1F3A', alignItems: 'center', justifyContent: 'center' },

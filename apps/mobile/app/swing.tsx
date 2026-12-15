@@ -7,11 +7,17 @@ import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import { adviceMode } from '@coopr/engine';
 import { useLocalStore } from '../src/local-store';
 import { useActiveAdvicePolicy } from '../src/round-policy';
+import { individualCarries, transact, type Command } from '../src/swing/journal';
+import { journalStore } from '../src/swing/storage';
 import Review from '../src/swing/review';
 
 export default function Swing() {
-  const { clubs, profiles } = useLocalStore();
+  const { clubs, profiles, shots } = useLocalStore();
   const available = adviceMode(useActiveAdvicePolicy()) === 'practice';
+  const carries = available ? individualCarries(clubs, shots) : [];
+  async function ledger(command: Command) {
+    return available ? transact(journalStore, command, carries) : null;
+  }
   const cache = useRef<File | null>(null);
   function clear() {
     const f = cache.current;
@@ -63,11 +69,13 @@ export default function Swing() {
         >
           <Text style={{ color: 'white', fontSize: 17 }}>‹ Back</Text>
         </Pressable>
-        <Text style={{ color: 'white', fontSize: 18, fontWeight: '700' }}>Swing Lab 2.0</Text>
+        <Text style={{ color: 'white', fontSize: 18, fontWeight: '700' }}>Swing Lab 2.1</Text>
       </View>
       {available ? (
         <Review
           bag={bag}
+          shots={carries}
+          ledger={ledger}
           native={Platform.OS !== 'web'}
           share={share}
           dom={{
