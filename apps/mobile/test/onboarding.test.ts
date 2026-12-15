@@ -52,6 +52,9 @@ describe('optional first-run profile', () => {
 
 describe('first-run save and skip', () => {
   let tree: ReactTestRenderer;
+  const input = (field: string) => tree.root.findByProps({ accessibilityLabel: field + ', your entry' });
+  const submit = (field: string) => act(async () => input(field).props.onSubmitEditing());
+  const nodes = new Map<string, { focus: ReturnType<typeof vi.fn>; blur: ReturnType<typeof vi.fn> }>();
   const edit = (label: string, text: string) => act(async () => {
     tree.root.findByProps({ accessibilityLabel: label + ', your entry' }).props.onChangeText(text);
   });
@@ -59,12 +62,53 @@ describe('first-run save and skip', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    await act(async () => { tree = create(createElement(OnboardScreen)); });
+    await act(async () => { tree = create(createElement(OnboardScreen), {
+      createNodeMock(element) {
+        const ref = { focus: vi.fn(), blur: vi.fn() };
+        nodes.set((element.props as { accessibilityLabel: string }).accessibilityLabel, ref);
+        return ref;
+      },
+    }); });
   });
   afterEach(async () => {
     await act(async () => tree.unmount());
+    nodes.clear();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('keeps the guide optional, announces its state and lets Skip discard a draft while expanded', async () => {
+    const guide = () => tree.root.findByProps({ accessibilityLabel: 'Get your first club pick' });
+    expect(guide().props.accessibilityState.expanded).toBe(false);
+    await edit('Handicap', '65');
+    await act(async () => guide().props.onPress());
+    expect(guide().props.accessibilityState.expanded).toBe(true);
+    const contents = JSON.stringify(tree.toJSON());
+    expect(contents).toContain('Log a measured carry');
+    expect(contents).toContain('Competition · distance only” hides club advice');
+    expect(controls.finishOnboarding).not.toHaveBeenCalled();
+    await press('Skip');
+    expect(controls.finishOnboarding).toHaveBeenCalledWith(blankEntry);
+    expect(controls.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('moves keyboard focus in order and Done closes the keyboard without silently saving', async () => {
+    expect(input('Name').props.returnKeyType).toBe('next');
+    await submit('Name');
+    expect(nodes.get('Handicap, your entry')?.focus).toHaveBeenCalledOnce();
+    await edit('Handicap', '55');
+    await submit('Handicap');
+    expect(nodes.get('Driver speed, your entry')?.focus).not.toHaveBeenCalled();
+    expect(controls.announce).toHaveBeenCalledWith(expect.stringContaining('Handicap'));
+    await edit('Handicap', '−1,5');
+    await submit('Handicap');
+    expect(nodes.get('Driver speed, your entry')?.focus).toHaveBeenCalledOnce();
+    expect(input('Driver speed').props.returnKeyType).toBe('done');
+    await submit('Driver speed');
+    expect(nodes.get('Driver speed, your entry')?.blur).toHaveBeenCalledOnce();
+    expect(controls.finishOnboarding).not.toHaveBeenCalled();
+    await press('Save');
+    expect(controls.finishOnboarding).toHaveBeenCalledWith({ ...blankEntry, handicap: -1.5 });
   });
 
   it('passes a completely blank profile through Save without invented values', async () => {

@@ -1,8 +1,8 @@
 import { HANDICAP_MAX, HANDICAP_MIN, SPEED_MAX, SPEED_MIN } from './bag-scan/logic';
 
 export const NAME_LIMIT = 100;
-export const handicapHint = `From ${HANDICAP_MIN} to ${HANDICAP_MAX}. COOPR does not compute a handicap index.`;
-export const speedHint = `From ${SPEED_MIN} to ${SPEED_MAX} mph. Enter your own estimate.`;
+export const handicapHint = `${HANDICAP_MIN} to ${HANDICAP_MAX}`;
+export const speedHint = `${SPEED_MIN} to ${SPEED_MAX} mph`;
 
 export type ProfileDraft = { name: string; handicap: string; driverSpeed: string };
 type Entry = { name: string; handicap: number | null; driverSpeed: number | null };

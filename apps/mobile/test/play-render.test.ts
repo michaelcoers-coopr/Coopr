@@ -13,7 +13,7 @@ let playHoles = blank.slice();
 let playHole = 1;
 let notifies = 0;
 const listeners = new Set<() => void>();
-let shellProps: { hole?: number; yardage?: number | null; notes?: unknown; strokes?: number | null; saveFailed?: boolean; onRetrySave?: () => void; onHome?: () => void; onScore?: (score: number) => void; onRevert?: () => void; onNext?: () => void } = {};
+let shellProps: { hole?: number; yardage?: number | null; notes?: unknown; strokes?: number | null; saveFailed?: boolean; onRetrySave?: () => void; onHome?: () => void; scorecard?: import('../src/hole/recap').Recap; onScore?: (score: number | null, target?: number) => void; onRevert?: () => void; onNext?: () => void } = {};
 let writeFailure = false;
 const navigations: string[] = [];
 const finishedRounds: string[] = [];
@@ -207,6 +207,33 @@ describe('hole screens render', () => {
     expect(finishedRounds).toEqual([course]);
     expect(course === 'auburn' ? auburnOpen : cedarsOpen).toBeNull();
     await act(async () => renderer.unmount());
+  });
+
+  it.each(['auburn', 'high-cedars', 'sample-links'])('corrects and clears an earlier %s score without moving the live hole', async course => {
+    vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
+    try {
+      const open = { hole: 7, tee: 'white' as const, strokes: blank.map((_, i) => i === 0 ? 5 : i === 6 ? 3 : null) };
+      if (course === 'auburn') auburnOpen = open;
+      else if (course === 'high-cedars') cedarsOpen = { ...open, id: 'correction' };
+      else courseOpen = open;
+      const screen = course === 'auburn' ? await import('../app/auburn/play')
+        : course === 'high-cedars' ? await import('../app/cedars/play') : await import('../app/c/[courseId]/play');
+      const renderer = await mount(screen.default);
+      expect(shellProps.scorecard).toMatchObject({ gross: 8, scored: 2 });
+      await act(async () => shellProps.onScore!(null, 1));
+      expect(shellProps.scorecard).toMatchObject({ gross: 3, scored: 1 });
+      await act(async () => shellProps.onRevert!());
+      expect(shellProps.scorecard).toMatchObject({ gross: 8, scored: 2 });
+      await act(async () => shellProps.onScore!(4, 1));
+      expect(shellProps.scorecard).toMatchObject({ gross: 7, scored: 2 });
+      expect(shellProps).toMatchObject({ hole: 7, strokes: 3 });
+      await act(async () => renderer.unmount());
+      const resumed = await mount(screen.default);
+      expect(shellProps).toMatchObject({ hole: 7, strokes: 3, scorecard: { gross: 7, scored: 2 } });
+      await act(async () => resumed.unmount());
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('mounts a fresh High Cedars round on hole 1 without a store loop', async () => {

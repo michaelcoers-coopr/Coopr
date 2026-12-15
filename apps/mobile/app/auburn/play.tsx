@@ -103,6 +103,7 @@ export default function AuburnPlay() {
     scoreStrokes: strokes[holeNumber - 1] ?? null,
     cardLine: talkHole ? `Hole ${talkHole.hole}, par ${talkHole.par}` : null,
     onScore: (target, next) => {
+      setRevision(null);
       setStrokes((current) => current.map((value, index) => (index === target - 1 ? next : value)));
     },
     onPutts: () => undefined,
@@ -128,14 +129,13 @@ export default function AuburnPlay() {
   });
   const caddie = presentCaddie(playLines, { par: hole.par, lineYards: hole.lineYd, greenYards: distances.center });
   const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
-  const scored = strokes.filter((value) => value != null).length;
-  const toPar = auburnCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
+  const recap = roundRecap(auburnCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
 
-  const setHoleScore = (next: number | null) => {
-    const previous = strokes[hole.hole - 1] ?? null;
+  const setHoleScore = (next: number | null, target = hole.hole) => {
+    const previous = strokes[target - 1] ?? null;
     if (next === previous) return;
-    setRevision(markScore(hole.hole, previous));
-    setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? next : value)));
+    setRevision(markScore(target, previous));
+    setStrokes((current) => current.map((value, index) => (index === target - 1 ? next : value)));
   };
 
   const revert = () => {
@@ -177,7 +177,6 @@ export default function AuburnPlay() {
   };
 
   if (done) {
-    const recap = roundRecap(auburnCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
     return (
       <View style={styles.root}>
         <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
@@ -226,6 +225,7 @@ export default function AuburnPlay() {
         caddieReason={checked.decision.reason}
         onPolicy={rules.open}
         onSelectHole={(number) => setHoleNumber(number)}
+        scorecard={recap}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
         revision={revision}

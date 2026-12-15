@@ -1,3 +1,5 @@
+import { RoundCard } from '../src/home/round-card';
+import { newestFirst } from '../src/home/history';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useActiveAdvicePolicy } from '../src/round-policy';
 import { useDecision } from '../src/caddie-decision-view';
@@ -49,8 +51,9 @@ function HomeContent() {
   const rounds = homeRounds(snapshot);
   const selected = rounds.length === 1 ? rounds[0] : undefined;
   const policy = useActiveAdvicePolicy();
-  const summary = homeRoundSummary(readArchive());
-  const rows = [...summary.rows].reverse().slice(0, 3);
+  const archive = readArchive();
+  const summary = homeRoundSummary(archive);
+  const rows = newestFirst(archive).slice(0, 3);
   const checked = useDecision({
     scope: {
       roundId: selected?.roundId ?? 'home', courseId: selected?.courseId ?? 'unknown',
@@ -126,11 +129,7 @@ function HomeContent() {
         </> : null}
         <Text accessibilityRole="header" style={styles.kicker}>RECENT ROUNDS</Text>
         {rows.length === 0 ? <Text style={styles.meta}>No rounds yet. Your first one lands here.</Text> : null}
-        {rows.map(row => (
-          <Pressable key={row.id} accessibilityRole="button" onPress={() => router.replace('/rounds')} style={styles.row}>
-            <Text style={styles.meta}>{[row.courseName, row.playedOn, row.gross != null && `${row.gross} strokes`, row.toPar != null && formatToPar(row.toPar)].filter(Boolean).join(' · ')}</Text>
-          </Pressable>
-        ))}
+        {rows.map(round => <RoundCard key={round.id} round={round} />)}
         {summary.trend != null ? (
           <View style={styles.card}>
             <Text style={styles.kicker}>LAST 3 TO PAR</Text>

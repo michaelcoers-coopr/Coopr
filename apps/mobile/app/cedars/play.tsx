@@ -132,6 +132,7 @@ export default function CedarsPlay() {
     cardLine: talkHole ? `Hole ${talkHole.hole}, par ${talkHole.par}, ${talkHole.yards[tee]} card` : null,
     onScore: (target, next) => {
       if (finishing.current) return;
+      setRevision(null);
       setStrokes((current) => current.map((value, index) => (index === target - 1 ? next : value)));
     },
     onPutts: () => undefined,
@@ -148,16 +149,15 @@ export default function CedarsPlay() {
   const playLines = buildPlayLines(hole, tee, { headwindMph: wind?.headwindMph ?? null, temperatureF: sky.available ? sky.temperatureF : null });
   const caddie = presentCaddie(playLines, { par: hole.par, lineYards: hole.lineMissing ? null : hole.lineYd, greenYards: hole.greenMissing ? null : hole.yards[tee] });
   const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
-  const scored = strokes.filter((value) => value != null).length;
-  const toPar = highCedarsCourse.holes.reduce((sum, item, index) => (strokes[index] == null ? sum : sum + (strokes[index] as number) - item.par), 0);
+  const recap = roundRecap(highCedarsCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
 
   const interactive = () => !finishing.current && !finished.current;
-  const setHoleScore = (next: number | null) => {
+  const setHoleScore = (next: number | null, target = hole.hole) => {
     if (!interactive()) return;
-    const previous = strokes[hole.hole - 1] ?? null;
+    const previous = strokes[target - 1] ?? null;
     if (next === previous) return;
-    setRevision(markScore(hole.hole, previous));
-    setStrokes((current) => current.map((value, index) => (index === hole.hole - 1 ? next : value)));
+    setRevision(markScore(target, previous));
+    setStrokes((current) => current.map((value, index) => (index === target - 1 ? next : value)));
   };
   const revert = () => {
     if (!interactive()) return;
@@ -210,7 +210,6 @@ export default function CedarsPlay() {
   };
 
   if (done) {
-    const recap = roundRecap(highCedarsCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
     return (
       <View style={styles.root}>
         <Stack.Screen options={{ headerShown: false, headerBackVisible: false }} />
@@ -258,6 +257,7 @@ export default function CedarsPlay() {
         caddieReason={checked.decision.reason}
         onPolicy={rules.open}
         onSelectHole={(number) => { if (interactive()) setHoleNumber(number); }}
+        scorecard={recap}
         strokes={strokes[hole.hole - 1] ?? null}
         onScore={setHoleScore}
         revision={revision}

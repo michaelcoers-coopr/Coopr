@@ -9,6 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font } from '@coopr/tokens';
 import { useDisplayFace } from '../design/display-font';
 import { useReduceMotion } from '../design/reduce-motion';
+import type { Recap } from './recap';
+import { liveScoreSummary, holeCellWidth } from './live-score';
 import { Frost } from './frost';
 import { cardNumeralStyle, changeHoleLabel, type ScoreMark, type ScoreTap, strokesForTap } from './model';
 
@@ -35,8 +37,9 @@ export interface HoleShellProps {
   caddieLine: string;
   caddieReason?: string;
   strategy?: ReactNode;
+  scorecard?: Recap;
   strokes: number | null;
-  onScore: (next: number | null) => void;
+  onScore: (next: number | null, target?: number) => void;
   revision?: ScoreMark | null;
   onRevert?: () => void;
   onHome?: () => void;
@@ -85,7 +88,12 @@ export function HoleShell(props: HoleShellProps) {
   const [topHeight, setTopHeight] = useState(64 + insets.top);
   const [sourceHeight, setSourceHeight] = useState(0);
   const [picker, setPicker] = useState(false);
-  const [scoring, setScoring] = useState(false);
+  const [editScores, setEditScores] = useState(false);
+  const [scoring, setScoring] = useState<number | null>(null);
+  const [correctedHole, setCorrectedHole] = useState<number | null>(null);
+  const edit = props.scorecard?.rows.find(row => row.number === scoring);
+  const editStrokes = edit ? edit.strokes : props.strokes;
+  const canUndoCorrection = correctedHole != null && props.revision?.hole === correctedHole && !!props.onRevert;
   const [strategyOpen, setStrategyOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [holeOpacity, setHoleOpacity] = useState(1);
@@ -112,30 +120,37 @@ export function HoleShell(props: HoleShellProps) {
 
   useEffect(() => {
     setStrategyOpen(false);
+    setCorrectedHole(null);
     if (scoreOnHole.current === props.hole) {
       scoreOnHole.current = null;
-      setScoring(true);
+      setScoring(props.hole);
       return;
     }
-    setScoring(false);
+    setScoring(null);
   }, [props.hole]);
 
-  const commit = (tap: ScoreTap) => {
-    const previous = props.strokes;
-    const next = strokesForTap(previous, props.par, tap);
+  const commit = (tap: ScoreTap | 'clear') => {
+    const previous = editStrokes;
+    const next = tap === 'clear' ? null : strokesForTap(previous, edit?.par ?? props.par, tap);
     if (next === previous) {
-      setScoring(false);
+      setScoring(null);
       return;
     }
     buzz('score');
-    props.onScore(next);
-    setScoring(false);
+    setCorrectedHole(edit && edit.number !== props.hole ? edit.number : null);
+    props.onScore(next, edit?.number ?? props.hole);
+    setScoring(null);
+  };
+
+  const closeScores = () => {
+    setPicker(false);
+    setScoring(null);
   };
 
   const editMarkedHole = () => {
     if (!props.revision) return;
     if (props.revision.hole === props.hole) {
-      setScoring(true);
+      setScoring(props.hole);
       return;
     }
     scoreOnHole.current = props.revision.hole;
@@ -164,15 +179,18 @@ export function HoleShell(props: HoleShellProps) {
       </View>
       <View style={[styles.chips, { top: topHeight }]} pointerEvents="box-none"
         onLayout={event => setChipsHeight(event.nativeEvent.layout.height)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Choose hole" onPress={() => props.onSelectHole && setPicker(true)} style={styles.chip}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Choose hole"
+          accessibilityHint={props.scorecard ? 'View the scorecard, change holes or edit scores' : undefined}
+          onPress={() => { setEditScores(false); if (props.onSelectHole) setPicker(true); }} style={styles.chip}>
           <Text style={styles.chipText}>HOLES ▾</Text>
+          {props.scorecard ? <Text style={styles.chipKicker}>Scorecard</Text> : null}
         </Pressable>
-        {sameHoleUndo ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} style={styles.chip}>
-            <Text style={styles.chipText}>Undo</Text>
+        {sameHoleUndo || canUndoCorrection ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={canUndoCorrection ? `Undo hole ${correctedHole}` : "Undo"} onPress={() => { buzz('undo'); props.onRevert?.(); }} style={styles.chip}>
+            <Text style={styles.chipText}>{canUndoCorrection ? `Undo #${correctedHole}` : "Undo"}</Text>
           </Pressable>
         ) : null}
-        {changeLabel ? (
+        {changeLabel && !canUndoCorrection ? (
           <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={editMarkedHole} style={styles.chip}>
             <Text style={styles.chipText}>{`Hole ${props.revision?.hole}`}</Text>
           </Pressable>
@@ -231,7 +249,7 @@ export function HoleShell(props: HoleShellProps) {
         </Pressable>
         )}
         <View style={styles.dock}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Score" onPress={() => setScoring(true)} style={[styles.dockHit, styles.scoreHit]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Score" onPress={() => setScoring(props.hole)} style={[styles.dockHit, styles.scoreHit]}>
             <Text style={styles.scoreText}>{props.strokes == null ? 'SCORE' : String(props.strokes)}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Notes" onPress={() => setNotesOpen(true)} style={styles.dockHit}>
@@ -245,20 +263,37 @@ export function HoleShell(props: HoleShellProps) {
           </Pressable>
         </View>
       </View>
-      {scoring ? (
-        <HoleDialog onClose={() => setScoring(false)}>
+      {scoring || picker ? (
+        <HoleDialog onClose={closeScores}>
           <View style={styles.scrim} />
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{`Hole ${props.hole} score${props.strokes == null ? '' : ` · ${props.strokes}`}`}</Text>
-            <View style={styles.keys}>
-              <Key label="Birdie" onPress={() => commit('birdie')} />
-              <Key label="Par" onPress={() => commit('par')} />
-              <Key label="Bogey" onPress={() => commit('bogey')} />
-              <Key label="Lower score" text="−" onPress={() => commit('down')} />
-              <Key label="Raise score" text="+" onPress={() => commit('up')} />
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={() => setScoring(false)} style={styles.close}>
-              <Text style={styles.dockText}>Cancel</Text>
+          <View style={[styles.sheet, { maxHeight: height - insets.top - 8, paddingBottom: Math.max(insets.bottom, 12) }]}>
+            {picker ? (
+              <HolePicker
+                card={props.scorecard}
+                current={props.hole}
+                editing={editScores}
+                setEditing={setEditScores}
+                onPick={(number) => {
+                  setPicker(false);
+                  if (editScores) setScoring(number);
+                  else props.onSelectHole?.(number);
+                }}
+              />
+            ) : (
+              <ScrollView contentContainerStyle={styles.sheetBody}>
+                <Text style={styles.sheetTitle}>{`Hole ${scoring} score${editStrokes == null ? '' : ` · ${editStrokes}`}`}</Text>
+                <View style={styles.keys}>
+                  <Key label="Birdie" onPress={() => commit('birdie')} />
+                  <Key label="Par" onPress={() => commit('par')} />
+                  <Key label="Bogey" onPress={() => commit('bogey')} />
+                  <Key label="Lower score" text="−" onPress={() => commit('down')} />
+                  <Key label="Raise score" text="+" onPress={() => commit('up')} />
+                  {props.scorecard && editStrokes != null ? <Key label="Clear score" onPress={() => commit('clear')} /> : null}
+                </View>
+              </ScrollView>
+            )}
+            <Pressable accessibilityRole="button" accessibilityLabel={picker ? 'Close holes' : 'Cancel'} onPress={closeScores} style={styles.close}>
+              <Text style={styles.dockText}>{picker ? 'Close' : 'Cancel'}</Text>
             </Pressable>
           </View>
         </HoleDialog>
@@ -306,33 +341,60 @@ export function HoleShell(props: HoleShellProps) {
           </View>
         </HoleDialog>
       ) : null}
-      {picker && props.onSelectHole ? (
-        <HoleDialog onClose={() => setPicker(false)}>
-          <View style={styles.scrim} />
-          <View style={styles.sheet}>
-            <View style={styles.pickerGrid}>
-              {Array.from({ length: 18 }, (_, index) => index + 1).map((number) => (
-                <Pressable
-                  key={number}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Hole ${number}`}
-                  onPress={() => {
-                    props.onSelectHole?.(number);
-                    setPicker(false);
-                  }}
-                  style={styles.key}
-                >
-                  <Text style={styles.dockText}>{number}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close holes" onPress={() => setPicker(false)} style={styles.close}>
-              <Text style={styles.dockText}>Close</Text>
-            </Pressable>
-          </View>
-        </HoleDialog>
-      ) : null}
     </View>
+  );
+}
+
+function HolePicker({ card, current, editing, setEditing, onPick }: {
+  card?: Recap;
+  current: number;
+  editing: boolean;
+  setEditing: (editing: boolean) => void;
+  onPick: (number: number) => void;
+}) {
+  const { width, fontScale } = useWindowDimensions();
+  const cellWidth = holeCellWidth(width, fontScale);
+  const summary = card && liveScoreSummary(card);
+  const rows = card?.rows ?? Array.from({ length: 18 }, (_, index) => ({ number: index + 1, strokes: null, par: null }));
+  return (
+    <ScrollView contentContainerStyle={{ gap: 8 }}>
+      {summary && (
+        <>
+          <View accessible accessibilityLabel={summary.spoken} style={styles.scoreRow}>
+            {[['Scored', summary.scored], ['Gross', summary.gross], ['To par', summary.relative]].map(([title, value]) => (
+              <View key={title} style={styles.metric}>
+                <Text style={styles.dockText}>{title}</Text>
+                <Text style={styles.metricValue}>{value}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.scoreRow}>
+            {['Go to hole', 'Edit scores'].map((label, index) => {
+              const selected = editing === (index === 1);
+              return (
+                <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }}
+                  onPress={() => setEditing(index === 1)} style={[styles.close, styles.mode, selected && styles.scoreHit]}>
+                  <Text style={selected ? styles.scoreText : styles.dockText}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+      <View style={styles.pickerGrid}>
+        {rows.map(({ number, par, strokes }) => (
+          <Pressable key={number} accessibilityRole="button" accessibilityLabel={`Hole ${number}`}
+            accessibilityState={{ selected: current === number }}
+            accessibilityValue={par == null ? undefined : { text: `Par ${par}, ${strokes == null ? 'unscored' : strokes === 1 ? '1 stroke' : strokes + ' strokes'}` }}
+            accessibilityHint={editing ? 'Edit the score without leaving your current hole' : 'Go to this hole'}
+            onPress={() => onPick(number)}
+            style={[styles.key, styles.cell, { width: cellWidth }, number === current && styles.currentCell]}>
+            <Text style={styles.dockText}>{par == null ? number : `#${number} P${par}`}</Text>
+            {par != null ? <Text style={[styles.sheetTitle, strokes != null && styles.entered]}>{strokes ?? '—'}</Text> : null}
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -396,6 +458,13 @@ const styles = StyleSheet.create({
   sheetBody: { gap: 8, paddingBottom: 8, paddingRight: Platform.OS === 'web' ? 20 : 0 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   key: { minWidth: 56, minHeight: 56, borderRadius: 14, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
-  pickerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  scoreRow: { flexDirection: 'row', gap: 8 },
+  metric: { flex: 1, alignItems: 'center' },
+  metricValue: { color: colors.white, fontFamily: font.family, fontSize: 22, fontWeight: '800' },
+  mode: { flex: 1, minHeight: 46 },
+  pickerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  cell: { paddingHorizontal: 0, borderWidth: 2, borderColor: 'transparent', gap: 2 },
+  currentCell: { borderColor: '#C3F65A' },
+  entered: { color: '#C3F65A' },
   close: { minHeight: 56, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
 });

@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayLine, fmt, gamesForCount, seasonTable, wolfOnHole, type GameKind } from '@coopr/games';
 import { colors, font, play, signal } from '@coopr/tokens';
 import { useDisplayFace } from '../src/design/display-font';
+import { GrossPanel } from '../src/games/gross-panel';
+import { correctGross } from '../src/games/gross-board';
 import { highCedarsHoles } from '../src/games/card';
 import {
   BLIND_HOLD,
@@ -144,6 +146,7 @@ export default function GamesScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [heard, setHeard] = useState<Heard | null>(null);
   const [info, setInfo] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
   const [askFinish, setAskFinish] = useState(false);
   const [listening, setListening] = useState(false);
@@ -600,9 +603,25 @@ export default function GamesScreen() {
         ) : null}
         {step === 'play' && save && score ? (
           <View style={styles.stack}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Games" onPress={() => setGamesOpen((open) => !open)} style={styles.chip}>
-              <Text style={styles.chipText}>Games</Text>
-            </Pressable>
+            <View style={styles.row}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Games" onPress={() => setGamesOpen((open) => !open)} style={styles.chip}>
+                <Text style={styles.chipText}>Games</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Gross scores" disabled={listening} onPress={() => setBoardOpen(true)} style={styles.chip}>
+                <Text style={[styles.chipText, { color: signal.go }]}>Gross scores</Text>
+              </Pressable>
+            </View>
+            {boardOpen && <GrossPanel save={save} close={() => setBoardOpen(false)} apply={(edit) => {
+              const corrected = correctGross(save, edit, hole, rows);
+              if (!corrected) return false;
+              writeOpenFoursome(corrected.save);
+              setSave(corrected.save);
+              setRows(corrected.rows);
+              setAskFinish(false);
+              setHeard(null);
+              setNote(null);
+              return true;
+            }} />}
             <Text style={[styles.holeNo, { fontFamily: display }]}>{String(hole)}</Text>
             <Text style={styles.meta}>{`Par ${course.holes[hole - 1]?.par ?? '—'} · BB`}</Text>
             <View style={styles.row}>
