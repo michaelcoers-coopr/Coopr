@@ -1,5 +1,6 @@
+import { extractAuthorized } from '@coopr/engine';
 import { createServer } from 'node:http';
-import { extractAuthorized, handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
+import { handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
 
 const port = Number(process.env.PORT || 8787);
 const MAX_BYTES = 8 * 1024 * 1024;

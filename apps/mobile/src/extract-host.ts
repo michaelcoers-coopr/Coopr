@@ -1,5 +1,6 @@
-import { extractAuthorized, handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
+import { handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
 import { allowRequest, clientIp, declaredTooLarge, MAX_UPLOAD_BYTES, mediaTypeOf } from './api-guard';
+import { extractAuthorized } from '@coopr/engine';
 
 const HITS = new Map<string, number[]>();
 
