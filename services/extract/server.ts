@@ -1,15 +1,20 @@
 import { createServer } from 'node:http';
-import { handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
+import { browserGrant, handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
 
 const port = Number(process.env.PORT || 8787);
 const MAX_BYTES = 8 * 1024 * 1024;
 
 const server = createServer(async (req, res) => {
   res.setHeader('cache-control', 'no-store');
-  res.setHeader('access-control-allow-origin', '*');
+  const grant = browserGrant(req.headers.origin, 'POST', process.env.COOPR_BROWSER_ORIGINS,
+    req.headers['access-control-request-method']?.toString(), req.headers['access-control-request-headers']?.toString());
+  if (!grant) {
+    res.writeHead(403, { vary: 'Origin' });
+    res.end();
+    return;
+  }
+  for (const [name, value] of Object.entries(grant)) res.setHeader(name, value);
   if (req.method === 'OPTIONS') {
-    res.setHeader('access-control-allow-headers', 'authorization, content-type');
-    res.setHeader('access-control-allow-methods', 'POST, OPTIONS');
     res.writeHead(204);
     res.end();
     return;
