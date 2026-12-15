@@ -490,12 +490,12 @@ describe('foursome QA', () => {
     expect(screen).toContain('partialLabel');
   });
 
-  it('D9 uses a lighter red on navy and 44 point targets', () => {
+  it('D9 uses a lighter red on navy and 56 point targets', () => {
     expect(contrast(DOWN_TEXT, '#0B1F3A')).toBeGreaterThanOrEqual(4.5);
     expect(screen).toContain('DOWN_TEXT');
     expect(screen).not.toContain('colors.red');
-    expect(screen).toMatch(/holeChip: \{[^}]*width: 44, height: 44/);
-    expect(screen).toMatch(/chip: \{[^}]*minWidth: 44, minHeight: 44/);
+    expect(screen).toMatch(/holeChip: \{[^}]*width: 56, minHeight: 56/);
+    expect(screen).toMatch(/chip: \{[^}]*minWidth: 56, minHeight: 56/);
     expect(screen).not.toMatch(/width: 36/);
     expect(screen).not.toMatch(/height: 32/);
   });
@@ -668,7 +668,8 @@ describe('foursome QA', () => {
     expect(screen).toContain('accessibilityLabel="Takes the day"');
     expect(screen).toContain('accessibilityLabel="Head to head"');
     expect(screen).toContain('accessibilityLabel="Zero-sum check"');
-    expect(screen).toContain('accessibilityLabel="Save image"');
+    expect(screen).toContain("Platform.OS === 'web' ? 'Save image' : 'Share image'");
+    expect(screen).toContain('await shareRecapImage(bytes, Platform.OS)');
     expect(screen).toContain('accessibilityLabel="Show BB nets"');
     expect(screen).toContain('accessibilityLabel="Show handicaps"');
     expect(screen).toContain('accessibilityLabel="Read-back"');
@@ -750,7 +751,7 @@ describe('foursome QA', () => {
     expect(live).toContain('fitStripName');
     expect(liveStripHeight(false)).toBeLessThanOrEqual(100);
     expect(screen).not.toMatch(/stripLine: \{[^}]*fontSize: 40/);
-    expect(screen).toContain('stripToggle: { minHeight: 44');
+    expect(screen).toContain('stripToggle: { minHeight: 56');
     expect(screen).toContain("'▾'");
     expect(screen).toContain("'▴'");
   });
@@ -834,7 +835,7 @@ describe('foursome QA', () => {
     expect(laid.columns).toBe(2);
     expect(laid.rows).toBe(2);
     expect(laid.collapsedHeight).toBeLessThanOrEqual(100);
-    expect(laid.collapsedHeight).toBeGreaterThanOrEqual(44);
+    expect(laid.collapsedHeight).toBeGreaterThanOrEqual(56);
     expect(laid.cellWidth).toBeGreaterThan(amounts[0]!.length * 10);
     expect(laid.cells.map((cell) => cell.amount)).toEqual(amounts);
     expect(laid.cells[2]?.name).toBe('Josh');
@@ -850,10 +851,22 @@ describe('foursome QA', () => {
     expect(fitStripName('Josh', '\u221239 BB', laid.cellWidth)).toBe('Josh');
   });
 
-  it('gives the live-detail toggle a 44px row and a chevron', () => {
-    expect(screen).toContain('stripToggle: { minHeight: 44, minWidth: 44, alignItems: \'center\', justifyContent: \'center\' }');
+  it('reserves the full touch target for the live detail switch on compact screens', () => {
+    const laid = layoutStripNets({
+      names: ['Ann', 'Beth', 'Chris', 'Dan'],
+      amounts: ['+5 BB', '−5 BB', '+5 BB', '−5 BB'],
+      screenWidth: 320,
+    });
+    expect(laid.cellWidth * 2 + 2 * (16 + 8) + 56).toBe(320);
+    expect(laid.collapsedHeight).toBeLessThanOrEqual(100);
+    expect(screen).toContain('ScrollView key={step}');
+    expect(screen).toContain('accessibilityState={{ selected: item.number === hole }}');
+  });
+
+  it('gives the live-detail toggle a 56px row and a chevron', () => {
+    expect(screen).toContain('stripToggle: { minHeight: 56, minWidth: 56, alignItems: \'center\', justifyContent: \'center\' }');
     expect(screen).toContain("{stripOpen ? '▴' : '▾'}");
-    expect(liveStripHeight(false)).toBeGreaterThanOrEqual(44);
+    expect(liveStripHeight(false)).toBeGreaterThanOrEqual(56);
   });
 
   it('captures a branded recap card instead of a pixel dump', () => {

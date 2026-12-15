@@ -9,7 +9,7 @@ import { loadHighCedarsPilot } from '@coopr/course';
 import { useDisplayFace } from '../src/design/display-font';
 import { useLocalStore } from '../src/local-store';
 import { readArchive, readLastFix } from '../src/analysis/archive';
-import { openRound, penaltiesUnlogged, storedShots, toEngine, type StoredRound } from '../src/analysis/from-round';
+import { openRound, storedShots, toEngine, type StoredRound } from '../src/analysis/from-round';
 import { NEEDS_MORE_LINE, presentAnalysis, shareText, showsNeedsMore, type AnalysisPanel } from '../src/analysis/present';
 import { sampleBundle } from '../src/analysis/sample-season';
 
@@ -54,9 +54,7 @@ export default function AnalysisScreen() {
     const finished = readArchive().filter((round) => round.id !== 'open');
     const rounds: StoredRound[] = open ? [...finished, open] : finished;
     const engine = toEngine(rounds, storedShots(shots));
-    return presentAnalysis(analyze({ rounds: engine.rounds, shots: engine.shots, lastFix: readLastFix() }), {
-      unloggedPenalties: penaltiesUnlogged(rounds),
-    });
+    return presentAnalysis(analyze({ rounds: engine.rounds, shots: engine.shots, lastFix: readLastFix() }));
   }, [holes, penalties, putts, sample, sampleOn, shots]);
 
   return (
@@ -146,9 +144,9 @@ function Panel({ panel, display }: { panel: AnalysisPanel; display: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: NAVY },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 44 },
-  backHit: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  backHit: { minWidth: 56, minHeight: 56, justifyContent: 'center' },
   back: { color: '#FFFFFF', fontSize: 17 },
-  sampleToggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  sampleToggle: { minHeight: 56, justifyContent: 'center', paddingHorizontal: 8 },
   sampleToggleText: { color: '#C8102E', fontSize: 13, fontWeight: '700', letterSpacing: 1 },
   page: { paddingHorizontal: 20, paddingBottom: 28 },
   eyebrow: { color: 'rgba(255,255,255,0.62)', fontSize: 12, letterSpacing: 1.4, fontWeight: '700' },
@@ -165,7 +163,7 @@ const styles = StyleSheet.create({
   action: { color: '#FFFFFF', fontSize: 16, lineHeight: 22, marginTop: 14 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.16)' },
   rowLabel: { color: '#FFFFFF', fontSize: 15, flex: 1, flexShrink: 1 },
-  shareHit: { minHeight: 44, marginTop: 16, borderRadius: 14, backgroundColor: LIME, alignItems: 'center', justifyContent: 'center' },
+  shareHit: { minHeight: 56, marginTop: 16, borderRadius: 14, backgroundColor: LIME, alignItems: 'center', justifyContent: 'center' },
   shareText: { color: NAVY, fontSize: 16, fontWeight: '800', letterSpacing: 0.6 },
   rowDetail: { fontSize: 22 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },

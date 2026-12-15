@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayLine, fmt, gamesForCount, seasonTable, wolfOnHole, type GameKind } from '@coopr/games';
 import { colors, font, play, signal } from '@coopr/tokens';
@@ -49,7 +49,6 @@ import {
   rivalryPick,
   stablefordLine,
   wolfPointsTable,
-  recapFor,
   resumeHole,
   rivalryHero,
   rosterLine,
@@ -74,8 +73,10 @@ import {
   type Sides,
   type StakeDraft,
 } from '../src/games/present';
+import { recapPreview, shareFailure } from '../src/games/recap-preview';
 import { RecapCard } from '../src/games/recap-card';
 import { downloadPng } from '../src/games/recap-bitmap';
+import { clearExpiredRecaps, shareRecapImage } from '../src/games/share-image';
 import { captureRecap } from '../src/games/recap-shot';
 import { finishOpenFoursome, readFoursomeHistory, readOpenFoursome, writeOpenFoursome } from '../src/games/store';
 import type { FoursomeSave } from '@coopr/games';
@@ -114,6 +115,10 @@ export default function GamesScreen() {
   const [step, setStep] = useState<'setup' | 'play' | 'results'>(() => (readOpenFoursome() ? 'play' : 'setup'));
   const [save, setSave] = useState<FoursomeSave | null>(() => readOpenFoursome());
   const [report, setReport] = useState<FoursomeSave | null>(null);
+  const [includeNames, setIncludeNames] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
+  const preview = useMemo(() => report ? recapPreview(report, includeNames) : null, [report, includeNames]);
   const [players, setPlayers] = useState<SetupPlayer[]>(freshPlayers);
   const [ownerId, setOwnerId] = useState('');
   const [kinds, setKinds] = useState<GameKind[]>(['stableford']);
@@ -147,6 +152,7 @@ export default function GamesScreen() {
   const [showHandicaps, setShowHandicaps] = useState(false);
   const [stripOpen, setStripOpen] = useState(false);
   useEffect(() => {
+    if (Platform.OS !== 'web') void clearExpiredRecaps().catch(() => setShareStatus('Could not clear temporary recap images.'));
     void import('../src/speech/recognize').then(({ deviceSpeechAvailable }) => deviceSpeechAvailable().then(setMic));
   }, []);
   const active = report ?? save;
@@ -309,21 +315,29 @@ export default function GamesScreen() {
     setHeard({ transcript: text, readback: applied.readback ?? 'This hole.', question: applied.question });
   };
 
-  const saveImage = async () => {
-    if (!report || !score) return;
+  const share = async (image: boolean) => {
+    if (!preview || sharing) return;
+    setSharing(true);
+    setShareStatus('');
     try {
+      if (!image) {
+        const result = await Share.share({ message: preview.text });
+        if (result?.action === Share.dismissedAction) setShareStatus('Sharing canceled.');
+        return;
+      }
       const bytes = await captureRecap(recapRef);
-      if (!bytes) return;
-      if (downloadPng(bytes, 'coopr-recap.png')) return;
-      const fileSystem = await import('expo-file-system/legacy');
-      if (!fileSystem.cacheDirectory) return;
-      let binary = '';
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      const path = `${fileSystem.cacheDirectory}coopr-recap.png`;
-      await fileSystem.writeAsStringAsync(path, btoa(binary), { encoding: fileSystem.EncodingType.Base64 });
-      await Share.share({ url: path, message: recapFor(report) });
-    } catch {
-      // Capture, download, or the share sheet failed.
+      if (!bytes?.length) throw new Error('Empty image');
+      if (Platform.OS === 'web') {
+        if (!downloadPng(bytes, 'coopr-recap.png')) throw new Error('Download unavailable');
+        setShareStatus('Image download requested.');
+        return;
+      }
+      if (Platform.OS !== 'ios' && Platform.OS !== 'android') throw new Error('Unsupported platform');
+      await shareRecapImage(bytes, Platform.OS);
+    } catch (error) {
+      setShareStatus(shareFailure(error, image));
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -334,15 +348,6 @@ export default function GamesScreen() {
     setSave(null);
     setAskFinish(false);
     setStep('results');
-  };
-
-  const share = async () => {
-    if (!report) return;
-    try {
-      await Share.share({ message: recapFor(report) });
-    } catch {
-      // The sheet was dismissed, or this browser has no share sheet.
-    }
   };
 
   const playedCount = save ? holesPlayed(save) : 0;
@@ -360,7 +365,7 @@ export default function GamesScreen() {
           <Text style={styles.backText}>Back</Text>
         </Pressable>
         <Text style={[styles.kicker, { fontFamily: display }]}>FOURSOME</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={DISCLOSURE} onPress={() => setInfo((open) => !open)} style={styles.info}>
+        <Pressable accessibilityRole="button" accessibilityLabel={DISCLOSURE} accessibilityState={{ expanded: info }} onPress={() => setInfo((open) => !open)} style={styles.info}>
           <Text style={styles.infoText}>BB</Text>
         </Pressable>
       </View>
@@ -382,7 +387,7 @@ export default function GamesScreen() {
                 })}
               </View>
             ) : <Text style={[styles.amber, styles.stripNets]}>{score.note}</Text>}
-            <Pressable accessibilityRole="button" accessibilityLabel={stripOpen ? 'Hide live detail' : 'Show live detail'} onPress={() => setStripOpen((open) => !open)} style={styles.stripToggle}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: stripOpen }} accessibilityLabel={stripOpen ? 'Hide live detail' : 'Show live detail'} onPress={() => setStripOpen((open) => !open)} style={styles.stripToggle}>
               <Text style={styles.chevron}>{stripOpen ? '▴' : '▾'}</Text>
             </Pressable>
           </View>
@@ -420,7 +425,8 @@ export default function GamesScreen() {
           ) : null}
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      {/* Start scoring and recap at the top instead of inheriting the setup form's scroll offset. */}
+      <ScrollView key={step} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {step === 'setup' ? (
           <View style={styles.stack}>
             <Text style={styles.disclosure}>{DISCLOSURE}</Text>
@@ -601,7 +607,7 @@ export default function GamesScreen() {
             <Text style={styles.meta}>{`Par ${course.holes[hole - 1]?.par ?? '—'} · BB`}</Text>
             <View style={styles.row}>
               {save.holes.map((item) => (
-                <Pressable key={item.number} accessibilityRole="button" accessibilityLabel={`Hole ${item.number}`} onPress={() => openHole(item.number)} style={[styles.holeChip, item.number === hole && styles.chipOn]}>
+                <Pressable key={item.number} accessibilityRole="button" accessibilityLabel={`Hole ${item.number}`} accessibilityState={{ selected: item.number === hole }} onPress={() => openHole(item.number)} style={[styles.holeChip, item.number === hole && styles.chipOn]}>
                   <Text style={[styles.holeChipText, { fontFamily: display }]}>{String(item.number)}</Text>
                 </Pressable>
               ))}
@@ -794,7 +800,7 @@ export default function GamesScreen() {
             )}
           </View>
         ) : null}
-        {step === 'results' && report && score ? (
+        {step === 'results' && report && score && preview ? (
           <View style={styles.stack}>
             <Text style={styles.disclosure}>{DISCLOSURE}</Text>
             {score.games.some((game) => game.nets) ? (
@@ -839,17 +845,29 @@ export default function GamesScreen() {
               <Text key={line.line} style={[styles.settle, { fontFamily: display, color: colors.white }]}>{line.line}</Text>
             ))}
             {score.settle.length === 0 && score.zeroSumOk ? <Text style={styles.copy}>Squared.</Text> : null}
+            <Text style={styles.label}>Recap preview</Text>
+            <Pressable accessibilityRole="switch" accessibilityLabel="Include player names" accessibilityState={{ checked: includeNames }}
+              disabled={sharing} onPress={() => { setShareStatus(''); setIncludeNames(value => !value); }}
+              style={[styles.chip, includeNames && styles.chipOn]}>
+              <Text style={styles.chipText}>Include player names · {includeNames ? 'On' : 'Off'}</Text>
+            </Pressable>
+            <Text style={styles.disclosure}>{includeNames
+              ? 'The image and text use player names.'
+              : 'The image and text use player numbers in roster order. Your saved round keeps the names.'}</Text>
+            <Text style={styles.label}>Image options</Text>
             <View style={styles.row}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Show BB nets" onPress={() => setShowNets((value) => !value)} style={[styles.chip, showNets && styles.chipOn]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Show BB nets" accessibilityState={{ selected: showNets }} disabled={sharing}
+                onPress={() => { setShareStatus(''); setShowNets(value => !value); }} style={[styles.chip, showNets && styles.chipOn]}>
                 <Text style={styles.chipText}>Show BB nets</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Show handicaps" onPress={() => setShowHandicaps((value) => !value)} style={[styles.chip, showHandicaps && styles.chipOn]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Show handicaps" accessibilityState={{ selected: showHandicaps }} disabled={sharing}
+                onPress={() => { setShareStatus(''); setShowHandicaps(value => !value); }} style={[styles.chip, showHandicaps && styles.chipOn]}>
                 <Text style={styles.chipText}>Show handicaps</Text>
               </Pressable>
             </View>
             <RecapCard
-              save={report}
-              score={score}
+              save={preview.save}
+              score={preview.score}
               showNets={showNets}
               showHandicaps={showHandicaps}
               display={display}
@@ -857,12 +875,16 @@ export default function GamesScreen() {
               accessibilityLabel="Recap card"
             />
             <Text style={styles.copy}>{FOOTER}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Save image" onPress={() => void saveImage()} style={styles.go}>
-              <Text style={[styles.goText, { fontFamily: display }]}>SAVE IMAGE</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={Platform.OS === 'web' ? 'Save image' : 'Share image'}
+              disabled={sharing} onPress={() => void share(true)} style={styles.go}>
+              <Text style={[styles.goText, { fontFamily: display }]}>{Platform.OS === 'web' ? 'SAVE IMAGE' : 'SHARE IMAGE'}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Share recap" onPress={() => void share()} style={styles.chip}>
+            <Text style={styles.label}>Text preview</Text>
+            <Text selectable style={styles.copy}>{preview.text}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share recap" disabled={sharing} onPress={() => void share(false)} style={styles.chip}>
               <Text style={styles.chipText}>SHARE RECAP</Text>
             </Pressable>
+            {shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.copy}>{shareStatus}</Text> : null}
             <OnThisPhone current={report} />
           </View>
         ) : null}
@@ -876,25 +898,27 @@ export default function GamesScreen() {
       ) : null}
       {gamesOpen && save ? (
         <View accessibilityLabel="Games sheet" style={styles.sheet}>
-          <Text style={styles.label}>Games in this round</Text>
-          {save.games.map((game) => {
-            const scored = score?.games.find((item) => item.kind === game.kind);
-            const roster = rosterLine(save, game);
-            const state = scored
-              ? gameLine(scored, {
-                  names: save.players.map((player) => player.name),
-                  pending: score?.skinsPending ?? 0,
-                  finished: false,
-                  roster,
-                })
-              : null;
-            return (
-              <Text key={game.kind} accessibilityLabel={`${game.kind} state`} style={styles.copy}>
-                {`${GAME_LABEL[game.kind]}${roster ? ` · ${roster}` : ''}${state ? ` · ${state}` : ''}`}
-              </Text>
-            );
-          })}
-          <Text style={styles.disclosure}>{DISCLOSURE}</Text>
+          <ScrollView contentContainerStyle={styles.sheetContent}>
+            <Text style={styles.label}>Games in this round</Text>
+            {save.games.map((game) => {
+              const scored = score?.games.find((item) => item.kind === game.kind);
+              const roster = rosterLine(save, game);
+              const state = scored
+                ? gameLine(scored, {
+                    names: save.players.map((player) => player.name),
+                    pending: score?.skinsPending ?? 0,
+                    finished: false,
+                    roster,
+                  })
+                : null;
+              return (
+                <Text key={game.kind} accessibilityLabel={`${game.kind} state`} style={styles.copy}>
+                  {`${GAME_LABEL[game.kind]}${roster ? ` · ${roster}` : ''}${state ? ` · ${state}` : ''}`}
+                </Text>
+              );
+            })}
+            <Text style={styles.disclosure}>{DISCLOSURE}</Text>
+          </ScrollView>
           <Pressable accessibilityRole="button" accessibilityLabel="Close games" onPress={() => setGamesOpen(false)} style={styles.chip}>
             <Text style={styles.chipText}>Close</Text>
           </Pressable>
@@ -934,16 +958,16 @@ function OnThisPhone({ current }: { current: FoursomeSave }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy, paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  back: { minWidth: 64, minHeight: 44, justifyContent: 'center' },
+  back: { minWidth: 64, minHeight: 56, justifyContent: 'center' },
   backText: { color: colors.white, fontFamily: font.family, fontSize: 16 },
-  kicker: { color: colors.white, fontSize: 28, letterSpacing: 1 },
-  info: { minWidth: 44, minHeight: 44, borderRadius: 22, backgroundColor: '#102848', alignItems: 'center', justifyContent: 'center' },
+  kicker: { flexShrink: 1, color: colors.white, fontSize: 28, letterSpacing: 1 },
+  info: { minWidth: 56, minHeight: 56, borderRadius: 28, backgroundColor: '#102848', alignItems: 'center', justifyContent: 'center' },
   infoText: { color: signal.go, fontFamily: font.family, fontWeight: '800' },
   body: { paddingBottom: 108, gap: 12 },
   stack: { gap: 12 },
   strip: { backgroundColor: '#102848', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 8, gap: 2, marginBottom: 8 },
-  stripHead: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  stripToggle: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  stripHead: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+  stripToggle: { minHeight: 56, minWidth: 56, alignItems: 'center', justifyContent: 'center' },
   stripNets: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   stripCell: { width: '50%', minHeight: 18, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 6 },
   stripName: { flexShrink: 1, minWidth: 0, color: colors.white, fontFamily: font.family, fontSize: 13, lineHeight: 16 },
@@ -951,15 +975,16 @@ const styles = StyleSheet.create({
   chevron: { color: signal.go, fontSize: 22, width: 44, textAlign: 'center' },
   stripDisclosure: { color: colors.white, fontFamily: font.family, fontSize: 11, lineHeight: 14 },
   card: { backgroundColor: '#102848', borderRadius: 16, padding: 12, gap: 8 },
-  sheet: { position: 'absolute', left: 16, right: 16, bottom: 24, zIndex: 30, backgroundColor: '#102848', borderRadius: 16, padding: 16, gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
+  sheetContent: { gap: 8 },
+  sheet: { position: 'absolute', maxHeight: '80%', left: 16, right: 16, bottom: 24, zIndex: 30, backgroundColor: '#102848', borderRadius: 16, padding: 16, gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   hero: { color: colors.white, fontSize: 40, lineHeight: 44 },
   amberCard: { borderWidth: 1, borderColor: signal.caution },
   label: { color: play.muted, fontFamily: font.family, fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
-  input: { color: colors.white, fontFamily: font.family, fontSize: 17, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.2)', minHeight: 44 },
+  input: { color: colors.white, fontFamily: font.family, fontSize: 17, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.2)', minHeight: 56 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  chip: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
+  chip: { minWidth: 56, minHeight: 56, maxWidth: '100%', paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go },
-  confirmChip: { minWidth: 44, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go, alignItems: 'center', justifyContent: 'center' },
+  confirmChip: { minWidth: 56, minHeight: 56, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#14301F', borderWidth: 2, borderColor: signal.go, alignItems: 'center', justifyContent: 'center' },
   chipText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '700' },
   go: { minHeight: 56, borderRadius: 16, backgroundColor: signal.go, alignItems: 'center', justifyContent: 'center' },
   goOff: { backgroundColor: '#B7C4A4' },
@@ -972,7 +997,7 @@ const styles = StyleSheet.create({
   net: { fontSize: 28, fontVariant: ['tabular-nums'] },
   stripLine: { color: colors.white, fontSize: 22, lineHeight: 24 },
   gross: { color: colors.white, fontSize: 48, lineHeight: 48, fontVariant: ['tabular-nums'] },
-  holeChip: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
+  holeChip: { width: 56, minHeight: 56, borderRadius: 28, backgroundColor: '#173154', alignItems: 'center', justifyContent: 'center' },
   holeChipText: { color: colors.white, fontSize: 16 },
   copy: { color: colors.white, fontFamily: font.family, fontSize: 16, lineHeight: 22 },
   settle: { fontSize: 28, lineHeight: 32 },

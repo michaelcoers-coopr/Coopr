@@ -22,6 +22,7 @@ export function AppTabs({ current }: { current: 'play' | 'rounds' | 'more' }) {
             accessibilityRole="button"
             accessibilityLabel={tab.label}
             accessibilityState={{ selected: on }}
+            aria-current={on ? 'page' : undefined}
             onPress={() => {
               if (!on) router.replace(tab.href);
             }}

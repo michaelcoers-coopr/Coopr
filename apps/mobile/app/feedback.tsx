@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, StyleSheet, TextInput } from 'react-native';
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
-import { colors } from '@coopr/tokens';
+import { colors, touch } from '@coopr/tokens';
 import { feedbackEmail } from '../src/extract-client';
 import { FEEDBACK_CATEGORIES, feedbackBody, feedbackMailto, type FeedbackCategory } from '../src/feedback-note';
 import { rememberedScreen } from '../src/screen-name';
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   input: {
-    minHeight: 52,
+    minHeight: touch,
     color: colors.navy,
     backgroundColor: colors.white,
     borderColor: colors.navy,

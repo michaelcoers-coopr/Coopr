@@ -36,8 +36,25 @@ function parseStream(text: string): TalkReply | null {
   return { mode, line: line || sentences.join(' '), sentences: sentences.length > 0 ? sentences : [line], tools, heard: mode === 'live' };
 }
 
-/** The hosted caddie when EXPO_PUBLIC_EXTRACT_URL is a real origin. Otherwise a labeled sample. */
+// Match only a standalone position question. Leave navigation and scoring commands alone.
+function asksCurrentHole(transcript: string): boolean {
+  const text = transcript.trim().toLowerCase().replace(/[’]/g, "'").replace(/[.?!]+$/, '').trim().replace(/\s+/g, ' ');
+  return /^(?:what|which) hole(?: number)? (?:am i|are we) (?:on|playing)(?: (?:now|right now))?$/.test(text)
+    || /^(?:what is|what's) (?:my|our|the) (?:current )?hole(?: number)?$/.test(text)
+    || /^(?:current hole|hole number)$/.test(text);
+}
+
+/** Local checked answers take precedence over the hosted caddie. */
 export async function requestTalk(transcript: string, context: TalkContext): Promise<TalkReply> {
+  if (asksCurrentHole(transcript) && adviceMode(context.policy) === 'practice' && context.decision?.status !== 'restricted') {
+    // This describes the scorecard selection, never a GPS position.
+    const scope = context.decision?.scope;
+    const hole = context.hole;
+    const known = scope?.courseId && scope.courseId !== 'unknown' && scope.roundId
+      && scope.hole === hole && Number.isInteger(hole) && hole >= 1 && hole <= 18;
+    const line = known ? `Your round is on hole ${hole}.` : 'Open a round to see your current hole.';
+    return { mode: 'deterministic', line, sentences: [line], tools: [], heard: false };
+  }
   // The checked card is authoritative. Language cannot replace its decision or restrictions.
   if (context.decision || adviceMode(context.policy) !== 'practice') {
     const reply = await sampleTalkReply(context, transcript);

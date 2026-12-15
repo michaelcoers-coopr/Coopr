@@ -1,86 +1,76 @@
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { Stack, router } from 'expo-router';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@coopr/tokens';
-import { HANDICAP_MAX, HANDICAP_MIN, rangedNumber, SPEED_MAX, SPEED_MIN } from '../src/bag-scan/logic';
 import { useLocalStore } from '../src/local-store';
-import { Button, Muted, Screen, Title } from '../src/ui';
+import { handicapHint, NAME_LIMIT, type ProfileDraft, speedHint, validateProfile } from '../src/onboarding';
+import { Button, Muted, Title } from '../src/ui';
+
+const fields = [
+  { key: 'name', label: 'Name', hint: `Your entry, up to ${NAME_LIMIT} characters.`, keyboard: 'default' },
+  // Keep a minus sign available even on numeric keyboards that omit it.
+  { key: 'handicap', label: 'Handicap', hint: handicapHint, keyboard: Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default' },
+  { key: 'driverSpeed', label: 'Driver speed', hint: speedHint, keyboard: 'decimal-pad' },
+] as const;
 
 export default function OnboardScreen() {
   const { finishOnboarding } = useLocalStore();
-  const [name, setName] = useState('');
-  const [handicap, setHandicap] = useState('');
-  const [speed, setSpeed] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<ProfileDraft>({ name: '', handicap: '', driverSpeed: '' });
+  const [error, setError] = useState<{ field: keyof ProfileDraft; message: string } | null>(null);
+  const inputs = useRef<Partial<Record<keyof ProfileDraft, ComponentRef<typeof TextInput> | null>>>({});
 
   const finish = (save: boolean) => {
-    if (!save) {
-      finishOnboarding({ name: '', handicap: null, driverSpeed: null });
-      router.replace('/');
+    const result = save ? validateProfile(draft) : { entry: { name: '', handicap: null, driverSpeed: null } };
+    if ('field' in result) {
+      setError(result);
+      inputs.current[result.field]?.focus();
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(result.message);
       return;
     }
-    const handicapValue = rangedNumber(handicap, HANDICAP_MIN, HANDICAP_MAX);
-    const speedValue = rangedNumber(speed, SPEED_MIN, SPEED_MAX);
-    if (handicapValue.problem || speedValue.problem) {
-      setError(handicapValue.problem ? `Handicap has to be from ${HANDICAP_MIN} to ${HANDICAP_MAX}.` : `Driver speed has to be from ${SPEED_MIN} to ${SPEED_MAX} mph.`);
-      return;
-    }
-    setError(null);
-    finishOnboarding({ name, handicap: handicapValue.value, driverSpeed: speedValue.value });
+    finishOnboarding(result.entry);
     router.replace('/');
   };
 
   return (
-    <Screen>
+    <SafeAreaView style={styles.screen}>
       <Stack.Screen options={{ headerShown: false, title: 'Start' }} />
-      <Title>Before you tee off</Title>
-      <Muted>Skip anything. COOPR keeps what you type on this phone.</Muted>
-      <View style={styles.field}>
-        <Text style={styles.label}>Name</Text>
-        <Muted>Your entry.</Muted>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          accessibilityLabel="Name, your entry"
-          placeholder="Optional"
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-        />
-      </View>
-      <View style={styles.field}>
-        <Text style={styles.label}>Handicap</Text>
-        <Muted>Your entry. COOPR does not compute a handicap index.</Muted>
-        <TextInput
-          value={handicap}
-          onChangeText={setHandicap}
-          accessibilityLabel="Handicap, your entry"
-          keyboardType="decimal-pad"
-          placeholder="Optional"
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-        />
-      </View>
-      <View style={styles.field}>
-        <Text style={styles.label}>Driver speed</Text>
-        <Muted>Your entry. Not a measured swing speed.</Muted>
-        <TextInput
-          value={speed}
-          onChangeText={setSpeed}
-          accessibilityLabel="Driver speed, your entry"
-          keyboardType="decimal-pad"
-          placeholder="Miles per hour, optional"
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-        />
-      </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button label="Save" onPress={() => finish(true)} />
-      <Button label="Skip" tone="ghost" onPress={() => finish(false)} />
-    </Screen>
+      <ScrollView contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
+        <Title>Before you tee off</Title>
+        <Muted>Every field is optional. Save keeps your entries on this phone. Skip continues without saving them.</Muted>
+        {fields.map(({ key, label, hint, keyboard }) => (
+          <View key={key} style={styles.field}>
+            <Text style={styles.label}>{label}</Text>
+            <Muted>{hint}</Muted>
+            <TextInput
+              ref={(input) => { inputs.current[key] = input; }}
+              value={draft[key]}
+              onChangeText={(text) => {
+                setDraft(current => ({ ...current, [key]: text }));
+                if (error?.field === key) setError(null);
+              }}
+              accessibilityLabel={`${label}, your entry`}
+              accessibilityHint={error?.field === key ? error.message : `Optional. ${hint}`}
+              keyboardType={keyboard}
+              placeholder={key === 'driverSpeed' ? 'Miles per hour, optional' : 'Optional'}
+              placeholderTextColor={colors.muted}
+              style={[styles.input, error?.field === key && styles.invalid]}
+            />
+            {error?.field === key ? (
+              <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error.message}</Text>
+            ) : null}
+          </View>
+        ))}
+        <Button label="Save" onPress={() => finish(true)} />
+        <Button label="Skip" tone="ghost" onPress={() => finish(false)} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 20, paddingBottom: 36, gap: 14 },
   field: { gap: 6 },
   label: { color: colors.text, fontSize: 18, fontWeight: '800' },
   input: {
@@ -93,5 +83,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     paddingHorizontal: 14,
   },
-  error: { color: colors.red, fontWeight: '700' },
+  invalid: { borderColor: colors.red },
+  error: { color: colors.red, fontSize: 16, fontWeight: '700' },
 });
