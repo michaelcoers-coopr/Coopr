@@ -21,7 +21,7 @@ export { caddieSummary, playOnLine, presentCaddie } from './caddie-view';
 export type { CaddiePlayView, CaddieView } from './caddie-view';
 export type { PlanPoint, PlayLine, PlayLineId } from './lines';
 export { commercialCourseStub } from './commercial';
-export { HIGH_CEDARS_KEY, highCedarsProviders, loadHighCedarsPilot, renderPilotReport } from './high-cedars';
+export { HIGH_CEDARS_KEY, highCedarsProviders, loadHighCedarsPilot } from './high-cedars';
 export { HIGH_CEDARS_GOLD_PRINTED_TOTAL, HIGH_CEDARS_TEE_KEYS, highCedarsCourse, highCedarsPlan, highCedarsStrokeIndex, highCedarsTees } from './high-cedars-course';
 export type { HighCedarsHole, HighCedarsTee } from './high-cedars-course';
 export type { HighCedarsPilot } from './high-cedars';

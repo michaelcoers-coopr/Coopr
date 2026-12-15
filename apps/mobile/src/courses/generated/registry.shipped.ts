@@ -341,295 +341,79 @@ export const COURSE_REGISTRY: readonly RegistryCourse[] = [
     "version": "1.0.5",
     "contentHash": "792d4bb20b935af6257e32ab59218b9a2c3290865590ff25b77352fa1840f9d2",
     "holeCount": 18,
-    "attribution": "Imagery: NAIP 2023",
+    "attribution": "",
     "holes": [
       {
         "hole": 1,
-        "images": {
-          "tactical": {
-            "sha256": "b2e847dff10f9dfd1f2f053d9e0b4e8880db5166cef554ef689bd1cd6e75af8c",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 2,
-        "images": {
-          "tactical": {
-            "sha256": "70b89b0396bb94b394da86ae6cad09812e3395c0196506070e9b165376d16c51",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 3,
-        "images": {
-          "tactical": {
-            "sha256": "5b90edec36d52537ac3d5ce8feb8e5fee96bdcad8442139132b90e8781cd622a",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 4,
-        "images": {
-          "tactical": {
-            "sha256": "e6cd0af4070efa9ff0978607f99a4eada34045fd69e96ca0d830c4dd5e905139",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 5,
-        "images": {
-          "tactical": {
-            "sha256": "6194fbc07695ec32198a80827a22cd0f820a3cc33c6ba962fedbb27a10397035",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 6,
-        "images": {
-          "tactical": {
-            "sha256": "7051386738ddf4d89cb5f4fa297fac7b673ee83086463208d56aa20b40609cc5",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 7,
-        "images": {
-          "tactical": {
-            "sha256": "84ddb6fe0c237455a3841b7be51c2eef2c100b58e17be91617edf89bc8b16be3",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 8,
-        "images": {
-          "tactical": {
-            "sha256": "a9cdb7bd64daa182f93a0fb0fc66b1308f0ada1f764242218fcc505fa3a22d93",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 9,
-        "images": {
-          "tactical": {
-            "sha256": "4694b320dc1ee006670ecbbf1b34ba01228fea7291b31b0cdc705d6a80d65ff5",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 10,
-        "images": {
-          "tactical": {
-            "sha256": "2bab99c72e01b175533889266d608fd69b9e531ace24ff72fb6d1ca1c6825171",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 11,
-        "images": {
-          "tactical": {
-            "sha256": "b02365b24469c0492c12cb64e74323590aa64c22b82d99c67fbc12e76708003e",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 12,
-        "images": {
-          "tactical": {
-            "sha256": "02515e313fac594b83049458b1df02c2b0cf7cd46ac70c97ef9fce61582be52f",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 13,
-        "images": {
-          "tactical": {
-            "sha256": "4aff9babfa8ff635eab57ade83ba4b6932e98adfebb8696825bf8f4b4f0a3125",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 14,
-        "images": {
-          "tactical": {
-            "sha256": "d4101489883e33bc31d622427cee72d606773e4645f5f0a3e12ab975670f45ce",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 15,
-        "images": {
-          "tactical": {
-            "sha256": "931660e4f74c4ca65eb90c3a6f1cbd262ccded6f410cb915d3f91ecbf464cbb6",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 16,
-        "images": {
-          "tactical": {
-            "sha256": "ed134751324d69c619b5daa8cb669916a23df9d7e06266b70f9638b002d47a49",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 17,
-        "images": {
-          "tactical": {
-            "sha256": "36c19166262eaae6807f089ae674dcdfac0a51cc275214aee9ba55016656178a",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       },
       {
         "hole": 18,
-        "images": {
-          "tactical": {
-            "sha256": "24c72dbe5b68a6e2c5399374d9e7de4da1d8c818a6f6cd3d54028fc945d3a124",
-            "attribution": "Imagery: NAIP 2023",
-            "date": "2023-08-16",
-            "source": "tactical",
-            "metric": true,
-            "registration": "framing-only",
-            "allowOverlays": false,
-            "visuallyApproved": true,
-            "usesLegacyAerial": true
-          }
-        }
+        "images": {}
       }
     ]
   }
