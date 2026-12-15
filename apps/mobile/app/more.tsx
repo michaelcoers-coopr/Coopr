@@ -46,6 +46,7 @@ export default function MoreScreen() {
       <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={styles.heading}>PRACTICE</Text>
         <NavigationList>
+          {process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <NavigationRow label="Swing review" onPress={() => router.push('/swing')} /> : null}
           <NavigationRow label="Analysis" onPress={() => router.push('/analysis')} />
           <NavigationRow label="Debrief" onPress={() => router.push('/debrief')} />
         </NavigationList>
