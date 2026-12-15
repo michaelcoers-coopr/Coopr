@@ -36,8 +36,8 @@ function stubExtraction(): PhotoExtraction {
   return parsed;
 }
 
-function tokenOk(header: string | null, env: ExtractEnv): boolean {
-  if (!env.EXTRACT_TOKEN) return true;
+export function extractAuthorized(header: string | null, env: ExtractEnv): boolean {
+  if (!env.EXTRACT_TOKEN || /\s/.test(env.EXTRACT_TOKEN)) return false;
   return header === `Bearer ${env.EXTRACT_TOKEN}`;
 }
 
@@ -47,7 +47,7 @@ export async function handleExtractRequest(input: {
   env: ExtractEnv;
   fetchImpl?: VisionFetch;
 }): Promise<ExtractHttpResult> {
-  if (!tokenOk(input.authorization, input.env)) {
+  if (!extractAuthorized(input.authorization, input.env)) {
     return { status: 401, body: { error: 'The extraction token does not match.', imageRetained: false } };
   }
   const record = typeof input.payload === 'object' && input.payload !== null ? (input.payload as Record<string, unknown>) : null;
@@ -115,6 +115,17 @@ function readMessageContent(payload: unknown): string | null {
 
 /** Reads a JSON body, answers, and wipes the image bytes. */
 export async function handleExtractBuffer(body: Uint8Array, authorization: string | null, env: ExtractEnv, fetchImpl?: VisionFetch): Promise<ExtractHttpResult> {
+  try {
+    return await processExtractBuffer(body, authorization, env, fetchImpl);
+  } finally {
+    body.fill(0);
+  }
+}
+
+async function processExtractBuffer(body: Uint8Array, authorization: string | null, env: ExtractEnv, fetchImpl?: VisionFetch): Promise<ExtractHttpResult> {
+  if (!extractAuthorized(authorization, env)) {
+    return { status: 401, body: { error: 'Extraction is unavailable.', imageRetained: false } };
+  }
   let payload: unknown = null;
   try {
     payload = JSON.parse(new TextDecoder().decode(body));
