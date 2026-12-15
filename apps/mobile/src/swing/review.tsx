@@ -1,8 +1,10 @@
 'use dom';
 import { useEffect, useRef, useState } from 'react';
 import type { DOMProps } from 'expo/dom';
-import { measure, phases, notes, visible, joints, num, type Frame, type Clip } from './metrics';
+import { measure, phases, notes, visible, joints, num, type Frame } from './metrics';
 import { draw, seek, still } from './drawing';
+import { Replay } from './replay';
+import { steps, type ReviewClip, type Sample } from './motion';
 import { css } from './theme';
 
 type Props = {
@@ -11,7 +13,7 @@ type Props = {
   share: (ext: string, chunk: string, first: boolean, last: boolean) => Promise<void>;
   dom?: DOMProps;
 };
-const blank = () => [null, null, null] as (Frame | null)[];
+const blank = () => [null, null, null, null] as (Frame | null)[];
 const err = (e: unknown) => (e instanceof Error ? e.message : 'Try another clip.');
 export default function Review({ bag, native, share }: Props) {
   const video = useRef<HTMLVideoElement>(null),
@@ -24,15 +26,16 @@ export default function Review({ bag, native, share }: Props) {
     [joint, setJoint] = useState(17);
   const [frames, setFrames] = useState(blank),
     [stills, setStills] = useState<string[]>([]);
+  const [samples, setSamples] = useState<Sample[]>([]);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(''),
     [msg, setMsg] = useState(''),
-    [clip, setClip] = useState<Clip | null>(null);
+    [clip, setClip] = useState<ReviewClip | null>(null);
   const [club, setClub] = useState(''),
     [name, setName] = useState(''),
     [height, setHeight] = useState('');
   const [scale, setScale] = useState<number[]>([]),
-    [history, setHistory] = useState<Clip[]>([]);
+    [history, setHistory] = useState<ReviewClip[]>([]);
   const [w = 0, h = 0, duration = 0] = size;
   const selected = frames[phase];
   const previous = history
@@ -87,6 +90,7 @@ export default function Review({ bag, native, share }: Props) {
     setMsg('');
     setFrames(blank());
     setStills([]);
+    setSamples([]);
     setPhase(0);
     setScale([]);
     setJoint(17);
@@ -119,6 +123,44 @@ export default function Review({ bag, native, share }: Props) {
       out[phase] = image;
       return out;
     });
+  }
+  async function autoScan() {
+    const v = video.current!;
+    v.pause();
+    cancel.current = false;
+    setBusy('Scanning swing…');
+    setMsg('');
+    const restore = time;
+    try {
+      const { scan } = require('./scan') as typeof import('./scan');
+      const result = await scan(v, () => cancel.current, setBusy);
+      if (!result || cancel.current) return;
+      setSamples(result.samples);
+      if (result.found && !frames.some(Boolean)) {
+        const { marks, finish } = result.found;
+        setFrames([...marks, finish]);
+        setStills(result.images);
+        setPhase(0);
+        show(marks[0]!.time);
+        setMsg('Estimated checkpoints. Review each one, especially impact. Use Replace to correct timing.');
+      } else {
+        show(restore);
+        setMsg(
+          frames.some(Boolean)
+            ? 'Motion captured. Your manual marks are unchanged.'
+            : 'No clear swing found. Mark Start, Top and Impact by hand. Motion samples are available.',
+        );
+      }
+    } catch {
+      show(restore);
+      setMsg('Scan unavailable. Mark your checkpoints manually.');
+    } finally {
+      if (cancel.current && video.current) {
+        show(restore);
+        setMsg('Scan canceled.');
+      }
+      setBusy('');
+    }
   }
   async function mark() {
     const v = video.current!;
@@ -169,9 +211,15 @@ export default function Review({ bag, native, share }: Props) {
   }
   function confirm() {
     video.current?.pause();
-    const c: Clip = {
+    if (frames[3] && frames[2] && frames[3].time <= frames[2].time) {
+      setMsg('Place Finish after Impact or remove Finish.');
+      return;
+    }
+    const c: ReviewClip = {
+      samples,
+      finish: frames[3] ?? null,
       club,
-      marks: frames.filter((s): s is Frame => !!s),
+      marks: frames.slice(0, 3).filter((s): s is Frame => !!s),
       stills,
       width: w,
       heightPx: h,
@@ -233,7 +281,7 @@ export default function Review({ bag, native, share }: Props) {
     <div className="sr" style={{ height: native ? '100dvh' : undefined }}>
       <style>{css + (native ? 'body{margin:0;background:#091a30}' : '')}</style>
       <main>
-        <div className="eyebrow">COOPR &nbsp; / &nbsp; PRACTICE LAB</div>
+        <div className="eyebrow">COOPR &nbsp; / &nbsp; SWING LAB 2.0</div>
         {!url && (
           <>
             <div className="hero">
@@ -268,7 +316,7 @@ export default function Review({ bag, native, share }: Props) {
                   </g>
                 ))}
               </svg>
-              <p>Mark three moments. Check the joint lines, compare your tempo and take one idea to the range.</p>
+              <p>Find your swing checkpoints, replay your movement and compare two swings side by side.</p>
               <label className="pick">
                 Choose a swing video
                 <input
@@ -361,21 +409,28 @@ export default function Review({ bag, native, share }: Props) {
               </div>
               {!clip && duration > 0 && (
                 <>
-                  <div className="row">
-                    {phases.map((p, i) => (
-                      <button
-                        key={p}
-                        aria-pressed={phase === i}
-                        onClick={() => {
-                          setPhase(i);
-                          setJoint(17);
-                          show(frames[i]?.time ?? time);
-                        }}
-                      >
-                        {frames[i] ? '✓ ' : ''}
-                        {p}
-                      </button>
-                    ))}
+                  {!samples.length && (
+                    <button className="go" onClick={autoScan}>
+                      {frames.some(Boolean) ? 'Scan motion only' : 'Find checkpoints'}
+                    </button>
+                  )}
+                  <div className="lab">
+                    <div className="row">
+                      {steps.map((p, i) => (
+                        <button
+                          key={p}
+                          aria-pressed={phase === i}
+                          onClick={() => {
+                            setPhase(i);
+                            setJoint(17);
+                            show(frames[i]?.time ?? time);
+                          }}
+                        >
+                          {frames[i] ? '✓ ' : ''}
+                          {p}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <p>
@@ -384,6 +439,7 @@ export default function Review({ bag, native, share }: Props) {
                           'First movement away from the ball',
                           'Last frame before the club changes direction',
                           'Club meets the ball',
+                          'Optional · End of follow-through',
                         ][phase]
                       }
                     </p>
@@ -405,9 +461,19 @@ export default function Review({ bag, native, share }: Props) {
                   <div className="row">
                     <button onClick={playback}>{playing ? 'Pause' : 'Play ½×'}</button>
                     <button className="go" disabled={playing} onClick={mark}>
-                      {selected ? 'Replace' : 'Mark'} {phases[phase]}
+                      {selected ? 'Replace' : 'Mark'} {steps[phase]}
                     </button>
                   </div>
+                  {phase === 3 && selected && (
+                    <button
+                      onClick={() => {
+                        setFrames(frames.slice(0, 3).concat(null));
+                        setStills(stills.slice(0, 3));
+                      }}
+                    >
+                      Remove Finish
+                    </button>
+                  )}
                   {here && (
                     <>
                       <label>
@@ -481,9 +547,9 @@ export default function Review({ bag, native, share }: Props) {
                   </label>
                 </>
               )}
-              {!!stills.length && (
+              {!clip && !!stills.length && (
                 <div className="row">
-                  {phases.map((p, i) => (
+                  {steps.slice(0, frames[3] ? 4 : 3).map((p, i) => (
                     <figure key={p}>
                       {stills[i] && <img src={stills[i]} alt={p + ' checkpoint'} />}
                       <figcaption>{p}</figcaption>
@@ -491,7 +557,7 @@ export default function Review({ bag, native, share }: Props) {
                   ))}
                 </div>
               )}
-              {!clip && frames.every(Boolean) && (
+              {!clip && frames.slice(0, 3).every(Boolean) && (
                 <>
                   <p>Check the lines on each frame first. Missing joints will stay blank.</p>
                   <button className="go" onClick={confirm}>
@@ -501,6 +567,7 @@ export default function Review({ bag, native, share }: Props) {
               )}
               {clip && m && n && (
                 <>
+                  <Replay clip={clip} history={history} />
                   <div className="box">
                     <div className="eyebrow">BACKSWING / DOWNSWING</div>
                     <div className="value">{m.tempo.toFixed(2)} : 1</div>
@@ -632,6 +699,15 @@ export default function Review({ bag, native, share }: Props) {
         {(busy || msg) && (
           <div role="status" className="notice" style={{ position: 'sticky', bottom: 8 }}>
             {busy || msg}
+            {busy.startsWith('Scanning') && (
+              <button
+                onClick={() => {
+                  cancel.current = true;
+                }}
+              >
+                Cancel scan
+              </button>
+            )}
             {busy.startsWith('Drawing') && (
               <button
                 onClick={() => {

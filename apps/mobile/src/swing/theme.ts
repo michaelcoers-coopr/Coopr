@@ -17,4 +17,12 @@ export const css = `
 .sr label{display:grid;gap:6px}.sr details>*+*{margin-top:12px}.sr .notice{padding:12px 14px;background:#1c3851;border-radius:12px;overflow-wrap:anywhere}
 .sr .step{color:#c1fa53;font-size:23px;font-weight:800;flex:0 0 32px}.sr .art{width:100%;height:auto;max-height:210px}
 .sr fieldset{display:contents}.sr ol{padding-left:20px;margin:0}.sr li{margin:6px 0}.sr a{color:#bcf9fd}
+
+.sr .lab{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.sr .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.sr .pair figure>div{height:clamp(156px,31vh,320px);display:grid;place-items:center;border-radius:14px;background:radial-gradient(#20405d,#061527);overflow:hidden}
+.sr .pair img,.sr .pair svg{width:100%;height:100%;object-fit:contain;min-height:0}
+.sr .lab .row{gap:4px}.sr .lab .row button{font-size:14px;padding:4px;min-height:44px}
+.sr .readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:14px;background:#162e48;padding:12px 2px;text-align:center;font-size:clamp(11px,3vw,14px);color:#c2d4e4}
+.sr .readouts b{display:block;font-variant-numeric:tabular-nums;font-size:clamp(13px,3.9vw,18px)}
 `;

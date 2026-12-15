@@ -63,7 +63,7 @@ export default function Swing() {
         >
           <Text style={{ color: 'white', fontSize: 17 }}>‹ Back</Text>
         </Pressable>
-        <Text style={{ color: 'white', fontSize: 18, fontWeight: '700' }}>Swing review</Text>
+        <Text style={{ color: 'white', fontSize: 18, fontWeight: '700' }}>Swing Lab 2.0</Text>
       </View>
       {available ? (
         <Review
