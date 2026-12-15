@@ -1,3 +1,4 @@
+import { protectedRecord } from './protected-record.native';
 import { parseRoundSave, type RoundSave } from './round-save';
 import { safeSavedRead, safeSavedWrite } from './safe-saved-read';
 
@@ -16,7 +17,8 @@ async function openRoundDb(): Promise<{ get(): string | null; set(json: string):
   const sqlite = await import('expo-sqlite');
   const db = sqlite.openDatabaseSync('coopr-round.db');
   db.execSync('CREATE TABLE IF NOT EXISTS round_save (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)');
-  return {
+  db.execSync('PRAGMA secure_delete = ON');
+  return protectedRecord('round', {
     get() {
       const row = db.getFirstSync<{ json: string }>('SELECT json FROM round_save WHERE id = 1');
       return row?.json ?? null;
@@ -24,7 +26,7 @@ async function openRoundDb(): Promise<{ get(): string | null; set(json: string):
     set(json: string) {
       db.runSync('INSERT INTO round_save (id, json) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json', json);
     },
-  };
+  }, text => { safeSavedRead(text, parseRoundSave); });
 }
 
 export async function readRound(): Promise<RoundSave | null> {
