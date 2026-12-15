@@ -19,31 +19,23 @@ export const scan = {
 
 export function ScanScreen({ title, children, backTo }: { title: string; children: ReactNode; backTo?: string }) {
   return (
-    <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen
-        options={{
-          title,
-          headerStyle: { backgroundColor: scan.navy },
-          headerTintColor: scan.white,
-          headerTitleStyle: { fontWeight: '800', color: scan.white },
-          contentStyle: { backgroundColor: scan.navy },
-          headerLeft: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              onPress={() => {
-                // backTo names the screen already under this one. Pop. Replacing it would stack another copy.
-                if (backTo) router.back();
-                else router.back();
-              }}
-              style={styles.back}
-            >
-              <Text style={styles.backMark}>‹</Text>
-            </Pressable>
-          ),
-        }}
-      />
+    <SafeAreaView style={styles.screen}>
+      <Stack.Screen options={{ title, headerShown: false, contentStyle: { backgroundColor: scan.navy } }} />
       <StatusBar style="light" />
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace(backTo ?? '/');
+          }}
+          style={styles.back}
+        >
+          <Text style={styles.backMark}>‹</Text>
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
@@ -110,6 +102,7 @@ export function Field({
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -137,7 +130,9 @@ export function SampleChip() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: scan.navy },
   content: { padding: 20, paddingTop: 28, paddingRight: 20, paddingBottom: 108, gap: 14 },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingRight: 20 },
+  title: { flex: 1, fontSize: 18, fontWeight: '800', color: scan.white },
+  back: { width: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   backMark: { color: scan.white, fontSize: 32, lineHeight: 36, fontWeight: '700' },
   numeral: { color: scan.white, fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   button: {
@@ -158,8 +153,8 @@ const styles = StyleSheet.create({
   limeText: { color: scan.navy },
   ghostText: { color: scan.white },
   choice: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: 56,
+    minHeight: 56,
     borderRadius: 999,
     borderWidth: 2,
     borderColor: scan.white,

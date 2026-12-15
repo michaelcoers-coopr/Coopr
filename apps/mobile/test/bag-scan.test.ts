@@ -80,6 +80,16 @@ function club(partial: Partial<ScanClub> & Pick<ScanClub, 'id'>): ScanClub {
 }
 
 describe('bag scan', () => {
+  it('keeps Back and choices at least 56 points and labels inputs for screen readers', () => {
+    const chrome = read('../src/bag-scan/chrome.tsx');
+    expect(chrome).toMatch(/back: \{[^}]*width: 56, minHeight: 56/);
+    expect(chrome).toMatch(/choice: \{[^}]*minWidth: 56,\s*minHeight: 56/);
+    expect(chrome).toContain('accessibilityLabel={label}');
+    const bag = read('../app/bag/index.tsx');
+    expect(bag).toContain('link: { minWidth: 56, minHeight: 56');
+    expect(bag).toContain('accessibilityState={{ selected:');
+  });
+
   it('keeps the sample bag out of the friends bundle', () => {
     const off = read('../src/bag-scan/sample-data-off.ts');
     const metro = read('../metro.config.js');

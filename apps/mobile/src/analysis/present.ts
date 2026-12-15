@@ -59,14 +59,14 @@ function blank(insight: Insight<unknown>, eyebrow: string): AnalysisPanel {
   };
 }
 
-export function presentAnalysis(analysis: Analysis, view?: { unloggedPenalties?: boolean }): AnalysisPanel[] {
+export function presentAnalysis(analysis: Analysis): AnalysisPanel[] {
   const fix = analysis.oneFix;
   const home = blank(fix, '1 · ANALYSIS');
   if (fix.status === 'ready' && fix.value?.fix) {
     home.fixId = fix.value.fix.id;
     home.headline = fix.value.fix.shortLabel;
     home.figure = figureOf('ready', fix.value.fix.strokesPer18);
-    home.unit = 'STROKES / ROUND';
+    home.unit = 'STROKES / 18 HOLES';
     const headline = fix.value.fix.prescription.headline;
     const drill = `${fix.value.fix.prescription.drill.title}: ${fix.value.fix.prescription.drill.steps[0] ?? ''}`.trim();
     home.action = home.take?.includes(headline) ? drill : `${headline} ${drill}`.trim();
@@ -77,19 +77,24 @@ export function presentAnalysis(analysis: Analysis, view?: { unloggedPenalties?:
 
   const ledger = analysis.ledger;
   const loss = blank(ledger, '2 · WHERE YOU LOSE STROKES');
-  loss.caveat = analysis.ranking?.status === 'ready' ? analysis.ranking.value?.caveat ?? null : "Measured against par's allowance, not against Tour players.";
+  if (ledger.status === 'needs_more') {
+    const remaining = ledger.nNeeded - ledger.n;
+    const prompt = `Needs ${remaining} more ${remaining === 1 ? 'hole' : 'holes'} with par, strokes, putts and penalties. Enter 0 for no penalties. Leave unknowns blank.`;
+    loss.invitation = prompt;
+    if (fix.status === 'needs_more') home.invitation = prompt;
+  }
   if (ledger.status === 'ready' && ledger.value) {
     const top = ledger.value.items[0];
     loss.figure = figureOf('ready', top?.strokesPer18);
-    loss.unit = 'STROKES / ROUND';
-    loss.rows = ledger.value.items.map((item) => {
-      const unlogged = view?.unloggedPenalties === true && item.id === 'penalties';
-      return {
-        label: item.label,
-        detail: unlogged ? 'Not logged' : String(item.strokesPer18),
-        tone: unlogged ? 'neutral' : item.strokesPer18 > 0 ? 'loss' : item.strokesPer18 < 0 ? 'gain' : 'neutral',
-      };
-    });
+    loss.unit = 'STROKES / 18 HOLES';
+    const basis = `Based on ${ledger.n} complete holes.`;
+    home.caveat = basis;
+    loss.caveat = [basis, analysis.ranking?.value?.caveat ?? "Measured against par's allowance."].join(' ');
+    loss.rows = ledger.value.items.map((item) => ({
+      label: item.label,
+      detail: String(item.strokesPer18),
+      tone: item.strokesPer18 > 0 ? 'loss' : item.strokesPer18 < 0 ? 'gain' : 'neutral',
+    }));
     if (top && top.strokesPer18 > 0) loss.action = `Next round, start with ${top.label}.`;
   }
 

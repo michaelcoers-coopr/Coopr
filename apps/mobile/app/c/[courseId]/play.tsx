@@ -74,7 +74,7 @@ export default function CoursePlay() {
     tee: card?.teeName ?? '', cardYards: activeHole?.yards ?? null, policy: rules.policy });
   const talk = useTalkCaddie({ hole: holeNumber, par: activeHole?.par ?? null, gpsYards: null,
     policy: rules.policy, decision: checked.decision, decisionKey: checked.key,
-    onScore: (target, next) => { const scored = strokes.map((value, index) => index === target - 1 ? next : value); setStrokes(scored); saveCourseOpen(id, { hole: holeNumber, strokes: scored }); },
+    onScore: (target, next) => { setRevision(null); const scored = strokes.map((value, index) => index === target - 1 ? next : value); setStrokes(scored); saveCourseOpen(id, { hole: holeNumber, strokes: scored }); },
     onPutts: () => undefined, onSetClub: () => undefined, onMiss: () => undefined,
     onNext: () => { const next = Math.min(card?.holeCount ?? 18, holeNumber + 1); setHoleNumber(next); saveCourseOpen(id, { hole: next, strokes }); },
   });
@@ -94,8 +94,8 @@ export default function CoursePlay() {
   const remember = (nextHole: number, nextStrokes: Array<number | null>) => {
     saveCourseOpen(card.id, { hole: nextHole, strokes: nextStrokes });
   };
+  const recap = roundRecap(card.holes.map((item) => ({ number: item.hole, par: item.par, strokes: strokes[item.hole - 1] ?? null })));
   if (done) {
-    const recap = roundRecap(card.holes.map((item) => ({ number: item.hole, par: item.par, strokes: strokes[item.hole - 1] ?? null })));
     return (
       <View style={styles.missing}>
         <Text style={[styles.title, { fontFamily: display }]}>{card.name.toUpperCase()}</Text>
@@ -141,9 +141,10 @@ export default function CoursePlay() {
           remember(hole.hole, reverted);
           setRevision(null);
         }}
-        onScore={(next) => {
-          const mark = markScore(hole.hole, strokes[hole.hole - 1] ?? null);
-          const scored = strokes.map((value, index) => (index === hole.hole - 1 ? next : value));
+        scorecard={recap}
+        onScore={(next, target = hole.hole) => {
+          const mark = markScore(target, strokes[target - 1] ?? null);
+          const scored = strokes.map((value, index) => (index === target - 1 ? next : value));
           setRevision(mark);
           setStrokes(scored);
           remember(hole.hole, scored);

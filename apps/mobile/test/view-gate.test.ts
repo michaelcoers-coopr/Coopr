@@ -28,13 +28,13 @@ describe('player view gate', () => {
     const review = { public: false, synthetic: true, status: 'review' };
     expect(courseIsPlayable(sample, '0')).toBe(false);
     expect(courseIsPlayable(review, '0')).toBe(false);
-    expect(courseIsPlayable(sample, undefined)).toBe(true);
+    expect(courseIsPlayable(sample, undefined)).toBe(false);
     expect(courseIsDiscoverable(sample)).toBe(false);
     expect(courseIsDiscoverable(review)).toBe(false);
     expect(courseIsDiscoverable({ public: true, synthetic: false, status: 'shipped' })).toBe(true);
     expect(courseIsPlayable({ public: true, synthetic: false, status: 'shipped' }, '0')).toBe(true);
     expect(courseFixturesEnabled('0')).toBe(false);
-    expect(courseFixturesEnabled(undefined)).toBe(true);
+    expect(courseFixturesEnabled(undefined)).toBe(false);
   });
 
   it('reads the shell flag only when the caller omits it', () => {
@@ -42,8 +42,8 @@ describe('player view gate', () => {
     const sample = { public: false, synthetic: true, status: 'draft' };
     expect(courseFixturesEnabled()).toBe(false);
     expect(courseIsPlayable(sample)).toBe(false);
-    expect(courseFixturesEnabled(undefined)).toBe(true);
-    expect(courseIsPlayable(sample, undefined)).toBe(true);
+    expect(courseFixturesEnabled(undefined)).toBe(false);
+    expect(courseIsPlayable(sample, undefined)).toBe(false);
     vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
     expect(courseFixturesEnabled()).toBe(true);
     expect(courseIsPlayable(sample)).toBe(true);

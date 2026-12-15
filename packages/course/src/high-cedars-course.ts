@@ -78,6 +78,8 @@ export interface HighCedarsHole extends LineHole<HighCedarsTee> {
 }
 
 export interface HighCedarsPlan {
+  fairways: MapFeature[];
+  obstacles: MapFeature[];
   line: [number, number][];
   green: [number, number][];
 }
@@ -215,6 +217,11 @@ function buildHoles(): { holes: HighCedarsHole[]; plans: Record<number, HighCeda
     const end = line[line.length - 1];
     const bearingDeg = !lineMissing && end ? bearingDegrees(line[0]!, end) : null;
     plans[hole] = {
+      fairways: [...overlay.fairways], obstacles: pilot.features.filter(feature =>
+        (feature.kind === 'bunker' || feature.kind === 'hazard') &&
+        (onThisHole.includes(feature) || feature.rings.some(ring => ring.some(point =>
+          (project(line, point)?.off ?? Infinity) <= 40)))),
+
       line: line.map((point) => [point.lat, point.lon]),
       green: (greenRing ?? []).map((point) => [point.lat, point.lon]),
     };

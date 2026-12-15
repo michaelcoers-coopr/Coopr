@@ -1,5 +1,6 @@
+import { PracticeCarry } from './practice-carry';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { adviceMode, buildCaddieDecision, calculateDistance, decisionIdentity, type CaddieDecision, type CaddieDecisionInput, type DistanceInput, type DistanceResult, type RoundAdvicePolicy } from '@coopr/engine';
 import { useLocalStore } from './local-store';
 
@@ -33,16 +34,18 @@ export function useHoleDecision(input: { courseId: string; roundId: string; hole
       evidence: { raw: { source: manual ? 'manual' : 'card' }, wind: { source: 'weather' }, elevation: { source: 'terrain', targetId }, temperature: { source: 'weather' } },
     },
   });
-  const editor = adviceMode(input.policy) === 'practice' ? <View>
-    <Text style={styles.text}>Current ball to intended target · manual yards</Text>
+  const editor = adviceMode(input.policy) === 'practice' ? <View style={{gap: 10, padding: 8}}>
+    <Text style={styles.text}>How far is your target in yards?</Text>
     <TextInput accessibilityLabel="Current shot distance" keyboardType="decimal-pad" value={text}
       onChangeText={value => setEntry({ scopeKey, text: value })} placeholder="Enter measured yards" placeholderTextColor="#B6C1D0"
       style={{ minHeight: 56, color: '#FFFFFF', borderColor: '#FFFFFF', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 18 }} />
-    <Text style={styles.text}>For a required hazard carry, verify the hazard and conditions separately. This entry cannot establish clearance.</Text>
+    <Text style={styles.text}>Measure from your ball. Check hazard clearance separately.</Text>
+    <PracticeCarry key={scopeKey} />
   </View> : null;
   return { ...result, editor, manual };
 }
 export function DecisionEvidence({ decision, distance }: { decision: CaddieDecision; distance?: DistanceResult | null }) {
+  const [details, setDetails] = useState(false);
   const observationLabel = (observed: number | null | undefined) => {
     if (observed == null || !Number.isFinite(observed) || Math.abs(observed) > 8.64e15) return 'observation time unknown';
     const age = Date.now() - observed;
@@ -51,9 +54,13 @@ export function DecisionEvidence({ decision, distance }: { decision: CaddieDecis
   return <View style={styles.body}>
     <Text style={styles.action}>{decision.action}</Text>
     <Text style={styles.text}>{decision.reason}</Text>
-    {decision.observedBand && <Text style={styles.text}>{`${decision.sampleCount} measured shots · observed ${decision.observedBand.metric} P20/P50/P80: ${Math.round(decision.observedBand.p20)} / ${Math.round(decision.observedBand.p50)} / ${Math.round(decision.observedBand.p80)} yd`}</Text>}
-    {decision.evidence.map((line, i) => <Text key={i} style={styles.text}>{line}</Text>)}
-    {decision.status !== 'restricted' && distance ? <>
+    {decision.observedBand && <Text style={styles.text}>{`${decision.sampleCount} shots · short, median and long ${decision.observedBand.metric} (P20/50/80) ${Math.round(decision.observedBand.p20)} / ${Math.round(decision.observedBand.p50)} / ${Math.round(decision.observedBand.p80)} yd`}</Text>}
+    {decision.status !== 'restricted' && distance && <Pressable accessibilityRole="button" accessibilityState={{expanded:details}}
+      style={{minHeight:52, justifyContent:'center'}} onPress={()=>setDetails(!details)}>
+      <Text style={[styles.text,{color:'#B7E871'}]}>{details ? 'Hide calculation' : 'How was this calculated?'}</Text>
+    </Pressable>}
+    {details && decision.evidence.map((line, i) => <Text key={i} style={styles.text}>{line}</Text>)}
+    {details && decision.status !== 'restricted' && distance ? <>
       <Text style={styles.text}>{`Target: ${distance.context === 'holeCard' ? 'scorecard overview' : distance.target.kind} · source: ${distance.evidence.raw.source}.`}</Text>
       <Text style={styles.text}>{`Distance observation: ${distance.evidence.raw.provider ?? distance.evidence.raw.source} · ${observationLabel(distance.evidence.raw.observedAt)}.${distance.unavailableReasons.raw ? ` ${distance.unavailableReasons.raw}` : ''}`}</Text>
       {(['wind', 'elevation', 'temperature'] as const).map(key => {

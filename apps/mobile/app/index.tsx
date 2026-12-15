@@ -1,267 +1,275 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { RoundCard } from '../src/home/round-card';
+import { newestFirst } from '../src/home/history';
+import { type ComponentRef, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useActiveAdvicePolicy } from '../src/round-policy';
 import { useDecision } from '../src/caddie-decision-view';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildTalkContext } from '@coopr/engine';
-import { auburnCourse, windOnHole } from '@coopr/course';
 import { colors, font, type } from '@coopr/tokens';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
 import { readArchive } from '../src/analysis/archive';
 import { formatToPar, homeRoundSummary } from '../src/analysis/home-rounds';
-import type { StoredRound } from '../src/analysis/from-round';
-import { subscribeDevice } from '../src/device-store';
-import { coursePill } from '../src/design/home-copy';
+import { readDevice, subscribeDevice } from '../src/device-store';
 import { useDisplayFace } from '../src/design/display-font';
 import { useLocalStore } from '../src/local-store';
 import { readCourseWeather, type CourseWeather } from '../src/auburn-weather';
-import { readHighCedarsOpen } from '../src/cedars-round';
 import { FittedCover, auburnRender } from '../src/auburn-renders';
-import { readAuburnOpen } from '../src/auburn-round';
-import { COURSE_CARDS } from '../src/courses/generated/scorecards';
-import { listCourseOpens } from '../src/course-round';
-import { courseIsPlayable } from '../src/imagery/access';
+import { AppTabs, NavigationList, NavigationRow } from '../src/home/tabs';
+import { homeRounds, type HomeRound } from '../src/home/rounds';
 
-function toPar(strokes: readonly (number | null)[]): number | null {
-  let sum = 0;
-  let any = false;
-  auburnCourse.holes.forEach((hole, index) => {
-    const value = strokes[index];
-    if (value == null) return;
-    any = true;
-    sum += value - hole.par;
-  });
-  return any ? sum : null;
-}
-
-/** Course first. A round in progress resumes. Otherwise the course picker starts one. */
 export default function HomeScreen() {
-  const { displayName, onboarded } = useLocalStore();
-  const display = useDisplayFace();
-  const insets = useSafeAreaInsets();
-  const { height: screenHeight } = useWindowDimensions();
-  const openRound = readAuburnOpen();
-  const cedarsRound = readHighCedarsOpen();
-  const who = displayName.trim();
-  const [archive, setArchive] = useState<StoredRound[]>([]);
-  const summary = homeRoundSummary(archive);
-  const grossShown = summary.kept >= 3 && summary.lastKept?.gross != null ? String(summary.lastKept.gross) : '—';
-  const auburnEntered = openRound?.strokes.filter((value) => value != null).length ?? 0;
-  const started = auburnEntered > 0;
-  const resumeHole = openRound?.hole ?? 1;
-  const auburnHole = auburnCourse.holes[resumeHole - 1];
-  const holeWord = started || resumeHole > 1 ? 'NEXT HOLE' : 'FIRST HOLE';
-  const pillLine = coursePill({ course: 'Auburn', hole: resumeHole, par: auburnHole?.par ?? 4 });
-  const versus = openRound ? toPar(openRound.strokes) : null;
-  const [sky, setSky] = useState<CourseWeather>({ available: false, reason: 'Weather is unavailable.' });
-  const [askOn, setAskOn] = useState(false);
-  const [askDraft, setAskDraft] = useState('');
-  const [askReply, setAskReply] = useState<string | null>(null);
-  const [askSample, setAskSample] = useState(false);
-  const wind = sky.available && auburnHole
-    ? windOnHole({ windFromDeg: sky.windFromDeg, windMph: sky.windMph, bearingDeg: auburnHole.bearingDeg })
-    : null;
-  const weather = sky.available ? `Apple Weather · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph` : 'Waiting on the sky';
-
-  useEffect(() => {
-    if (!onboarded) router.replace('/onboard');
-  }, [onboarded]);
-
-  useEffect(() => {
-    const pull = () => setArchive(readArchive());
-    pull();
-    return subscribeDevice(pull);
-  }, []);
-
-  useEffect(() => {
-    let cancel = false;
-    void readCourseWeather(auburnCourse.latitude, auburnCourse.longitude).then((next) => {
-      if (!cancel) setSky(next);
-    });
-    return () => {
-      cancel = true;
-    };
-  }, []);
-
-  const policy = useActiveAdvicePolicy();
-  const checked = useDecision({ scope: { roundId: 'home', courseId: 'unknown', hole: 0, tee: '', targetId: 'unknown', profileRevision: '' }, policy, metric: 'carry', distanceInput: null });
-  const askScope = JSON.stringify([checked.key, openRound, cedarsRound, listCourseOpens()]);
-  const askKey = useRef(askScope); askKey.current = askScope;
-  const requestNumber = useRef(0);
-  useEffect(() => { requestNumber.current++; setAskReply(null); setAskDraft(''); }, [askScope, askOn]);
-  useFocusEffect(useCallback(() => () => { requestNumber.current++; setAskReply(null); setAskOn(false); }, []));
-  const sendAsk = () => {
-    const text = askDraft.trim();
-    if (!text) return;
-    setAskDraft('');
-    const key = askKey.current;
-    const sequence = ++requestNumber.current;
-    const holeNo = resumeHole;
-    const par = auburnHole?.par ?? null;
-    const context = buildTalkContext({
-      policy, decision: checked.decision,
-      hole: holeNo,
-      par,
-      atTee: !started,
-      gpsYards: null,
-      headwindMph: wind?.headwindMph ?? null,
-      elevationFeet: auburnHole?.elevationFt ?? null,
-      temperatureF: sky.available ? sky.temperatureF : null,
-      windMph: sky.available ? sky.windMph : null,
-      profiles: [],
-      cardLine: par == null ? `Hole ${holeNo}` : `Hole ${holeNo}, par ${par}`,
-    });
-    void requestTalk(text, context).then((reply) => {
-      if (askKey.current !== key || requestNumber.current !== sequence) return;
-      setAskReply(reply.tools.some(tool => tool.action != null) ? 'Open your round to record scores or shots.' : reply.line);
-      setAskSample(reply.mode === 'sample');
-    });
-  };
-
-  const rows = [...summary.rows].reverse().slice(0, 3);
+  const { onboarded } = useLocalStore();
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(useCallback(() => {
+    if (!onboarded) {
+      router.replace('/onboard');
+      return;
+    }
+    setFocused(true);
+    return () => setFocused(false);
+  }, [onboarded]));
 
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}>
-        <View style={[styles.hero, screenHeight < 700 || cedarsRound || openRound ? styles.heroShort : null]}>
-          {policy.mode === 'practice' ? <FittedCover source={auburnRender(openRound?.hole ?? 1)} label="Auburn Golf Course" /> : null}
-        </View>
-        <View style={styles.body}>
-          {who ? <Text style={styles.who}>{who}</Text> : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="Full tools: GPS, voice, shot marks" onPress={() => router.push('/play')} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Full tools: GPS, voice, shot marks</Text>
-          </Pressable>
-          {cedarsRound ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Resume High Cedars" onPress={() => router.push('/cedars/play')} style={styles.card}>
-              <Text style={styles.kicker}>RESUME ROUND</Text>
-              <Text style={[styles.course, { fontFamily: display }]}>High Cedars</Text>
-              <Text style={styles.meta}>{`Hole ${cedarsRound.hole}`}</Text>
-            </Pressable>
-          ) : null}
-          {listCourseOpens().filter((item) => courseIsPlayable(COURSE_CARDS.find((card) => card.id === item.id) ?? null)).map((item) => (
-            <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Resume ${COURSE_CARDS.find((card) => card.id === item.id)?.name ?? item.id}`} onPress={() => router.push(`/c/${item.id}/play`)} style={styles.card}>
-              <Text style={styles.kicker}>RESUME ROUND</Text>
-              <Text style={[styles.course, { fontFamily: display }]}>{(COURSE_CARDS.find((card) => card.id === item.id)?.name ?? item.id).toUpperCase()}</Text>
-              <Text style={styles.meta}>{`Hole ${item.hole}`}</Text>
-            </Pressable>
-          ))}
-          {openRound ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Resume round. ${pillLine}. ${holeWord}`}
-              onPress={() => router.push('/auburn/play')}
-              style={styles.card}
-            >
-              <Text style={styles.kicker}>RESUME ROUND</Text>
-              <Text style={[styles.course, { fontFamily: display }]}>Auburn</Text>
-              <Text style={styles.meta}>{`Hole ${openRound.hole}`}</Text>
-              {versus != null ? <Text style={styles.meta}>{formatToPar(versus)}</Text> : null}
-            </Pressable>
-          ) : null}
-          <View style={styles.card}>
-            <Text style={styles.kicker}>START ROUND</Text>
-            <Text style={styles.meta}>{holeWord}</Text>
-            <View style={styles.playRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={[styles.primary, styles.playHit]}>
-                <Text style={styles.primaryText}>Auburn</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={[styles.primary, styles.playHit]}>
-                <Text style={styles.primaryText}>High Cedars</Text>
-              </Pressable>
-            </View>
-          </View>
-          <Text style={styles.meta}>{weather}</Text>
-          <Text style={styles.kicker}>ROUNDS</Text>
-          {rows.length === 0 ? <Text style={styles.meta}>No rounds yet. Your first one lands here.</Text> : null}
-          {rows.map((row) => (
-            <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={row.courseName} onPress={() => router.push('/rounds')} style={styles.row}>
-              <Text style={styles.meta}>{`${row.playedOn} · ${row.courseName}${row.toPar == null ? '' : ` · ${formatToPar(row.toPar)}`}`}</Text>
-            </Pressable>
-          ))}
-          {summary.kept >= 3 && summary.lastKept?.gross != null ? (
-            <View style={styles.card}>
-              <Text style={styles.kicker}>LAST 3 TO PAR</Text>
-              <Text style={styles.course}>{summary.trend ?? '—'}</Text>
-              <Text style={styles.meta}>{grossShown}</Text>
-              {summary.disclaimer ? <Text style={styles.tileDisclaimer}>{summary.disclaimer}</Text> : null}
-            </View>
-          ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="Ask the caddie" onPress={() => setAskOn((value) => !value)} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Ask</Text>
-          </Pressable>
-          {askOn ? (
-            <View style={styles.card}>
-              <TextInput
-                accessibilityLabel="Ask"
-                value={askDraft}
-                onChangeText={setAskDraft}
-                onSubmitEditing={sendAsk}
-                placeholder="Ask about this hole"
-                placeholderTextColor={colors.muted}
-                style={styles.input}
-              />
-              <Pressable accessibilityRole="button" accessibilityLabel="Send" onPress={sendAsk} style={styles.primary}>
-                <Text style={styles.primaryText}>Send</Text>
-              </Pressable>
-              {askReply ? <Text style={styles.meta}>{askReply}</Text> : null}
-              {askSample ? <Text style={styles.meta}>{SAMPLE_ANSWER_LABEL}</Text> : null}
-            </View>
-          ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="Foursome games" onPress={() => router.push('/games')} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Foursome games</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Courses" onPress={() => router.push('/courses')} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Courses</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Bag" onPress={() => router.push('/bag')} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Bag</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Analysis" onPress={() => router.push('/analysis')} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Analysis</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-      <View style={[styles.tabs, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Play" style={styles.tab}>
-          <Text style={styles.tabOn}>Play</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Rounds" onPress={() => router.push('/rounds')} style={styles.tab}>
-          <Text style={styles.tabText}>Rounds</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="More" onPress={() => router.push('/more')} style={styles.tab}>
-          <Text style={styles.tabText}>More</Text>
-        </Pressable>
-      </View>
+      {focused && onboarded ? <HomeContent /> : null}
     </View>
   );
 }
 
+function HomeContent() {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { displayName } = useLocalStore();
+  const who = displayName.trim();
+  const display = useDisplayFace();
+  const insets = useSafeAreaInsets();
+  const { height, width, fontScale } = useWindowDimensions();
+  const snapshot = useSyncExternalStore(subscribeDevice, readDevice, readDevice);
+  const rounds = homeRounds(snapshot);
+  const selected = rounds.length === 1 ? rounds[0] : undefined;
+  const policy = useActiveAdvicePolicy();
+  const archive = readArchive();
+  const summary = homeRoundSummary(archive);
+  const rows = newestFirst(archive).slice(0, 3);
+  const checked = useDecision({
+    scope: {
+      roundId: selected?.roundId ?? 'home', courseId: selected?.courseId ?? 'unknown',
+      hole: selected?.hole ?? 0, tee: selected?.tee ?? '', targetId: 'unknown', profileRevision: '',
+    },
+    policy, metric: 'carry', distanceInput: null,
+  });
+  const showCover = height >= 700 && selected?.courseId === 'auburn' && selected.par != null && policy.mode === 'practice';
+  const weather = policy.mode === 'practice' ? selected?.weather : null;
+  const weatherKey = JSON.stringify([weather, selected?.hole, selected?.roundId, policy.mode]);
+  const askKey = JSON.stringify([checked.key, rounds, policy.mode]);
+  const stacked = width < 360 || fontScale > 1.15;
+  const canStart = !snapshot.auburnOpen || !snapshot.highCedarsOpen;
+
+  return (
+    <>
+      <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={[styles.body, { paddingTop: insets.top + 16 }]}
+        automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
+        <View style={styles.header}>
+          <View>
+            <Text accessibilityRole="header" style={[styles.wordmark, { fontFamily: display }]}>COOPR</Text>
+            <View style={styles.rule} />
+          </View>
+          {who ? <Text numberOfLines={1} style={styles.who}>{who}</Text> : null}
+        </View>
+        {rounds.length > 1 ? <Text style={styles.kicker}>YOUR ROUNDS IN PROGRESS</Text> : null}
+        {rounds.map(round => (
+          <Pressable key={round.courseId} accessibilityRole="button"
+            accessibilityLabel={`Resume ${round.name}, hole ${round.hole}${round.tee ? ', ' + round.tee + ' tees' : ''}`}
+            accessibilityHint="Return to this hole"
+            onPress={() => router.push(round.route)} style={({ pressed }) => [styles.resume, pressed && styles.dim]}>
+            {showCover ? <View style={styles.hero}>
+              <FittedCover source={auburnRender(round.hole)} label={`Auburn, hole ${round.hole}`} />
+            </View> : null}
+            <View style={styles.resumeBody}>
+              <View style={styles.resumeTop}>
+                <Text style={styles.resumeLabel}>RESUME ROUND</Text>
+                <Text accessible={false} style={styles.resumeArrow}>›</Text>
+              </View>
+              <Text style={[styles.course, styles.light, { fontFamily: display }]}>{round.name}</Text>
+              <Text style={[styles.meta, styles.light]}>{[
+                `Hole ${round.hole}`, round.par != null && `Par ${round.par}`,
+                round.tee && `${round.tee} tees`, round.toPar != null && formatToPar(round.toPar),
+              ].filter(Boolean).join(' · ')}</Text>
+            </View>
+          </Pressable>
+        ))}
+        {weather ? <Weather key={weatherKey} {...weather} /> : null}
+        <View style={styles.card}>
+          {canStart ? <>
+            <Text accessibilityRole="header" style={styles.kicker}>{rounds.length ? 'START ANOTHER ROUND' : 'START A ROUND'}</Text>
+            <View style={stacked ? styles.stack : styles.playRow}>
+              {!snapshot.auburnOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={[styles.primary, !stacked && styles.playHit]}>
+                <Text style={styles.primaryText}>Auburn</Text>
+              </Pressable> : null}
+              {!snapshot.highCedarsOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={[styles.primary, !stacked && styles.playHit]}>
+                <Text style={styles.primaryText}>High Cedars</Text>
+              </Pressable> : null}
+            </View>
+          </> : <Text style={styles.meta}>Finish a saved round to start another at that course.</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel="All courses" onPress={() => router.push('/courses')} style={styles.secondary}>
+            <Text style={styles.secondaryText}>All courses</Text>
+          </Pressable>
+        </View>
+        <HomeAsk key={askKey} selected={selected} policy={policy} decision={checked.decision} />
+        <View style={fontScale > 1.15 ? styles.stack : styles.recentHeading}>
+          <Text accessibilityRole="header" style={styles.kicker}>RECENT ROUNDS</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="View all rounds"
+            onPress={() => router.replace('/rounds')} style={({ pressed }) => [styles.allRounds, pressed && styles.dim]}>
+            <Text style={styles.allRoundsText}>View all rounds</Text>
+          </Pressable>
+        </View>
+        {rows.length === 0 ? <Text style={styles.meta}>No rounds yet. Your first one lands here.</Text> : null}
+        {rows.map(round => <RoundCard key={round.id} round={round} />)}
+        {summary.trend != null ? (
+          <View style={styles.card}>
+            <Text style={styles.kicker}>LAST 3 TO PAR</Text>
+            <Text style={[styles.course, { fontFamily: display }]}>{summary.trend}</Text>
+            {summary.disclaimer ? <Text style={styles.tileDisclaimer}>{summary.disclaimer}</Text> : null}
+          </View>
+        ) : null}
+        <Text accessibilityRole="header" style={styles.kicker}>TOOLS</Text>
+        <NavigationList>
+          <NavigationRow label="Full tools: GPS, voice, shot marks" onPress={() => router.push('/play')} />
+          <NavigationRow label="Foursome games" onPress={() => router.push('/games')} />
+          <NavigationRow label="Analysis" onPress={() => router.push('/analysis')} />
+        </NavigationList>
+      </ScrollView>
+      <AppTabs current="play" onReselect={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
+    </>
+  );
+}
+
+function Weather({ latitude, longitude }: { latitude: number; longitude: number }) {
+  const [sky, setSky] = useState<CourseWeather | null>(null);
+  useEffect(() => {
+    let active = true;
+    const update=()=>void readCourseWeather(latitude, longitude).then(next => { if (active) setSky(next); });
+    update();
+    const timer=setInterval(update,300000);
+    return () => { active = false;clearInterval(timer); };
+  }, [latitude, longitude]);
+  if (!sky?.available) return null;
+  return <Pressable accessibilityRole="link" accessibilityHint="Open weather source"
+    onPress={() => void Linking.openURL('station' in sky ? sky.attribution.legalUrl : 'https://weatherkit.apple.com/legal-attribution.html').catch(()=>{})} style={styles.row}>
+    <Text style={styles.meta}>{`${"station" in sky ? "NWS "+sky.station : "Apple Weather"} · ${Math.round(sky.temperatureF)}° · ${Math.round(sky.windMph)} mph`}</Text>
+  </Pressable>;
+}
+
+// A change of round, policy or focus unmounts this request scope and its sample disclosure.
+function HomeAsk({ selected, policy, decision }: {
+  selected?: HomeRound;
+  policy: ReturnType<typeof useActiveAdvicePolicy>;
+  decision: ReturnType<typeof useDecision>['decision'];
+}) {
+  const { fontScale } = useWindowDimensions();
+  const [asking, setAsking] = useState(false);
+  const [askOn, setAskOn] = useState(false);
+  const [askDraft, setAskDraft] = useState('');
+  const [askReply, setAskReply] = useState<string | null>(null);
+  const [askSample, setAskSample] = useState(false);
+  const requestNumber = useRef(0);
+  useEffect(() => () => { requestNumber.current++; }, []);
+  const clear = () => {
+    requestNumber.current++;
+    setAsking(false);
+    setAskDraft('');
+    setAskReply(null);
+    setAskSample(false);
+  };
+  const sendAsk = () => {
+    const text = askDraft.trim();
+    if (!text || asking) return;
+    clear();
+    setAsking(true);
+    const sequence = requestNumber.current;
+    const context = buildTalkContext({
+      policy, decision, hole: selected?.hole ?? 0, par: selected?.par ?? null,
+      atTee: false, gpsYards: null, profiles: [], scoreStrokes: selected?.score ?? null,
+      cardLine: selected ? `${selected.name} · Hole ${selected.hole}` : null,
+    });
+    void requestTalk(text, context).then(reply => {
+      if (requestNumber.current !== sequence) return;
+      setAsking(false);
+      setAskReply(reply.tools.some(tool => tool.action != null) ? 'Open your round to record scores or shots.' : reply.line);
+      setAskSample(reply.mode === 'sample');
+    }).catch(() => {
+      if (requestNumber.current !== sequence) return;
+      setAsking(false);
+      setAskDraft(text);
+      setAskReply('The caddie couldn’t answer. Try again.');
+    });
+  };
+  return <>
+    <View style={fontScale > 1.15 ? styles.stack : styles.playRow}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Ask the caddie" accessibilityState={{ expanded: askOn }}
+        onPress={() => { clear(); setAskOn(!askOn); }} style={[styles.secondary, fontScale <= 1.15 && styles.askHit, askOn && styles.activeAsk]}>
+        <Text style={styles.secondaryText}>Ask the caddie</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Bag" onPress={() => router.push('/bag')} style={[styles.secondary, fontScale <= 1.15 && styles.playHit]}>
+        <Text style={styles.secondaryText}>Bag</Text>
+      </Pressable>
+    </View>
+    {askOn ? <View style={styles.card}>
+      <TextInput accessibilityLabel="Ask" autoFocus returnKeyType="send" editable={!asking} value={askDraft} onChangeText={setAskDraft} onSubmitEditing={sendAsk}
+        placeholder={selected ? `Ask about hole ${selected.hole}` : 'Ask about golf'}
+        maxLength={500} placeholderTextColor={colors.muted} style={styles.input} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={asking || !askDraft.trim()}
+        accessibilityState={{ busy: asking, disabled: asking || !askDraft.trim() }}
+        onPress={sendAsk} style={[styles.primary, (!askDraft.trim() || asking) && styles.quiet]}>
+        <Text accessibilityLiveRegion="polite" style={styles.primaryText}>{asking ? 'Asking…' : 'Send'}</Text>
+      </Pressable>
+      {askReply ? <Text accessibilityLiveRegion="polite" style={styles.meta}>{askReply}</Text> : null}
+      {askSample ? <Text style={styles.meta}>{SAMPLE_ANSWER_LABEL}</Text> : null}
+    </View> : null}
+  </>;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  hero: { height: 220, backgroundColor: colors.navy },
-  heroShort: { height: 112 },
-  body: { padding: 16, gap: 10 },
-  who: { color: colors.navy, fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
+  scroll: { flex: 1 },
+  rule: { height: 3, width: 56, backgroundColor: colors.red },
+  dim: { opacity: 0.78 },
+  quiet: { backgroundColor: colors.muted },
+  askHit: { flex: 1.6 },
+  activeAsk: { borderColor: colors.navy },
+  recentHeading: { minHeight: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  allRounds: { minHeight: 56, minWidth: 56, justifyContent: 'center' },
+  allRoundsText: { color: colors.navy, fontFamily: font.family, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' },
+  resumeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  resumeArrow: { color: colors.white, fontSize: 23, lineHeight: 24, fontWeight: '600' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  wordmark: { fontSize: 36, color: colors.navy },
+  hero: { height: 120 },
+  resume: { backgroundColor: colors.navy, borderRadius: 24, overflow: 'hidden' },
+  resumeBody: { padding: 18, gap: 4 },
+  resumeLabel: { flexShrink: 1, color: colors.white, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 1 },
+  light: { color: colors.white },
+  stack: { gap: 8 },
+  body: { padding: 16, paddingBottom: 28, gap: 10 },
+  who: { flexShrink: 1, color: colors.navy, fontFamily: font.family, fontSize: type.body, fontWeight: '700' },
   card: { backgroundColor: colors.white, borderRadius: 24, padding: 16, gap: 8, borderWidth: 1, borderColor: colors.line },
-  kicker: { color: colors.muted, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  tool: { minHeight: 72, paddingHorizontal: 12, paddingVertical: 10, justifyContent: 'center', borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 3 },
+  toolTitle: { fontFamily: font.family, color: colors.navy, fontSize: 18, fontWeight: '800' },
+  toolDetail: { fontFamily: font.family, color: colors.muted, fontSize: 14, fontWeight: '500' },
+  kicker: { color: colors.muted, fontFamily: font.family, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 },
   course: { color: colors.navy, fontSize: 42, lineHeight: 46 },
   meta: { color: colors.navy, fontFamily: font.family, fontSize: 17, lineHeight: 24 },
-  soon: { color: colors.muted, fontFamily: font.family, fontSize: 15, lineHeight: 20 },
   tileDisclaimer: { color: colors.muted, fontFamily: font.family, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   playRow: { flexDirection: 'row', gap: 8 },
   playHit: { flex: 1 },
-  primary: { minHeight: 56, borderRadius: 16, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: colors.white, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
-  secondary: { minHeight: 56, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { color: colors.navy, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
+  primary: { minHeight: 56, padding: 8, borderRadius: 16, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { textAlign: 'center', color: colors.white, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
+  secondary: { minHeight: 56, padding: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { textAlign: 'center', color: colors.navy, fontFamily: font.family, fontSize: type.body, fontWeight: '800' },
   row: { minHeight: 56, justifyContent: 'center' },
   input: { minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, color: colors.navy, fontFamily: font.family, fontSize: 17 },
-  tabs: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line },
-  tab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
-  tabText: { color: colors.muted, fontFamily: font.family, fontSize: 15, fontWeight: '800' },
-  tabOn: { color: colors.navy, fontFamily: font.family, fontSize: 15, fontWeight: '800' },
 });
