@@ -239,7 +239,7 @@ export default function CedarsPlay() {
       <HoleShell
         saveFailed={saveFailed || finishFailed}
         onRetrySave={() => { if (finishFailed) void finish(); else retryDeviceSave(); }}
-        background={rules.mode === 'practice' ? <HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
+        background={rules.mode === 'practice' && process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
         overlay={top => <ViewSelector top={top} choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={(next) => { if (interactive()) setPicked(next); }} />}
         courseName="High Cedars"
         hole={hole.hole}
@@ -271,7 +271,7 @@ export default function CedarsPlay() {
         onExit={() => { if (interactive()) setConfirmExit(true); }}
         onNext={hole.hole === 18 ? finish : () => { if (interactive()) setHoleNumber((value) => Math.min(18, value + 1)); }}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit={process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1' ? '' : resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
+        credit={rules.mode !== 'practice' || process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1' ? '' : resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
         strategy={<View>{sky.available && rules.mode==='practice' ? <Text style={{color:'white',padding:8}}>{('station' in sky ? 'Nearby NWS station '+sky.station : 'Apple Weather')+' · '+weatherLabel+'F · '+windLabel(sky)+(sky.observedAt?' · '+new Date(sky.observedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')}</Text> : null}{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
         notes={<View><Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. Target geometry is not verified for hazard clearance.</Text>
           {rules.mode === 'practice' ? hole.unverified.map(note => <Text key={note} style={styles.note}>{note}</Text>) : null}
