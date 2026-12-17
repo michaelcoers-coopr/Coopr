@@ -70,3 +70,24 @@ export function resolveTarget(
   if (pick && hazardAtLongEnd(map, target, pick)) return { pick: null, spreadWarning: true };
   return { pick, spreadWarning: false };
 }
+
+/** Match a tee option to a second measured stock distance. Only a distance
+ * pairing, never a claim that the second line is clear or the lie is playable. */
+export function pairCarries(bag: PlannerBag, options: CarryChoice[]) {
+  if (adviceMode(bag.policy) !== 'practice') return null;
+  const candidates = options.flatMap(first => {
+    if (first.leave <= 40 || first.leave >= first.pick.carry || !bag.profiles.includes(first.profile)
+        || !bag.candidateClubIds.includes(first.profile.clubId)) return [];
+    const second = planningCarry({
+      ...bag, profiles: bag.profiles.filter(p => p.environment === first.profile.environment),
+    }, first.leave, false);
+    if (!second) return [];
+    const gap = Math.abs(second.carry - first.leave);
+    const width = (p: Pick) => p.band ? p.band.high - p.band.low : 0;
+    // Prefer a pair supported by both observed ranges, then minimize mismatch and spread.
+    const tentative = !first.pick.band || !second.band;
+    return [{ first, second, tentative, gap, width: width(first.pick) + width(second) }];
+  });
+  return candidates.sort((a, b) => Number(a.tentative) - Number(b.tentative)
+    || a.gap - b.gap || a.width - b.width || a.first.pick.carry - b.first.pick.carry)[0] ?? null;
+}

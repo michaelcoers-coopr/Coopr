@@ -64,10 +64,21 @@ export function observation(payload: unknown, id: Station, now: number): Station
   };
 }
 const cache = new Map<Station, { sky: StationSky; time: number }>();
-export async function stationWeather(id: Station, request: typeof fetch) {
+// Coalesce Home and round requests only for the same station and transport.
+const inflight = new WeakMap<typeof fetch, Map<Station, Promise<StationSky | null>>>();
+export function stationWeather(id: Station, request: typeof fetch) {
+  const pending = inflight.get(request) ?? new Map<Station, Promise<StationSky | null>>();
+  inflight.set(request, pending);
+  const existing = pending.get(id);
+  if (existing) return existing;
+  const task = readStation(id, request).finally(() => pending.delete(id));
+  pending.set(id, task);
+  return task;
+}
+async function readStation(id: Station, request: typeof fetch) {
   const saved = cache.get(id),
     now = Date.now();
-  if (saved && now - saved.time < 5 * 60000 && now - saved.sky.observedAt < 90 * 60000) return saved.sky;
+  if (saved && now >= saved.time && now - saved.time < 5 * 60000 && now - saved.sky.observedAt < 90 * 60000) return saved.sky;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6500);
   try {
