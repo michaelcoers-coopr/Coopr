@@ -10,7 +10,7 @@ export function readAuburnOpen(): AuburnOpenRound | null {
 export function saveAuburnOpen(round: AuburnOpenRound): void {
   updateDevice((snap) => {
     const advicePolicy = stricterAdvicePolicy(snap.auburnOpen?.advicePolicy, round.advicePolicy);
-    return { ...snap, auburnOpen: { ...round, ...(advicePolicy ? { advicePolicy } : {}) } };
+    return { ...snap, auburnOpen: { ...(snap.auburnOpen?.privateNotes && (!round.id || round.id === snap.auburnOpen.id) ? { privateNotes: snap.auburnOpen.privateNotes } : {}), ...round, ...(advicePolicy ? { advicePolicy } : {}) } };
   });
 }
 
