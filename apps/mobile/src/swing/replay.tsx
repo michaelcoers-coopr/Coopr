@@ -71,6 +71,7 @@ export function Replay({ clip, history }: { clip: ReviewClip; history: ReviewCli
   const [position, set] = useState(1),
     [play, toggle] = useState(false),
     [index, select] = useState(-1);
+  const [overlay, setOverlay] = useState(false);
   const ref = history[index];
   const max = clip.finish && (!ref || ref.finish) ? 3 : 2;
   const a = sampleAt(clip, position),
@@ -121,15 +122,22 @@ export function Replay({ clip, history }: { clip: ReviewClip; history: ReviewCli
         <figure>
           <div>
             <img src={a.image} alt="Current swing" />
+            {overlay && <Twin c={clip} f={a} />}
           </div>
           <figcaption>Current · {a.time.toFixed(2)} s</figcaption>
         </figure>
         <figure>
-          <div>{ref && b ? <img src={b.image} alt="Earlier swing" /> : <Twin c={clip} f={a} />}</div>
+          <div>{ref && b ? <>
+            <img src={b.image} alt="Earlier swing" />
+            {overlay && <Twin c={ref} f={b} />}
+          </> : <Twin c={clip} f={a} />}</div>
           <figcaption>{b ? 'Swing ' + (index + 1) + ' · ' + b.time.toFixed(2) + ' s' : '2D skeleton'}</figcaption>
         </figure>
       </div>
-      {!ref && a.points.filter(visible).length < 8 && (
+      <button aria-pressed={overlay} onClick={() => setOverlay(!overlay)}>
+        {overlay ? 'Hide joint lines' : 'Show joint lines'}
+      </button>
+      {(a.points.filter(visible).length < 8 || (b && b.points.filter(visible).length < 8)) && (
         <small>Limited tracking. Check the points in Edit checkpoints.</small>
       )}
       <div className="row">
@@ -160,6 +168,10 @@ export function Replay({ clip, history }: { clip: ReviewClip; history: ReviewCli
           </button>
         </>
       )}
+      {ref && b && (ref.club && ref.club === clip.club ?
+        <p>Time from start · {(a.time - clip.marks[0]!.time).toFixed(2)} s here,
+          {' '}{(b.time - ref.marks[0]!.time).toFixed(2)} s earlier. Check the same camera angle before comparing.</p>
+        : <p>Different or unknown clubs. Use these views for visual review only.</p>)}
       {ref && <strong>Current · {clip.club || 'Swing'}</strong>}
       <Readouts c={clip} f={a} />
       {ref && b && (

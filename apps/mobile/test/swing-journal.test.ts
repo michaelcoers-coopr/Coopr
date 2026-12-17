@@ -135,3 +135,14 @@ it('uses recent same-club medians only with enough history, with the chosen best
   expect(chosen.cue).toContain('3.50 to 1');
   expect(plan({ ...current, carry: null }, rows).carryNote).toBeNull();
 });
+
+it('uses an older same-club baseline without including the three swings being scored', async () => {
+  const { practiceSet } = await import('../src/swing/journal');
+  const rows = [3, 3, 3, 2.9, 3.3, 4.1].map((back, i) => ({ ...summary(c, i + 1), back, down: 1 }));
+  expect(practiceSet(rows, '7i')).toMatchObject({ hits: 2, goal: 3, center: 3.3 });
+  expect(practiceSet(rows, 'Driver')).toBeNull();
+  expect(practiceSet(rows.slice(2), '7i')).toBeNull();
+  const favorite = { ...rows[0]!, favorite: true, back: 4 };
+  expect(practiceSet([favorite, ...rows.slice(3)], '7i')).toMatchObject({ hits: 1, goal: 4 });
+  expect(practiceSet([...rows.slice(2), { ...favorite, id: 99 }], '7i')).toBeNull();
+});

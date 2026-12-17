@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { limit, plan, summary, tempo, type Command, type Entry, type SimCarry } from './journal';
+import { limit, practiceSet, plan, summary, tempo, type Command, type Entry, type SimCarry } from './journal';
 import type { Clip } from './metrics';
 
 type Props = {
@@ -189,6 +189,7 @@ export function Journal({ entries, act, pending }: Props) {
     first = rows[rows.length - 1],
     best = rows.find((e) => e.favorite);
   if (!recent || !first) return null;
+  const session = practiceSet(entries, recent.club);
   return (
     <details className="journal">
       <summary>Saved swings · {entries.length}</summary>
@@ -217,6 +218,14 @@ export function Journal({ entries, act, pending }: Props) {
           <p>Save another swing with this club to see the change.</p>
         )}
         {rows.length >= 3 && <Trend rows={rows} />}
+        {session && <section className="box">
+          <div className="eyebrow">THREE-SWING CHECK</div>
+          <h2>{session.hits} of 3 on rhythm</h2>
+          <p>Your last three had a median tempo of {session.center.toFixed(2)} to 1.
+            Practice goal · within 0.30 of your {session.reference} ({session.goal.toFixed(2)} to 1).</p>
+          <strong>{session.cue}</strong>
+          <p>Make five rehearsals. Record three more swings with {recent.club} and check again.</p>
+        </section>}
         {best && best !== recent && <Compare current={recent} best={best} />}
         <small>Choose one personal best per club. The next review uses that tempo for your drills.</small>
       </div>
