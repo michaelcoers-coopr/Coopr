@@ -62,3 +62,21 @@ it('retries on demand and uses the returned wind only after success', async () =
   expect(state).toMatchObject({ weatherLabel: '51°', sky: { available: true, windMph: 8 } });
   await act(async () => { tree.unmount(); });
 });
+
+it('rejects stale or invalid hosted observations', async () => {
+  vi.stubEnv('EXPO_PUBLIC_EXTRACT_URL', 'https://example.invalid');
+  for (const values of [{ observedAt: Date.now() - 91 * 60000 }, { windMph: -1 }, { windFromDeg: 500 }]) {
+    const request = vi.fn(async () => Response.json({ available: true, windMph: 7, windFromDeg: 0,
+      temperatureF: 60, attribution: { legalUrl: 'https://weatherkit.apple.com/legal-attribution.html' }, ...values }));
+    expect(await readCourseWeather(47, -122, request)).toMatchObject({ available: false });
+  }
+});
+
+it('joins simultaneous reads but permits retry after a failed station request', async () => {
+  const { stationWeather } = await import('../src/station-weather');
+  const request = vi.fn(async () => new Response(null, { status: 503 }));
+  await Promise.all([stationWeather('KSEA', request), stationWeather('KSEA', request)]);
+  expect(request).toHaveBeenCalledTimes(1);
+  await stationWeather('KSEA', request);
+  expect(request).toHaveBeenCalledTimes(2);
+});
