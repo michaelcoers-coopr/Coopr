@@ -1,3 +1,4 @@
+import { ListenToPick } from './listen-to-pick';
 import { PracticeCarry } from './practice-carry';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -40,7 +41,8 @@ export function useHoleDecision(input: { courseId: string; roundId: string; hole
       onChangeText={value => setEntry({ scopeKey, text: value })} placeholder="Enter measured yards" placeholderTextColor="#B6C1D0"
       style={{ minHeight: 56, color: '#FFFFFF', borderColor: '#FFFFFF', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 18 }} />
     <Text style={styles.text}>Measure from your ball. Check hazard clearance separately.</Text>
-    <PracticeCarry key={scopeKey} />
+    {manual && result.decision.clubLabel && <ListenToPick decision={result.decision} />}
+    <PracticeCarry key={scopeKey} suggested={result.decision.clubLabel} />
   </View> : null;
   return { ...result, editor, manual };
 }

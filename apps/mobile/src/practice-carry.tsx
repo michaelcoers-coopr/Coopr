@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View, StyleSheet } from 'react-native';
 import { useLocalStore } from './local-store';
 
-export function PracticeCarry() {
+export function PracticeCarry({ suggested }: { suggested?: string | null }) {
   const store = useLocalStore();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -38,6 +38,9 @@ export function PracticeCarry() {
           <Text style={s.text}>
             For a normal swing, enter yards to first landing. Leave out roll. One carry can start a tentative pick.
           </Text>
+          {suggested && <Pressable accessibilityRole="button" onPress={() => setName(suggested)} style={s.button}>
+            <Text style={s.label}>I used {suggested}</Text>
+          </Pressable>}
           <TextInput
             accessibilityLabel="Club played"
             placeholder="Club, e.g. 7i"

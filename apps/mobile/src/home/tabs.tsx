@@ -32,7 +32,7 @@ export function AppTabs({ current, onReselect }: {
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <View style={[styles.bar, current === 'play' && { backgroundColor: '#091B31', borderTopColor: '#294663' }, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {TABS.map((tab) => {
         const on = tab.id === current;
         return (
@@ -47,9 +47,9 @@ export function AppTabs({ current, onReselect }: {
               else router.replace(tab.href);
             }}
             accessibilityHint={on && onReselect ? 'Scroll to top' : undefined}
-            style={({ pressed }) => [styles.hit, on && styles.selected, pressed && (on ? styles.dim : styles.pressed)]}
+            style={({ pressed }) => [styles.hit, on && styles.selected, current === 'play' && on && { backgroundColor: '#BCED48' }, pressed && (on || current === 'play' ? styles.dim : styles.pressed)]}
           >
-            <Text style={[styles.label, on && styles.on]}>{tab.label}</Text>
+            <Text style={[styles.label, on && styles.on, current === 'play' && { color: on ? colors.navy : '#D1E0EE' }]}>{tab.label}</Text>
           </Pressable>
         );
       })}

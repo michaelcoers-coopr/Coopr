@@ -4,10 +4,11 @@ import { adviceMode } from '@coopr/engine';
 import { type ShotMap, type XY } from '@coopr/course';
 import { useLocalStore } from '../local-store';
 import { useActiveAdvicePolicy } from '../round-policy';
-import { compareCarries, resolveTarget, targetFit, type CarryChoice } from './carry-options';
+import { measuredSource } from "../club-call";
+import { compareCarries, pairCarries, resolveTarget, targetFit, type CarryChoice } from './carry-options';
 
 export function useCarryPlan(map: ShotMap, target: XY | null, hazardous: boolean, visible: boolean) {
-  const { profiles, clubs } = useLocalStore();
+  const { profiles, clubs, shots } = useLocalStore();
   const policy = useActiveAdvicePolicy();
   const allowed = visible && adviceMode(policy) === 'practice';
   const bag = useMemo(
@@ -18,7 +19,8 @@ export function useCarryPlan(map: ShotMap, target: XY | null, hazardous: boolean
   const chosen = options.find((row) => row.target === target);
   const result =
     allowed && target ? resolveTarget(bag, map, target, hazardous, chosen) : { pick: null, spreadWarning: false };
-  return { allowed, options, chosen, ...result };
+  const pair = useMemo(() => allowed ? pairCarries(bag, options) : null, [allowed, bag, options]);
+  return { allowed, options, chosen, pair, shots, ...result };
 }
 
 type Plan = ReturnType<typeof useCarryPlan>;
@@ -88,6 +90,8 @@ export function CarryMenu({
   onSelect: (p: XY) => void;
   onClose: () => void;
 }) {
+  if (!plan.allowed) return null;
+  const { pair } = plan;
   const rows = [...plan.options].sort(
     (a, b) => Math.abs(a.pick.carry - yards) - Math.abs(b.pick.carry - yards) || b.pick.count - a.pick.count,
   );
@@ -102,6 +106,13 @@ export function CarryMenu({
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={s.results}>
+        {pair && <Pressable accessibilityRole="button" style={[s.card, { borderColor: '#B7E871' }]}
+          onPress={() => onSelect(pair.first.target)}>
+          <Text style={s.yard}>{pair.tentative ? 'Tentative layup' : 'Layup for your next club'}</Text>
+          <Text style={s.strong}>{pair.first.pick.label} · {Math.round(pair.first.pick.carry)} yd → {pair.first.leave} yd left</Text>
+          <Text style={s.note}>{pair.second.label} · {Math.round(pair.second.carry)} yd carry · {targetFit(pair.second.carry, pair.first.leave)}</Text>
+          <Text style={s.detail}>{pair.first.pick.environment} · {pair.first.pick.count} and {pair.second.count} readings. Distance match only. Check both lines and the lie.</Text>
+        </Pressable>}
         <Text style={s.strong}>Current tee target · {yards} yd</Text>
         <Text style={s.note}>
           Tap a club to aim along the hole at your median carry. Options are sorted by distance from your current
@@ -120,6 +131,7 @@ export function CarryMenu({
           </View>
         )}
         {rows.map(({ pick, target, leave, profile }: CarryChoice, i) => {
+          const source = measuredSource(profile, plan.shots);
           const shotCount = pick.count + ' ' + pick.environment + ' ' + (pick.count === 1 ? 'shot' : 'shots');
           const mode =
             profile.swingMode === 'starter' ? 'Unverified swing type' : profile.swingMode.replace(/_/g, ' ');
@@ -158,6 +170,7 @@ export function CarryMenu({
               <Text style={s.detail}>
                 {shotCount} · {mode}
               </Text>
+              {source && <Text style={s.detail}>{source}</Text>}
               <Text style={s.detail}>{range}</Text>
             </Pressable>
           );

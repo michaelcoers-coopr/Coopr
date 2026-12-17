@@ -23,8 +23,8 @@ export const css = `
 .sr .journal{overflow-wrap:anywhere;min-width:0}.sr .journal select{min-width:0;max-width:100%;text-overflow:ellipsis}.sr .journal.box{grid-template-columns:minmax(0,1fr)}
 .sr .lab{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .sr .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.sr .pair figure>div{height:clamp(156px,31vh,320px);display:grid;place-items:center;border-radius:14px;background:radial-gradient(#20405d,#061527);overflow:hidden}
-.sr .pair img,.sr .pair svg{width:100%;height:100%;object-fit:contain;min-height:0}
+.sr .pair figure>div{position:relative;height:clamp(156px,31vh,320px);display:grid;place-items:center;border-radius:14px;background:radial-gradient(#20405d,#061527);overflow:hidden}
+.sr .pair img,.sr .pair svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;min-height:0}
 .sr .lab .row{gap:4px}.sr .lab .row button{font-size:14px;padding:4px;min-height:44px}
 .sr .readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:14px;background:#162e48;padding:12px 2px;text-align:center;font-size:clamp(11px,3vw,14px);color:#c2d4e4}
 .sr .readouts b{display:block;font-variant-numeric:tabular-nums;font-size:clamp(13px,3.9vw,18px)}

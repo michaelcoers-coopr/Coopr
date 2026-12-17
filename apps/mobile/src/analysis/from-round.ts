@@ -18,6 +18,7 @@ export interface OpenRoundInput {
 
 /** A round the phone already stored. Nulls stay null. Nothing here is sample data. */
 export interface StoredRound {
+  privateNotes?: import("../hole/private-note").NoteBook;
   id: string;
   playedOn: string;
   courseName: string;

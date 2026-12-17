@@ -30,3 +30,21 @@ export function toParLabel(value: number): string {
   if (value === 0) return 'E';
   return value > 0 ? `+${value}` : String(value);
 }
+
+/** Only scored holes participate. Ties keep the first highlight. */
+export function roundMoment(card: Recap): string {
+  let run = 0, longest = 0, end = 0, last = 0;
+  let best: RecapHole | undefined;
+  for (const row of card.rows) {
+    const delta = row.strokes == null ? null : row.strokes - row.par;
+    if (delta != null && delta < 0 && (!best || delta < best.strokes! - best.par)) best = row;
+    run = delta === 0 ? (row.number === last + 1 ? run + 1 : 1) : 0;
+    if (run > longest) { longest = run; end = row.number; }
+    last = row.number;
+  }
+  if (best) return (best.strokes === 1 ? 'Ace' : best.par - best.strokes! === 1 ? 'Birdie' :
+    (best.par - best.strokes!) + ' under par') + ' on hole ' + best.number;
+  if (longest > 1) return longest + ' straight pars · ' + (end - longest + 1) + '–' + end;
+  if (longest) return 'Par on hole ' + end;
+  return card.scored ? card.scored + ' of ' + card.rows.length + ' scored' : 'No scores';
+}

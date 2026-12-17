@@ -31,6 +31,14 @@ async function readHosted(latitude: number, longitude: number, fetchImpl: typeof
       return { available: false, reason: 'Weather is unavailable.' };
     }
     const sky = body as LiveSky;
+    if (nearbyStation(latitude, longitude) && sky.observedAt == null) {
+      return { available: false, reason: 'Missing observation time.' };
+    }
+    if (sky.windMph < 0 || sky.windFromDeg < 0 || sky.windFromDeg > 360 ||
+        (sky.observedAt != null && (!Number.isFinite(sky.observedAt) ||
+          sky.observedAt > Date.now() + 60000 || Date.now() - sky.observedAt > 90 * 60000))) {
+      return { available: false, reason: 'Weather reading expired or invalid.' };
+    }
     if (![sky.temperatureF, sky.windMph, sky.windFromDeg].every(Number.isFinite)
       || !sky.attribution || typeof sky.attribution.legalUrl !== 'string'
       || sky.attribution.legalUrl !== 'https://weatherkit.apple.com/legal-attribution.html') return { available: false, reason: 'Weather is unavailable.' };

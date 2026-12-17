@@ -229,3 +229,23 @@ export function plan(current: Entry, entries: Entry[]) {
     ],
   };
 }
+
+/** Score a three-swing practice set against a reference chosen before that set.
+ * A newer favorite cannot change the goal retrospectively. No video is stored. */
+export function practiceSet(entries: Entry[], club: string) {
+  const swings = entries.filter(e => e.club === club).sort((a, b) => b.id - a.id);
+  if (swings.length < 4) return null;
+  const recent = swings.slice(0, 3);
+  const prior = swings.slice(3);
+  const favorite = prior.find(e => e.favorite);
+  if (!favorite && prior.length < 3) return null;
+  const goal = favorite ? tempo(favorite) : median(prior.slice(0, 5).map(tempo));
+  const readings = recent.map(tempo);
+  const center = median(readings);
+  const hits = readings.filter(value => Math.abs(value - goal) <= 0.3 + 1e-9).length;
+  const cue = hits === 3 ? 'Keep that rhythm. Pick a landing spot and repeat.'
+    : center < goal - 0.3 ? 'Try a longer count going back.'
+    : center > goal + 0.3 ? 'Try a shorter count going back.'
+    : 'Repeat the same count from start to impact.';
+  return { goal, hits, cue, center, reference: favorite ? 'earlier favorite' : 'earlier median' };
+}

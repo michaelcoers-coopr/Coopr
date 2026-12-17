@@ -1,3 +1,4 @@
+import { NoteEditor } from './note-editor';
 import {VoiceOptions} from '../speech/options';
 import {useAutoNext} from './auto-next';
 import { ShotPlanner } from './shot-planner';
@@ -95,7 +96,9 @@ export function HoleShell(props: HoleShellProps) {
   const editStrokes = edit ? edit.strokes : props.strokes;
   const canUndoCorrection = correctedHole != null && props.revision?.hole === correctedHole && !!props.onRevert;
   const [strategyOpen, setStrategyOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  useEffect(() => { if (!notesOpen || !props.plannerCourse) setWriting(false); }, [notesOpen, props.plannerCourse]);
   const [holeOpacity, setHoleOpacity] = useState(1);
   const autoNext = useAutoNext(props.plannerCourse, props.hole, props.strokes != null,
     !!(props.pauseAdvance || props.saveFailed || planning || picker || scoring || strategyOpen || notesOpen), props.onNext);
@@ -315,11 +318,20 @@ export function HoleShell(props: HoleShellProps) {
           </View>
         </HoleDialog>
       ) : null}
-      {notesOpen ? (
+      {notesOpen && writing && props.plannerCourse ? (
+        <HoleDialog onClose={() => { /* Use Done or Discard to avoid losing a draft on Back. */ }}>
+          <NoteEditor key={scope} slot={props.plannerCourse === 'auburn' ? 'auburnOpen' : 'highCedarsOpen'}
+            hole={props.hole} cancel={() => setWriting(false)} />
+        </HoleDialog>
+      ) : notesOpen ? (
         <HoleDialog onClose={() => setNotesOpen(false)}>
           <View style={styles.scrim} />
           <View style={styles.sheet}>
             <ScrollView contentContainerStyle={styles.sheetBody}>
+              {props.plannerCourse && <Pressable accessibilityRole="button" accessibilityLabel="Private note"
+                onPress={() => setWriting(true)} style={styles.close}>
+                <Text style={styles.dockText}>My note · Hole {props.hole}</Text>
+              </Pressable>}
               {props.onPolicy ? <Pressable accessibilityRole="button" accessibilityLabel="Round advice rules" onPress={() => { setNotesOpen(false); props.onPolicy?.(); }} style={styles.close}>
                 <Text style={styles.dockText}>Round advice rules</Text>
               </Pressable> : null}

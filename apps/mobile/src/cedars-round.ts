@@ -14,7 +14,7 @@ export function saveHighCedarsOpen(round: HighCedarsOpenRound): void {
     const differentRound = previous?.id && round.id && previous.id !== round.id;
     const advicePolicy = stricterAdvicePolicy(differentRound ? undefined : previous?.advicePolicy, round.advicePolicy);
     return { ...snap, highCedarsOpen: {
-      ...round, ...(advicePolicy ? { advicePolicy } : {}),
+      ...round, ...(!differentRound && previous?.privateNotes ? { privateNotes: previous.privateNotes } : {}), ...(advicePolicy ? { advicePolicy } : {}),
       revision: round.revision ?? nextRoundRevision(previous?.revision),
     } };
   });
