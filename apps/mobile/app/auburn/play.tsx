@@ -34,7 +34,8 @@ import { persistedView, viewChoice, type ImageryView } from '../../src/imagery/v
 import { FittedCover, auburnRender } from '../../src/auburn-renders';
 import { readAuburnOpen, saveAuburnOpen } from '../../src/auburn-round';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
-import { roundRecap, toParLabel } from '../../src/hole/recap';
+import { FinishCard } from '../../src/hole/finish-card';
+import { roundRecap } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
 import { shouldArchiveRound } from '../../src/round-bridge';
 import { useTalkCaddie } from '../../src/talk-overlay';
@@ -47,7 +48,7 @@ export default function AuburnPlay() {
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const saved = useRef(readAuburnOpen()).current;
-  const roundId = useRef(`auburn-${Date.now()}`);
+  const roundId = useRef(saved?.id ?? `auburn-${Date.now()}`);
   const finished = useRef(false);
   const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
@@ -83,7 +84,7 @@ export default function AuburnPlay() {
 
   useEffect(() => {
     if (!ready || done) return;
-    saveAuburnOpen({ hole: holeNumber, tee, strokes });
+    saveAuburnOpen({ id: roundId.current, hole: holeNumber, tee, strokes });
   }, [ready, done, holeNumber, tee, strokes]);
 
   const talkHole = auburnCourse.holes[holeNumber - 1];
@@ -146,7 +147,7 @@ export default function AuburnPlay() {
   };
 
   const goHome = () => {
-    saveAuburnOpen({ hole: holeNumber, tee, strokes });
+    saveAuburnOpen({ id: roundId.current, hole: holeNumber, tee, strokes });
     if (deviceSaveFailed()) {
       setConfirmExit(false);
       return;
@@ -185,9 +186,7 @@ export default function AuburnPlay() {
         <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
             <ScrollView style={styles.recapScroll}>
-            <Text style={[styles.summaryTitle, { fontFamily: display }]}>AUBURN</Text>
-            <Text style={[styles.gross, { fontFamily: display }]}>{recap.gross == null ? '—' : String(recap.gross)}</Text>
-            <Text style={styles.note}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} ${recap.scored === 1 ? 'hole' : 'holes'}`}</Text>
+            <FinishCard course="AUBURN" card={recap} />
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}

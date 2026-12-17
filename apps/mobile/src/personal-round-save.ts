@@ -11,7 +11,9 @@ export function useRoundSaveFailed(): boolean {
 /** Archive and clear only this course in one confirmed write. A failed write keeps Resume intact. */
 export function finishPersonalRound(course: 'auburn' | 'high-cedars', round: StoredRound | null): boolean {
   return tryUpdateDevice((snapshot) => {
-    const next = round ? appendCompletedRound(snapshot, round) : snapshot;
+    const open = course === 'auburn' ? snapshot.auburnOpen : snapshot.highCedarsOpen;
+    const notes = open?.id === round?.id ? open?.privateNotes : undefined;
+    const next = round ? appendCompletedRound(snapshot, notes ? { ...round, privateNotes: notes } : round) : snapshot;
     return course === 'auburn' ? { ...next, auburnOpen: null } : { ...next, highCedarsOpen: null };
   });
 }
