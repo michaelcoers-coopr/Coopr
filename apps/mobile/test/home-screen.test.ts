@@ -7,7 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const home = readFileSync(join(here, '../app/index.tsx'), 'utf8');
 
 describe('home tee sheet', () => {
-  it('leads with the course on a light page, and does not invent weather or a name', () => {
+  it('leads with the course on a navy page, and does not invent weather or a name', () => {
     expect(home).toContain('RESUME ROUND');
     expect(home).toContain('START A ROUND');
     expect(home).toContain('Auburn');
@@ -25,7 +25,8 @@ describe('home tee sheet', () => {
     expect(home).toContain("router.push('/bag')");
     expect(home).not.toContain('NEXT HOLE');
     expect(home).toContain("router.replace('/rounds')");
-    expect(home).toContain('backgroundColor: colors.bg');
+    expect(home).toContain("backgroundColor: '#091B31'")
+    expect(home).toContain('stacked ? styles.stack : styles.recentHeading');
     expect(home).not.toContain("backgroundColor: '#02060E'");
     expect(home).not.toContain('Glass');
     expect(home).toContain('displayName.trim()');

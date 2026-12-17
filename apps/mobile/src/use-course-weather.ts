@@ -19,6 +19,15 @@ export function useCourseWeather({ latitude, longitude }: { latitude: number; lo
     const timer=setInterval(()=>retry(n=>n+1), 5*60*1000);
     return ()=>clearInterval(timer)
   },[])
+  useEffect(() => {
+    if (!result?.available || result.observedAt == null) return;
+    const remaining = result.observedAt + 90 * 60000 - Date.now();
+    const expiry = setTimeout(() => {
+      setResult({ available: false, reason: 'Reading expired.' });
+      retry(n => n + 1);
+    }, Math.max(1000, remaining));
+    return () => clearTimeout(expiry);
+  }, [result]);
   if (!result) return { sky: loading, weatherLabel: 'Checking…' };
   if (result.available) return {
     sky: result,
