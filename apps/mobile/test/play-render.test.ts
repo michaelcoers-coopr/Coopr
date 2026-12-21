@@ -55,6 +55,7 @@ function notifyStore() {
 }
 
 vi.mock('react-native', () => ({
+  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) },
   Modal: 'Modal',
   View: 'View',
   ScrollView: 'ScrollView',
@@ -68,6 +69,7 @@ vi.mock('react-native', () => ({
 }));
 
 vi.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   useLocalSearchParams: () => ({ courseId: 'sample-links' }),
   Redirect: () => null,
   Stack: { Screen: () => null },

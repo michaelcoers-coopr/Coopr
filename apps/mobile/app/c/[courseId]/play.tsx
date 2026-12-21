@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { caddieSummary, presentCaddie } from '@coopr/course';
 import { colors, font, signal } from '@coopr/tokens';
 import { archiveRound } from '../../../src/analysis/archive';
-import { readCourseWeather } from '../../../src/auburn-weather';
+import { useCourseWeather } from '../../../src/use-course-weather';
 import { COURSE_CARDS } from '../../../src/courses/generated/scorecards';
 import { clearCourseOpen, readCourseOpen, saveCourseOpen } from '../../../src/course-round';
 import { useDisplayFace } from '../../../src/design/display-font';
@@ -44,16 +44,7 @@ export default function CoursePlay() {
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [done, setDone] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [weather, setWeather] = useState('Unavailable');
   const archived = useRef(false);
-  useEffect(() => {
-    if (!card || card.lat == null || card.lng == null) return;
-    let live = true;
-    readCourseWeather(card.lat, card.lng).then((sky) => {
-      if (live) setWeather(sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable');
-    }).catch(() => { if (live) setWeather('Unavailable'); });
-    return () => { live = false; };
-  }, [card]);
   useEffect(() => {
     if (!done || !card || archived.current || !shouldArchiveRound(strokes)) return;
     archived.current = true;
@@ -67,7 +58,11 @@ export default function CoursePlay() {
       })),
     });
   }, [done, card, strokes]);
-  const rules = useRoundPolicy(id, !done && !dedicated && card != null && courseIsPlayable(card));
+  const playable = !done && !dedicated && card != null && courseIsPlayable(card);
+  const rules = useRoundPolicy(id, playable);
+  const { sky } = useCourseWeather(playable && rules.policy.confirmed && rules.mode === 'practice' &&
+    !card.synthetic && card.lat != null && card.lng != null ? { latitude: card.lat, longitude: card.lng } : null);
+  const weather = sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable';
   const roundId = useRef(`${id}-${Date.now()}`);
   const activeHole = card?.holes[holeNumber - 1] ?? card?.holes[0];
   const checked = useHoleDecision({ courseId: id, roundId: roundId.current, hole: holeNumber,

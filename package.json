@@ -27,7 +27,8 @@
     "courses:revoke": "vite-node scripts/courses/revoke.ts",
     "typecheck": "tsc -b && npm run typecheck -w @coopr/mobile",
     "bundle": "npm run bundle -w @coopr/mobile",
-    "preview:publish": "npm run preview:publish -w @coopr/mobile"
+    "preview:publish": "npm run preview:publish -w @coopr/mobile",
+    "event-store:migrate": "vite-node apps/mobile/scripts/event-store-migrate.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

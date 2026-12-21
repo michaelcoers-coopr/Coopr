@@ -60,7 +60,6 @@ export default function AuburnPlay() {
   const [ready, setReady] = useState(saved != null);
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
-  const { sky, weatherLabel, onWeather } = useCourseWeather(auburnCourse);
   const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
@@ -89,6 +88,7 @@ export default function AuburnPlay() {
 
   const talkHole = auburnCourse.holes[holeNumber - 1];
   const rules = useRoundPolicy('auburn', !done);
+  const { sky, weatherLabel, onWeather } = useCourseWeather(rules.policy.confirmed && rules.mode === 'practice' && !done ? auburnCourse : null);
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
     cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: rules.policy });
   const talk = useTalkCaddie({

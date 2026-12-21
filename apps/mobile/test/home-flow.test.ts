@@ -15,6 +15,7 @@ vi.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => useEffect(() => nav.focused ? effect() : undefined, [effect, nav.focused]),
 }));
 vi.mock('react-native', () => ({
+  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) },
   Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput', View: 'View',
   StyleSheet: { create: (s: unknown) => s }, useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
 }));
@@ -64,7 +65,7 @@ it('defers weather during onboarding and binds the resumed course, score, tee an
   expect(readCourseWeather).not.toHaveBeenCalled();
   nav.onboarded = true;
   await act(async () => tree.update(createElement(HomeScreen)));
-  expect(readCourseWeather).toHaveBeenCalledWith(highCedarsCourse.latitude, highCedarsCourse.longitude);
+  expect(readCourseWeather).toHaveBeenCalledWith(highCedarsCourse.latitude, highCedarsCourse.longitude, expect.any(Function), expect.any(AbortSignal));
   expect(tree.root.findAllByType('Cover' as never)).toHaveLength(0);
   button('Resume High Cedars, hole 1, red tees').props.onPress();
   expect(nav.push).toHaveBeenCalledWith('/cedars/play');
@@ -90,7 +91,7 @@ it('drops old weather and replies on restriction, blur and return', async () => 
   vi.mocked(requestTalk).mockReturnValueOnce(talk.promise);
   updateDevice(s => ({ ...s, auburnOpen: auburn }));
   await render();
-  expect(readCourseWeather).toHaveBeenCalledWith(auburnCourse.latitude, auburnCourse.longitude);
+  expect(readCourseWeather).toHaveBeenCalledWith(auburnCourse.latitude, auburnCourse.longitude, expect.any(Function), expect.any(AbortSignal));
   expect(tree.root.findByType('Cover' as never).props.source).toBe(7);
   await ask();
   await act(async () => updateDevice(s => ({ ...s, auburnOpen: { ...auburn, advicePolicy: RESTRICTED_POLICY } })));

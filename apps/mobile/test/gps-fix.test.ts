@@ -93,3 +93,11 @@ describe('live GPS eligibility and lifetime', () => {
     expect(location.remove).toHaveBeenCalledOnce();
   });
 });
+
+it('does not ask for permission when the screen closes before the location module resolves', async () => {
+  const remove = subscribeGps(vi.fn());
+  remove();
+  await vi.dynamicImportSettled();
+  expect(location.permission).not.toHaveBeenCalled();
+  expect(location.watch).not.toHaveBeenCalled();
+});

@@ -50,7 +50,7 @@ Optional:
 
 - `COOPR_VISION_BASE_URL` — OpenAI-compatible origin. Default `https://api.openai.com/v1`.
 - `COOPR_VISION_MODEL` — default `gpt-4o-mini`. Change it if that model is wrong for the account.
-- `EXTRACT_TOKEN` — when set, the phone must send `Authorization: Bearer <token>`.
+- The photo route requires a server-managed EXTRACT_TOKEN. Do not ship it to clients.
 
 The request JSON is `{ "imageBase64", "mediaType" }`. The model is told to leave unreadable fields null and not to guess carry from total. The server parses that JSON and drops anything outside a believable range. If the answer would contain the image bytes, the server returns an error instead.
 
@@ -60,7 +60,7 @@ Send these on a secure channel. Not in chat, not in git, not in an issue.
 
 1. `COOPR_VISION_API_KEY` for the vision account he wants to pay for.
 2. The base URL and model name, if they are not the defaults above.
-3. `EXTRACT_TOKEN`, if he wants the endpoint closed. He then types that same token on the phone.
+3. Configure the server credential only at a trusted boundary. Direct phone access remains blocked.
 4. The public origin of the server, which becomes `EXPO_PUBLIC_EXTRACT_URL` at publish time. That origin is not the key.
 
 Deploy is any host that can run Node 22 and reach the vision API. This repo does not pick a host and does not start the process in production.

@@ -12,7 +12,7 @@ describe('home tee sheet', () => {
     expect(home).toContain('START A ROUND');
     expect(home).toContain('Auburn');
     expect(home).toContain('Play High Cedars');
-    expect(home).toContain('readCourseWeather');
+    expect(home).toContain('useCourseWeather({ latitude, longitude })');
     expect(home).not.toContain('Coming soon');
     expect(home).not.toContain('readWeather(');
     expect(home).toContain('https://weatherkit.apple.com/legal-attribution.html');
