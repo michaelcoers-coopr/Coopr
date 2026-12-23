@@ -1,3 +1,5 @@
+import {useSnapshot} from '../golf';
+import {bookFor,highlights,nextLine} from './banter';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDisplayFace } from '../design/display-font';
@@ -8,7 +10,11 @@ import { downloadPng } from '../games/recap-bitmap';
 import { shareFailure } from '../games/recap-preview';
 import { type Recap, roundMoment, toParLabel } from './recap';
 
-export function FinishCard({ card, course }: { card: Recap; course: string }) {
+export function FinishCard({ card, course, roundId, courseId }: { card: Recap; course: string; roundId?:string;courseId?:string }) {
+  const {settings}=useSnapshot();
+  const book=bookFor(settings,courseId??course,roundId??course);
+  const {best,worst}=highlights(card,book);
+  const line=nextLine(book,settings.tone??'Needle','finish','finish');
   const display = useDisplayFace();
   const target = useRef<ComponentRef<typeof View>>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +53,9 @@ export function FinishCard({ card, course }: { card: Recap; course: string }) {
       {card.toPar != null && <Text style={s.delta}>{card.toPar === 0 ? 'Even par' : toParLabel(card.toPar) + ' to par'}</Text>}
       <Text style={s.copy}>{card.scored} of {card.rows.length} holes scored</Text>
       <View style={s.rule} />
-      <Text style={s.delta}>{roundMoment(card)}</Text>
+      <Text style={s.delta}>{best}</Text>
+      <Text style={s.copy}>{worst}</Text>
+      {!!line&&<Text style={[s.copy,{color:'#C5F45D'}]}>{line}</Text>}
     </View>
     {card.scored > 0 && <>
       <Pressable accessibilityRole="button" style={s.button} disabled={busy}
@@ -65,10 +73,10 @@ export function FinishCard({ card, course }: { card: Recap; course: string }) {
 const s = StyleSheet.create({
   wrap: { gap: 12, marginBottom: 8 },
   card: { padding: 18, backgroundColor: '#102947', gap: 6 },
-  label: { color: '#BCCFE5', fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
+  label: { color: '#BCCFE5', fontSize: 17, fontWeight: '800', letterSpacing: 1.2 },
   gross: { color: 'white', fontSize: 74 },
   delta: { color: '#BCED48', fontSize: 19, fontWeight: '800' },
-  copy: { color: 'white', fontSize: 16 },
+  copy: { color: 'white', fontSize: 17 },
   rule: { height: 2, width: 42, marginVertical: 8, backgroundColor: '#BCED48' },
   button: { minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: '#496782' },
 });
