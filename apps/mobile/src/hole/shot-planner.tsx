@@ -470,7 +470,7 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                 <Text style={s.small}>{name}</Text>
                 <Text style={[s.text, { fontSize: 34, color: i ? 'white' : lime }]}>
                   {(i ? left : from) ?? '—'}
-                  <Text style={{ fontSize: 15 }}> yd</Text>
+                  <Text style={{ fontSize: 17 }}> yd</Text>
                 </Text>
               </View>
             ))}
@@ -509,7 +509,7 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                 : caption + ' · Tap or drag to aim'}
           </Text>
           <Text style={[s.note, { textAlign: 'center', marginHorizontal: 8, marginTop: 2 }]}>
-            Card tee estimate · Unadjusted · Partial hazards
+            Tee estimate · Some hazards missing
           </Text>
         </ScrollView>
       </View>
@@ -527,9 +527,9 @@ const s = StyleSheet.create({
     minHeight: 46,
     gap: 7,
   },
-  text: { fontSize: 15, fontWeight: '800', color: '#FFF' },
-  small: { fontSize: 11, fontWeight: '800', color: '#BCD2DA', letterSpacing: 1 },
-  note: { fontSize: 13, color: '#BCD2DA', lineHeight: 18 },
+  text: { fontSize: 17, fontWeight: '800', color: '#FFF' },
+  small: { fontSize: 17, fontWeight: '800', color: '#BCD2DA', letterSpacing: 0 },
+  note: { fontSize: 17, color: '#BCD2DA', lineHeight: 21 },
   btn: {
     backgroundColor: '#233F5A',
     borderRadius: 13,

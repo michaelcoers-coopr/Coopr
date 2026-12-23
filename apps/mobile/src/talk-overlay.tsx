@@ -356,7 +356,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
         <Text style={styles.kicker}>Caddie</Text>
         {reply ? <YardageLine text={reply} /> : <Text style={styles.reply}> </Text>}
         </ScrollView>
-        {adviceMode(policy) === 'practice' && decision.status !== 'restricted' && decision.scope.courseId !== 'unknown' && (
+        {decision.status !== 'restricted' && decision.scope.courseId !== 'unknown' && (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[decision.clubLabel ? 'Why that club?' : 'Club pick', ...(input.courseWeather ? ['Wind check'] : []), 'My score'].map(label => (
               <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}

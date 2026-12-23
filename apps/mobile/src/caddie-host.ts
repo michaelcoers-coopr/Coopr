@@ -7,7 +7,6 @@ import {
   runTalkTool,
   talkSentences,
   parseAdvicePolicy,
-  adviceMode,
   PRACTICE_POLICY,
   type TalkContext,
   type TalkReply,
@@ -70,7 +69,7 @@ function contextFrom(body: Record<string, unknown>): TalkContext {
   const record = typeof posted === 'object' && posted != null ? (posted as Record<string, unknown>) : {};
   const profiles = Array.isArray(record.profiles) ? record.profiles : [];
   return buildTalkContext({
-    // Invalid posted policy is restrictive. The server never trusts a posted club decision.
+    // Older clients may send a saved policy. Never trust a posted club decision.
     policy: record.policy === undefined ? undefined : parseAdvicePolicy(record.policy) ?? PRACTICE_POLICY,
     hole: typeof record.hole === 'number' ? record.hole : 0,
     par: typeof record.par === 'number' ? record.par : null,

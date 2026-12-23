@@ -7,7 +7,6 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { colors } from '@coopr/tokens';
 import { DisplayFontProvider } from '../src/design/display-font';
-import { FloatingAsk } from '../src/design/floating-ask';
 import { BagScanProvider } from '../src/bag-scan/session';
 import { LocalStoreProvider } from '../src/local-store';
 import { rememberScreen } from '../src/screen-name';

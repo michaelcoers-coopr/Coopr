@@ -26,7 +26,7 @@ export function NavigationRow({ label, onPress }: { label: string; onPress: () =
   );
 }
 
-/** Play, Rounds, More. Every other screen stays one step further in. */
+/** Play, Bag, Rounds and Me. Every other screen stays one step further in. */
 export function AppTabs({ current, onReselect }: {
   current: 'bag' | 'play' | 'rounds' | 'more';
   onReselect?: () => void;
@@ -40,7 +40,7 @@ export function AppTabs({ current, onReselect }: {
           <Pressable
             key={tab.id}
             accessibilityRole="button"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={tab.id==='play'?'Play tab':tab.label}
             accessibilityState={{ selected: on }}
             aria-current={on ? 'page' : undefined}
             onPress={() => {

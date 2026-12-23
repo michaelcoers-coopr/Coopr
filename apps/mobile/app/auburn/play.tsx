@@ -231,8 +231,8 @@ export default function AuburnPlay() {
         yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
-        weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}
-        weatherLabel={sky.available ? weatherLabel+' · '+windLabel(sky) : ''}
+
+        weatherLabel={sky.available ? weatherLabel+'F · '+windLabel(sky) : ''}
         onWeather={onWeather}
         strategy={checked.editor}
         caddieLine={checked.decision.action}
@@ -298,11 +298,11 @@ const styles = StyleSheet.create({
   playName: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
   playYards: { color: colors.white, fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
   lineOn: { borderWidth: 2, borderColor: '#8AC926' },
-  tip: { color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '700' },
+  tip: { color: colors.navy, fontFamily: font.family, fontSize: 17, fontWeight: '700' },
   section: { color: colors.muted, fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },
-  note: { color: colors.white, fontFamily: font.family, fontSize: 15, lineHeight: 20, marginTop: 4 },
+  note: { color: colors.white, fontFamily: font.family, fontSize: 17, lineHeight: 20, marginTop: 4 },
   noteSection: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },
-  body: { color: colors.navy, fontFamily: font.family, fontSize: 15, lineHeight: 20, marginTop: 4 },
+  body: { color: colors.navy, fontFamily: font.family, fontSize: 17, lineHeight: 20, marginTop: 4 },
   primary: { minHeight: 56, borderRadius: 16, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { color: colors.white, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
   finish: { minHeight: 56, borderRadius: 16, backgroundColor: '#8AC926', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
@@ -317,5 +317,5 @@ const styles = StyleSheet.create({
   summary: { flexShrink: 1, backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
   summaryTitle: { color: colors.white, fontSize: 56, lineHeight: 56 },
   gross: { color: colors.white, fontSize: 64, lineHeight: 66 },
-  sub: { color: colors.white, fontFamily: font.family, fontSize: 16, marginBottom: 8 },
+  sub: { color: colors.white, fontFamily: font.family, fontSize: 17, marginBottom: 8 },
 });

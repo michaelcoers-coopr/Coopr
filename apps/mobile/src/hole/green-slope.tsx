@@ -13,7 +13,7 @@ export function GreenSlope({ course, hole, screen, green }: Props) {
     () => (survey ? slopeSamples(survey, course, hole, green) : []),
     [survey, course, hole, green],
   );
-  if (adviceMode(policy) !== 'practice' || !survey || !samples.length) return null;
+  if (!survey || !samples.length) return null;
   const scale = Math.abs(screen({ x: 1, y: 0 }).x - screen({ x: 0, y: 0 }).x);
   if (!Number.isFinite(scale) || scale < 4) return null;
   // Decimate the grid at lower zoom levels, preserving the measured vectors.

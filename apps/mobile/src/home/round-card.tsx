@@ -42,7 +42,7 @@ export function RoundCard({ round, dark }: { round: StoredRound; dark?: boolean 
 function Scorecard({ round, close }: { round: StoredRound; close: () => void }) {
   const insets = useSafeAreaInsets();
   const nines = scorecardNines(round);
-  const showNotes = useActiveAdvicePolicy().mode === 'practice';
+  const showNotes = true;
   const [selected, setSelected] = useState(0);
   const nine = nines[selected];
   const total = scorecardSummary(round.holes.slice(0, 18));

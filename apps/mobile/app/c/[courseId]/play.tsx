@@ -59,7 +59,7 @@ export default function CoursePlay() {
     });
   }, [done, card, strokes]);
   const playable = !done && !dedicated && card != null && courseIsPlayable(card);
-  const { sky } = useCourseWeather(playable && 
+  const { sky } = useCourseWeather(playable &&
     !card.synthetic && card.lat != null && card.lng != null ? { latitude: card.lat, longitude: card.lng } : null);
   const weather = sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable';
   const roundId = useRef(`${id}-${Date.now()}`);
