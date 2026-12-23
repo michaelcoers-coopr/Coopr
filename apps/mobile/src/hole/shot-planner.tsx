@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polygon, Polyline, Path, Text as Label } from 'react-native-svg';
+import { landingWindow, outlineCoverage } from './landing-window';
 import { GreenSlope } from './green-slope';
 import { CarryMenu, TargetAdvice, useCarryPlan } from './target-advice';
 import {
@@ -145,6 +146,9 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
   const plan = useCarryPlan(m, target, !!warning, visible);
   const profile = plan.pick?.band ?? null;
   const band = target && !warning ? carryBand(m.start, target, profile) : null;
+  const [inspect, setInspect] = useState(false);
+  const landing = band && target && profile ? landingWindow(m, target, profile.low, profile.high) : null;
+  const coverage = useMemo(() => outlineCoverage(m, target ?? m.center), [m, target]);
   const caption =
     target === m.layup && target
       ? 'Conservative'
@@ -296,6 +300,13 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
               )}
               {band && first && last && (
                 <>
+                  {inspect && [first, last].map((point, i) => (
+                    <Circle key={i} cx={point.x} cy={point.y} r={7} fill={navy} stroke={blue} strokeWidth={2} />
+                  ))}
+                </>
+              )}
+              {band && first && last && (
+                <>
                   <Line
                     x1={first.x}
                     y1={first.y}
@@ -390,6 +401,14 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
                 From the modeled tee. Aim uses your shot line. Route uses the course path. Nearby features may
                 belong to another hole. Verify all carries on the course.
               </Text>
+              <Text style={s.note}>
+                {coverage.outlines} mapped outlines · {coverage.estimates} estimated markers.
+                {' '}{coverage.outlines === 0 ? 'No hazard boundaries on file for this hole.' : 'Boundary coverage is partial.'}
+              </Text>
+              {coverage.crossings.map((hit, i) =>
+                <Text style={[s.text, { color: sand }]} key={i}>
+                  Aim crosses mapped {hit.kind} · {hit.near}–{hit.far} yd
+                </Text>)}
               {!checks.length && <Text style={s.text}>No mapped hazards here. Coverage is incomplete.</Text>}
               {checks.map(({ obstacle: o, index: i, near, far, onAim, caution }) => (
                 <Pressable
@@ -456,6 +475,16 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
               </View>
             ))}
           </View>
+          {landing && plan.allowed && (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: inspect }}
+              onPress={() => setInspect(!inspect)} style={{ padding: 10, minHeight: 48, alignItems: 'center' }}>
+              <Text style={[s.note, { color: blue }]}>{inspect ? 'Hide landing range' : 'Explore landing range'}</Text>
+              {inspect && <Text style={[s.note, { textAlign: 'center' }]}>
+                Short carry leaves {landing.nearLeave} yd to center. Long carry leaves {landing.farLeave} yd.
+                {' '}Based on your middle 60% of carries along this line. Side miss and roll are unknown.
+              </Text>}
+            </Pressable>
+          )}
           {target && from != null && (
             <TargetAdvice yards={from} hazardous={!!warning} plan={plan} onCompare={() => setCompare(true)} />
           )}

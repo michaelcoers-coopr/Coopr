@@ -33,7 +33,8 @@ import { planCedarsSync, shareHighCedarsRound, shouldArchiveRound } from '../../
 import { AERIAL_MARKER_SKIPPED, aerialHoleCreditLine } from '../../src/aerial/project';
 import { useTalkCaddie } from '../../src/talk-overlay';
 import { markScore, revertScore, type ScoreMark } from '../../src/hole/model';
-import { roundRecap, toParLabel } from '../../src/hole/recap';
+import { FinishCard } from '../../src/hole/finish-card';
+import { roundRecap } from '../../src/hole/recap';
 import { HoleShell } from '../../src/hole/shell';
 
 const EMPTY: Array<number | null> = Array.from({ length: 18 }, () => null);
@@ -58,7 +59,6 @@ export default function CedarsPlay() {
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [revision, setRevision] = useState<ScoreMark | null>(null);
-  const { sky, weatherLabel, onWeather } = useCourseWeather(highCedarsCourse);
   const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
@@ -116,6 +116,7 @@ export default function CedarsPlay() {
 
   const talkHole = highCedarsCourse.holes[holeNumber - 1];
   const rules = useRoundPolicy('high-cedars', !done && !savingFinish);
+  const { sky, weatherLabel, onWeather } = useCourseWeather(rules.policy.confirmed && rules.mode === 'practice' && !done && !savingFinish ? highCedarsCourse : null);
   const checked = useHoleDecision({ courseId: 'high-cedars', roundId: roundId.current, hole: holeNumber, tee,
     cardYards: talkHole?.yards[tee] ?? null, policy: rules.policy });
   const talk = useTalkCaddie({
@@ -217,9 +218,7 @@ export default function CedarsPlay() {
         <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
             <ScrollView style={styles.recapScroll}>
-            <Text style={styles.note}>HIGH CEDARS</Text>
-            <Text style={styles.gross}>{recap.gross == null ? '—' : String(recap.gross)}</Text>
-            <Text style={styles.note}>{recap.toPar == null ? 'No scores' : `${toParLabel(recap.toPar)} · ${recap.scored} ${recap.scored === 1 ? 'hole' : 'holes'}`}</Text>
+            <FinishCard course="HIGH CEDARS" card={recap} />
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}

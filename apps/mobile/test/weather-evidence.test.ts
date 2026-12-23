@@ -25,3 +25,18 @@ it('projects weather on the actual player-to-target line and binds the returned 
     evidence: { raw: { source: 'manual' }, wind: { source: 'weather', observedAt: read.current!.observedAt }, temperature: { source: 'weather', observedAt: read.current!.observedAt }, elevation: { source: 'manual', targetId: 't' } } });
   expect(result).toMatchObject({ playsLikeYards: null });
 });
+
+it('stops after cancellation even when a late weather response ignores the abort signal', async () => {
+  const controller = new AbortController();
+  const fetchMock = vi.fn(async (_url: string, options: RequestInit) => {
+    expect(options.signal).toBe(controller.signal);
+    controller.abort();
+    return Response.json({ current: { time: 1800000000, temperature_2m: 75, wind_speed_10m: 5, wind_direction_10m: 0 } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const point = { lat: 0, lon: 0 };
+  const input = { at: point, player: point, greenCenter: { lat: 0, lon: .001 }, holeLine: [], signal: controller.signal };
+  expect(await readWeather(input)).toMatchObject({ current: null, headwindMph: null, elevationFeet: null });
+  await readWeather(input);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

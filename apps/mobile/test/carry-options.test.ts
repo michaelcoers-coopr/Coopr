@@ -132,3 +132,36 @@ it('keeps measured alternatives on the route for all 126 tee and hole combinatio
       }
   expect(cases).toEqual(126);
 });
+
+it('pairs measured stock carries by environment and keeps early matches tentative', async () => {
+  const { pairCarries } = await import('../src/hole/carry-options');
+  const first = measured([230]);
+  const firstOption = compareCarries(bag(first), tee)[0]!;
+  const second = measured([firstOption.leave], { clubId: '8i', clubLabel: '8 iron' });
+  const both = { ...bag(first, second), candidateClubIds: ['7i', '8i'] };
+  expect(pairCarries(both, [firstOption])).toMatchObject({ tentative: true, gap: 0, second: { label: '8 iron' } });
+  expect(pairCarries({ ...both, policy: RESTRICTED_POLICY }, [firstOption])).toBeNull();
+  expect(pairCarries({ ...both, profiles: [first, { ...second, environment: 'course' }] }, [firstOption])).toBeNull();
+  expect(pairCarries(bag(first, second), [firstOption])).toBeNull();
+});
+
+it('speaks a qualified pick only when a checked decision supports it', async () => {
+  const { clubCall } = await import('../src/club-call');
+  const call = { clubLabel: '7i', rawYards: 156, adjustedYards: null, sampleCount: 1, status: 'preliminary' as const };
+  expect(clubCall(call)).toContain('tentative');
+  expect(clubCall(call)).toContain('before adjustments');
+  expect(clubCall({ ...call, status: 'restricted' })).toBeNull();
+  expect(clubCall({ ...call, sampleCount: 0 })).toBeNull();
+  expect(clubCall({ ...call, adjustedYards: 161 })).toContain('161');
+});
+
+it('credits only linked simulator carries when founder tools are enabled', async () => {
+  const { measuredSource } = await import('../src/club-call');
+  const profile = measured([145, 147]);
+  const row = { id: 'measurement-0', clubId: '7i', clubLabel: '7 iron', environment: 'simulator' as const,
+    origin: 'csv' as const, sourceApp: 'TrackMan transcription', carry: 145, total: null, swingMode: 'stock',
+    lateralMiss: 'none' as const, capturedOn: null };
+  expect(measuredSource(profile, [row, row])).toBe(process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? '1 of 2 from TrackMan' : null);
+  expect(measuredSource(profile, [{ ...row, id: 'unrelated' }])).toBeNull();
+  expect(measuredSource(profile, [{ ...row, carry: null, total: 145 }])).toBeNull();
+});

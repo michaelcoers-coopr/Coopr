@@ -3,7 +3,7 @@ import { getRandomValues } from 'expo-crypto';
 import { gcm } from '@noble/ciphers/aes.js';
 import { bytesToHex, hexToBytes, utf8ToBytes, bytesToUtf8 } from '@noble/ciphers/utils.js';
 
-type Scope = 'device' | 'round' | 'swing' | 'speech';
+type Scope = 'device' | 'round' | 'swing' | 'speech' | 'event';
 type RecordIO = { get(): string | null; set(value: string): void };
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const prefix = 'coopr.v1.';

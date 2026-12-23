@@ -1,0 +1,61 @@
+name: COOPR PR verification
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan every incoming commit without logging values
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/scan.tgz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/scan.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/scan.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --log-opts="$BASE..$HEAD_SHA" .
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        founder: ['unset', '0', '1']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.14.0'
+      - name: Check runtime policy and run the complete suite
+        env:
+          SETTING: ${{ matrix.founder }}
+        run: |
+          unset EXPO_PUBLIC_FOUNDER_TOOLS
+          if [ "$SETTING" != unset ]; then export EXPO_PUBLIC_FOUNDER_TOOLS="$SETTING"; fi
+          python3 -m venv "$RUNNER_TEMP/py"
+          source "$RUNNER_TEMP/py/bin/activate"
+          python3 -m pip install Pillow==11.3.0 jsonschema==4.25.1
+          npm ci --no-audit --no-fund
+          node - <<'JS'
+          const configure = require('./apps/mobile/app.config.js');
+          for (const variant of ['dev', 'preview', 'production']) {
+            process.env.APP_VARIANT = variant;
+            const config = configure({ config: require('./apps/mobile/app.json').expo });
+            for (const platform of [config, config.ios, config.android]) {
+              if ((platform?.runtimeVersion ?? config.runtimeVersion)?.policy !== 'fingerprint') {
+                throw new Error('An isolated native runtime is required');
+              }
+            }
+          }
+          JS
+          npm run typecheck
+          npm test

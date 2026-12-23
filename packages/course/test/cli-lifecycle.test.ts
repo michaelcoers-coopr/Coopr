@@ -89,6 +89,10 @@ describe('public course CLI', () => {
       const shipped = readFileSync(join(work, 'apps/mobile/src/courses/generated/images.shipped.ts'), 'utf8');
       expect(images).toContain('high-cedars:1:cinematic');
       expect(shipped).not.toContain('sample-links');
+      expect(shipped).not.toContain('high-cedars:');
+      const publicIndex = readFileSync(join(work, 'apps/mobile/src/courses/generated/registry.shipped.ts'), 'utf8');
+      expect(publicIndex).toContain('high-cedars');
+      expect(publicIndex).not.toContain('NAIP');
       expect(readFileSync(join(work, 'apps/mobile/src/courses/generated/registry.shipped.ts'), 'utf8')).not.toContain('sample-links');
       // Reject newest then older pending candidate without an explicit SHA.
       const fileD = jpeg(work, 'd.jpg', '90, 100, 110');

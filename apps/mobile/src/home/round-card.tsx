@@ -1,3 +1,4 @@
+import { useActiveAdvicePolicy } from '../round-policy';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +12,7 @@ function relative(value: number | null) {
   return value === 0 ? ' · Even par' : ` · ${formatToPar(value)} to par`;
 }
 
-export function RoundCard({ round }: { round: StoredRound }) {
+export function RoundCard({ round, dark }: { round: StoredRound; dark?: boolean }) {
   const [open, setOpen] = useState(false);
   const row = roundRow(round);
   const total = scorecardSummary(round.holes.slice(0, 18));
@@ -23,15 +24,15 @@ export function RoundCard({ round }: { round: StoredRound }) {
         accessibilityRole="button"
         accessibilityLabel={`View scorecard, ${row.courseName}, ${row.playedOn}, ${detail}`}
         onPress={() => setOpen(true)}
-        style={s.row}
+        style={[s.row, dark && { borderColor: '#294663' }]}
       >
         <View style={s.copy}>
-          <Text style={s.bold}>{row.courseName}</Text>
-          <Text style={s.meta}>
+          <Text style={[s.bold, dark && s.white]}>{row.courseName}</Text>
+          <Text style={[s.meta, dark && { color: '#ADC1D7' }]}>
             {row.playedOn} · {detail}
           </Text>
         </View>
-        <Text style={s.arrow}>›</Text>
+        <Text style={[s.arrow, dark && s.white]}>›</Text>
       </Pressable>
       {open && <Scorecard round={round} close={() => setOpen(false)} />}
     </>
@@ -41,6 +42,7 @@ export function RoundCard({ round }: { round: StoredRound }) {
 function Scorecard({ round, close }: { round: StoredRound; close: () => void }) {
   const insets = useSafeAreaInsets();
   const nines = scorecardNines(round);
+  const showNotes = useActiveAdvicePolicy().mode === 'practice';
   const [selected, setSelected] = useState(0);
   const nine = nines[selected];
   const total = scorecardSummary(round.holes.slice(0, 18));
@@ -69,6 +71,12 @@ function Scorecard({ round, close }: { round: StoredRound; close: () => void }) 
               {total.count} of 18 scored{relative(total.versus)}
             </Text>
           </View>
+          {showNotes && Object.entries(round.privateNotes ?? {}).map(([hole, text]) => (
+            <View key={hole} style={{ padding: 12 }}>
+              <Text style={s.bold}>Private note · Hole {hole}</Text>
+              <Text selectable style={s.meta}>{text}</Text>
+            </View>
+          ))}
           {nine && (
             <>
               <View style={s.tabs}>

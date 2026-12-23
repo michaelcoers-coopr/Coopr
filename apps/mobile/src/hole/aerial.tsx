@@ -1,5 +1,5 @@
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { aerialScreenPoint, aerialView, verifiedAerialMarkers } from '../aerial/project';
+import { AERIAL_IMAGERY_CREDIT, aerialScreenPoint, aerialView, verifiedAerialMarkers } from '../aerial/project';
 import { aerialPlate } from '../aerial/registry';
 import { colors, font } from '@coopr/tokens';
 
@@ -37,7 +37,7 @@ export function HoleAerial({ hole, label }: { hole: number; label: string }) {
   return (
     <View style={styles.frame} accessibilityLabel={label}>
       <Image source={plate.placeholder} fadeDuration={0} style={box} />
-      <Image source={plate.image} fadeDuration={0} style={box} accessibilityLabel="Aerial of this hole. Imagery: USDA NAIP, 2023." />
+      <Image source={plate.image} fadeDuration={0} style={box} accessibilityLabel={`Aerial of this hole. ${AERIAL_IMAGERY_CREDIT}.`} />
       {tee ? <View pointerEvents="none" accessibilityLabel="Tee" style={[styles.marker, { left: tee.x - 8, top: tee.y - 8 }]} /> : null}
       {green ? <View pointerEvents="none" accessibilityLabel="Green" style={[styles.marker, styles.green, { left: green.x - 8, top: green.y - 8 }]} /> : null}
     </View>

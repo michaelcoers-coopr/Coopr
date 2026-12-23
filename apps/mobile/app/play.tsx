@@ -77,7 +77,7 @@ import { ClubStrip, ThruBar } from '../src/design/signature-ui';
 import { useReduceMotion } from '../src/design/reduce-motion';
 import { CountChip } from '../src/design/count-chip';
 import { lineLengthYards, PAST_STOCK_YARDS, playCamera, pointAtYards, teeWindowYards } from '../src/hole-fit';
-import { subscribeGps } from '../src/gps-fix';
+import { usePlayLocation } from '../src/use-play-location';
 import { readWeather, type WeatherRead } from '../src/weather';
 import { useLocalStore, type LandingResult } from '../src/local-store';
 import { useAskCoopr } from '../src/ask-coopr';
@@ -295,9 +295,8 @@ export default function PlayScreen() {
     saveHighCedarsOpen({ ...(sharedRound?.advicePolicy ? { advicePolicy: sharedRound.advicePolicy } : {}), putts: [...putts], penalties: [...penalties], hole: currentHole, tee: open?.tee ?? 'white', strokes: holes.map((value) => value ?? null), id: sharedRound?.id ?? open?.id ?? `high-cedars-${Date.now()}`, revision: sharedRound?.revision });
   }, [currentHole, holes, putts, penalties, sharedRound]);
   const rules = useRoundPolicy('high-cedars');
-  const [gpsObservedAt, setGpsObservedAt] = useState<number | null>(null);
-  const [player, setPlayer] = useState<LatLon | null>(null);
-  const [sky, setSky] = useState<WeatherRead | null>(null);
+  const { player, gpsObservedAt, weatherSession } = usePlayLocation(currentHole, rules.mode, rules.policy.confirmed);
+  const [weather, setWeather] = useState<{ session: AbortSignal; read: WeatherRead } | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideDraft, setOverrideDraft] = useState('');
   const [manualShotDraft, setManualShotDraft] = useState('');
@@ -444,7 +443,10 @@ export default function PlayScreen() {
   const shotRaw = hasFix ? shotYards : null;
   const targetKey = JSON.stringify([sharedRound?.id ?? readHighCedarsOpen()?.id ?? 'high-cedars', currentHole, selectedTee, manual != null ? 'manual' : player, greenRing]);
   const targetId = `${targetKey}:${manual != null ? 'manual' : 'green'}`;
-  const matchingSky = manual == null && sky?.targetKey === targetKey ? sky : null;
+  const matchingSky = manual == null && weather?.session === weatherSession && weather.read.targetKey === targetKey
+    ? weather.read : null;
+  const observedAt = matchingSky?.current?.observedAt;
+  const freshSky = observedAt != null && observedAt <= clock && clock - observedAt < 15 * 60_000 ? matchingSky : null;
   const checked = useDecision({
     scope: { roundId: sharedRound?.id ?? readHighCedarsOpen()?.id ?? 'high-cedars', courseId: 'high-cedars', hole: currentHole, tee: selectedTee, targetId, profileRevision: '' },
     policy: rules.policy, metric: 'carry', gpsTargetVerified: false,
@@ -478,9 +480,9 @@ export default function PlayScreen() {
     rail: true,
     hole: currentHole,
     gpsYards: player ? ground?.centerYards ?? null : null,
-    headwindMph: conditions.usePlaysLike ? sky?.headwindMph ?? null : null,
-    elevationFeet: conditions.usePlaysLike ? sky?.elevationFeet ?? null : null,
-    temperatureF: conditions.usePlaysLike ? sky?.current?.temperatureF ?? null : null,
+    headwindMph: conditions.usePlaysLike ? freshSky?.headwindMph ?? null : null,
+    elevationFeet: conditions.usePlaysLike ? freshSky?.elevationFeet ?? null : null,
+    temperatureF: conditions.usePlaysLike ? freshSky?.current?.temperatureF ?? null : null,
     profiles,
     candidateClubIds: voiceClubs.length > 0 ? voiceClubs.map((club) => club.id) : undefined,
     wedges: voiceClubs.flatMap((club) =>
@@ -538,7 +540,6 @@ export default function PlayScreen() {
     if (previous === currentHole) return;
     setOverrideOpen(false);
     setSaved(null);
-    setSky(null);
     if (previous == null) return;
     sheetOpenRef.current = false;
     setSheetOpen(false);
@@ -612,32 +613,29 @@ export default function PlayScreen() {
   }, [currentHole, heroBase, reduceMotion]);
 
   useEffect(() => {
-    if (rules.mode === 'devices_prohibited') { setPlayer(null); setGpsObservedAt(null); return; }
-    return subscribeGps((fix) => {
-      setPlayer((current) => {
-        if (fix == null) return current == null ? current : null;
-        if (current && current.lat === fix.lat && current.lon === fix.lon) return current;
-        return fix;
-      });
-    }, setGpsObservedAt);
-  }, [currentHole, rules.mode]);
-
-  useEffect(() => {
+    setWeather(null);
+    if (!weatherSession || weatherSession.aborted || manual != null) return;
     const geometry = holeOverlay(pilot.features, pilot.record.scorecard, currentHole);
     const at = player ?? geometry.line[0] ?? null;
     if (!at) return;
     const center = geometry.green?.rings[0] ? ringCentroid(geometry.green.rings[0]) : null;
-    let cancel = false;
+    const controller = new AbortController();
+    const signal = controller.signal;
     const timer = setTimeout(() => {
-      void readWeather({ at, holeLine: geometry.line, player, greenCenter: center, targetKey }).then((read) => {
-        if (!cancel) setSky(read);
+      void readWeather({ at, holeLine: geometry.line, player, greenCenter: center, targetKey, signal }).then(read => {
+        if (!signal.aborted) setWeather({ session: weatherSession, read });
       });
     }, 350);
-    return () => {
-      cancel = true;
+    const cancel = () => {
       clearTimeout(timer);
+      controller.abort();
     };
-  }, [currentHole, player, targetKey]);
+    weatherSession.addEventListener('abort', cancel);
+    return () => {
+      weatherSession.removeEventListener('abort', cancel);
+      cancel();
+    };
+  }, [currentHole, player, targetKey, weatherSession, manual]);
 
   useEffect(() => {
     const manual = manualNav.current;
@@ -676,10 +674,10 @@ export default function PlayScreen() {
     gpsYards: player ? ground?.centerYards ?? null : null,
     frontYards: ground?.frontYards ?? null,
     backYards: ground?.backYards ?? null,
-    headwindMph: conditions.usePlaysLike ? sky?.headwindMph ?? null : null,
-    elevationFeet: conditions.usePlaysLike ? sky?.elevationFeet ?? null : null,
-    temperatureF: conditions.usePlaysLike ? sky?.current?.temperatureF ?? null : null,
-    windMph: conditions.usePlaysLike ? sky?.current?.windMph ?? null : null,
+    headwindMph: conditions.usePlaysLike ? freshSky?.headwindMph ?? null : null,
+    elevationFeet: conditions.usePlaysLike ? freshSky?.elevationFeet ?? null : null,
+    temperatureF: conditions.usePlaysLike ? freshSky?.current?.temperatureF ?? null : null,
+    windMph: conditions.usePlaysLike ? freshSky?.current?.windMph ?? null : null,
     profiles,
     candidateClubIds: voiceClubs.length > 0 ? voiceClubs.map((club) => club.id) : undefined,
     selectedClubId: voiceClub.current.clubId,
@@ -957,8 +955,6 @@ export default function PlayScreen() {
   if (lineClock.current.key !== lineKey) lineClock.current = { key: lineKey, at: Date.now() };
   const ageSec = Math.max(0, Math.floor((clock - lineClock.current.at) / 1000));
   const updatedLabel = ageSec < 60 ? 'Just now' : `Updated ${Math.floor(ageSec / 60)}m ago`;
-  const observedAt = matchingSky?.current?.observedAt;
-  const freshSky = observedAt != null && observedAt <= clock && clock - observedAt < 15 * 60_000 ? matchingSky : null;
   const windFrom = freshSky?.current?.windFromDeg;
   const windArrowDeg =
     windFrom != null && bearing != null && Number.isFinite(windFrom) && Number.isFinite(bearing) ? windFrom + 180 - bearing : null;

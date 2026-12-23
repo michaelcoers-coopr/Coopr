@@ -20,6 +20,7 @@ if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1') {
     path.resolve(projectRoot, 'app/founder/[demo].tsx'),
   ]);
   const productionSwaps = new Map([
+    [path.resolve(projectRoot, 'src/aerial/credits.ts'), path.resolve(projectRoot, 'src/aerial/credits-off.ts')],
     [path.resolve(projectRoot, 'src/aerial/registry.ts'), path.resolve(projectRoot, 'src/aerial/registry-off.ts')],
     [path.resolve(projectRoot, 'src/terrain/entry.tsx'), path.resolve(projectRoot, 'src/terrain/entry-off.tsx')],
     [path.resolve(projectRoot, 'src/terrain/registry.ts'), path.resolve(projectRoot, 'src/terrain/registry.shipped.ts')],

@@ -1,3 +1,4 @@
+import { parseNotes, type NoteBook } from '../hole/private-note';
 import { parseAdvicePolicy, type RoundAdvicePolicy } from '@coopr/engine';
 import { validRoundRevision } from '../round-revision';
 import type { FairwayResult, FixId } from '@coopr/analysis';
@@ -41,6 +42,7 @@ export interface DeviceSnapshot {
 }
 
 export interface HighCedarsOpenRound {
+  privateNotes?: NoteBook;
   advicePolicy?: RoundAdvicePolicy;
   putts?: Array<number | null>;
   penalties?: Array<number | null>;
@@ -52,6 +54,8 @@ export interface HighCedarsOpenRound {
 }
 
 export interface AuburnOpenRound {
+  id?: string;
+  privateNotes?: NoteBook;
   advicePolicy?: RoundAdvicePolicy;
   hole: number;
   tee: 'blue' | 'white' | 'gold';
@@ -100,7 +104,7 @@ function auburnOpenOf(value: unknown): AuburnOpenRound | null {
     if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 1) return null;
     strokes.push(item);
   }
-  return { hole, tee, strokes, ...(row.advicePolicy !== undefined ? { advicePolicy: parseAdvicePolicy(row.advicePolicy) ?? undefined } : {}) };
+  return { hole, tee, strokes, ...parseNotes(row.privateNotes), ...(typeof row.id === "string" ? { id: row.id } : {}), ...(row.advicePolicy !== undefined ? { advicePolicy: parseAdvicePolicy(row.advicePolicy) ?? undefined } : {}) };
 }
 
 function optionalCounts(value: unknown): Array<number | null> | undefined {
@@ -124,7 +128,7 @@ function highCedarsOpenOf(value: unknown): HighCedarsOpenRound | null {
     strokes.push(item);
   }
   const id = typeof row.id === 'string' && row.id.length > 0 ? row.id : undefined;
-  return { hole, tee, strokes, id, ...(row.advicePolicy !== undefined ? { advicePolicy: parseAdvicePolicy(row.advicePolicy) ?? undefined } : {}), ...(row.putts !== undefined ? { putts: optionalCounts(row.putts) } : {}), ...(row.penalties !== undefined ? { penalties: optionalCounts(row.penalties) } : {}), ...(validRoundRevision(row.revision) ? { revision: row.revision } : {}) };
+  return { hole, tee, strokes, id, ...parseNotes(row.privateNotes), ...(row.advicePolicy !== undefined ? { advicePolicy: parseAdvicePolicy(row.advicePolicy) ?? undefined } : {}), ...(row.putts !== undefined ? { putts: optionalCounts(row.putts) } : {}), ...(row.penalties !== undefined ? { penalties: optionalCounts(row.penalties) } : {}), ...(validRoundRevision(row.revision) ? { revision: row.revision } : {}) };
 }
 
 function fairwayOf(value: unknown): FairwayResult | null {
@@ -152,7 +156,7 @@ function roundOf(value: unknown): StoredRound | null {
       gir: typeof hole.gir === 'boolean' ? hole.gir : null,
     });
   }
-  return { id: row.id, playedOn: row.playedOn, courseName: row.courseName, holes };
+  return { id: row.id, playedOn: row.playedOn, courseName: row.courseName, holes, ...parseNotes(row.privateNotes) };
 }
 
 function foursomesOf(value: unknown): FoursomeSave[] {
