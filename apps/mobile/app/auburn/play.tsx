@@ -1,5 +1,5 @@
 import {windLabel} from '../../src/station-weather';
-import { useRoundPolicy } from '../../src/round-policy';
+import { PRACTICE_POLICY } from '@coopr/engine';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -87,13 +87,12 @@ export default function AuburnPlay() {
   }, [ready, done, holeNumber, tee, strokes]);
 
   const talkHole = auburnCourse.holes[holeNumber - 1];
-  const rules = useRoundPolicy('auburn', !done);
-  const { sky, weatherLabel, onWeather } = useCourseWeather(rules.policy.confirmed && rules.mode === 'practice' && !done ? auburnCourse : null);
+  const { sky, weatherLabel, onWeather } = useCourseWeather(!done ? auburnCourse : null);
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
-    cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: rules.policy });
+    cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: PRACTICE_POLICY });
   const talk = useTalkCaddie({
     courseWeather: sky,
-    decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
+    decision: checked.decision, decisionKey: checked.key, policy: PRACTICE_POLICY,
     hole: holeNumber,
     par: talkHole?.par ?? null,
     atTee: true,
@@ -206,12 +205,12 @@ export default function AuburnPlay() {
       <HoleShell
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
-        background={rules.mode === 'practice' ? <HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
+        background={<HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} />}
         overlay={top => <ViewSelector top={top} choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
-        plannerCourse={rules.mode === 'practice' ? 'auburn' : undefined}
+        plannerCourse={'auburn'}
         teeName={tee}
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}
@@ -220,10 +219,9 @@ export default function AuburnPlay() {
         weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}
         weatherLabel={sky.available && rules.mode === 'practice' ? weatherLabel+' · '+windLabel(sky) : weatherLabel}
         onWeather={onWeather}
-        canEnterDistance={rules.mode === 'practice'}
+        strategy={checked.editor}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
-        onPolicy={rules.open}
         onSelectHole={(number) => setHoleNumber(number)}
         scorecard={recap}
         strokes={strokes[hole.hole - 1] ?? null}
@@ -237,21 +235,7 @@ export default function AuburnPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit={resolveHoleImagery('auburn', hole.hole, persistedView(viewChoice('auburn', hole.hole), picked) ?? 'cinematic').attribution || 'Illustration: Auburn GC'}
-        strategy={<View>{sky.available && rules.mode==='practice' ? <Text style={{color:'white',padding:8}}>{('station' in sky ? 'Nearby NWS station '+sky.station : 'Apple Weather')+' · '+weatherLabel+'F · '+windLabel(sky)+(sky.observedAt?' · '+new Date(sky.observedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')}</Text> : null}{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
-        notes={<View><Text style={styles.note}>Illustration: Auburn GC. Card yardage is an overview; target geometry is not verified for hazard clearance.</Text>
-          {rules.mode === 'practice' ? <>
-            <Text style={styles.noteSection}>COURSE NOTES · NOT VERIFIED SHOT ADVICE</Text>
-            <Text style={styles.note}>{hole.tip}</Text>
-            <Text style={styles.note}>{hole.secret}</Text>
-            <Text style={styles.noteSection}>HAZARDS · ESTIMATED</Text>
-            {hole.hazards.slice(0, 6).map((hazard, index) => <Text key={index} style={styles.note}>{hazardLine(hazard, tee)}</Text>)}
-            <Text style={styles.noteSection}>GREEN NOTES</Text>
-            {notesFor(hole, ['green', 'pins']).map(note => <Text key={note.text} style={styles.note}>{note.text}</Text>)}
-          </> : null}
-          <Text style={styles.note}>{`Tee · ${tee}`}</Text>
-          <Text style={styles.note}>Green edges © OpenStreetMap contributors, ODbL. Elevation: USGS 3DEP bare earth, Estimated.</Text>
-        </View>}
+
       />
       {teesOpen ? (
         <Modal transparent animationType="none" onRequestClose={() => setTeesOpen(false)}>
@@ -259,7 +243,7 @@ export default function AuburnPlay() {
           <View style={styles.sheet}>
             {auburnCourse.tees.map((item) => (
               <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
-                <Text style={styles.body}>{`${item.name}${rules.mode === 'devices_prohibited' ? '' : ` · ${item.totalYards.toLocaleString('en-US')}`}`}</Text>
+                <Text style={styles.body}>{`${item.name}${` · ${item.totalYards.toLocaleString('en-US')}`}`}</Text>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Close tees" onPress={() => setTeesOpen(false)} style={styles.primary}>
@@ -284,7 +268,6 @@ export default function AuburnPlay() {
         </View>
         </Modal>
       ) : null}
-      {rules.dialog}
       {talk.overlay}
     </View>
   );

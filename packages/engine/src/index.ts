@@ -20,3 +20,4 @@ export * from './distance-model';
 export * from './advice-policy';
 export * from './caddie-decision';
 export * from './cors';
+export * from './stock-call';

@@ -1,5 +1,5 @@
 import {windLabel} from '../../src/station-weather';
-import { useRoundPolicy } from '../../src/round-policy';
+import { PRACTICE_POLICY } from '@coopr/engine';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { nextRoundRevision } from '../../src/round-revision';
 import { useEffect, useRef, useState } from 'react';
@@ -115,13 +115,12 @@ export default function CedarsPlay() {
   }, [ready, done, holeNumber, tee, strokes]);
 
   const talkHole = highCedarsCourse.holes[holeNumber - 1];
-  const rules = useRoundPolicy('high-cedars', !done && !savingFinish);
-  const { sky, weatherLabel, onWeather } = useCourseWeather(rules.policy.confirmed && rules.mode === 'practice' && !done && !savingFinish ? highCedarsCourse : null);
+  const { sky, weatherLabel, onWeather } = useCourseWeather(!done && !savingFinish ? highCedarsCourse : null);
   const checked = useHoleDecision({ courseId: 'high-cedars', roundId: roundId.current, hole: holeNumber, tee,
-    cardYards: talkHole?.yards[tee] ?? null, policy: rules.policy });
+    cardYards: talkHole?.yards[tee] ?? null, policy: PRACTICE_POLICY });
   const talk = useTalkCaddie({
     courseWeather: sky,
-    decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
+    decision: checked.decision, decisionKey: checked.key, policy: PRACTICE_POLICY,
     hole: holeNumber,
     par: talkHole?.par ?? null,
     atTee: true,
@@ -238,12 +237,12 @@ export default function CedarsPlay() {
       <HoleShell
         saveFailed={saveFailed || finishFailed}
         onRetrySave={() => { if (finishFailed) void finish(); else retryDeviceSave(); }}
-        background={rules.mode === 'practice' && process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
+        background={process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} /> : <View />}
         overlay={top => <ViewSelector top={top} choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={(next) => { if (interactive()) setPicked(next); }} />}
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
-        plannerCourse={rules.mode === 'practice' ? 'high-cedars' : undefined}
+        plannerCourse={'high-cedars'}
         teeName={tee}
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : 'Card'}
@@ -252,10 +251,9 @@ export default function CedarsPlay() {
         weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}
         weatherLabel={sky.available && rules.mode === 'practice' ? weatherLabel+' · '+windLabel(sky) : weatherLabel}
         onWeather={onWeather}
-        canEnterDistance={rules.mode === 'practice'}
+        strategy={checked.editor}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
-        onPolicy={rules.open}
         onSelectHole={(number) => { if (interactive()) setHoleNumber(number); }}
         scorecard={recap}
         strokes={strokes[hole.hole - 1] ?? null}
@@ -264,21 +262,12 @@ export default function CedarsPlay() {
         onRevert={revert}
         onHome={goHome}
         onAsk={() => { if (interactive()) talk.open(); }}
-        onTools={() => { if (!interactive()) return; persistOpen(); if (!deviceSaveFailed()) router.push('/play'); }}
         onPrevious={() => { if (interactive()) setHoleNumber((value) => Math.max(1, value - 1)); }}
         onTee={() => { if (interactive()) setTeesOpen(true); }}
         onExit={() => { if (interactive()) setConfirmExit(true); }}
         onNext={hole.hole === 18 ? finish : () => { if (interactive()) setHoleNumber((value) => Math.min(18, value + 1)); }}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit={rules.mode !== 'practice' || process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1' ? '' : resolveHoleImagery('high-cedars', hole.hole, persistedView(viewChoice('high-cedars', hole.hole), picked) ?? 'tactical').attribution || aerialHoleCreditLine()}
-        strategy={<View>{sky.available && rules.mode==='practice' ? <Text style={{color:'white',padding:8}}>{('station' in sky ? 'Nearby NWS station '+sky.station : 'Apple Weather')+' · '+weatherLabel+'F · '+windLabel(sky)+(sky.observedAt?' · '+new Date(sky.observedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')}</Text> : null}{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
-        notes={<View><Text style={styles.note}>Geometry © OpenStreetMap contributors, ODbL. Yardages are the 2019 club card. Target geometry is not verified for hazard clearance.</Text>
-          {rules.mode === 'practice' ? hole.unverified.map(note => <Text key={note} style={styles.note}>{note}</Text>) : null}
-          <Text style={styles.note}>{AERIAL_MARKER_SKIPPED}</Text>
-          <Text style={styles.noteSection}>SCORECARD</Text>
-          {highCedarsCourse.holes.map((item, index) => <Text key={item.hole} style={styles.note}>{`${item.hole} · par ${item.par} · ${strokes[index] == null ? '—' : strokes[index]}`}</Text>)}
-          <Text style={styles.note}>{`Tee · ${tee}`}</Text>
-        </View>}
+
       />
       {savingFinish ? (
         <Modal transparent animationType="none" onRequestClose={() => undefined}>
@@ -293,7 +282,7 @@ export default function CedarsPlay() {
           <View style={styles.sheet}>
             {highCedarsCourse.tees.map((item) => (
               <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { if (!interactive()) return; setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
-                <Text style={styles.body}>{`${item.name}${rules.mode === 'devices_prohibited' ? '' : ` · ${item.totalYards.toLocaleString('en-US')}`}${item.womenRating ? ` · Women ${item.womenRating.course}/${item.womenRating.slope}` : ''}${item.menRating ? ` · Men ${item.menRating.course}/${item.menRating.slope}` : ''}`}</Text>
+                <Text style={styles.body}>{`${item.name}${` · ${item.totalYards.toLocaleString('en-US')}`}${item.womenRating ? ` · Women ${item.womenRating.course}/${item.womenRating.slope}` : ''}${item.menRating ? ` · Men ${item.menRating.course}/${item.menRating.slope}` : ''}`}</Text>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Close tees" onPress={() => setTeesOpen(false)} style={styles.primary}>
@@ -318,7 +307,6 @@ export default function CedarsPlay() {
         </View>
         </Modal>
       ) : null}
-      {rules.dialog}
       {talk.overlay}
     </View>
   );

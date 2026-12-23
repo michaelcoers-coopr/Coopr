@@ -16,7 +16,15 @@ export interface PlayingClubView {
   note: string | null;
 }
 
+import type { ClubNumber } from '@coopr/engine';
+export type Tone = 'Straight' | 'Needle' | 'Roast';
 export interface DeviceSettings {
+  tone?: Tone;
+  lastCourse?: string;
+  tees?: Record<string,string>;
+  numbers?: Record<string,ClubNumber>;
+  roundHumor?: Record<string,{ id:string; used:string[]; picks:Record<string,string>; plays:Record<string,string> }>;
+
   voice: CaddieVoice;
   handsFree: boolean;
   callouts: boolean;
@@ -182,9 +190,22 @@ function fixOf(value: unknown): DeviceSnapshot['lastFix'] {
   return { id: raw.id as FixId, strokesPer18: raw.strokesPer18 };
 }
 
+function readGolfSettings(raw: Record<string, unknown>): Partial<DeviceSettings> {
+  const settings: Partial<DeviceSettings> = {};
+  if (raw.tone==='Straight'||raw.tone==='Needle'||raw.tone==='Roast') settings.tone=raw.tone;
+  if (typeof raw.lastCourse==='string') settings.lastCourse=raw.lastCourse;
+  if (raw.tees && typeof raw.tees==='object') settings.tees=Object.fromEntries(Object.entries(raw.tees).filter(([,v])=>typeof v==='string'));
+  if (raw.numbers && typeof raw.numbers==='object') settings.numbers=Object.fromEntries(Object.entries(raw.numbers).filter(([,n])=>
+    n && ['total','carry'].includes(n.metric) && ['entered','estimated'].includes(n.source) && Number.isInteger(n.yards) && n.yards>0 && n.yards<=500));
+  if(raw.roundHumor && typeof raw.roundHumor==='object')settings.roundHumor=Object.fromEntries(Object.entries(raw.roundHumor).filter(([,v])=>
+    v && typeof v.id==='string' && Array.isArray(v.used) && v.used.every((line:unknown)=>typeof line==='string') &&
+    [v.picks,v.plays].every(obj=>obj && typeof obj==='object' && Object.values(obj).every(x=>typeof x==='string'))));
+  return settings;
+}
 function settingsOf(value: unknown): DeviceSettings {
   const raw = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   return {
+    ...readGolfSettings(raw),
     voice: parseVoice(raw.voice),
     handsFree: raw.handsFree === true,
     callouts: raw.callouts === true,

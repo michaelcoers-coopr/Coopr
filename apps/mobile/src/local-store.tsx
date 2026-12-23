@@ -400,6 +400,16 @@ function applySavedRound(
   apply.setConditionsState(save.conditions);
 }
 
+// A scan or pre-existing public bag cannot replace the founder lineup. Only matching IDs edit it.
+export function restoreBag(bag: Parameters<typeof playingFromBag>[0], seed = SHELL?.clubs) {
+  const saved = playingFromBag(bag);
+  if (!seed) return saved;
+  const kept=seed.map(c=>({...c,slot:saved.find(s=>s.id===c.id)?.slot ?? c.slot}));
+  let remaining=14-kept.filter(c=>c.slot==='in_play').length;
+  return [...kept,...saved.filter(c=>!seed.some(s=>s.id===c.id)).map(c=>
+    c.slot==='in_play' && remaining--<=0 ? {...c,slot:'testing' as const} : c)];
+}
+
 export function LocalStoreProvider({ children, fallback = null, loadError }: { children: ReactNode; fallback?: ReactNode; loadError?: (retry: () => void) => ReactNode }) {
   // Server rendering has no localStorage. Reading it in useState made the
   // server paint nothing and the browser paint the round, which is the
@@ -880,9 +890,9 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       if (cancel) return;
       const snap = readDevice();
       setVoiceState(snap.settings.voice || DEFAULT_VOICE);
-      setOnboarded(snap.settings.onboarded);
+      setOnboarded(FOUNDER_TOOLS_ENABLED || snap.settings.onboarded);
       if (snap.settings.displayName) setDisplayName(snap.settings.displayName);
-      if (snap.bag.length > 0) setClubs(playingFromBag(snap.bag));
+      if (snap.bag.length > 0) setClubs(restoreBag(snap.bag));
       else if (!FOUNDER_TOOLS_ENABLED) setClubs([]);
     };
     let sawBag = readDevice().bag.length > 0;
@@ -892,12 +902,12 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       const next = bagSubscriptionUpdate({ bagLength: snap.bag.length, founderTools: FOUNDER_TOOLS_ENABLED, sawBag });
       sawBag = next.sawBag;
       if (next.clear) {
-        setClubs((current) => current.length ? [] : current);
+        setClubs((current) => SHELL?.clubs ?? (current.length ? [] : current));
         setWedges((current) => Object.keys(current).length ? {} : current);
         return;
       }
       if (!next.clear && snap.bag.length === 0) return;
-      const playing = playingFromBag(snap.bag);
+      const playing = restoreBag(snap.bag);
       setClubs((current) => (samePlaying(current, playing) ? current : playing));
       setWedges((current) => {
         const ids = new Set(playing.map((club) => club.id));

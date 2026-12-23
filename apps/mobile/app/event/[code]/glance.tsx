@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { usePlayLocation } from '../../../src/use-play-location';
-import { useActiveAdvicePolicy } from '../../../src/round-policy';
-import { adviceMode } from '@coopr/engine';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { useDisplayFace } from '../../../src/design/display-font';
@@ -22,7 +20,6 @@ export default function CartGlanceScreen() {
   const code = typeof params.code === 'string' ? params.code.toUpperCase() : '';
   const display = useDisplayFace();
   const session = loadSession();
-  const policy = useActiveAdvicePolicy();
   const [event, setEvent] = useState<PublicEvent | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [gps, setGps] = useState(false);
@@ -50,8 +47,8 @@ export default function CartGlanceScreen() {
       })
     : null;
   const courseKey = courseKeyForName(event?.courseName);
-  const allowed = policy.confirmed && adviceMode(policy) !== 'devices_prohibited' && !!glance && !glance.finished;
-  const { player: here } = usePlayLocation(glance?.hole ?? 1, 'distance_only', gps && allowed);
+  const allowed = !!glance && !glance.finished;
+  const { player: here } = usePlayLocation(glance?.hole ?? 1, 'practice', gps && allowed);
   const yards = glance && courseKey ? glanceGreenYards(courseKey, glance.hole, here) : null;
   const card = glance && event?.courseName.includes('Auburn') ? auburnHoleCard(glance.hole) : null;
   return (
@@ -88,7 +85,7 @@ export default function CartGlanceScreen() {
             <Score label="PLACE" value={glance ? glance.rank : '—'} face={display} />
           </View>
           <BigButton label="Leaderboard" onPress={() => router.push(`/event/${code}`)} />
-          {allowed ? <BigButton label={gps ? 'Stop cart GPS' : 'Enable cart GPS if permitted'} onPress={() => setGps(!gps)} /> : null}
+          {allowed ? <BigButton label={gps ? 'Stop cart GPS' : 'Use GPS for green distances'} onPress={() => setGps(!gps)} /> : null}
           {card && allowed ? (
             <View style={{ gap: 4 }}>
               <Text style={{ color: '#0B1F3A', fontSize: 18, fontWeight: '800' }}>{`Par ${card.par ?? '—'}`}</Text>

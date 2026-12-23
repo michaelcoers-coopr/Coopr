@@ -26,7 +26,7 @@ export function parseNotes(raw: unknown): { privateNotes?: NoteBook } {
 export function changeNote(snapshot: DeviceSnapshot, slot: CourseSlot, hole: number, original: string, text: string): DeviceSnapshot {
   const open = snapshot[slot];
   if (!open || open.hole !== hole || (open.privateNotes?.[hole] ?? '') !== original ||
-      !open.advicePolicy || adviceMode(open.advicePolicy) !== 'practice' || text.length > 4096 || characters(text) > NOTE_LIMIT) {
+      text.length > 4096 || characters(text) > NOTE_LIMIT) {
     throw new Error('Reopen the current hole before editing.');
   }
   const privateNotes = { ...open.privateNotes };

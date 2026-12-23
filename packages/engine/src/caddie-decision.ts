@@ -1,6 +1,7 @@
 import type { DistanceMetric, EnvironmentName } from '@coopr/domain';
 import type { DistanceResult } from './distance-model';
 import { adviceMode, type RoundAdvicePolicy } from './advice-policy';
+import { stockCall, type BagNumber } from './stock-call';
 import type { DistanceProfile } from './profile';
 import { shortShotCall, type ShortShotCell } from './phase2';
 
@@ -25,6 +26,7 @@ export interface CaddieDecisionInput {
   distance: DistanceResult | null;
   metric: DistanceMetric;
   profiles: readonly DistanceProfile[];
+  numbers?: readonly BagNumber[];
   candidateClubIds?: readonly string[];
   wedges?: readonly ShortShotCell[];
   /** Manual input is golfer-provided; GPS requires a verified current-ball target. */
@@ -44,6 +46,7 @@ export interface CaddieDecision {
   rawYards: number | null;
   adjustedYards: number | null;
   aim: string | null;
+  pick?: ReturnType<typeof stockCall>;
   sampleCount: number;
   observedBand: { p20: number; p50: number; p80: number; metric: DistanceMetric } | null;
   evidence: string[];
@@ -52,7 +55,7 @@ export interface CaddieDecision {
 /** Identity changes with context and all decision inputs, including restrictions. */
 export function decisionIdentity(input: CaddieDecisionInput): string {
   return JSON.stringify([input.scope, adviceMode(input.policy), input.distance, input.metric,
-    input.profiles, input.candidateClubIds, input.wedges, input.gpsTargetVerified, input.forcedCarry, input.aim]);
+    input.profiles, input.numbers, input.candidateClubIds, input.wedges, input.gpsTargetVerified, input.forcedCarry, input.aim]);
 }
 
 function opaqueDecisionId(input: CaddieDecisionInput): string {
@@ -77,18 +80,24 @@ export const FORCED_CARRY_MARGIN_YARDS = 5;
 /** One deterministic decision, reused by UI and language surfaces. No network or clock. */
 export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision {
   const d = input.distance;
-  const mode = adviceMode(input.policy);
+
   const rawValid = d != null && !d.unavailableReasons.raw && Number.isFinite(d.rawYards) && d.rawYards > 0;
   const empty: CaddieDecision = {
     id: opaqueDecisionId(input), scope: { ...input.scope }, status: 'unavailable', clubId: null, clubLabel: null,
     action: 'Set your shot distance', reason: 'Pick a wide landing area. Enter the yards from your ball to that spot.',
     rawYards: rawValid ? d!.rawYards : null, adjustedYards: null, aim: null, sampleCount: 0, observedBand: null, evidence: [],
   };
-  if (mode !== 'practice') return {
-    ...empty, status: 'restricted', rawYards: mode === 'devices_prohibited' ? null : empty.rawYards,
-    action: mode === 'devices_prohibited' ? 'Distance devices prohibited' : 'Distance only',
-    reason: mode === 'devices_prohibited' ? 'Follow the committee’s device restriction.' : 'Club, aim and adjusted-distance advice is disabled for this round.',
-  };
+  if (rawValid && d && input.numbers && !input.forcedCarry && d.target.id && d.target.id===input.scope.targetId) {
+    const card=d.context==='holeCard' && d.target.kind==='hole' && d.evidence.raw.source==='card';
+    const shot=d.context==='shot' && ((d.target.kind==='manual' && d.evidence.raw.source==='manual') ||
+      (d.target.kind==='green' && d.evidence.raw.source==='gps' && input.gpsTargetVerified));
+    if (card || shot) {
+      const pick=stockCall(input.numbers.filter(n=>!input.candidateClubIds || input.candidateClubIds.includes(n.clubId)),d.rawYards,card);
+      if(pick) return {...empty,pick,status:'preliminary',clubId:pick.clubId,clubLabel:pick.label,aim:pick.aim,
+        action:pick.label+' · '+pick.aim,reason:(card?'Tee plan · card yardage. ':'')+pick.yards+' yd '+pick.basis+'. '+pick.reason,
+        evidence:[card?'Planning from the tee.':'Using your shot distance.', 'Check any carry over trouble separately.']};
+    }
+  }
   if (!rawValid || !d || d.context !== 'shot' || d.target.kind === 'unknown' || !d.target.id.trim() || d.target.id !== input.scope.targetId
     || (d.evidence.raw.source !== 'manual' && d.evidence.raw.source !== 'gps')
     || (d.evidence.raw.source === 'gps' && !input.gpsTargetVerified)) return empty;
