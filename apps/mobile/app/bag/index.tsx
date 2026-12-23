@@ -61,7 +61,7 @@ function ClubRow({ club, n }: { club: PlayingClub; n?: BagNumber }) {
       </View>
       {n?.reviewConfidence && (
         <Text style={[s.body, { color: '#FFDA83' }]}>
-          Check this yardage · {n.reviewConfidence} confidence
+          {n.reviewNote}{'\n'}{n.label} · {n.reviewConfidence} confidence
         </Text>
       )}
       <View style={s.row}>

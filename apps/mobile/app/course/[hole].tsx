@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import type { GeometryVerification, LatLon } from '@coopr/domain';
-import { resolveHolePlay } from '@coopr/engine';
+import type { GeometryVerification, HoleQuality, LatLon } from '@coopr/domain';
+import { resolveHolePlay, TEE_MATCH_METERS } from '@coopr/engine';
 import { loadHighCedarsPilot } from '@coopr/course';
 import { readDevicePosition } from '../../src/device-position';
 import { useLocalStore } from '../../src/local-store';
@@ -13,6 +13,32 @@ function verificationFor(decision: 'verified' | 'rejected' | undefined): Geometr
   if (decision === 'verified') return 'admin_verified';
   if (decision === 'rejected') return 'admin_rejected';
   return 'unverified';
+}
+
+function mapNotes(hole: HoleQuality): string[] {
+  const tees = hole.teeGeometriesNearStart;
+  const notes = [
+    tees
+      ? `The map shows ${tees === 1 ? 'one tee area' : tees + ' tee areas'} within ${TEE_MATCH_METERS} m of the start. Tee colors aren’t marked.`
+      : 'We couldn’t match a tee area to the start of this hole.',
+  ];
+  if (hole.fairwaysIntersectingLine === 0) notes.push('We couldn’t match a fairway to this hole.');
+  if (hole.fairwaysIntersectingLine > 1) notes.push('The route crosses more than one mapped fairway. Check your line from the tee.');
+
+  const sand = hole.bunkersIntersecting;
+  const water = hole.hazardsIntersecting;
+  const nearby = [
+    sand && (sand === 1 ? 'a bunker' : sand + ' bunkers'),
+    water && (water === 1 ? 'one water hazard' : water + ' water hazards'),
+  ].filter(Boolean);
+  if (nearby.length) notes.push(`The map shows ${nearby.join(' and ')} along the route or at the green.`);
+  if (!hole.bunkersTaggedToHole && !hole.hazardsTaggedToHole) {
+    notes.push('The map doesn’t say which bunkers or water hazards belong to this hole. Check for both before you hit.');
+  }
+  notes.push(hole.frontCenterBackDerivable
+    ? 'We can estimate the front, center and back from the green outline. Check the carry over trouble separately.'
+    : 'We can’t estimate the front, center and back of this green from the map.');
+  return notes;
 }
 
 export default function CourseHole() {
@@ -57,16 +83,23 @@ export default function CourseHole() {
       <Title>{`Hole ${hole.holeNumber}`}</Title>
       <Muted>{`Par ${hole.par ?? '—'}. Stroke index ${hole.strokeIndex ?? '—'}. White tee card ${hole.yardagesByTee.white ?? '—'} yards. Scorecard yardage from the tee, not GPS.`}</Muted>
       <Card>
-        <Lines lines={hole.gaps} />
+        <Lines lines={mapNotes(hole)} />
       </Card>
-      <Muted>{play.reason}</Muted>
       {play.mode === 'gps' && play.frontYards != null && play.centerYards != null && play.backYards != null ? (
         <Card>
           <Muted>{`Front ${play.frontYards.toFixed(1)} yd. Center ${play.centerYards.toFixed(1)} yd. Back ${play.backYards.toFixed(1)} yd.`}</Muted>
-          <Muted>Ground distance to the verified green. Not a shot. Not a carry. The caddie does not read this number unless you type a manual distance.</Muted>
+          <Muted>These are estimates from your phone to the green. Checking here won’t log a shot or change your club pick.</Muted>
         </Card>
       ) : (
-        <Muted>Score the hole on the scorecard. Ask the caddie with a manual distance. GPS stays off until this green is verified.</Muted>
+        <Muted>
+          {decision === 'rejected'
+            ? 'You rejected this green. This page won’t use it for GPS distances.'
+            : !green || player
+              ? 'We can’t measure to this green here. Use the scorecard or enter your own distance during play.'
+              : decision === 'verified'
+                ? 'Green verified. Tap Measure from this phone to check your distance.'
+                : 'Check the green against the course before you verify it. GPS distances on this page stay off until then.'}
+        </Muted>
       )}
       {gpsLine ? <Muted>{gpsLine}</Muted> : null}
       {founderTools ? (
@@ -84,12 +117,12 @@ export default function CourseHole() {
             onPress={() => {
               setCourseReview(hole.holeNumber, 'rejected');
               setPlayer(null);
-              setGpsLine('Rejected. The open polygon stays in the cache and is not used for a distance.');
+              setGpsLine(null);
             }}
           />
         </>
       ) : (
-        <Muted>Verifying a green is an admin action and is off in this build.</Muted>
+        <Muted>This screen is not in this build.</Muted>
       )}
       {verification === 'admin_verified' ? (
         <Button
@@ -98,7 +131,7 @@ export default function CourseHole() {
             void readDevicePosition().then((position) => {
               if (!position) {
                 setPlayer(null);
-                setGpsLine('Location is unavailable. Use a manual distance.');
+                setGpsLine('We couldn’t get your location. Try again or enter the distance during play.');
                 return;
               }
               setPlayer(position);
@@ -108,7 +141,7 @@ export default function CourseHole() {
         />
       ) : null}
       <Muted>{pilot.attribution}</Muted>
-      <Muted>{`${pilot.osmAttribution}. Extract ${pilot.osmTimestamp}.`}</Muted>
+      <Muted>{`${pilot.osmAttribution}. Map dated ${pilot.osmTimestamp.slice(0, 10)}.`}</Muted>
     </Screen>
   );
 }

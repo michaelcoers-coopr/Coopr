@@ -180,7 +180,8 @@ describe('feedback, privacy, and a founder-off first run', () => {
     expect(more).toContain('label="Founder"');
     expect(importer).toContain('founderTools ? <Button label="Review a sample extraction"');
     expect(course).toContain('This screen is not in this build.');
-    expect(course.indexOf('!founderTools')).toBeLessThan(course.indexOf('admin-verified'));
+    expect(course).toContain('!founderTools');
+    expect(course.indexOf('!founderTools')).toBeLessThan(course.indexOf('Pick a hole to check the map'));
     expect(home).toContain('<AppTabs current="play"');
     expect(read('../src/home/tabs.tsx')).toContain("href: '/more'");
   });

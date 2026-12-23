@@ -55,22 +55,27 @@ it('flags only inverted gaps across the founder bag, independent of the order in
   expect(numbers.filter((n) => n.reviewConfidence).map((n) => n.label).sort()).toEqual(['7-iron', '9-iron']);
 });
 
-it('flags the inverted founder iron gap without changing readings, shot type or club selection', () => {
-  const numbers = bagNumbers([...clubs].reverse(), profiles);
-  const eight = numbers.find((n) => n.label === '8-iron')!;
-  const nine = numbers.find((n) => n.label === '9-iron')!;
-  for (const n of [eight, nine]) {
-    const profile = profiles.find((p) => p.clubId === n.clubId && p.metric === 'total')!;
-    expect(n).toMatchObject({ yards: Math.round(profile.stockYards), source: 'measured', metric: 'total' });
-  }
-  expect(nine.yards).toBeGreaterThan(eight.yards);
-  expect(eight.reviewConfidence).toBeUndefined();
-  expect(profiles.find((p) => p.clubId === nine.clubId && p.metric === 'total')!.confidence).toBe('moderate');
-  expect(nine.reviewConfidence).toBe('limited');
-  expect(stockCall(numbers, nine.yards, false)).toMatchObject({
-    clubId: nine.clubId, yards: nine.yards, basis: 'measured total · limited confidence',
-  });
-});
+it.each([['7-iron', '6-iron'], ['9-iron', '8-iron']])(
+  'names both %s and %s without guessing which reading is wrong',
+  (shorter, longer) => {
+    const numbers = bagNumbers([...clubs].reverse(), profiles);
+    const previous = numbers.find((n) => n.label === longer)!;
+    const flagged = numbers.find((n) => n.label === shorter)!;
+    for (const n of [previous, flagged]) {
+      const profile = profiles.find((p) => p.clubId === n.clubId && p.metric === 'total')!;
+      expect(n).toMatchObject({ yards: Math.round(profile.stockYards), source: 'measured', metric: 'total' });
+    }
+    expect(flagged.yards).toBeGreaterThan(previous.yards);
+    expect(previous.reviewNote).toBeUndefined();
+    expect(previous.reviewConfidence).toBeUndefined();
+    expect(flagged.reviewNote).toBe(`Your ${shorter} reads longer than your ${longer}. Either number could be off.`);
+    expect(profiles.find((p) => p.clubId === flagged.clubId && p.metric === 'total')!.confidence).toBe('moderate');
+    expect(flagged.reviewConfidence).toBe('limited');
+    expect(stockCall(numbers, flagged.yards, false)).toMatchObject({
+      clubId: flagged.clubId, yards: flagged.yards, basis: 'measured total · limited confidence',
+    });
+  },
+);
 
 it('clears the flag on correction and never compares a carry with a total or a benched club', () => {
   const bag = starterBag(1);
@@ -82,8 +87,10 @@ it('clears the flag on correction and never compares a carry with a total or a b
   expect(read().reviewConfidence).toBe('insufficient');
   bag.numbers[nine.id]!.metric = 'carry';
   expect(read().reviewConfidence).toBeUndefined();
+  expect(read().reviewNote).toBeUndefined();
   bag.numbers[nine.id]!.metric = 'total';
   expect(bagNumbers([{ ...eight, slot: 'testing' }, nine], [], bag.numbers)[1]?.reviewConfidence).toBeUndefined();
   bag.numbers[nine.id]!.yards = longer.yards;
   expect(read().reviewConfidence).toBeUndefined();
+  expect(read().reviewNote).toBeUndefined();
 });

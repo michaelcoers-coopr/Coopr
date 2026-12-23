@@ -11,6 +11,7 @@ export type BagNumber = ClubNumber & {
   label: string;
   /** Display only. An inverted gap never changes a reading or its source. */
   reviewConfidence?: ConfidenceBand;
+  reviewNote?: string;
 };
 type Club = { id: string; label: string; slot: string };
 export const ranges = ['Under 200', '200–230', '230–260', '260+', 'No idea'] as const;
@@ -100,6 +101,7 @@ export function bagNumbers(
     const longer = lineup.filter((c) => c.family === family && c.rank < rank).at(-1);
     const previous = longer?.number;
     if (!previous || previous.metric !== number.metric || number.yards <= previous.yards) continue;
+    number.reviewNote = `Your ${number.label} reads longer than your ${previous.label}. Either number could be off.`;
     const band = confidence.get(number.clubId);
     number.reviewConfidence = band
       ? CONFIDENCE_BANDS[Math.max(0, CONFIDENCE_BANDS.indexOf(band) - 1)]!
