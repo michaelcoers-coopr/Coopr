@@ -2,7 +2,7 @@ export const CROP_LINE = 'Cropping to the clubhead';
 export const EXTRACT_READS = 'club details, shots, scores, or distances in the photo';
 export const ON_PHONE = `A bag photo stays on this phone. Add from photos sends the picture to the extract server to read the ${EXTRACT_READS}, when that server is set.`;
 export const PHOTOS_STAY = 'A bag photo stays on this phone. It is not sent.';
-export const CATALOG_LINE = 'Catalog is not on this phone yet. Type the club.';
+export const CATALOG_LINE = 'Enter the club name.';
 export const STARTING_POINT = 'A starting point, not a fitting. Handicap is never the whole story.';
 export const NO_SIGNALS = 'NO SIGNALS YET. 0 independent sources for this club. We show nothing before we show a guess.';
 export const SIGNALS_HELP = 'Help fill it in: log 20 shots with this club, then rate it.';
@@ -13,7 +13,7 @@ export const RENDER_FOOTER = 'Pictures are AI renders by club type, not your clu
 export const CAMERA_WEB = 'Camera needs the phone. Use Library or Type it.';
 export const HOLD_HEADLINE = 'HOLD UP A SEC.';
 export const KEEP_ANYWAY = 'KEEP IT ANYWAY';
-export const FITS_EMPTY = 'No offers loaded. Catalog is not on this phone yet.';
+export const FITS_EMPTY = 'No offers right now.';
 export const SPONSORED_EMPTY = 'No sponsored club is loaded. This row is not inside Good, Great, or Best.';
 export const COMMISSION_BLIND =
   'Good, Great, and Best do not read a commission or a sponsorship. A sponsored club can only sit in its own labeled row.';

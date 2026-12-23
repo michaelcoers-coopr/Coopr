@@ -249,7 +249,7 @@ export default function CedarsPlay() {
         playsLike={checked.decision.adjustedYards}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
         weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}
-        weatherLabel={sky.available && rules.mode === 'practice' ? weatherLabel+' · '+windLabel(sky) : weatherLabel}
+        weatherLabel={sky.available ? weatherLabel+' · '+windLabel(sky) : ''}
         onWeather={onWeather}
         strategy={checked.editor}
         caddieLine={checked.decision.action}

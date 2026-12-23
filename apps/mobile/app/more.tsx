@@ -1,3 +1,4 @@
+import {TonePicker} from '../src/clubhouse';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,12 +42,15 @@ export default function MoreScreen() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.header}>
-        <Title>More</Title>
+        <Title>Me</Title>
       </View>
       <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={styles.heading}>PRACTICE</Text>
+        <TonePicker/>
+          <NavigationRow label="Live tournaments" onPress={()=>router.push('/event')}/>
+          <NavigationRow label="All courses" onPress={()=>router.push('/courses')}/>
+          <Text accessibilityRole="header" style={styles.heading}>PRACTICE</Text>
         <NavigationList>
-          {process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <NavigationRow label="Swing review" onPress={() => router.push('/swing')} /> : null}
+          {process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <NavigationRow label="Founder" onPress={() => router.push('/founder')} /> : null}
           <NavigationRow label="Analysis" onPress={() => router.push('/analysis')} />
           <NavigationRow label="Debrief" onPress={() => router.push('/debrief')} />
         </NavigationList>
@@ -87,16 +91,7 @@ export default function MoreScreen() {
         />
         <Button label={unit === 'yd' ? 'Showing yards' : 'Showing meters'} tone="ghost" onPress={() => setUnit(unit === 'yd' ? 'm' : 'yd')} />
         <Text accessibilityRole="header" style={styles.heading}>COURSE DATA</Text>
-        {founderTools ? <Button label="Course quality" tone="ghost" onPress={() => router.push('/course')} /> : null}
-        <Card>
-          <Muted>Auburn and High Cedars are both on this phone.</Muted>
-          {process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <Muted>{AERIAL_CREDIT}</Muted> : null}
-          <Muted>Illustrations and 2023 aerials can differ from current conditions. Sample numbers are labeled Sample.</Muted>
-          <Muted>{AI_ATTRIBUTION}</Muted>
-          <Muted>{dbStatus}</Muted>
-          {founderTools ? <Muted>{`${displayName}. Caddie ${caddieName}, ${personalityLabel}.`}</Muted> : <Muted>Public shell.</Muted>}
-        </Card>
-        {founderTools ? <Button label="Founder verification" tone="ghost" onPress={() => router.push('/founder')} /> : null}
+        <NavigationRow label="About COOPR" onPress={()=>router.push('/about')}/>
         <Text accessibilityRole="header" style={styles.heading}>ROUND RESET</Text>
         {armed ? <>
           <Text accessibilityRole="alert" style={styles.warning}>

@@ -6,8 +6,9 @@ import { colors, font } from '@coopr/tokens';
 
 const TABS = [
   { id: 'play', label: 'Play', href: '/' as const },
+  { id: 'bag', label: 'Bag', href: '/bag' as const },
   { id: 'rounds', label: 'Rounds', href: '/rounds' as const },
-  { id: 'more', label: 'More', href: '/more' as const },
+  { id: 'more', label: 'Me', href: '/more' as const },
 ];
 
 /** Shared navigation rows for the light utility screens. */
@@ -27,7 +28,7 @@ export function NavigationRow({ label, onPress }: { label: string; onPress: () =
 
 /** Play, Rounds, More. Every other screen stays one step further in. */
 export function AppTabs({ current, onReselect }: {
-  current: 'play' | 'rounds' | 'more';
+  current: 'bag' | 'play' | 'rounds' | 'more';
   onReselect?: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -65,9 +66,9 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.8 },
   bar: {
     flexDirection: 'row',
-    paddingHorizontal: 12,
+    paddingHorizontal: 5,
     paddingTop: 6,
-    gap: 6,
+    gap: 2,
     backgroundColor: colors.white,
     borderTopWidth: 1,
     borderTopColor: colors.line,
@@ -75,6 +76,6 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.bg },
   selected: { backgroundColor: colors.navy },
   hit: { flex: 1, minWidth: 56, minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  label: { textAlign: 'center', color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
+  label: { textAlign: 'center', color: colors.navy, fontFamily: font.family, fontSize: 17, fontWeight: '800' },
   on: { color: colors.white },
 });
