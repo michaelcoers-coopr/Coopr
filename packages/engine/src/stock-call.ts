@@ -1,3 +1,4 @@
+import { CONFIDENCE_BANDS, type ConfidenceBand } from '@coopr/domain';
 import type { DistanceProfile } from './profile';
 
 export type ClubNumber = {
@@ -5,7 +6,12 @@ export type ClubNumber = {
   metric: 'carry' | 'total';
   source: 'measured' | 'estimated' | 'entered';
 };
-export type BagNumber = ClubNumber & { clubId: string; label: string };
+export type BagNumber = ClubNumber & {
+  clubId: string;
+  label: string;
+  /** Display only. An inverted gap never changes a reading or its source. */
+  reviewConfidence?: ConfidenceBand;
+};
 type Club = { id: string; label: string; slot: string };
 export const ranges = ['Under 200', '200–230', '230–260', '260+', 'No idea'] as const;
 const starter = [
@@ -38,13 +44,27 @@ export function starterBag(index: number) {
   return { clubs, numbers };
 }
 
+// Compare adjacent clubs in a known sequence, independent of entry order.
+// Loft and club families can overlap, so don't guess the order of a hybrid versus an iron.
+function series(label: string) {
+  const name = label.toLowerCase().split(' · ')[0]!.replace(/[\s-]/g, '');
+  if (name === 'driver') return { family: 'w', rank: 1 };
+  const numbered = /^(\d+)(i(?:ron)?|w(?:ood)?|h(?:ybrid)?)$/.exec(name);
+  if (numbered) return { family: numbered[2]![0]!, rank: Number(numbered[1]) };
+  const wedge = ['pw', 'gw', 'sw', 'lw'].indexOf(name);
+  if (wedge >= 0) return { family: 'i', rank: 10 + wedge };
+  const loft = /(?:^|\D)([4-6]\d)°$/.exec(name);
+  return loft ? { family: 'loft', rank: Number(loft[1]) } : null;
+}
+
 // Unknown swing length is usable for ordinary planning only. Never loosen forced-carry evidence.
 export function bagNumbers(
   clubs: readonly Club[],
   profiles: readonly DistanceProfile[],
   edits: Record<string, ClubNumber> = {},
 ) {
-  return clubs.flatMap<BagNumber>((c) => {
+  const confidence = new Map<string, ConfidenceBand>();
+  const numbers = clubs.flatMap<BagNumber>((c) => {
     const eligible = profiles
       .filter(
         (p) =>
@@ -67,8 +87,25 @@ export function bagNumbers(
           ? { metric: p.metric, yards: Math.round(p.stockYards), source: 'measured' as const }
           : edit;
     if (!number || !(number.yards > 0)) return [];
+    if (p && number.source === 'measured') confidence.set(c.id, p.confidence);
     return [{ clubId: c.id, label: c.label.split(' · ')[0]!, ...number }];
   });
+  const byId = new Map(numbers.map((n) => [n.clubId, n]));
+  const lineup = clubs.flatMap((club) => {
+    const order = series(club.label);
+    return order && club.slot === 'in_play' ? [{ ...order, number: byId.get(club.id) }] : [];
+  }).sort((a, b) => a.rank - b.rank);
+  for (const { family, rank, number } of lineup) {
+    if (!number) continue;
+    const longer = lineup.filter((c) => c.family === family && c.rank < rank).at(-1);
+    const previous = longer?.number;
+    if (!previous || previous.metric !== number.metric || number.yards <= previous.yards) continue;
+    const band = confidence.get(number.clubId);
+    number.reviewConfidence = band
+      ? CONFIDENCE_BANDS[Math.max(0, CONFIDENCE_BANDS.indexOf(band) - 1)]!
+      : 'insufficient';
+  }
+  return numbers;
 }
 
 export function stockCall(numbers: readonly BagNumber[], yards: number, fromTee: boolean) {
@@ -82,7 +119,8 @@ export function stockCall(numbers: readonly BagNumber[], yards: number, fromTee:
   const long = yards - best.yards > 16,
     short = best.yards - yards > 16;
   const aim = long ? 'Wide fairway' : short ? 'Soft shot' : 'Green center';
-  const basis = best.source + ' ' + best.metric;
+  const basis = best.source + ' ' + best.metric +
+    (best.reviewConfidence ? ' · ' + best.reviewConfidence + ' confidence' : '');
   const reason = long
     ? 'About ' + Math.round(yards - best.yards) + ' yd left on line.'
     : short

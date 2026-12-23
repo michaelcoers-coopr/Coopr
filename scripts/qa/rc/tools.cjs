@@ -103,7 +103,13 @@ async function run(b, width) {
     await p.hit('Notes');
     await p.getByLabel('Private hole note').fill('Private fixture note');
     await tap('Save note');
-    await p.hit('Done');
+    await p.getByLabel('Private hole note').waitFor({ state: 'hidden' });
+    await text('#2').waitFor();
+    await p.hit('Notes');
+    assert.equal(await p.getByLabel('Private hole note').inputValue(), 'Private fixture note');
+    await p.getByLabel('Private hole note').fill('Discard this change');
+    await p.hit('Discard edits');
+    await p.getByLabel('Private hole note').waitFor({ state: 'hidden' });
     await p.open('/');
     await text('#2').waitFor();
     await p.hit('Notes');

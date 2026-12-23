@@ -120,10 +120,11 @@ const sequence = async (b, width, course) => {
       if (n === 1) {
         await p.hit('Notes');
         await p.getByLabel('Private hole note').fill('Aim at the center');
-        await p.getByText('Save note', { exact: true }).last().click();
-        await shown('Save note');
         await save('notes');
-        await p.getByText('Done', { exact: true }).last().click();
+        await p.getByText('Save note', { exact: true }).last().click();
+        await p.getByLabel('Private hole note').waitFor({ state: 'hidden' });
+        await shown('#1');
+        await save('note-saved');
       }
       if (n === 3) {
         await p.open('/');

@@ -55,7 +55,7 @@ export default function CourseHole() {
   return (
     <Screen>
       <Title>{`Hole ${hole.holeNumber}`}</Title>
-      <Muted>{`Par ${hole.par ?? '—'}. Stroke index ${hole.strokeIndex ?? '—'}. White tee card ${hole.yardagesByTee.white ?? '—'} yards. That card yardage is OpenGolfAPI metadata, not a GPS measurement.`}</Muted>
+      <Muted>{`Par ${hole.par ?? '—'}. Stroke index ${hole.strokeIndex ?? '—'}. White tee card ${hole.yardagesByTee.white ?? '—'} yards. Scorecard yardage from the tee, not GPS.`}</Muted>
       <Card>
         <Lines lines={hole.gaps} />
       </Card>

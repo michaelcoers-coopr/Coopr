@@ -59,6 +59,11 @@ function ClubRow({ club, n }: { club: PlayingClub; n?: BagNumber }) {
           onSubmitEditing={save}
         />
       </View>
+      {n?.reviewConfidence && (
+        <Text style={[s.body, { color: '#FFDA83' }]}>
+          Check this yardage · {n.reviewConfidence} confidence
+        </Text>
+      )}
       <View style={s.row}>
         <Pressable
           accessibilityRole="switch"

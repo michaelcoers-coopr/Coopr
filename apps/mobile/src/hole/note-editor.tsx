@@ -8,7 +8,7 @@ import { changeNote, characters, NOTE_LIMIT, type CourseSlot } from './private-n
 export function NoteEditor({ slot, hole, cancel }: { slot: CourseSlot; hole: number; cancel: () => void }) {
   const insets = useSafeAreaInsets();
   const [round] = useState(() => readDevice()[slot]);
-  const [saved, setSaved] = useState(round?.privateNotes?.[hole] ?? '');
+  const [saved] = useState(round?.privateNotes?.[hole] ?? '');
   const [draft, setDraft] = useState(saved);
   const [remove, setRemove] = useState(false);
   const [status, setStatus] = useState('');
@@ -28,11 +28,8 @@ export function NoteEditor({ slot, hole, cancel }: { slot: CourseSlot; hole: num
       setStatus('Not saved. Your edit is here. Try again.');
       return;
     }
-    setDraft(value);
-    setSaved(value);
-    setRemove(false);
-    setStatus(value ? 'Saved on this device.' : 'Note deleted.');
     void tick();
+    cancel();
   }
   return (
     <KeyboardAvoidingView
