@@ -6,7 +6,7 @@
   "scripts": {
     "start": "expo start",
     "typecheck": "tsc --noEmit",
-    "bundle": "expo export --platform web --output-dir dist",
+    "bundle": "EXPO_PUBLIC_FOUNDER_TOOLS=0 expo export --platform web --output-dir dist && node ./scripts/mark-export-cjs.mjs",
     "preview:publish": "node ./scripts/preview-publish.mjs"
   },
   "dependencies": {
@@ -60,11 +60,14 @@
     "react-native-view-shot": "^6.1.1",
     "react-native-web": "~0.21.4",
     "react-native-webview": "^14.0.1",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.0",
+    "@neondatabase/serverless": "^1.2.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
     "babel-preset-expo": "~58.0.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "@types/qrcode": "^1.5.5"
   }
 }

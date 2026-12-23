@@ -1,3 +1,5 @@
+// Server-only entry point. Never export this through the mobile engine barrel.
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { parsePhotoExtraction, SAMPLE_PHOTO_PAYLOAD, type PhotoExtraction } from './photo-import';
 
 export const EXTRACT_PROMPT = `You extract golf numbers from one photo. Return one JSON object and nothing else.
@@ -36,9 +38,13 @@ function stubExtraction(): PhotoExtraction {
   return parsed;
 }
 
-function tokenOk(header: string | null, env: ExtractEnv): boolean {
-  if (!env.EXTRACT_TOKEN) return true;
-  return header === `Bearer ${env.EXTRACT_TOKEN}`;
+export function extractAuthorized(header: string | null, env: ExtractEnv): boolean {
+  if (!env.EXTRACT_TOKEN || /\s/.test(env.EXTRACT_TOKEN)) return false;
+  if (!header) return false;
+  // Compare fixed-size digests even if the submitted header has a different length.
+  const expected = createHash('sha256').update(`Bearer ${env.EXTRACT_TOKEN}`).digest();
+  const supplied = createHash('sha256').update(header).digest();
+  return timingSafeEqual(expected, supplied);
 }
 
 export async function handleExtractRequest(input: {
@@ -47,7 +53,7 @@ export async function handleExtractRequest(input: {
   env: ExtractEnv;
   fetchImpl?: VisionFetch;
 }): Promise<ExtractHttpResult> {
-  if (!tokenOk(input.authorization, input.env)) {
+  if (!extractAuthorized(input.authorization, input.env)) {
     return { status: 401, body: { error: 'The extraction token does not match.', imageRetained: false } };
   }
   const record = typeof input.payload === 'object' && input.payload !== null ? (input.payload as Record<string, unknown>) : null;
@@ -115,6 +121,17 @@ function readMessageContent(payload: unknown): string | null {
 
 /** Reads a JSON body, answers, and wipes the image bytes. */
 export async function handleExtractBuffer(body: Uint8Array, authorization: string | null, env: ExtractEnv, fetchImpl?: VisionFetch): Promise<ExtractHttpResult> {
+  try {
+    return await processExtractBuffer(body, authorization, env, fetchImpl);
+  } finally {
+    body.fill(0);
+  }
+}
+
+async function processExtractBuffer(body: Uint8Array, authorization: string | null, env: ExtractEnv, fetchImpl?: VisionFetch): Promise<ExtractHttpResult> {
+  if (!extractAuthorized(authorization, env)) {
+    return { status: 401, body: { error: 'Extraction is unavailable.', imageRetained: false } };
+  }
   let payload: unknown = null;
   try {
     payload = JSON.parse(new TextDecoder().decode(body));

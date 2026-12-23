@@ -1,3 +1,4 @@
+import { AERIAL_IMAGERY_CREDIT, AERIAL_HOLE_CREDIT } from './credits';
 import type { LatLon } from '@coopr/domain';
 import type { MapProjection } from '@coopr/engine';
 import { HIGH_CEDARS_AERIAL_ROWS } from './high-cedars-georef';
@@ -11,7 +12,7 @@ const ON_IMAGE_SLACK_PX = 1;
 export const AERIAL_TOLERANCE_PX = 0.25;
 
 /** Imagery line on an aerial hole, and on More and the course screen. */
-export const AERIAL_IMAGERY_CREDIT = 'Imagery: USDA NAIP, 2023';
+export { AERIAL_IMAGERY_CREDIT };
 
 /** The picture is enhanced. It is not a live true-colour photo. */
 export const AERIAL_DISCLOSURE = 'Stylized and enhanced, not true-colour, not current conditions';
@@ -48,7 +49,7 @@ export function aerialPhotoCredit(): readonly string[] {
 
 /** One line for the hole picture. The drawer covers it. */
 export function aerialHoleCreditLine(): string {
-  return 'Imagery: NAIP 2023';
+  return AERIAL_HOLE_CREDIT;
 }
 
 export const AERIAL_MARKER_SKIPPED = 'Tee and green markers are off. The registry has no verified points.';

@@ -16,7 +16,7 @@ import { formatToPar, homeRoundSummary } from '../src/analysis/home-rounds';
 import { readDevice, subscribeDevice } from '../src/device-store';
 import { useDisplayFace } from '../src/design/display-font';
 import { useLocalStore } from '../src/local-store';
-import { readCourseWeather, type CourseWeather } from '../src/auburn-weather';
+import { useCourseWeather } from '../src/use-course-weather';
 import { FittedCover, auburnRender } from '../src/auburn-renders';
 import { AppTabs, NavigationList, NavigationRow } from '../src/home/tabs';
 import { homeRounds, type HomeRound } from '../src/home/rounds';
@@ -64,7 +64,7 @@ function HomeContent() {
     policy, metric: 'carry', distanceInput: null,
   });
   const showCover = height >= 700 && selected?.courseId === 'auburn' && selected.par != null && policy.mode === 'practice';
-  const weather = policy.mode === 'practice' ? selected?.weather : null;
+  const weather = policy.confirmed && adviceMode(policy) === 'practice' ? selected?.weather : null;
   const weatherKey = JSON.stringify([weather, selected?.hole, selected?.roundId, policy.mode]);
   const askKey = JSON.stringify([checked.key, rounds, policy.mode]);
   const stacked = width < 360 || fontScale > 1.15;
@@ -161,6 +161,7 @@ function HomeContent() {
         <Text accessibilityRole="header" style={styles.kicker}>TOOLS</Text>
         <NavigationList>
           <NavigationRow label="Full tools: GPS, voice, shot marks" onPress={() => router.push('/play')} />
+          <NavigationRow label="Live tournaments" onPress={() => router.push('/event')} />
           <NavigationRow label="Foursome games" onPress={() => router.push('/games')} />
           <NavigationRow label="Analysis" onPress={() => router.push('/analysis')} />
         </NavigationList>
@@ -171,14 +172,7 @@ function HomeContent() {
 }
 
 function Weather({ latitude, longitude }: { latitude: number; longitude: number }) {
-  const [sky, setSky] = useState<CourseWeather | null>(null);
-  useEffect(() => {
-    let active = true;
-    const update=()=>void readCourseWeather(latitude, longitude).then(next => { if (active) setSky(next); });
-    update();
-    const timer=setInterval(update,300000);
-    return () => { active = false;clearInterval(timer); };
-  }, [latitude, longitude]);
+  const { sky } = useCourseWeather({ latitude, longitude });
   if (!sky?.available) return null;
   return <Pressable accessibilityRole="link" accessibilityHint="Open weather source"
     onPress={() => void Linking.openURL('station' in sky ? sky.attribution.legalUrl : 'https://weatherkit.apple.com/legal-attribution.html').catch(()=>{})} style={styles.row}>

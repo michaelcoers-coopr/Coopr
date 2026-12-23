@@ -1,12 +1,10 @@
-import { handleExtractBuffer, type ExtractEnv } from '@coopr/engine';
+import { withBrowserAccess } from './browser-access';
+import { extractAuthorized, handleExtractBuffer, type ExtractEnv } from '@coopr/engine/extract-http';
 import { allowRequest, clientIp, declaredTooLarge, MAX_UPLOAD_BYTES, mediaTypeOf } from './api-guard';
 
 const HITS = new Map<string, number[]>();
 
-const CORS: Record<string, string> = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'POST, OPTIONS',
+const RESPONSE_HEADERS: Record<string, string> = {
   'cache-control': 'no-store',
 };
 
@@ -23,13 +21,19 @@ export function readExtractEnv(env: Record<string, string | undefined> = process
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json', ...CORS },
+    headers: { 'content-type': 'application/json', ...RESPONSE_HEADERS },
   });
 }
 
 export async function serveExtract(request: Request, env: ExtractEnv = readExtractEnv()): Promise<Response> {
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  return withBrowserAccess(request, 'POST', () => processExtract(request, env));
+}
+
+async function processExtract(request: Request, env: ExtractEnv = readExtractEnv()): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'POST the photo.', imageRetained: false });
+  if (!extractAuthorized(request.headers.get('authorization'), env)) {
+    return json(401, { error: 'Extraction is unavailable.', imageRetained: false });
+  }
   if (!allowRequest(clientIp(request), HITS, Date.now())) {
     return json(429, { error: 'Too many photos. Wait a minute and try again.', imageRetained: false });
   }

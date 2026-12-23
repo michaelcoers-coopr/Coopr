@@ -59,7 +59,6 @@ export default function CedarsPlay() {
   const [done, setDone] = useState(false);
   const [lineId, setLineId] = useState<PlayLineId | null>(null);
   const [revision, setRevision] = useState<ScoreMark | null>(null);
-  const { sky, weatherLabel, onWeather } = useCourseWeather(highCedarsCourse);
   const [picked, setPicked] = useState<ImageryView | null>(null);
 
   useEffect(() => {
@@ -117,6 +116,7 @@ export default function CedarsPlay() {
 
   const talkHole = highCedarsCourse.holes[holeNumber - 1];
   const rules = useRoundPolicy('high-cedars', !done && !savingFinish);
+  const { sky, weatherLabel, onWeather } = useCourseWeather(rules.policy.confirmed && rules.mode === 'practice' && !done && !savingFinish ? highCedarsCourse : null);
   const checked = useHoleDecision({ courseId: 'high-cedars', roundId: roundId.current, hole: holeNumber, tee,
     cardYards: talkHole?.yards[tee] ?? null, policy: rules.policy });
   const talk = useTalkCaddie({

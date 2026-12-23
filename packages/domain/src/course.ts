@@ -37,7 +37,8 @@ export interface TeeSet {
 }
 
 export interface OpenCourseRecord {
-  provider: 'opengolfapi';
+  /** OpenGolfAPI, or a course's own published scorecard. Geometry stays a separate source. */
+  provider: 'opengolfapi' | 'official-scorecard';
   externalId: string;
   name: string;
   locality: string | null;

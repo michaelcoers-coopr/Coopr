@@ -1,3 +1,4 @@
+import { checkWeatherBudget, type WeatherBudget } from './weather-budget';
 import { createPrivateKey, sign } from 'node:crypto';
 
 /**
@@ -165,6 +166,7 @@ export async function serveWeather(
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
   now = Date.now(),
+  budget?: WeatherBudget,
 ): Promise<Response> {
   let lat = Number.NaN;
   let lon = Number.NaN;
@@ -190,6 +192,10 @@ export async function serveWeather(
   }
   const config = readWeatherKitConfig(env);
   if (!config) return json(200, { available: false, reason: 'WeatherKit is not configured.' });
+  if (budget) {
+    const blocked = await checkWeatherBudget(budget, request, now);
+    if (blocked) return blocked;
+  }
   try {
     const token = buildWeatherKitJwt(config, Math.floor(now / 1000));
     const headers = { authorization: `Bearer ${token}` };

@@ -35,7 +35,7 @@ export function observation(payload: unknown, id: Station, now: number): Station
   )?.properties;
   if (!p || typeof p.timestamp !== 'string' || p.station !== 'https://api.weather.gov/stations/' + id) return null;
   const observedAt = Date.parse(p.timestamp);
-  if (!Number.isFinite(observedAt) || observedAt > now + 60000 || now - observedAt > 90 * 60000) return null;
+  if (!Number.isFinite(observedAt) || observedAt > now + 60000 || now - observedAt >= 90 * 60000) return null;
   const temp = reading(p.temperature, 'degC'),
     speed = reading(p.windSpeed, 'km_h-1'),
     direction = reading(p.windDirection, 'degree_(angle)');
@@ -66,7 +66,9 @@ export function observation(payload: unknown, id: Station, now: number): Station
 const cache = new Map<Station, { sky: StationSky; time: number }>();
 // Coalesce Home and round requests only for the same station and transport.
 const inflight = new WeakMap<typeof fetch, Map<Station, Promise<StationSky | null>>>();
-export function stationWeather(id: Station, request: typeof fetch) {
+export function stationWeather(id: Station, request: typeof fetch, signal?: AbortSignal) {
+  // Cancellable consumers must never abort another screen's request.
+  if (signal) return readStation(id, request, signal);
   const pending = inflight.get(request) ?? new Map<Station, Promise<StationSky | null>>();
   inflight.set(request, pending);
   const existing = pending.get(id);
@@ -75,11 +77,14 @@ export function stationWeather(id: Station, request: typeof fetch) {
   pending.set(id, task);
   return task;
 }
-async function readStation(id: Station, request: typeof fetch) {
+async function readStation(id: Station, request: typeof fetch, signal?: AbortSignal) {
+  if (signal?.aborted) return null;
   const saved = cache.get(id),
     now = Date.now();
   if (saved && now >= saved.time && now - saved.time < 5 * 60000 && now - saved.sky.observedAt < 90 * 60000) return saved.sky;
   const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener('abort', abort);
   const timer = setTimeout(() => controller.abort(), 6500);
   try {
     const response = await request('https://api.weather.gov/stations/' + id + '/observations/latest', {
@@ -88,11 +93,13 @@ async function readStation(id: Station, request: typeof fetch) {
     });
     if (!response.ok) return null;
     const sky = observation(await response.json(), id, Date.now());
+    if (controller.signal.aborted) return null;
     if (sky) cache.set(id, { sky, time: Date.now() });
     return sky;
   } catch {
     return null;
   } finally {
+    signal?.removeEventListener('abort', abort);
     clearTimeout(timer);
   }
 }
