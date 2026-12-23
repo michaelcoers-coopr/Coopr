@@ -37,11 +37,10 @@ it('does not guess from missing, ambiguous, invalid or stale selections', async 
   }
 });
 
-it.each(['distance_only', 'devices_prohibited', 'practice'] as const)('retains restrictions for competitive %s', async mode => {
+it.each(['distance_only', 'devices_prohibited', 'practice'] as const)('retains current hole on legacy %s', async mode => {
   const context = checked(7, 'auburn', 7, { mode, competitive: true, confirmed: mode !== 'practice' });
   const reply = await requestTalk('What hole am I on?', context);
-  expect(reply.line).toContain('Follow the restrictions');
-  expect(reply.line).not.toContain('7');
+  expect(reply.line).toContain('hole 7');
   expect(reply.tools).toEqual([]);
 });
 

@@ -9,7 +9,7 @@ import {
 import {
   buildProfiles,
   PRACTICE_POLICY,
-  RESTRICTED_POLICY,
+
   type DistanceObservation,
   type DistanceProfile,
 } from '@coopr/engine';
@@ -74,10 +74,10 @@ describe('Practice carry targets', () => {
     expect(resolveTarget(b, tee, { ...choice.target }, false, choice).pick?.environment).toBe('course');
     expect(resolveTarget(b, tee, tee.shot!, false, choice).pick).toBeNull();
   });
-  it('rejects restricted advice, excluded clubs, totals, averages, mismatches and blends', () => {
+  it('rejects excluded clubs, totals, averages, mismatches and blends', () => {
     const measuredCarry = measured([140]);
     for (const b of [
-      { ...bag(measuredCarry), policy: RESTRICTED_POLICY },
+
       { ...bag(measuredCarry), candidateClubIds: [] },
       bag(measured([140], { metric: 'total' })),
       bag({ ...measuredCarry, blended: true }),
@@ -140,7 +140,7 @@ it('pairs measured stock carries by environment and keeps early matches tentativ
   const second = measured([firstOption.leave], { clubId: '8i', clubLabel: '8 iron' });
   const both = { ...bag(first, second), candidateClubIds: ['7i', '8i'] };
   expect(pairCarries(both, [firstOption])).toMatchObject({ tentative: true, gap: 0, second: { label: '8 iron' } });
-  expect(pairCarries({ ...both, policy: RESTRICTED_POLICY }, [firstOption])).toBeNull();
+  expect(pairCarries({ ...both, policy: {mode:'distance_only',competitive:true,confirmed:true} }, [firstOption])).toEqual(pairCarries(both,[firstOption]));
   expect(pairCarries({ ...both, profiles: [first, { ...second, environment: 'course' }] }, [firstOption])).toBeNull();
   expect(pairCarries(bag(first, second), [firstOption])).toBeNull();
 });

@@ -31,14 +31,14 @@ beforeEach(() => {
 afterEach(async () => { if (tree) await act(async () => tree!.unmount()); tree = undefined; resetDeviceForTests(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 const mount = async () => act(async () => { tree = create(createElement(TerrainEntry, props)); });
 const update = async () => act(async () => tree!.update(createElement(TerrainEntry, props)));
-it('opens and closes without changing the round, and closes when another course becomes restricted', async () => {
+it('opens and closes without changing the round, and ignores unrelated old course preferences', async () => {
   await mount(); const before = JSON.stringify(readDevice());
   await press('Open terrain preview'); expect(visible()).toBe(true);
   await press('Close terrain'); expect(visible()).toBe(false);
   expect(JSON.stringify(readDevice())).toBe(before);
   await press('Open terrain preview');
   await act(async () => saveHighCedarsOpen({ ...openRound, advicePolicy: { mode: 'distance_only', confirmed: true, competitive: true } }));
-  expect(visible()).toBe(false); expect(buttons()).toHaveLength(0);
+  expect(visible()).toBe(true);
   expect(readDevice().auburnOpen?.strokes[0]).toBe(4);
 });
 it('does not carry an open viewer across holes, round identities, blur or background', async () => {

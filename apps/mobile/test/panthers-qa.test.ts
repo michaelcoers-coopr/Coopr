@@ -94,7 +94,7 @@ describe('Panthers QA', () => {
   });
 
   it('M1 connects Home to the live hub and the dedicated event card to Cart glance', () => {
-    expect(read('../app/index.tsx')).toContain('Live tournaments');
+    expect(read('../app/more.tsx')).toContain('Live tournaments');
     expect(read('../app/event/round.tsx')).toContain('label="Cart glance"');
     expect(read('../app/event/index.tsx')).toContain('label="Cart glance"');
   });
@@ -388,7 +388,7 @@ describe('Panthers QA', () => {
     expect(round).toContain('queueEventScore');
     const cart = read('../app/event/[code]/glance.tsx');
     expect(cart).toContain('gps && allowed');
-    expect(cart).toContain('devices_prohibited');
+    expect(cart).not.toContain('devices_prohibited');expect(cart).toContain('EventPick');expect(round).toContain('EventPick');
     expect(cart).not.toContain('watchPositionAsync');
   });
 

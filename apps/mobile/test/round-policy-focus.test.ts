@@ -1,52 +1,55 @@
-import { createElement, useEffect } from 'react';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { readDevice, resetDeviceForTests } from '../src/device-store';
-import { clearHighCedarsOpen, saveHighCedarsOpen } from '../src/cedars-round';
-import { useRoundPolicy } from '../src/round-policy';
-
-const navigation = vi.hoisted(() => ({ focused: true }));
-vi.mock('expo-router', () => ({ useFocusEffect: (effect: () => void | (() => void)) => useEffect(() => navigation.focused ? effect() : undefined, [effect, navigation.focused]) }));
-vi.mock('react-native', () => ({ Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View', StyleSheet: { create: (s: unknown) => s } }));
-vi.mock('../src/local-store', () => ({ useLocalStore: () => ({ currentHole: 1, holes: Array(18).fill(null), setAdvicePolicy: () => undefined }) }));
-let tree: ReactTestRenderer | undefined;
-let enabled = true;
-function Route() { return useRoundPolicy('high-cedars', enabled).dialog; }
-const modalVisible = () => tree!.root.findByType('Modal' as never).props.visible;
-
-beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const data = new Map<string, string>();
-  vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) });
-  resetDeviceForTests(); navigation.focused = true; enabled = true;
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { it, expect } from 'vitest';
+import { adviceMode, starterBag, stockCall, bagNumbers } from '@coopr/engine';
+import { safeSavedRead, safeSavedWrite } from '../src/safe-saved-read';
+import { emptySnapshot, parseSnapshot } from '../src/device/snapshot';
+import { bank } from '../../../packages/caddie-voice/lines';
+import { bookFor, nextLine, scoreTrigger, highlights } from '../src/hole/banter';
+import { roundRecap } from '../src/hole/recap';
+it('has one play path and never mounts the retired rules dialog', () => {
+  for (const folder of ['app', 'src']) {
+    const base = join(import.meta.dirname, '..', folder);
+    for (const f of readdirSync(base, { recursive: true }) as string[])
+      if (f.endsWith('.tsx')) {
+        expect(readFileSync(join(base, f), 'utf8')).not.toMatch(
+          /Committee prohibits|Advice for this round|Competition · distance only|useRoundPolicy|Round rules/i,
+        );
+      }
+  }
+  expect(readFileSync(join(import.meta.dirname, '../app/play.tsx'), 'utf8')).toContain('/cedars/play');
 });
-afterEach(async () => { if (tree) await act(async () => tree!.unmount()); tree = undefined; resetDeviceForTests(); vi.unstubAllGlobals(); });
-
-it('does not let a retained blurred route reopen policy when the foreground round finishes', async () => {
-  saveHighCedarsOpen({ id: 'r', hole: 18, tee: 'white', strokes: Array(18).fill(null), advicePolicy: { mode: 'devices_prohibited', competitive: true, confirmed: true } });
-  await act(async () => { tree = create(createElement(Route)); });
-  expect(modalVisible()).toBe(false);
-  navigation.focused = false;
-  await act(async () => tree!.update(createElement(Route)));
-  await act(async () => clearHighCedarsOpen());
-  expect(modalVisible()).toBe(false);
-  expect(readDevice().highCedarsOpen).toBeNull();
-  navigation.focused = true;
-  await act(async () => tree!.update(createElement(Route)));
-  expect(modalVisible()).toBe(true);
+it.each(['Straight', 'Needle', 'Roast'] as const)('persists %s without changing a total-only call', (tone) => {
+  const snap = emptySnapshot();
+  snap.settings.tone = tone;
+  const saved = safeSavedRead(safeSavedWrite(snap, parseSnapshot), parseSnapshot);
+  expect(saved.settings.tone).toEqual(tone);
+  const starter = starterBag(2),
+    numbers = bagNumbers(starter.clubs, [], starter.numbers);
+  const pick = stockCall(numbers, 420, true);
+  expect(pick?.metric).toBe('total');
+  const book = bookFor(saved.settings, 'auburn', 'round');
+  for (let n = 1; n <= 18; n++) {
+    const line = nextLine(book, tone, 'call', String(n));
+    if (tone === 'Straight') expect(line).toBe('');
+    else {
+      expect(line).toBeTruthy();
+      expect(book.used).not.toContain(line);
+      book.used.push(line);
+    }
+    expect(stockCall(numbers, 420, true)).toEqual(pick);
+  }
 });
-
-it('suppresses prompts during finishing and rejects a stale choice after blur', async () => {
-  await act(async () => { tree = create(createElement(Route)); });
-  const choose = tree!.root.findAllByType('Pressable' as never).find(node => node.props.accessibilityLabel === 'Practice · full caddie')!.props.onPress;
-  enabled = false;
-  await act(async () => tree!.update(createElement(Route)));
-  expect(modalVisible()).toBe(false);
-  await act(async () => choose());
-  expect(readDevice().highCedarsOpen).toBeNull();
-  enabled = true; navigation.focused = false;
-  await act(async () => tree!.update(createElement(Route)));
-  await act(async () => choose());
-  expect(readDevice().highCedarsOpen).toBeNull();
-  expect(modalVisible()).toBe(false);
+it('has at least 200 unique short original lines and only judges logged choices', () => {
+  const all = Object.values(bank).flatMap((b) => [...b.Needle, ...b.Roast]);
+  expect(new Set(all).size).toBe(all.length);
+  expect(all.length).toBeGreaterThanOrEqual(200);
+  const card = roundRecap([4, 5, 5, 5, 5, 5, 8].map((strokes, i) => ({ number: i + 1, par: 4, strokes })));
+  const book = bookFor({}, 'a', '1');
+  expect(highlights(card, book).worst).toMatch(/No costly/);
+  expect(scoreTrigger(card, 6)).toBe('drought');
+  expect(scoreTrigger(card, 7)).toBe('big');
+  book.plays[7] = 'water';
+  expect(scoreTrigger(card, 7, 'water')).toBe('regret');
+  expect(highlights(card, book).worst).toMatch(/water/);
 });

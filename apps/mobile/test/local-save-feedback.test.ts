@@ -1,7 +1,8 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { createElement } from 'react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { LocalStoreProvider, useLocalStore } from '../src/local-store';
+import { mergePlayingIntoBag } from '../src/device/snapshot';
+import { restoreBag, LocalStoreProvider, useLocalStore } from '../src/local-store';
 import { resetDeviceForTests, retryDeviceSave, replaceScanBag } from '../src/device-store';
 import { ROUND_KEY, type RoundSave } from '../src/round-save';
 const h = vi.hoisted(() => ({ hold: false, releases: [] as Array<(result: boolean) => void> }));
@@ -19,7 +20,7 @@ let fail = false;
 function Capture() { store = useLocalStore(); return null; }
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '0'); values = new Map(); fail = false; h.hold = false; h.releases = [];
+  values = new Map(); fail = false; h.hold = false; h.releases = [];
   vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { if (fail && key === ROUND_KEY) throw Error('write refused'); values.set(key, value); } });
   resetDeviceForTests();
   await act(async () => { renderer = create(createElement(LocalStoreProvider, null, createElement(Capture))); });
@@ -38,13 +39,17 @@ describe('legacy save feedback and retry', () => {
     await act(async () => { h.releases[0]!(true); expect(await retry!).toBe(true); });
     expect(store.roundSavePending).toBe(false);
   });
-  it('still clears club distances when the last real club is removed', async () => {
+  it('clears saved distances with an empty bag, retaining only the preview seed', async () => {
+    const initial = store.clubs;
+    const preview = process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1';
+    expect(store.founderTools).toBe(preview);
+    expect(initial.filter(c => c.slot === 'in_play')).toHaveLength(preview ? 14 : 0);
     await act(async () => { store.addClub('Sand wedge'); });
     const id = store.clubs[0]!.id;
     await act(async () => { store.setWedgeCarry(id, 'full', 90); });
     expect(Object.keys(store.wedges)).toContain(id);
     await act(async () => { replaceScanBag([]); });
-    expect(store.clubs).toEqual([]);
+    expect(store.clubs).toEqual(preview ? initial : []);
     expect(store.wedges).toEqual({});
   });
   it('retains failed score/stats edits and retries the latest complete record', async () => {
@@ -77,4 +82,15 @@ describe('legacy save feedback and retry', () => {
     await act(async () => { h.releases[0]!(true); expect(await retry!).toBe(false); });
     expect(store.roundSaveFailed).toBe(true); expect(store.roundSavePending).toBe(true);
   });
+});
+
+it('keeps an unrelated phone bag off the starting 14 and respects an explicit substitution', () => {
+  const seed = Array.from({ length: 14 }, (_, i) => ({
+    id: 'fixture-' + i, label: 'Club ' + i, slot: 'in_play' as const, note: null
+  }));
+  const extra = { id: 'extra', label: 'Extra club', slot: 'in_play' as const, note: null };
+  const restore = (clubs: Parameters<typeof mergePlayingIntoBag>[1]) =>
+    restoreBag(mergePlayingIntoBag([], clubs), seed).filter(c => c.slot === 'in_play').map(c => c.id);
+  expect(restore([extra])).toEqual(seed.map(c => c.id));
+  expect(restore([{ ...seed[0]!, slot: 'testing' }, extra])).toEqual([...seed.slice(1).map(c => c.id), extra.id]);
 });

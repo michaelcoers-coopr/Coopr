@@ -44,7 +44,7 @@ it('ends a stalled request so the player can retry', async () => {
   expect(await result).toMatchObject({ available: false });
 });
 
-it('retries on demand and uses the returned wind only after success', async () => {
+it('fails quietly and uses wind only after a successful refresh', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubEnv('EXPO_PUBLIC_EXTRACT_URL', 'https://example.invalid/');
   const request = vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(Response.json({
@@ -59,8 +59,10 @@ it('retries on demand and uses the returned wind only after success', async () =
   }
   let tree!: ReactTestRenderer;
   await act(async () => { tree = create(createElement(Probe)); });
-  expect(state).toMatchObject({ weatherLabel: 'Retry', sky: { available: false } });
-  await act(async () => { state.onWeather?.(); });
+  expect(state).toMatchObject({ weatherLabel: '', sky: { available: false } });
+  expect(state.onWeather).toBeUndefined();
+  await act(async () => { tree.unmount(); });
+  await act(async () => { tree = create(createElement(Probe)); });
   expect(request).toHaveBeenCalledTimes(2);
   expect(request.mock.calls[1]?.[0]).toBe('https://example.invalid/v1/weather?lat=47&lon=-122');
   expect(state).toMatchObject({ weatherLabel: '51°', sky: { available: true, windMph: 8 } });

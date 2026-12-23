@@ -86,37 +86,29 @@ describe('measured evidence decision', () => {
     expect(buildCaddieDecision({ ...input, wedges: [{ clubId: 'sw', clubLabel: 'Sand wedge', length: 'half', carryYards: 36 }] }).clubId).toBe('sw');
     expect(buildCaddieDecision({ ...request(), distance: distance(65) }).clubId).toBeNull();
   });
-  it('suppresses computed advice and evidence in restricted and device-prohibited modes', () => {
-    const restricted = buildCaddieDecision({ ...request(), policy: { mode: 'practice', competitive: true, confirmed: false } });
-    expect(restricted.status).toBe('restricted');
-    expect(restricted.rawYards).toBe(150);
-    expect(restricted.adjustedYards).toBeNull();
-    expect(restricted.clubId).toBeNull();
-    expect(restricted.observedBand).toBeNull();
-    expect(restricted.evidence).toEqual([]);
-    expect(restricted.id).not.toContain('temperature');
-    const banned = buildCaddieDecision({ ...request(), policy: { mode: 'devices_prohibited', competitive: true, confirmed: true } });
-    expect(banned.rawYards).toBeNull();
-    expect(adviceMode(stricterAdvicePolicy({ mode: 'practice', competitive: false, confirmed: true }, { mode: 'distance_only', competitive: true, confirmed: true }))).toBe('distance_only');
+  it.each(['distance_only','devices_prohibited'] as const)('normalizes legacy %s without losing advice',mode=>{
+    const before=buildCaddieDecision(request());
+    expect(before.clubId).toBeTruthy();
+    expect(buildCaddieDecision({...request(),policy:{mode,competitive:true,confirmed:true}})).toEqual(before);
   });
-  it('invalidates context identity on round, course, hole, tee, target, profile, conditions or policy changes', () => {
+  it('invalidates context identity on round, course, hole, tee, target, profile, conditions but not obsolete policy changes', () => {
     const input = request();
     const key = decisionIdentity(input);
     for (const field of ['roundId', 'courseId', 'hole', 'tee', 'targetId', 'profileRevision'] as const) {
       expect(decisionIdentity({ ...input, scope: { ...input.scope, [field]: field === 'hole' ? 2 : 'changed' } })).not.toBe(key);
     }
     expect(decisionIdentity({ ...input, distance: distance(151) })).not.toBe(key);
-    expect(decisionIdentity({ ...input, policy: { mode: 'distance_only', competitive: false, confirmed: true } })).not.toBe(key);
+    expect(decisionIdentity({ ...input, policy: { mode: 'distance_only', competitive: false, confirmed: true } })).toBe(key);
   });
 });
 
-import {planningCarry,PRACTICE_POLICY,RESTRICTED_POLICY} from '@coopr/engine'
+import {planningCarry,PRACTICE_POLICY} from '@coopr/engine'
 it('compares only unadjusted measured carries on open practice targets',()=>{
  const input={...request(1),policy:PRACTICE_POLICY}
  expect(planningCarry(input,155,false)).toMatchObject({label:'7 iron',count:1,band:null})
  expect(planningCarry({...input,profiles:[profile(9)]},156,false)?.band?.low).toBeGreaterThan(150)
  expect(planningCarry(input,155,true)).toBeNull()
- expect(planningCarry({...input,policy:RESTRICTED_POLICY},155,false)).toBeNull()
+ expect(planningCarry({...input,policy:{mode:'distance_only',competitive:true,confirmed:false}},155,false)).toEqual(planningCarry(input,155,false))
  expect(planningCarry({...input,profiles:[profile(8,{metric:'total'})]},155,false)).toBeNull()
  expect(planningCarry({...input,candidateClubIds:[]},155,false)).toBeNull()
  expect(planningCarry(input,200,false)).toBeNull()
