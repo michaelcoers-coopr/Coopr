@@ -42,6 +42,7 @@ const {
         const wait = n => p.locator('[aria-label="' + save(n) + '"]').waitFor();
         await wait(2);
         await p.fit('round');
+        assert.match(await p.text(), /Tee plan · white card yardage/);
         await p.screenshot({
           path: __dirname + '/card-' + width + '.png'
         });
