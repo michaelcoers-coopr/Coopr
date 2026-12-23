@@ -75,6 +75,7 @@ export default function RootLayout() {
               title: 'COOPR',
             }}
           >
+            <Stack.Screen name="event" options={{ headerShown: false }} />
             <Stack.Screen name="auburn/index" options={{ headerShown: false, headerBackVisible: false }} />
             <Stack.Screen name="auburn/play" options={{ headerShown: false, headerBackVisible: false }} />
             <Stack.Screen name="cedars/index" options={{ headerShown: false, headerBackVisible: false }} />

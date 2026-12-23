@@ -27,3 +27,6 @@ android/app/build/
 
 __pycache__/
 *.pyc
+
+# Local charity event data
+.data/

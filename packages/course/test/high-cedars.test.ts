@@ -1,8 +1,9 @@
+import { renderPilotReport } from '../src/pilot-report';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { resolveCourse } from '@coopr/engine';
-import { highCedarsProviders, loadHighCedarsPilot, renderPilotReport } from '@coopr/course';
+import { highCedarsProviders, loadHighCedarsPilot } from '@coopr/course';
 
 const pilot = loadHighCedarsPilot();
 

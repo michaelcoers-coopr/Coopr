@@ -243,7 +243,7 @@ describe('public and store builds', () => {
     const stub = readFileSync(fileURLToPath(new URL('../src/store-stub.ts', import.meta.url)), 'utf8');
     const metro = readFileSync(fileURLToPath(new URL('../../../apps/mobile/metro.config.js', import.meta.url)), 'utf8');
     expect(stub).not.toMatch(/Coers|162\.05|High Cedars|Steelhead|TrackMan|PXG|211 blade/);
-    expect(metro).toMatch(/EXPO_PUBLIC_FOUNDER_TOOLS === '0'/);
+    expect(metro).toMatch(/EXPO_PUBLIC_FOUNDER_TOOLS !== '1'/);
     expect(metro).toMatch(/store-stub/);
   });
 });

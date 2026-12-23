@@ -35,6 +35,7 @@ export function subscribeGps(onFix: (fix: LatLon | null) => void, onObservation?
   void (async () => {
     try {
       const Location = await import('expo-location');
+      if (stopped) return;
       const permission = await Location.requestForegroundPermissionsAsync();
       if (stopped || permission.status !== 'granted') {
         if (!stopped) onFix(null);

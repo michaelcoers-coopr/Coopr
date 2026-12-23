@@ -7,7 +7,7 @@ import { analyze, DEFAULT_CONFIG, scoringByHoleType } from '@coopr/analysis';
 import type { HoleInput, RoundInput } from '@coopr/analysis';
 import { colors, signal } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
-import { penaltiesUnlogged, toEngine, type StoredRound } from '../src/analysis/from-round';
+import { toEngine, type StoredRound } from '../src/analysis/from-round';
 import { homeRoundSummary } from '../src/analysis/home-rounds';
 import { NEEDS_MORE_LINE, presentAnalysis, shareText, showsNeedsMore, type AnalysisPanel } from '../src/analysis/present';
 import { sampleBundle } from '../src/analysis/sample-season';
@@ -106,36 +106,33 @@ describe('rest of PR 5', () => {
     expect(read('../app/rounds.tsx')).toContain('homeRoundSummary');
   });
 
-  it('treats an unlogged penalty as zero for analysis once strokes are logged', () => {
-    const one = toEngine([playedRound('r1', 5, 2, null)], []);
-    expect(one.rounds[0]?.holes[0]?.penalties).toBe(0);
-    expect(playedRound('r1', 5, 2, null).holes[0]?.penalties).toBeNull();
-    const short = presentAnalysis(analyze({ rounds: one.rounds, shots: [] }));
-    expect(short.find((panel) => panel.id === 'one_fix')?.status).toBe('needs_more');
-    expect(short.find((panel) => panel.id === 'one_fix')?.invitation).toMatch(/Needs/);
-    expect(short.find((panel) => panel.id === 'one_fix')?.invitation).not.toMatch(/log putts and penalties/);
-    expect(short.find((panel) => panel.id === 'one_fix')?.invitation).not.toMatch(/penalties logged/);
-    expect(short.find((panel) => panel.id === 'loss_ledger')?.invitation).not.toMatch(/penalties logged/);
-    expect(penaltiesUnlogged([playedRound('r1', 5, 2, null)])).toBe(true);
-    expect(penaltiesUnlogged([playedRound('r1', 5, 2, 0)])).toBe(false);
-    const missingPutts = toEngine([playedRound('r1', 5, null, null)], []);
-    expect(missingPutts.rounds[0]?.holes[0]?.putts).toBeNull();
-    const withheld = presentAnalysis(analyze({ rounds: missingPutts.rounds, shots: [] }));
-    expect(withheld.find((panel) => panel.id === 'one_fix')?.figure).toBeNull();
-    expect(withheld.find((panel) => panel.id === 'loss_ledger')?.figure).toBeNull();
-    expect(withheld.find((panel) => panel.id === 'one_fix')?.invitation).toMatch(/strokes and putts/);
-    expect(withheld.find((panel) => panel.id === 'one_fix')?.invitation).not.toMatch(/log putts and penalties/);
-    expect(withheld.find((panel) => panel.id === 'loss_ledger')?.invitation).toMatch(/strokes and putts/);
-    expect(withheld.find((panel) => panel.id === 'loss_ledger')?.invitation).not.toMatch(/penalties logged/);
-    const three = toEngine([playedRound('r1', 5, 2, null), playedRound('r2', 5, 2, null), playedRound('r3', 6, 2, null)], []);
-    const panels = presentAnalysis(analyze({ rounds: three.rounds, shots: [] }));
-    expect(panels.find((panel) => panel.id === 'one_fix')?.status).toBe('ready');
-    expect(panels.find((panel) => panel.id === 'one_fix')?.figure).toMatch(/^\d/);
-    expect(panels.find((panel) => panel.id === 'loss_ledger')?.status).toBe('ready');
-    expect(panels.find((panel) => panel.id === 'loss_ledger')?.figure).toMatch(/^\d/);
-    const card = presentAnalysis(analyze({ rounds: three.rounds, shots: [] }), { unloggedPenalties: true });
-    expect(card.find((panel) => panel.id === 'loss_ledger')?.rows.find((row) => row.label === 'Penalty strokes')?.detail).toBe('Not logged');
-    expect(three.rounds[0]?.holes[0]?.penalties).toBe(0);
+  it('keeps incomplete holes out of the ledger without losing scores or explicit zeroes', () => {
+    const rounds = [playedRound('r1', 5, 2, 0), playedRound('r2', 5, 2, 0), playedRound('r3', 6, 2, 0)];
+    const last = rounds[2]!.holes[17]!;
+    last.penalties = null;
+    const engine = toEngine(rounds, []);
+    expect(engine.rounds[2]?.holes[17]?.penalties).toBeNull();
+    const short = analyze(engine);
+    expect(short.ledger.n).toBe(53);
+    expect(short.scoringByHoleType.n).toBe(54);
+    const panels = presentAnalysis(short);
+    for (const id of ['one_fix', 'loss_ledger']) {
+      expect(panels.find(p => p.id === id)).toMatchObject({
+        status: 'needs_more', figure: null, invitation: expect.stringContaining('Needs 1 more hole with'),
+      });
+    }
+    last.penalties = 0;
+    last.putts = null;
+    expect(analyze(toEngine(rounds, [])).ledger.n).toBe(53);
+    last.putts = 2;
+    const full = analyze(toEngine(rounds, []));
+    expect(full.ledger.n).toBe(54);
+    expect(full.oneFix.status).toBe('ready');
+    const mixed = analyze(toEngine([...rounds, playedRound('r4', 6, 2, null)], []));
+    expect(mixed.ledger.value?.items).toEqual(full.ledger.value?.items);
+    const ledger = presentAnalysis(mixed).find(p => p.id === 'loss_ledger');
+    expect(ledger?.rows.find(row => row.label === 'Penalty strokes')?.detail).toBe('0');
+    expect(ledger?.caveat).toContain('54 complete holes');
   });
 
   it('keeps iOS light when the splash plugin runs on the resolved config', () => {
@@ -289,7 +286,7 @@ describe('rest of PR 5', () => {
     expect(scoring.value?.worst).toBe(scoring.value?.best);
     expect(scoring.take).toMatch(/One bucket so far/);
     expect(scoring.take).not.toMatch(/Best:/);
-    const three = toEngine([playedRound('r1', 5, 2, null), playedRound('r2', 5, 2, null), playedRound('r3', 6, 2, null)], []);
+    const three = toEngine([playedRound('r1', 5, 2, 0), playedRound('r2', 5, 2, 0), playedRound('r3', 6, 2, 0)], []);
     const panels = presentAnalysis(analyze({ rounds: three.rounds, shots: [] }));
     const home = panels.find((panel) => panel.id === 'one_fix');
     const ledger = panels.find((panel) => panel.id === 'loss_ledger');

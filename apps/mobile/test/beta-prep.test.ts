@@ -181,7 +181,8 @@ describe('feedback, privacy, and a founder-off first run', () => {
     expect(importer).toContain('founderTools ? <Button label="Review a sample extraction"');
     expect(course).toContain('This screen is not in this build.');
     expect(course.indexOf('!founderTools')).toBeLessThan(course.indexOf('admin-verified'));
-    expect(home).toContain("router.push('/more')");
+    expect(home).toContain('<AppTabs current="play"');
+    expect(read('../src/home/tabs.tsx')).toContain("href: '/more'");
   });
 
   it('labels an empty bag and does not load founder history when tools are off', () => {
@@ -199,6 +200,6 @@ describe('feedback, privacy, and a founder-off first run', () => {
     expect(stub).toContain('Founder tools are off in this build');
     expect(stub).not.toMatch(/Coers|TrackMan/);
     const flag = read('../src/founder-flag.ts');
-    expect(flag).toContain("process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '0'");
+    expect(flag).toContain("process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1'");
   });
 });

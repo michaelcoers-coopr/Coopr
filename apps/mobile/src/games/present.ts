@@ -460,10 +460,10 @@ export function afterCorrection<T>(input: {
   return { hole: input.openHole, rows: input.draftRows, marks: input.draftMarks }
 }
 
-/** Screen inset, strip padding, and the 44px toggle. Two columns share what remains. */
+/** Screen inset, strip padding, and the 56px toggle. Two columns share what remains. */
 export const STRIP_SCREEN_PAD = 16
 export const STRIP_PAD = 8
-export const STRIP_TOGGLE = 44
+export const STRIP_TOGGLE = 56
 export const STRIP_COLUMNS = 2
 export const STRIP_ROW = 18
 /** 13px name, one advance per character. Wider than the body font so a long name yields first. */
@@ -510,7 +510,7 @@ export function layoutStripNets(input: { names: string[]; amounts: string[]; scr
   }
 }
 
-/** A 44px toggle, a 2×2 net grid when four players are in, two lines of the disclosure, and the strip padding. Open adds the pot, the wolf, and the game line. */
+/** A 56px toggle, a 2×2 net grid when four players are in, two lines of the disclosure, and the strip padding. Open adds the pot, the wolf, and the game line. */
 export function liveStripHeight(open: boolean, players = 4): number {
   const rows = Math.max(1, Math.ceil(Math.max(players, 1) / STRIP_COLUMNS))
   const head = Math.max(STRIP_TOGGLE, rows * STRIP_ROW)

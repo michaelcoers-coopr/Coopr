@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { caddieSummary, presentCaddie } from '@coopr/course';
 import { colors, font, signal } from '@coopr/tokens';
 import { archiveRound } from '../../../src/analysis/archive';
-import { readCourseWeather } from '../../../src/auburn-weather';
+import { useCourseWeather } from '../../../src/use-course-weather';
 import { COURSE_CARDS } from '../../../src/courses/generated/scorecards';
 import { clearCourseOpen, readCourseOpen, saveCourseOpen } from '../../../src/course-round';
 import { useDisplayFace } from '../../../src/design/display-font';
@@ -44,16 +44,7 @@ export default function CoursePlay() {
   const [revision, setRevision] = useState<ScoreMark | null>(null);
   const [done, setDone] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [weather, setWeather] = useState('Unavailable');
   const archived = useRef(false);
-  useEffect(() => {
-    if (!card || card.lat == null || card.lng == null) return;
-    let live = true;
-    readCourseWeather(card.lat, card.lng).then((sky) => {
-      if (live) setWeather(sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable');
-    }).catch(() => { if (live) setWeather('Unavailable'); });
-    return () => { live = false; };
-  }, [card]);
   useEffect(() => {
     if (!done || !card || archived.current || !shouldArchiveRound(strokes)) return;
     archived.current = true;
@@ -67,14 +58,18 @@ export default function CoursePlay() {
       })),
     });
   }, [done, card, strokes]);
-  const rules = useRoundPolicy(id, !done && !dedicated && card != null && courseIsPlayable(card));
+  const playable = !done && !dedicated && card != null && courseIsPlayable(card);
+  const rules = useRoundPolicy(id, playable);
+  const { sky } = useCourseWeather(playable && rules.policy.confirmed && rules.mode === 'practice' &&
+    !card.synthetic && card.lat != null && card.lng != null ? { latitude: card.lat, longitude: card.lng } : null);
+  const weather = sky.available ? `${Math.round(sky.temperatureF)}°` : 'Unavailable';
   const roundId = useRef(`${id}-${Date.now()}`);
   const activeHole = card?.holes[holeNumber - 1] ?? card?.holes[0];
   const checked = useHoleDecision({ courseId: id, roundId: roundId.current, hole: holeNumber,
     tee: card?.teeName ?? '', cardYards: activeHole?.yards ?? null, policy: rules.policy });
   const talk = useTalkCaddie({ hole: holeNumber, par: activeHole?.par ?? null, gpsYards: null,
     policy: rules.policy, decision: checked.decision, decisionKey: checked.key,
-    onScore: (target, next) => { const scored = strokes.map((value, index) => index === target - 1 ? next : value); setStrokes(scored); saveCourseOpen(id, { hole: holeNumber, strokes: scored }); },
+    onScore: (target, next) => { setRevision(null); const scored = strokes.map((value, index) => index === target - 1 ? next : value); setStrokes(scored); saveCourseOpen(id, { hole: holeNumber, strokes: scored }); },
     onPutts: () => undefined, onSetClub: () => undefined, onMiss: () => undefined,
     onNext: () => { const next = Math.min(card?.holeCount ?? 18, holeNumber + 1); setHoleNumber(next); saveCourseOpen(id, { hole: next, strokes }); },
   });
@@ -94,8 +89,8 @@ export default function CoursePlay() {
   const remember = (nextHole: number, nextStrokes: Array<number | null>) => {
     saveCourseOpen(card.id, { hole: nextHole, strokes: nextStrokes });
   };
+  const recap = roundRecap(card.holes.map((item) => ({ number: item.hole, par: item.par, strokes: strokes[item.hole - 1] ?? null })));
   if (done) {
-    const recap = roundRecap(card.holes.map((item) => ({ number: item.hole, par: item.par, strokes: strokes[item.hole - 1] ?? null })));
     return (
       <View style={styles.missing}>
         <Text style={[styles.title, { fontFamily: display }]}>{card.name.toUpperCase()}</Text>
@@ -141,9 +136,10 @@ export default function CoursePlay() {
           remember(hole.hole, reverted);
           setRevision(null);
         }}
-        onScore={(next) => {
-          const mark = markScore(hole.hole, strokes[hole.hole - 1] ?? null);
-          const scored = strokes.map((value, index) => (index === hole.hole - 1 ? next : value));
+        scorecard={recap}
+        onScore={(next, target = hole.hole) => {
+          const mark = markScore(target, strokes[target - 1] ?? null);
+          const scored = strokes.map((value, index) => (index === target - 1 ? next : value));
           setRevision(mark);
           setStrokes(scored);
           remember(hole.hole, scored);
