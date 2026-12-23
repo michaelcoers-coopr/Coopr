@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { handleExtractBuffer, handleExtractRequest } from '@coopr/engine';
+import { extractAuthorized, handleExtractBuffer, handleExtractRequest } from '@coopr/engine/extract-http';
 import { serveExtract } from '../src/extract-host';
 
 it('fails closed before reading photos and wipes received bytes without a provider call', async () => {
@@ -18,4 +18,20 @@ it('fails closed before reading photos and wipes received bytes without a provid
     expect((await handleExtractRequest({ authorization: header, env, payload: {}, fetchImpl })).status).toBe(401);
   }
   expect(fetchImpl).not.toHaveBeenCalled();
+});
+
+it('accepts only an exact bearer match, including for unequal byte lengths', () => {
+  const env = { EXTRACT_TOKEN: crypto.randomUUID() };
+  const valid = 'Bearer ' + env.EXTRACT_TOKEN;
+  expect(extractAuthorized(valid, env)).toBe(true);
+  for (const header of [valid.slice(0, -1), valid + 'a', 'Bearer !' + valid.slice(8),
+    valid.slice(0, -1) + '!', valid + 'é', valid.toUpperCase(), '', null]) {
+    expect(extractAuthorized(header, env)).toBe(false);
+  }
+});
+
+it('keeps server-only photo handling out of the mobile engine entry point', async () => {
+  const client = await import('@coopr/engine');
+  expect(client).not.toHaveProperty('extractAuthorized');
+  expect(client).not.toHaveProperty('handleExtractBuffer');
 });

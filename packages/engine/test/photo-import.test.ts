@@ -3,13 +3,13 @@ import {
   SAMPLE_PHOTO_PAYLOAD,
   buildPhotoReview,
   confirmedPhotoImport,
-  handleExtractBuffer,
-  handleExtractRequest,
   parsePhotoExtraction,
   refreshReviewItem,
   reportedDistanceProfile,
   samplePhotoExtraction,
 } from '@coopr/engine';
+
+import { handleExtractBuffer, handleExtractRequest } from '@coopr/engine/extract-http';
 
 const fixture = crypto.randomUUID();
 const bearer = 'Bearer ' + fixture;

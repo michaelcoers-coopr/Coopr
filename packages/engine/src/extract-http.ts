@@ -1,3 +1,5 @@
+// Server-only entry point. Never export this through the mobile engine barrel.
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { parsePhotoExtraction, SAMPLE_PHOTO_PAYLOAD, type PhotoExtraction } from './photo-import';
 
 export const EXTRACT_PROMPT = `You extract golf numbers from one photo. Return one JSON object and nothing else.
@@ -38,7 +40,11 @@ function stubExtraction(): PhotoExtraction {
 
 export function extractAuthorized(header: string | null, env: ExtractEnv): boolean {
   if (!env.EXTRACT_TOKEN || /\s/.test(env.EXTRACT_TOKEN)) return false;
-  return header === `Bearer ${env.EXTRACT_TOKEN}`;
+  if (!header) return false;
+  // Compare fixed-size digests even if the submitted header has a different length.
+  const expected = createHash('sha256').update(`Bearer ${env.EXTRACT_TOKEN}`).digest();
+  const supplied = createHash('sha256').update(header).digest();
+  return timingSafeEqual(expected, supplied);
 }
 
 export async function handleExtractRequest(input: {
