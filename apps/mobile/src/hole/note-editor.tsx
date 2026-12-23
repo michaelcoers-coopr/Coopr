@@ -53,7 +53,7 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#0B1F3A', width: '100%' },
   body: { padding: 18, gap: 12 },
   title: { color: 'white', fontWeight: '700', fontSize: 19 },
-  hint: { color: '#C7D5E7', fontSize: 16 },
+  hint: { color: '#C7D5E7', fontSize: 17 },
   input: { minHeight: 108, maxHeight: 180, backgroundColor: '#162F50', padding: 14, fontSize: 18, color: 'white', borderRadius: 16 },
   action: { color: '#0B1F3A', fontSize: 18, fontWeight: '800' },
   button: { backgroundColor: '#BCED48', minHeight: 56, justifyContent: 'center', alignItems: 'center', borderRadius: 16 },

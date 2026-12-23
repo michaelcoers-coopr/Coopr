@@ -1,3 +1,8 @@
+import {CourseDrawing} from '../../src/hole/course-drawing';
+import {usePlayLocation} from '../../src/use-play-location';
+import {glanceGreenYards} from '../../src/events/green';
+import {courseKeyForName} from '../../src/courses/pick';
+import {readDevice,writePlayerSettings} from '../../src/device-store';
 import {windLabel} from '../../src/station-weather';
 import { PRACTICE_POLICY } from '@coopr/engine';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
@@ -51,7 +56,7 @@ export default function CedarsPlay() {
   const [finishFailed, setFinishFailed] = useState(false);
   const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
-  const [tee, setTee] = useState<HighCedarsTee>(saved?.tee ?? 'white');
+  const [tee, setTee] = useState<HighCedarsTee>(saved?.tee ?? highCedarsCourse.tees.find(t=>t.key===readDevice().settings.tees?.['high-cedars'])?.key ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [strokes, setStrokes] = useState<Array<number | null>>(saved?.strokes ?? EMPTY);
@@ -81,6 +86,7 @@ export default function CedarsPlay() {
     const missingStats = saved?.id === open?.id && ((open?.putts == null && saved?.putts != null) || (open?.penalties == null && saved?.penalties != null));
     const missingPolicy = saved?.id === open?.id && saved?.advicePolicy != null && JSON.stringify(saved.advicePolicy) !== JSON.stringify(open?.advicePolicy);
     if (saved && (!open || (saved.revision ?? 0) > (open.revision ?? 0) || missingStats || missingPolicy)) saveHighCedarsOpen(saved);
+    if(!saved&&!open)saveHighCedarsOpen({hole:holeNumber,tee,strokes,id:roundId.current});
     setReady(true);
   }, []);
 
@@ -114,9 +120,17 @@ export default function CedarsPlay() {
     if (open && (plan.save || plan.strokeIndexes.length > 0 || plan.setHole != null)) adoptRef.current(open);
   }, [ready, done, holeNumber, tee, strokes]);
 
+  const [gpsOn, enable]=useState(false);
+  const location=usePlayLocation(holeNumber,'practice',gpsOn&&!done);
+  const green=glanceGreenYards(courseKeyForName('High Cedars')!,holeNumber,location.player);
+  useEffect(()=>{
+    const settings=readDevice().settings;
+    writePlayerSettings({lastCourse:'high-cedars',tees:{...settings.tees,['high-cedars']:tee}});
+  },[tee]);
   const talkHole = highCedarsCourse.holes[holeNumber - 1];
   const { sky, weatherLabel, onWeather } = useCourseWeather(!done && !savingFinish ? highCedarsCourse : null);
   const checked = useHoleDecision({ courseId: 'high-cedars', roundId: roundId.current, hole: holeNumber, tee,
+    gps:green&&location.gpsObservedAt?{yards:green.center,time:location.gpsObservedAt}:null,
     cardYards: talkHole?.yards[tee] ?? null, policy: PRACTICE_POLICY });
   const talk = useTalkCaddie({
     courseWeather: sky,
@@ -178,7 +192,7 @@ export default function CedarsPlay() {
       setConfirmExit(false);
       return;
     }
-    router.replace('/');
+    router.replace('/?home=1');
   };
   const finish = async () => {
     if (finished.current || finishing.current) return;
@@ -217,12 +231,12 @@ export default function CedarsPlay() {
         <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
             <ScrollView style={styles.recapScroll}>
-            <FinishCard course="HIGH CEDARS" card={recap} />
+            <FinishCard courseId='high-cedars' roundId={roundId.current} course="HIGH CEDARS" card={recap} />
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}
             </ScrollView>
-            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.finish}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/?home=1')} style={styles.finish}>
               <Text style={styles.finishText}>Exit</Text>
             </Pressable>
           </View>
@@ -237,15 +251,17 @@ export default function CedarsPlay() {
       <HoleShell
         saveFailed={saveFailed || finishFailed}
         onRetrySave={() => { if (finishFailed) void finish(); else retryDeviceSave(); }}
-        background={process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <HolePicture course="high-cedars" hole={hole.hole} kind={persistedView(viewChoice('high-cedars', hole.hole), picked)} label={`Hole ${hole.hole} at High Cedars`} /> : <View />}
-        overlay={top => <ViewSelector top={top} choice={viewChoice('high-cedars', hole.hole)} selected={persistedView(viewChoice('high-cedars', hole.hole), picked)} onSelect={(next) => { if (interactive()) setPicked(next); }} />}
+        background={process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='high-cedars' hole={hole.hole} kind={persistedView(viewChoice('high-cedars',hole.hole),picked)} label={`Hole ${hole.hole} at High Cedars`}/>:<CourseDrawing course='high-cedars' hole={hole.hole} tee={tee}/>}
+        roundId={roundId.current} handicap={highCedarsStrokeIndex(hole,tee)}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        pick={checked.decision.pick}
         courseName="High Cedars"
         hole={hole.hole}
         par={hole.par}
         plannerCourse={'high-cedars'}
         teeName={tee}
         yardage={checked.decision.rawYards}
-        yardageSource={checked.manual ? 'Manual' : 'Card'}
+        yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
         weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}

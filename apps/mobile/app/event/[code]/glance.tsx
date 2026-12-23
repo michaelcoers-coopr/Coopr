@@ -1,3 +1,6 @@
+import {highCedarsCourse,auburnCourse} from '@coopr/course';
+import {stockCall} from '@coopr/engine';
+import {useNumbers} from '../../../src/golf';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { usePlayLocation } from '../../../src/use-play-location';
@@ -50,6 +53,9 @@ export default function CartGlanceScreen() {
   const allowed = !!glance && !glance.finished;
   const { player: here } = usePlayLocation(glance?.hole ?? 1, 'practice', gps && allowed);
   const yards = glance && courseKey ? glanceGreenYards(courseKey, glance.hole, here) : null;
+  const {active}=useNumbers();
+  const teeYards=courseKey&&glance?(event?.courseName.toLowerCase().includes('auburn')?auburnCourse:highCedarsCourse).holes[glance.hole-1]?.yards.white:null;
+  const call=stockCall(active,yards?.center??teeYards??0,!yards);
   const card = glance && event?.courseName.includes('Auburn') ? auburnHoleCard(glance.hole) : null;
   return (
     <EventFrame>
@@ -69,6 +75,11 @@ export default function CartGlanceScreen() {
           <Text style={{ color: '#0B1F3A', fontFamily: display, fontSize: glance?.finished ? 40 : 64, lineHeight: glance?.finished ? 44 : 64 }}>{glance?.finished ? 'FINISHED' : glance?.hole ?? '—'}</Text>
           <Text style={{ color: '#0B1F3A', fontSize: 18, fontWeight: '800' }}>{glance?.team ?? ''}</Text>
           {glance?.start ? <Note>{`Starts ${glance.start}`}</Note> : null}
+          {allowed&&call&&<View style={{padding:14,backgroundColor:'#0B1F3A',borderRadius:14}}>
+           <Text style={{fontSize:17,color:'white'}}>{yards?'GPS · center':'Tee plan · white card yardage'} · {yards?.center??teeYards} yd</Text>
+           <Text style={{fontSize:34,color:'#C5F45D',fontWeight:'800'}}>{call.label}</Text>
+           <Text style={{fontSize:17,color:'white'}}>{call.aim} · {call.yards} yd {call.basis}</Text>
+          </View>}
           {!allowed ? null : (
             <>
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -76,7 +87,7 @@ export default function CartGlanceScreen() {
                 <Yard label="C" value={yards ? String(yards.center) : ''} face={display} />
                 <Yard label="B" value={yards ? String(yards.back) : ''} face={display} />
               </View>
-              <Note>{yards ? 'Estimated · © OpenStreetMap contributors' : 'Front, center, and back stay blank until the phone is on this hole.'}</Note>
+              <Note>{yards ? 'Estimated · © OpenStreetMap contributors' : 'Use location to see the distance from your ball to the green.'}</Note>
             </>
           )}
           <View style={{ flexDirection: 'row', gap: 8 }}>

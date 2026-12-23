@@ -1,3 +1,8 @@
+import {CourseDrawing} from '../../src/hole/course-drawing';
+import {usePlayLocation} from '../../src/use-play-location';
+import {glanceGreenYards} from '../../src/events/green';
+import {courseKeyForName} from '../../src/courses/pick';
+import {readDevice,writePlayerSettings} from '../../src/device-store';
 import {windLabel} from '../../src/station-weather';
 import { PRACTICE_POLICY } from '@coopr/engine';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
@@ -52,7 +57,7 @@ export default function AuburnPlay() {
   const finished = useRef(false);
   const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
-  const [tee, setTee] = useState<AuburnTee>(saved?.tee ?? 'white');
+  const [tee, setTee] = useState<AuburnTee>(saved?.tee ?? auburnCourse.tees.find(t=>t.key===readDevice().settings.tees?.['auburn'])?.key ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [strokes, setStrokes] = useState<Array<number | null>>(saved?.strokes ?? EMPTY);
@@ -86,9 +91,17 @@ export default function AuburnPlay() {
     saveAuburnOpen({ id: roundId.current, hole: holeNumber, tee, strokes });
   }, [ready, done, holeNumber, tee, strokes]);
 
+  const [gpsOn, enable]=useState(false);
+  const location=usePlayLocation(holeNumber,'practice',gpsOn&&!done);
+  const green=glanceGreenYards(courseKeyForName('Auburn')!,holeNumber,location.player);
+  useEffect(()=>{
+    const settings=readDevice().settings;
+    writePlayerSettings({lastCourse:'auburn',tees:{...settings.tees,['auburn']:tee}});
+  },[tee]);
   const talkHole = auburnCourse.holes[holeNumber - 1];
   const { sky, weatherLabel, onWeather } = useCourseWeather(!done ? auburnCourse : null);
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
+    gps:green&&location.gpsObservedAt?{yards:green.center,time:location.gpsObservedAt}:null,
     cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: PRACTICE_POLICY });
   const talk = useTalkCaddie({
     courseWeather: sky,
@@ -151,7 +164,7 @@ export default function AuburnPlay() {
       setConfirmExit(false);
       return;
     }
-    router.replace('/');
+    router.replace('/?home=1');
   };
 
   const finish = () => {
@@ -185,12 +198,12 @@ export default function AuburnPlay() {
         <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
             <ScrollView style={styles.recapScroll}>
-            <FinishCard course="AUBURN" card={recap} />
+            <FinishCard courseId='auburn' roundId={roundId.current} course="AUBURN" card={recap} />
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}
             </ScrollView>
-            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.finish}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/?home=1')} style={styles.finish}>
               <Text style={styles.finishText}>Exit</Text>
             </Pressable>
           </View>
@@ -205,15 +218,17 @@ export default function AuburnPlay() {
       <HoleShell
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
-        background={<HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} />}
-        overlay={top => <ViewSelector top={top} choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
+        background={process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
+        roundId={roundId.current} handicap={strokeIndexFor(hole,tee)}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        pick={checked.decision.pick}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
         plannerCourse={'auburn'}
         teeName={tee}
         yardage={checked.decision.rawYards}
-        yardageSource={checked.manual ? 'Manual' : 'Card'}
+        yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
         weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}

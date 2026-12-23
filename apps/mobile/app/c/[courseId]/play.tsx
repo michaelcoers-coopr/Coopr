@@ -120,6 +120,7 @@ export default function CoursePlay() {
         yardageSource={checked.manual ? 'Manual' : 'Card'}
         playsLike={null}
         weatherLabel={weather}
+        pick={checked.decision.pick}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
         strategy={<View>{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}

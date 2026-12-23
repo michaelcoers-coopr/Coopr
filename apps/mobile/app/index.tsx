@@ -1,6 +1,6 @@
 import {useState,useEffect} from 'react';
 import {Text,View,ScrollView} from 'react-native';
-import {Redirect,Stack,router} from 'expo-router';
+import {Redirect,Stack,router,useLocalSearchParams} from 'expo-router';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {AppTabs} from '../src/home/tabs';
@@ -12,7 +12,8 @@ import {useSnapshot,prepareBag} from '../src/golf';
 let cold=true;
 export default function Home(){
  const snap=useSnapshot(),store=useLocalStore();
- const [launch]=useState(cold);
+ const {home}=useLocalSearchParams<{home?:string}>();
+ const [launch]=useState(cold&&!home);
  const [choosing,setChoosing]=useState(false);
  const rounds=homeRounds(snap);
  const current=rounds.find(r=>r.courseId===snap.settings.lastCourse)??rounds[0];
