@@ -17,7 +17,7 @@ export default function Courses() {
         <Text style={[styles.name, { fontFamily: display }]}>AUBURN</Text>
         <Text style={styles.place}>{`${auburnCourse.locality}, ${auburnCourse.region}`}</Text>
         <Text style={styles.meta}>{`Par ${auburnCourse.par} · Blue 6,314 · White 6,034 · Gold 5,119`}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn')} style={styles.play}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Play Auburn" onPress={() => router.push('/auburn/play')} style={styles.play}>
           <Text style={styles.playText}>Play Auburn</Text>
         </Pressable>
       </Card>
@@ -26,7 +26,7 @@ export default function Courses() {
         <Text style={[styles.name, { fontFamily: display }]}>HIGH CEDARS</Text>
         <Text style={styles.place}>{`${highCedarsCourse.locality}, ${highCedarsCourse.region}`}</Text>
         <Text style={styles.meta}>Par 72 · Blue 6,647 · White 6,260 · Gold 5,577 · Red 5,295</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars')} style={styles.play}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Play High Cedars" onPress={() => router.push('/cedars/play')} style={styles.play}>
           <Text style={styles.playText}>Play High Cedars</Text>
         </Pressable>
       </Card>

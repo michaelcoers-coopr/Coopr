@@ -7,8 +7,7 @@ import {
   runTalkTool,
   talkSentences,
   parseAdvicePolicy,
-  adviceMode,
-  RESTRICTED_POLICY,
+  PRACTICE_POLICY,
   type TalkContext,
   type TalkReply,
   type TalkToolResult,
@@ -70,8 +69,8 @@ function contextFrom(body: Record<string, unknown>): TalkContext {
   const record = typeof posted === 'object' && posted != null ? (posted as Record<string, unknown>) : {};
   const profiles = Array.isArray(record.profiles) ? record.profiles : [];
   return buildTalkContext({
-    // Invalid posted policy is restrictive. The server never trusts a posted club decision.
-    policy: record.policy === undefined ? undefined : parseAdvicePolicy(record.policy) ?? RESTRICTED_POLICY,
+    // Older clients may send a saved policy. Never trust a posted club decision.
+    policy: record.policy === undefined ? undefined : parseAdvicePolicy(record.policy) ?? PRACTICE_POLICY,
     hole: typeof record.hole === 'number' ? record.hole : 0,
     par: typeof record.par === 'number' ? record.par : null,
     atTee: record.atTee === true,
@@ -205,10 +204,6 @@ async function processCaddie(request: Request, env: CaddieEnv = readCaddieEnv(),
   }
   const transcript = typeof body.transcript === 'string' ? body.transcript.slice(0, 500) : '';
   const context = contextFrom(body);
-  if (adviceMode(context.policy) !== 'practice') {
-    const reply = await sampleTalkReply(context, transcript);
-    return sse(replyEvents({ ...reply, mode: 'deterministic' }));
-  }
   const sample = !env.CADDIE_LLM_API_KEY || env.CADDIE_MODE === 'sample';
   if (sample) return sse(replyEvents(await sampleTalkReply(context, transcript)));
   try {

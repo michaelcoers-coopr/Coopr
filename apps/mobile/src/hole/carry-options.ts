@@ -44,7 +44,7 @@ function hazardAtLongEnd(map: ShotMap, target: XY, pick: Pick) {
 
 export function compareCarries(bag: PlannerBag, map: ShotMap) {
   const options: CarryChoice[] = [];
-  if (adviceMode(bag.policy) !== 'practice') return options;
+
   for (const profile of bag.profiles) {
     const pick = planningCarry({ ...bag, profiles: [profile] }, profile.stockYards, false);
     if (!pick) continue;
@@ -74,7 +74,7 @@ export function resolveTarget(
 /** Match a tee option to a second measured stock distance. Only a distance
  * pairing, never a claim that the second line is clear or the lie is playable. */
 export function pairCarries(bag: PlannerBag, options: CarryChoice[]) {
-  if (adviceMode(bag.policy) !== 'practice') return null;
+
   const candidates = options.flatMap(first => {
     if (first.leave <= 40 || first.leave >= first.pick.carry || !bag.profiles.includes(first.profile)
         || !bag.candidateClubIds.includes(first.profile.clubId)) return [];

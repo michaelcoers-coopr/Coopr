@@ -96,13 +96,10 @@ describe('rest of PR 5', () => {
     expect(summary.handicap).not.toBe('Play 3 rounds to see your handicap trend');
     expect(summary.trend).toBe('avg +6 to par');
     expect(empty.disclaimer).toBeNull();
-    const home = read('../app/index.tsx');
-    expect(home).toContain('LAST 3 TO PAR');
-    expect(home).toContain('tileDisclaimer');
-    expect(home).not.toContain('>HANDICAP<');
+    const home=read('../app/rounds.tsx');
     expect(home).toContain('homeRoundSummary');
     expect(home).toContain('readArchive');
-    expect(home).toContain('No rounds yet. Your first one lands here.');
+    expect(home).toContain('newestFirst');
     expect(read('../app/rounds.tsx')).toContain('homeRoundSummary');
   });
 
@@ -201,26 +198,18 @@ describe('rest of PR 5', () => {
     expect(readPlayNote()).toBeNull();
     expect(readHeldDraft()?.brand).toBe('Ping');
     leaveDraftForShots(draft);
-    const play = read('../app/play.tsx');
-    expect(play).not.toContain('insets.top + 168');
-    expect(play).toContain('Dismiss note');
-    expect(play).toContain('dismissPlayNote');
-    expect(play).not.toMatch(/draftBanner: \{[^}]*position: 'absolute'/);
-    expect(play).toMatch(/holePillFill: \{[^}]*gap: 8/);
-    expect(play).toMatch(/pillPair: \{[^}]*flexDirection: 'row', alignItems: 'center', gap: 6/);
+    expect(read('../src/hole/shell.tsx')).toContain('NoteEditor');
     const hold = read('../app/bag/hold.tsx');
     expect(hold).toContain('leaveDraftForShots');
     expect(hold.slice(hold.indexOf('LOG SHOTS FIRST'))).not.toContain('saveDraft');
-    expect(read('../app/play.tsx')).toContain('readPlayNote');
+    expect(read('../app/play.tsx')).toContain('/cedars/play');
     clearHeldDraft();
     expect(readPlayNote()).toBeNull();
   });
 
   it('gives hole navigation 56 point targets, a bag back control, and a readable start button', () => {
-    const play = read('../app/play.tsx');
-    expect(play).toContain('pillArrow: { width: 56, height: 56');
-    expect(play).toContain('pillBallHit: { width: 56, height: 56');
-    expect(read('../src/design/floating-ask.tsx')).toContain("root === 'onboard'");
+    expect(read('../src/hole/shell.tsx')).toContain('testID="dock"');
+    expect(read('../app/_layout.tsx')).not.toContain('<FloatingAsk');
     expect(read('../src/bag-scan/chrome.tsx')).toContain('paddingRight: 20');
     expect(read('../src/bag-scan/chrome.tsx')).not.toContain('paddingRight: 88');
     expect(read('../app/bag/card.tsx')).toContain('backTo="/bag"');
@@ -314,12 +303,8 @@ describe('rest of PR 5', () => {
   });
 
   it('asks the server when one is set, names the club fields, and survives a throwing web store', () => {
-    const home = read('../app/index.tsx');
-    expect(home).toContain('requestTalk');
-    expect(home).not.toContain('sampleTalkReply');
-    expect(home).toContain("setAskSample(reply.mode === 'sample')");
-    expect(home).not.toContain("reply.mode === 'sample' && founderTools");
-    expect(home).toContain('cardLine:');
+    expect(read('../src/talk-overlay.tsx')).toContain('requestTalk');
+    expect(read('../app/index.tsx')).not.toContain('requestTalk');
     const privacy = read('../app/privacy.tsx');
     expect(privacy).toContain('selected club');
     expect(privacy).toContain('card line');
@@ -328,7 +313,7 @@ describe('rest of PR 5', () => {
     expect(readPlayWebFlags(undefined)).toEqual({ sample: false, scrub: null });
     expect(readPlayWebFlags({ getItem: () => { throw new Error('denied'); } })).toEqual({ sample: false, scrub: null });
     expect(readPlayWebFlags({ getItem: (key) => (key === 'coopr.sample.signature' ? '1' : '4') })).toEqual({ sample: true, scrub: 4 });
-    expect(read('../app/play.tsx')).toContain('readPlayWebFlags');
+    expect(read('../app/play.tsx')).not.toContain('readPlayWebFlags');
   });
 
   it('stores an archived round on the local calendar date', () => {

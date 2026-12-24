@@ -12,12 +12,14 @@ const mobile = vi.hoisted(() => ({
   watches: [] as { emit: (fix: LatLon | null, time: number | null) => void; stop: ReturnType<typeof vi.fn> }[],
 }));
 vi.mock('expo-router', () => ({
-  useFocusEffect: (effect: () => () => void) => useEffect(
-    () => mobile.focused ? effect() : undefined, [effect, mobile.focused]),
+  useFocusEffect: (effect: () => () => void) =>
+    useEffect(() => (mobile.focused ? effect() : undefined), [effect, mobile.focused]),
 }));
 vi.mock('react-native', () => ({
   AppState: {
-    get currentState() { return mobile.state; },
+    get currentState() {
+      return mobile.state;
+    },
     addEventListener: (_: string, cb: () => void) => {
       mobile.listeners.add(cb);
       return { remove: () => mobile.listeners.delete(cb) };
@@ -29,7 +31,13 @@ vi.mock('../src/gps-fix', () => ({
     const stop = vi.fn();
     time(null);
     fix(null);
-    mobile.watches.push({ stop, emit: (p, t) => { time(t); fix(p); } });
+    mobile.watches.push({
+      stop,
+      emit: (p, t) => {
+        time(t);
+        fix(p);
+      },
+    });
     return stop;
   },
 }));
@@ -46,7 +54,7 @@ const render = (hole = 1, mode: AdviceMode = 'practice', confirmed = true) =>
 async function state(value: string) {
   await act(async () => {
     mobile.state = value;
-    mobile.listeners.forEach(fn => fn());
+    mobile.listeners.forEach((fn) => fn());
   });
 }
 beforeEach(() => {
@@ -62,7 +70,9 @@ afterEach(async () => {
 });
 
 it('clears GPS and aborts practice weather when hidden, then ignores the previous watcher', async () => {
-  await act(async () => { tree = create(render()); });
+  await act(async () => {
+    tree = create(render());
+  });
   const first = mobile.watches[0]!;
   const session = location.weatherSession!;
   await act(async () => first.emit(point, 1000));
@@ -83,7 +93,9 @@ it('clears GPS and aborts practice weather when hidden, then ignores the previou
 });
 
 it('stops on navigation away even if Home leaves Full Tools mounted', async () => {
-  await act(async () => { tree = create(render()); });
+  await act(async () => {
+    tree = create(render());
+  });
   const signal = location.weatherSession!;
   mobile.focused = false;
   await act(async () => tree.update(render()));
@@ -97,18 +109,22 @@ it('stops on navigation away even if Home leaves Full Tools mounted', async () =
   expect(location.player).toBeNull();
 });
 
-it('never starts in the background, before confirmation or under a device ban', async () => {
+it('never starts in the background, before opting in or after opting out', async () => {
   mobile.state = 'background';
-  await act(async () => { tree = create(render()); });
+  await act(async () => {
+    tree = create(render());
+  });
   await act(async () => tree.update(render(1, 'distance_only', false)));
   await state('active');
-  await act(async () => tree.update(render(1, 'devices_prohibited')));
+  await act(async () => tree.update(render(1, 'practice', false)));
   expect(mobile.watches).toHaveLength(0);
   expect(location.weatherSession).toBeNull();
 });
 
-it('discards the previous hole and allows GPS without weather for confirmed distance-only play', async () => {
-  await act(async () => { tree = create(render()); });
+it('discards the previous hole and drops stale watches after route changes', async () => {
+  await act(async () => {
+    tree = create(render());
+  });
   const prior = location.weatherSession!;
   await act(async () => mobile.watches[0]!.emit(point, 1000));
   await act(async () => tree.update(render(2)));
@@ -117,7 +133,7 @@ it('discards the previous hole and allows GPS without weather for confirmed dist
   const current = location.weatherSession!;
   await act(async () => tree.update(render(2, 'distance_only')));
   expect(current.aborted).toBe(true);
-  expect(location.weatherSession).toBeNull();
+  expect(location.weatherSession?.aborted).toBe(false);
   await act(async () => mobile.watches[2]!.emit(point, 3000));
   expect(location.player).toEqual(point);
   await act(async () => tree.update(render(2, 'devices_prohibited')));

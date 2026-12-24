@@ -122,8 +122,8 @@ describe('on-device voice and labeled samples', () => {
     const play = read('../app/play.tsx');
     const home = read('../app/index.tsx');
     const overlay = read('../src/talk-overlay.tsx');
-    expect(play).toContain('SAMPLE_ANSWER_LABEL');
-    expect(home).toContain('SAMPLE_ANSWER_LABEL');
+    expect(play).toContain('/cedars/play');
+    expect(home).not.toContain('requestTalk');
     expect(overlay).toContain('SAMPLE_ANSWER_LABEL');
     expect(read('../src/talk-client.ts')).not.toContain("fetch('/v1/caddie'");
   });
@@ -177,10 +177,11 @@ describe('feedback, privacy, and a founder-off first run', () => {
     const course = read('../app/course/index.tsx');
     expect(more).toContain("router.push('/feedback')");
     expect(more).toContain("router.push('/privacy')");
-    expect(more).toContain('founderTools ? <Button label="Course quality"');
+    expect(more).toContain('label="Founder"');
     expect(importer).toContain('founderTools ? <Button label="Review a sample extraction"');
     expect(course).toContain('This screen is not in this build.');
-    expect(course.indexOf('!founderTools')).toBeLessThan(course.indexOf('admin-verified'));
+    expect(course).toContain('!founderTools');
+    expect(course.indexOf('!founderTools')).toBeLessThan(course.indexOf('Pick a hole to check the map'));
     expect(home).toContain('<AppTabs current="play"');
     expect(read('../src/home/tabs.tsx')).toContain("href: '/more'");
   });
@@ -189,11 +190,11 @@ describe('feedback, privacy, and a founder-off first run', () => {
     const store = read('../src/local-store.tsx');
     expect(store).toContain('if (!FOUNDER_TOOLS_ENABLED) return null');
     expect(store).toContain("useState(SHELL?.displayName ?? '')");
-    expect(store).toContain('if (snap.bag.length > 0) setClubs(playingFromBag(snap.bag));');
+    expect(store).toContain('restoreBag(snap.bag)');
     expect(store).toContain('else if (!FOUNDER_TOOLS_ENABLED) setClubs([]);');
     const bag = read('../app/bag/index.tsx');
     const setup = read('../app/setup.tsx');
-    expect(bag).toContain('No clubs in the bag yet. Nothing was filled in for you.');
+    expect(bag).toContain('Add a club by name');
     expect(bag).not.toContain('Add one in Setup');
     expect(setup).toContain('No clubs yet. Add a name below, or import a CSV. This build does not include a sample bag.');
     const stub = read('../../../packages/seed/src/store-stub.ts');

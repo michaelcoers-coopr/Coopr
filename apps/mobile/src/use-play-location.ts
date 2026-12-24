@@ -16,7 +16,7 @@ type Session = {
 /** Full Tools can stay mounted under Home. A fix only belongs to the active visit. */
 export function usePlayLocation(hole: number, mode: AdviceMode, confirmed: boolean) {
   const [session, setSession] = useState<Session | null>(null);
-  const enabled = confirmed && mode !== 'devices_prohibited';
+  const enabled = confirmed;
   useFocusEffect(useCallback(() => {
     if (!enabled) return;
     let stop: (() => void) | undefined;
@@ -55,6 +55,6 @@ export function usePlayLocation(hole: number, mode: AdviceMode, confirmed: boole
   return {
     player: current?.player ?? null,
     gpsObservedAt: current?.observedAt ?? null,
-    weatherSession: mode === 'practice' ? current?.signal ?? null : null,
+    weatherSession: current?.signal ?? null,
   };
 }

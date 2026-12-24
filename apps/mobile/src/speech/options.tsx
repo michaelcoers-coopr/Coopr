@@ -64,7 +64,7 @@ export function VoiceOptions() {
           open(!expanded);
         }}
       >
-        <Text style={{ color: '#C3F65A', fontWeight: '800', fontSize: 16 }}>
+        <Text style={{ color: '#C3F65A', fontWeight: '800', fontSize: 17 }}>
           Caddie voice · {expanded ? 'Close' : 'Listen & choose'}
         </Text>
       </Pressable>

@@ -7,9 +7,9 @@ import { Button, Card, Muted, Screen, Title } from '../../src/ui';
 const pilot = loadHighCedarsPilot();
 
 export default function CourseIndex() {
-  const { founderTools } = useLocalStore();
+  const { founderTools, courseReviews } = useLocalStore();
   const withGreen = pilot.quality.filter((hole) => hole.greenPolygons === 1).length;
-  const derivable = pilot.quality.filter((hole) => hole.frontCenterBackDerivable).length;
+  const withDistances = pilot.quality.filter((hole) => hole.frontCenterBackDerivable).length;
   if (!founderTools) {
     return (
       <Screen>
@@ -21,20 +21,27 @@ export default function CourseIndex() {
   return (
     <Screen>
       <Title>High Cedars</Title>
-      <Muted>Orting, Washington. 18 holes. Open data only. Nothing on this list is admin-verified, so play still uses a manual distance.</Muted>
+      <Muted>Orting, Washington · 18 holes. Pick a hole to check the map against the course.</Muted>
       <Card>
-        <Muted>{`${withGreen} of 18 holes have one green polygon on the end of the mapped hole line. Front, center, and back are derivable on ${derivable}. Bunkers and hazards are not tagged to a hole.`}</Muted>
+        <Muted>{`We found a green outline for ${withGreen} of 18 holes. We can estimate the front, center and back on ${withDistances} holes.`}</Muted>
+        <Muted>Verify each green before checking GPS distances here. Tee colors are missing from the map. It doesn’t say which bunkers and water hazards belong to each hole.</Muted>
         <Muted>{pilot.attribution}</Muted>
-        <Muted>{`${pilot.osmAttribution}. OpenStreetMap extract ${pilot.osmTimestamp}.`}</Muted>
+        <Muted>{`${pilot.osmAttribution}. Map dated ${pilot.osmTimestamp.slice(0, 10)}.`}</Muted>
         {process.env.EXPO_PUBLIC_FOUNDER_TOOLS === '1' ? <Muted>{AERIAL_CREDIT}</Muted> : null}
       </Card>
-      {pilot.quality.map((hole) => (
-        <Button
-          key={hole.holeNumber}
-          label={`${hole.holeNumber}. Par ${hole.par ?? '—'} · ${hole.greenPolygons === 1 ? 'green polygon' : 'no green'} · ${hole.verification}`}
-          onPress={() => router.push(`/course/${hole.holeNumber}`)}
-        />
-      ))}
+      {pilot.quality.map((hole) => {
+        const review = courseReviews[hole.holeNumber];
+        const status = hole.greenPolygons !== 1 ? 'Green unclear'
+          : review === 'verified' ? 'Green verified'
+          : review === 'rejected' ? 'Green rejected' : 'Check green';
+        return (
+          <Button
+            key={hole.holeNumber}
+            label={`Hole ${hole.holeNumber} · Par ${hole.par ?? '—'} · ${status}`}
+            onPress={() => router.push(`/course/${hole.holeNumber}`)}
+          />
+        );
+      })}
     </Screen>
   );
 }

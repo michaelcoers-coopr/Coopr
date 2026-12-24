@@ -19,7 +19,7 @@ const begin = async () => chromium.launch({
   headless: true,
   args: ['--disable-background-networking']
 });
-async function page(browser, width, store, errors) {
+async function page(browser, width, store, errors, fresh=false) {
   const p = await browser.newPage({
     viewport: {
       width,
@@ -34,7 +34,7 @@ async function page(browser, width, store, errors) {
     errors.push(e.message.slice(0, 120));
     console.log('page error', e.message.slice(0, 120));
   });
-  await p.addInitScript(() => {
+  if(!fresh)await p.addInitScript(() => {
     if (!localStorage.getItem('coopr.device.v1')) localStorage.setItem('coopr.device.v1', JSON.stringify({
       version: 1,
       settings: {

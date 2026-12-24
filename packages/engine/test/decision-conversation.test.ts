@@ -32,22 +32,16 @@ describe('one checked decision for language surfaces', () => {
     expect(context.gpsYards).toBeNull();
     expect((await sampleTalkReply(context, 'How far?')).line).not.toMatch(/99/);
   });
-  it.each(['distance_only', 'devices_prohibited'] as const)('enforces %s even when an old practice decision is supplied', async mode => {
+  it.each(['distance_only', 'devices_prohibited'] as const)('keeps the checked decision when opening a legacy %s round', async mode => {
     const policy: RoundAdvicePolicy = { mode, competitive: true, confirmed: true };
     const context = buildTalkContext({ ...base, policy, turns: [{ role: 'caddie', text: 'Driver carries300 safely.' }] });
     expect(context.clubs).toEqual([]);
     expect(context.profiles).toEqual([]);
     expect(context.turns).toEqual([]);
-    expect(context.playsLikeYards).toBeNull();
-    expect(context.gpsYards).toBe(mode === 'devices_prohibited' ? null : 153);
-    const view = JSON.stringify(talkPromptView(context));
-    expect(view).not.toMatch(/Seven iron|Driver|observed P20/);
-    for (const name of ['recommend_club', 'set_club', 'get_plays_like']) {
-      const tool = runTalkTool(name, { clubId: 'driver' }, context);
-      expect(tool.action).toBeNull(); expect(tool.data.clubId).toBeNull(); expect(tool.data.playsLikeYards).toBeNull();
-    }
-    for (const question of ['Which club?', 'Why?', 'What is the elevation?', 'Wind?', 'Plays like?', 'Use Driver']) {
-      expect((await sampleTalkReply(context, question)).line).not.toMatch(/Seven iron|Driver|800|153|99/);
-    }
+    expect(context.playsLikeYards).toBe(153);
+    expect(context.gpsYards).toBe(153);
+    expect(JSON.stringify(talkPromptView(context))).not.toContain('Driver carries300 safely');
+    expect(runTalkTool('recommend_club',{},context).data.clubId).toBe(decision.clubId);
+    expect((await sampleTalkReply(context,'Which club?')).line).toContain('Seven iron');
   });
 });

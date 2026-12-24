@@ -42,23 +42,7 @@ describe('sheet ball', () => {
   it('keeps the mic, the tab gap, and the open-sheet fades', () => {
     expect(SHEET_BALL_SCROLL_FADE).toBe(48);
     expect(SHEET_BALL_SCROLL_FADE_BOTTOM).toBe(0);
-    const play = readFileSync(join(here, '../app/play.tsx'), 'utf8');
-    expect(play).toContain('marginTop: SHEET_BALL_TEXT.closedPx');
-    expect(play).not.toContain('!sheetOpen ? { marginTop: SHEET_BALL_TEXT.closedPx }');
-    expect(play).toContain('marginBottom: SHEET_BALL_TEXT.openPx');
-    expect(play).toContain('paddingBottom: 48');
-    expect(play).toContain('paddingTop: SHEET_BALL_SCROLL_FADE');
-    expect(play).toContain('maskImage:');
-    expect(play).toContain('SHEET_BALL_SCROLL_FADE}px');
-    expect(play).toContain('SHEET_BALL_SCROLL_FADE_BOTTOM}px');
-    expect(play).toContain('styles.micButton');
-    expect(play).toContain('Dictate to caddie');
-    expect(play).toContain('width: 44');
-    expect(play).toContain('width: 28');
-    expect(play).toContain('zIndex: 6');
-    expect(play).toContain('pointerEvents="box-none"');
-    expect(play).not.toContain('Talk to the caddie');
-    expect(play).not.toContain('styles.micRow');
+    expect(readFileSync(join(here,'../src/hole/shell.tsx'),'utf8')).toContain('Ask COOPR');
     const source = readFileSync(join(here, '../src/design/sheet-ball.tsx'), 'utf8');
     expect(source).toContain('ball-lime.webp');
     expect(source).toContain('#0A0E04');

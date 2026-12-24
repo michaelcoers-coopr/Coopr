@@ -1,3 +1,4 @@
+import {EventPick} from '../../src/events/event-pick';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, Stack, useFocusEffect } from 'expo-router';
@@ -91,6 +92,7 @@ export default function EventRound() {
       <Text style={{ color: ink.card, fontWeight: '900', fontSize: 26 }}>Hole {hole} · Par {par}</Text>
       <Text style={{ color: ink.lime, fontSize: 18 }}>{complete ? recapSummary(scores.map((s,i) => ({strokes:s, par:event.pars[i]!, putts:null, fairway:null, gir:null}))).headline : thruHud(scores, event.pars) ?? 'Ready to play'}</Text>
     </View>
+    {!complete&&<EventPick course={event.courseName} hole={hole}/>}
     {individual ? team.players.map(p => <BigButton key={p.id} label={p.name || 'Scorer'} tone={target === p.id ? 'lime' : 'navy'} onPress={() => { setPlayer(p.id); jump(null); }} />) : null}
     {note ? <Note>{note}</Note> : null}
     {message ? <Text accessibilityLiveRegion="polite" style={{color: ink.navy}}>{message}</Text> : null}

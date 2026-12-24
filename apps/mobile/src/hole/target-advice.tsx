@@ -10,7 +10,7 @@ import { compareCarries, pairCarries, resolveTarget, targetFit, type CarryChoice
 export function useCarryPlan(map: ShotMap, target: XY | null, hazardous: boolean, visible: boolean) {
   const { profiles, clubs, shots } = useLocalStore();
   const policy = useActiveAdvicePolicy();
-  const allowed = visible && adviceMode(policy) === 'practice';
+  const allowed = visible;
   const bag = useMemo(
     () => ({ policy, profiles, candidateClubIds: clubs.filter((c) => c.slot === 'in_play').map((c) => c.id) }),
     [clubs, profiles, policy.mode, policy.confirmed, policy.competitive],
@@ -215,8 +215,8 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#35516E',
   },
-  strong: { color: 'white', fontWeight: '800', fontSize: 15 },
+  strong: { color: 'white', fontWeight: '800', fontSize: 17 },
   yard: { color: '#C3F65A', fontWeight: '800', fontSize: 17 },
-  detail: { color: '#C4D9EA', fontSize: 13 },
-  note: { color: '#DBE6EE', fontSize: 15, lineHeight: 21 },
+  detail: { color: '#C4D9EA', fontSize: 17 },
+  note: { color: '#DBE6EE', fontSize: 17, lineHeight: 21 },
 });

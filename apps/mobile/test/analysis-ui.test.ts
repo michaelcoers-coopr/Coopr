@@ -103,8 +103,7 @@ describe('analysis states', () => {
     expect(screen).not.toContain('approach_short_game');
     expect(screen).not.toContain('allowSyntheticBaseline');
     expect(metro).toContain('sample-season-off.ts');
-    expect(readFileSync(join(here, '../app/index.tsx'), 'utf8')).toContain("router.push('/analysis')");
-    expect(readFileSync(join(here, '../app/play.tsx'), 'utf8')).toContain('accessibilityLabel="Analysis"');
+    expect(readFileSync(join(here, '../app/index.tsx'),'utf8')).not.toContain("router.push('/analysis')");
     expect(readFileSync(join(here, '../app/more.tsx'), 'utf8')).toContain("router.push('/analysis')");
   });
 

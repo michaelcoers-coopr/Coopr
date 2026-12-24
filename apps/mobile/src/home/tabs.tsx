@@ -6,8 +6,9 @@ import { colors, font } from '@coopr/tokens';
 
 const TABS = [
   { id: 'play', label: 'Play', href: '/' as const },
+  { id: 'bag', label: 'Bag', href: '/bag' as const },
   { id: 'rounds', label: 'Rounds', href: '/rounds' as const },
-  { id: 'more', label: 'More', href: '/more' as const },
+  { id: 'more', label: 'Me', href: '/more' as const },
 ];
 
 /** Shared navigation rows for the light utility screens. */
@@ -25,21 +26,21 @@ export function NavigationRow({ label, onPress }: { label: string; onPress: () =
   );
 }
 
-/** Play, Rounds, More. Every other screen stays one step further in. */
+/** Play, Bag, Rounds and Me. Every other screen stays one step further in. */
 export function AppTabs({ current, onReselect }: {
-  current: 'play' | 'rounds' | 'more';
+  current: 'bag' | 'play' | 'rounds' | 'more';
   onReselect?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.bar, current === 'play' && { backgroundColor: '#091B31', borderTopColor: '#294663' }, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {TABS.map((tab) => {
         const on = tab.id === current;
         return (
           <Pressable
             key={tab.id}
             accessibilityRole="button"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={tab.id==='play'?'Play tab':tab.label}
             accessibilityState={{ selected: on }}
             aria-current={on ? 'page' : undefined}
             onPress={() => {
@@ -47,9 +48,9 @@ export function AppTabs({ current, onReselect }: {
               else router.replace(tab.href);
             }}
             accessibilityHint={on && onReselect ? 'Scroll to top' : undefined}
-            style={({ pressed }) => [styles.hit, on && styles.selected, current === 'play' && on && { backgroundColor: '#BCED48' }, pressed && (on || current === 'play' ? styles.dim : styles.pressed)]}
+            style={({ pressed }) => [styles.hit, on && styles.selected, pressed && styles.dim]}
           >
-            <Text style={[styles.label, on && styles.on, current === 'play' && { color: on ? colors.navy : '#D1E0EE' }]}>{tab.label}</Text>
+            <Text style={[styles.label, on && styles.on]}>{tab.label}</Text>
           </Pressable>
         );
       })}
@@ -65,16 +66,16 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.8 },
   bar: {
     flexDirection: 'row',
-    paddingHorizontal: 12,
+    paddingHorizontal: 5,
     paddingTop: 6,
-    gap: 6,
-    backgroundColor: colors.white,
+    gap: 2,
+    backgroundColor: '#091B31',
     borderTopWidth: 1,
-    borderTopColor: colors.line,
+    borderTopColor: '#294663',
   },
   pressed: { backgroundColor: colors.bg },
-  selected: { backgroundColor: colors.navy },
+  selected: { backgroundColor: '#BCED48' },
   hit: { flex: 1, minWidth: 56, minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  label: { textAlign: 'center', color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '800' },
-  on: { color: colors.white },
+  label: { textAlign: 'center', color: '#D1E0EE', fontFamily: font.family, fontSize: 17, fontWeight: '800' },
+  on: { color: colors.navy },
 });

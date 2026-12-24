@@ -1,7 +1,7 @@
 import { sampleTalkReply, type TalkAction, type TalkContext, type TalkReply, type TalkToolResult } from '@coopr/engine';
 import { checkedAnswer } from './checked-answer';
 import type { CourseWeather } from './auburn-weather';
-import { adviceMode, talkSentences } from '@coopr/engine';
+import { talkSentences } from '@coopr/engine';
 import { extractionUrl } from './extract-client';
 
 /** Shown whenever the reply is the on-phone script, including when no server is set. */
@@ -50,7 +50,7 @@ function asksCurrentHole(transcript: string): boolean {
 export async function requestTalk(transcript: string, context: TalkContext, sky?: CourseWeather): Promise<TalkReply> {
   const answer = checkedAnswer(transcript, context, sky);
   if (answer) return { mode: 'deterministic', line: answer, sentences: talkSentences(answer), tools: [], heard: false };
-  if (asksCurrentHole(transcript) && adviceMode(context.policy) === 'practice' && context.decision?.status !== 'restricted') {
+  if (asksCurrentHole(transcript)) {
     // This describes the scorecard selection, never a GPS position.
     const scope = context.decision?.scope;
     const hole = context.hole;
@@ -60,7 +60,7 @@ export async function requestTalk(transcript: string, context: TalkContext, sky?
     return { mode: 'deterministic', line, sentences: [line], tools: [], heard: false };
   }
   // The checked card is authoritative. Language cannot replace its decision or restrictions.
-  if (context.decision || adviceMode(context.policy) !== 'practice') {
+  if (context.decision) {
     const reply = await sampleTalkReply(context, transcript);
     return { ...reply, mode: 'deterministic' };
   }

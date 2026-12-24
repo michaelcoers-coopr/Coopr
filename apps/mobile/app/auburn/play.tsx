@@ -1,5 +1,10 @@
+import {CourseDrawing} from '../../src/hole/course-drawing';
+import {usePlayLocation} from '../../src/use-play-location';
+import {glanceGreenYards} from '../../src/events/green';
+import {courseKeyForName} from '../../src/courses/pick';
+import {readDevice,writePlayerSettings} from '../../src/device-store';
 import {windLabel} from '../../src/station-weather';
-import { useRoundPolicy } from '../../src/round-policy';
+import { PRACTICE_POLICY } from '@coopr/engine';
 import { useHoleDecision, DecisionEvidence } from '../../src/caddie-decision-view';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -52,7 +57,7 @@ export default function AuburnPlay() {
   const finished = useRef(false);
   const saveFailed = useRoundSaveFailed();
   const [holeNumber, setHoleNumber] = useState(saved?.hole ?? 1);
-  const [tee, setTee] = useState<AuburnTee>(saved?.tee ?? 'white');
+  const [tee, setTee] = useState<AuburnTee>(saved?.tee ?? auburnCourse.tees.find(t=>t.key===readDevice().settings.tees?.['auburn'])?.key ?? 'white');
   const [teesOpen, setTeesOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [strokes, setStrokes] = useState<Array<number | null>>(saved?.strokes ?? EMPTY);
@@ -86,14 +91,21 @@ export default function AuburnPlay() {
     saveAuburnOpen({ id: roundId.current, hole: holeNumber, tee, strokes });
   }, [ready, done, holeNumber, tee, strokes]);
 
+  const [gpsOn, enable]=useState(false);
+  const location=usePlayLocation(holeNumber,'practice',gpsOn&&!done);
+  const green=glanceGreenYards(courseKeyForName('Auburn')!,holeNumber,location.player);
+  useEffect(()=>{
+    const settings=readDevice().settings;
+    writePlayerSettings({lastCourse:'auburn',tees:{...settings.tees,['auburn']:tee}});
+  },[tee]);
   const talkHole = auburnCourse.holes[holeNumber - 1];
-  const rules = useRoundPolicy('auburn', !done);
-  const { sky, weatherLabel, onWeather } = useCourseWeather(rules.policy.confirmed && rules.mode === 'practice' && !done ? auburnCourse : null);
+  const { sky, weatherLabel, onWeather } = useCourseWeather(!done ? auburnCourse : null);
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
-    cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: rules.policy });
+    gps:green&&location.gpsObservedAt?{yards:green.center,time:location.gpsObservedAt}:null,
+    cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: PRACTICE_POLICY });
   const talk = useTalkCaddie({
     courseWeather: sky,
-    decision: checked.decision, decisionKey: checked.key, policy: rules.policy,
+    decision: checked.decision, decisionKey: checked.key, policy: PRACTICE_POLICY,
     hole: holeNumber,
     par: talkHole?.par ?? null,
     atTee: true,
@@ -152,7 +164,7 @@ export default function AuburnPlay() {
       setConfirmExit(false);
       return;
     }
-    router.replace('/');
+    router.replace('/?home=1');
   };
 
   const finish = () => {
@@ -186,12 +198,12 @@ export default function AuburnPlay() {
         <View style={[styles.summaryWrap, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.summary}>
             <ScrollView style={styles.recapScroll}>
-            <FinishCard course="AUBURN" card={recap} />
+            <FinishCard courseId='auburn' roundId={roundId.current} course="AUBURN" card={recap} />
             {recap.rows.map((row) => (
               <Text key={row.number} style={styles.note}>{`${row.number} · par ${row.par} · ${row.strokes == null ? '—' : row.strokes}`}</Text>
             ))}
             </ScrollView>
-            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/')} style={styles.finish}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Exit" onPress={() => router.replace('/?home=1')} style={styles.finish}>
               <Text style={styles.finishText}>Exit</Text>
             </Pressable>
           </View>
@@ -206,24 +218,25 @@ export default function AuburnPlay() {
       <HoleShell
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
-        background={rules.mode === 'practice' ? <HolePicture course="auburn" hole={hole.hole} kind={persistedView(viewChoice('auburn', hole.hole), picked)} label={`Hole ${hole.hole} at Auburn`} /> : <View style={{ flex: 1, backgroundColor: '#0B1F3A' }} />}
-        overlay={top => <ViewSelector top={top} choice={viewChoice('auburn', hole.hole)} selected={persistedView(viewChoice('auburn', hole.hole), picked)} onSelect={setPicked} />}
+        background={process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
+        roundId={roundId.current} handicap={strokeIndexFor(hole,tee)}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        pick={checked.decision.pick}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
-        plannerCourse={rules.mode === 'practice' ? 'auburn' : undefined}
+        plannerCourse={'auburn'}
         teeName={tee}
         yardage={checked.decision.rawYards}
-        yardageSource={checked.manual ? 'Manual' : 'Card'}
+        yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
-        weatherSource={sky.available ? ('station' in sky ? 'NWS ' + sky.station : 'Apple Weather') : undefined}
-        weatherLabel={sky.available && rules.mode === 'practice' ? weatherLabel+' · '+windLabel(sky) : weatherLabel}
+
+        weatherLabel={sky.available ? weatherLabel+'F · '+windLabel(sky) : ''}
         onWeather={onWeather}
-        canEnterDistance={rules.mode === 'practice'}
+        strategy={checked.editor}
         caddieLine={checked.decision.action}
         caddieReason={checked.decision.reason}
-        onPolicy={rules.open}
         onSelectHole={(number) => setHoleNumber(number)}
         scorecard={recap}
         strokes={strokes[hole.hole - 1] ?? null}
@@ -237,21 +250,7 @@ export default function AuburnPlay() {
         onExit={() => setConfirmExit(true)}
         onNext={hole.hole === 18 ? finish : () => setHoleNumber((value) => Math.min(18, value + 1))}
         nextLabel={hole.hole === 18 ? 'Finish' : 'Next hole'}
-        credit={resolveHoleImagery('auburn', hole.hole, persistedView(viewChoice('auburn', hole.hole), picked) ?? 'cinematic').attribution || 'Illustration: Auburn GC'}
-        strategy={<View>{sky.available && rules.mode==='practice' ? <Text style={{color:'white',padding:8}}>{('station' in sky ? 'Nearby NWS station '+sky.station : 'Apple Weather')+' · '+weatherLabel+'F · '+windLabel(sky)+(sky.observedAt?' · '+new Date(sky.observedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')}</Text> : null}{checked.editor}<DecisionEvidence decision={checked.decision} distance={checked.distance} /></View>}
-        notes={<View><Text style={styles.note}>Illustration: Auburn GC. Card yardage is an overview; target geometry is not verified for hazard clearance.</Text>
-          {rules.mode === 'practice' ? <>
-            <Text style={styles.noteSection}>COURSE NOTES · NOT VERIFIED SHOT ADVICE</Text>
-            <Text style={styles.note}>{hole.tip}</Text>
-            <Text style={styles.note}>{hole.secret}</Text>
-            <Text style={styles.noteSection}>HAZARDS · ESTIMATED</Text>
-            {hole.hazards.slice(0, 6).map((hazard, index) => <Text key={index} style={styles.note}>{hazardLine(hazard, tee)}</Text>)}
-            <Text style={styles.noteSection}>GREEN NOTES</Text>
-            {notesFor(hole, ['green', 'pins']).map(note => <Text key={note.text} style={styles.note}>{note.text}</Text>)}
-          </> : null}
-          <Text style={styles.note}>{`Tee · ${tee}`}</Text>
-          <Text style={styles.note}>Green edges © OpenStreetMap contributors, ODbL. Elevation: USGS 3DEP bare earth, Estimated.</Text>
-        </View>}
+
       />
       {teesOpen ? (
         <Modal transparent animationType="none" onRequestClose={() => setTeesOpen(false)}>
@@ -259,7 +258,7 @@ export default function AuburnPlay() {
           <View style={styles.sheet}>
             {auburnCourse.tees.map((item) => (
               <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.name} tees`} onPress={() => { setTee(item.key); setTeesOpen(false); }} style={styles.teeHit}>
-                <Text style={styles.body}>{`${item.name}${rules.mode === 'devices_prohibited' ? '' : ` · ${item.totalYards.toLocaleString('en-US')}`}`}</Text>
+                <Text style={styles.body}>{`${item.name}${` · ${item.totalYards.toLocaleString('en-US')}`}`}</Text>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" accessibilityLabel="Close tees" onPress={() => setTeesOpen(false)} style={styles.primary}>
@@ -284,7 +283,6 @@ export default function AuburnPlay() {
         </View>
         </Modal>
       ) : null}
-      {rules.dialog}
       {talk.overlay}
     </View>
   );
@@ -300,11 +298,11 @@ const styles = StyleSheet.create({
   playName: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
   playYards: { color: colors.white, fontFamily: font.family, fontSize: 11, fontWeight: '700', marginTop: 2 },
   lineOn: { borderWidth: 2, borderColor: '#8AC926' },
-  tip: { color: colors.navy, fontFamily: font.family, fontSize: 16, fontWeight: '700' },
+  tip: { color: colors.navy, fontFamily: font.family, fontSize: 17, fontWeight: '700' },
   section: { color: colors.muted, fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },
-  note: { color: colors.white, fontFamily: font.family, fontSize: 15, lineHeight: 20, marginTop: 4 },
+  note: { color: colors.white, fontFamily: font.family, fontSize: 17, lineHeight: 20, marginTop: 4 },
   noteSection: { color: 'rgba(255,255,255,0.72)', fontFamily: font.family, fontSize: 11, fontWeight: '800', marginTop: 10 },
-  body: { color: colors.navy, fontFamily: font.family, fontSize: 15, lineHeight: 20, marginTop: 4 },
+  body: { color: colors.navy, fontFamily: font.family, fontSize: 17, lineHeight: 20, marginTop: 4 },
   primary: { minHeight: 56, borderRadius: 16, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryText: { color: colors.white, fontFamily: font.family, fontSize: typeScale.body, fontWeight: '800' },
   finish: { minHeight: 56, borderRadius: 16, backgroundColor: '#8AC926', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
@@ -319,5 +317,5 @@ const styles = StyleSheet.create({
   summary: { flexShrink: 1, backgroundColor: 'rgba(11,31,58,0.94)', borderRadius: 24, padding: 16 },
   summaryTitle: { color: colors.white, fontSize: 56, lineHeight: 56 },
   gross: { color: colors.white, fontSize: 64, lineHeight: 66 },
-  sub: { color: colors.white, fontFamily: font.family, fontSize: 16, marginBottom: 8 },
+  sub: { color: colors.white, fontFamily: font.family, fontSize: 17, marginBottom: 8 },
 });

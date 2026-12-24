@@ -61,12 +61,12 @@ it('never invents a spread, a safe carry or a replacement wedge', () => {
   expect(checkedAnswer('Club pick', context({ ...measured, sampleCount: 0 }))).toBeNull();
   expect(checkedAnswer('Why?', context({ ...measured, scope: { ...base.scope, hole: 3 } }))).toBeNull();
 });
-it('keeps the device restriction and the score command path intact', async () => {
+it('ignores legacy mode and preserves score commands', async () => {
   for (const mode of ['distance_only', 'devices_prohibited'] as const) {
     const c = context(measured, { mode, competitive: true, confirmed: true });
     for (const q of ['Why that club?', 'Wind check', 'My score', 'Club pick']) {
-      expect(checkedAnswer(q, c, station)).toBeNull();
-      expect((await requestTalk(q, c, station)).line).not.toMatch(/station|147|7i|145/);
+      expect(checkedAnswer(q,c,station)).toEqual(checkedAnswer(q,context(measured),station));
+      expect((await requestTalk(q,c,station)).line).toEqual((await requestTalk(q,context(measured),station)).line);
     }
   }
   expect((await requestTalk('My score', context())).line).toBe('You have 4 strokes on hole 2.');

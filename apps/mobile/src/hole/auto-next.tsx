@@ -56,10 +56,10 @@ export function useAutoNext(
       style={{ padding: 12, backgroundColor: '#193550', borderRadius: 12, gap: 5 }}
       onPress={() => setEnabled(!enabled)}
     >
-      <Text style={{ color: '#C3F65A', fontWeight: '800', fontSize: 16 }}>
+      <Text style={{ color: '#C3F65A', fontWeight: '800', fontSize: 17 }}>
         GPS auto-advance · {enabled ? (tracking ? 'On' : 'Waiting for GPS') : 'Off'}
       </Text>
-      <Text style={{ color: 'white' }}>
+      <Text style={{ color: 'white',fontSize:17 }}>
         After you visit the green and score, move to the next hole near its mapped tee. Foreground only. Use Next
         if GPS misses it.
       </Text>

@@ -1,3 +1,5 @@
+import { holeOverlay } from '@coopr/engine';
+import { loadAuburnPilot } from './auburn-event';
 import { auburnCourse, type AuburnTee } from './auburn';
 import { highCedarsCourse, highCedarsPlan, type HighCedarsTee } from './high-cedars-course';
 import geometry from './fixtures/auburn/geometry.json';
@@ -53,7 +55,31 @@ export function shotMap(course: CourseKey, n: number, tee: string) {
     }),
   ];
   const ringOf = (ring: readonly { lat: number; lon: number }[]) => ring.map((p) => project([p.lat, p.lon]));
-  const fairways = hc?.fairways.flatMap((f) => f.rings.map(ringOf)) ?? [];
+  const pilot = auburn ? loadAuburnPilot() : null;
+  const overlay = pilot ? holeOverlay(pilot.features, pilot.record.scorecard, n) : null;
+  const fairways = (hc?.fairways ?? overlay?.fairways ?? []).flatMap((f) => f.rings.map(ringOf));
+  // These sourced outlines are for display. Don't turn a nearby bunker into a required carry.
+  const outlines = (pilot?.features ?? []).flatMap((f) => {
+    if (f.kind !== 'bunker' && f.kind !== 'hazard') return [];
+    return f.rings
+      .map(ringOf)
+      .filter(
+        (ring) =>
+          ring.length >= 3 &&
+          ring.some((p) => {
+            for (let i = 1; i < route.length; i++) {
+              const u = route[i - 1]!,
+                v = route[i]!,
+                dx = v.x - u.x,
+                dy = v.y - u.y;
+              const t = Math.max(0, Math.min(1, ((p.x - u.x) * dx + (p.y - u.y) * dy) / (dx * dx + dy * dy || 1)));
+              if (yardsBetween(mix(u, v, t), p) < 55) return true;
+            }
+            return false;
+          }),
+      )
+      .map((ring) => ({ kind: f.kind === 'hazard' ? 'water' : 'bunker', ring }));
+  });
   const obstacles: Obstacle[] = [];
   if ('features' in raw) {
     for (const f of raw.features) {
@@ -142,7 +168,7 @@ export function shotMap(course: CourseKey, n: number, tee: string) {
   const attack = par === 3 || !shot ? null : pick(Math.min(card - 30, preferred + 35, 285));
   const aggressive =
     attack && shot && yardsBetween(start, attack) >= yardsBetween(start, shot) + 15 ? attack : null;
-  return { card, start, center, line, green, fairways, obstacles, shot, layup, aggressive, par, window };
+  return { card, start, center, line, green, fairways, obstacles, shot, layup, aggressive, par, window, outlines };
 }
 export type ShotMap = NonNullable<ReturnType<typeof shotMap>>;
 
@@ -208,9 +234,12 @@ export function assessAim(map: ShotMap, target: XY) {
 }
 
 // Approximate route ends for opt-in practice navigation only. Tee colors are not surveyed.
-export function routeEnds(course:CourseKey,hole:number){
- const line=course==='auburn'?geometry.holes[String(hole) as keyof typeof geometry.holes]?.line:highCedarsPlan(hole)?.line
- if(!line||line.length<2)return null
- const point=(p:number[])=>({lat:p[0]!,lon:p[1]!})
- return {tee:point(line[0]!),green:point(line[line.length-1]!)}
+export function routeEnds(course: CourseKey, hole: number) {
+  const line =
+    course === 'auburn'
+      ? geometry.holes[String(hole) as keyof typeof geometry.holes]?.line
+      : highCedarsPlan(hole)?.line;
+  if (!line || line.length < 2) return null;
+  const point = (p: number[]) => ({ lat: p[0]!, lon: p[1]! });
+  return { tee: point(line[0]!), green: point(line[line.length - 1]!) };
 }

@@ -13,10 +13,10 @@ import Review from '../src/swing/review';
 
 function Swing() {
   const { clubs, profiles, shots } = useLocalStore();
-  const available = adviceMode(useActiveAdvicePolicy()) === 'practice';
-  const carries = available ? individualCarries(clubs, shots) : [];
+
+  const carries = individualCarries(clubs, shots);
   async function ledger(command: Command) {
-    return available ? transact(journalStore, command, carries) : null;
+    return transact(journalStore, command, carries);
   }
   const cache = useRef<File | null>(null);
   function clear() {
@@ -26,7 +26,7 @@ function Swing() {
   }
   useEffect(() => () => clear(), []);
   async function share(ext: string, chunk: string, first: boolean, last: boolean) {
-    if (!available || !['pdf', 'mp4'].includes(ext) || chunk.length > 270000 || !/^[A-Za-z0-9+/]+=*$/.test(chunk))
+    if (!['pdf', 'mp4'].includes(ext) || chunk.length > 270000 || !/^[A-Za-z0-9+/]+=*$/.test(chunk))
       throw Error('Invalid export');
     if (first) {
       clear();
@@ -71,7 +71,7 @@ function Swing() {
         </Pressable>
         <Text style={{ color: 'white', fontSize: 18, fontWeight: '700' }}>Swing Lab 2.1</Text>
       </View>
-      {available ? (
+
         <Review
           bag={bag}
           shots={carries}
@@ -85,11 +85,6 @@ function Swing() {
             mediaPlaybackRequiresUserAction: true,
           }}
         />
-      ) : (
-        <Text style={{ color: 'white', padding: 24, fontSize: 18 }}>
-          Swing review is available after your restricted round.
-        </Text>
-      )}
     </SafeAreaView>
   );
 }

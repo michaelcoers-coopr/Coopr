@@ -74,8 +74,8 @@ export function PracticeCarry({ suggested }: { suggested?: string | null }) {
   );
 }
 const s = StyleSheet.create({
-  label: { fontSize: 16, fontWeight: '700', color: '#B7E871' },
-  text: { fontSize: 16, lineHeight: 22, color: 'white' },
+  label: { fontSize: 17, fontWeight: '700', color: '#B7E871' },
+  text: { fontSize: 17, lineHeight: 22, color: 'white' },
   input: {
     minHeight: 54,
     borderWidth: 1,

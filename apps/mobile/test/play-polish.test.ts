@@ -1,6 +1,31 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cardGravity, carryChipLine, CLOSED_CARD, clubDetail, clubFigure, closedPlaySheet, clubWhy, foldInset, foldSnap, greenMarkLabel, holeEnter, holeFrame, holeShift, hudChips, mapHudInset, patternCaption, samplePatternVisible, scoreCommit, scoreDrag, scoreGlance, scoreGlow, sheetSnap, shotReadout, SHOT_LOG_TIP } from '../src/design/play-polish';
+import {
+  cardGravity,
+  carryChipLine,
+  CLOSED_CARD,
+  clubDetail,
+  clubFigure,
+  closedPlaySheet,
+  clubWhy,
+  foldInset,
+  foldSnap,
+  greenMarkLabel,
+  holeEnter,
+  holeFrame,
+  holeShift,
+  hudChips,
+  mapHudInset,
+  patternCaption,
+  samplePatternVisible,
+  scoreCommit,
+  scoreDrag,
+  scoreGlance,
+  scoreGlow,
+  sheetSnap,
+  shotReadout,
+  SHOT_LOG_TIP,
+} from '../src/design/play-polish';
 import { dispersionOval, PATTERN_INVITE, SAMPLE_PATTERN } from '@coopr/engine';
 
 describe('one shot readout', () => {
@@ -13,7 +38,9 @@ describe('one shot readout', () => {
       elevation: 'Elev ?',
       temperature: 'Temp ?',
     });
-    expect(hudChips(true, { wind: 'Wind +5.5', elevation: 'Elev +1', temperature: 'Temp \u22125.4' }).wind).toBe('Wind +5.5');
+    expect(hudChips(true, { wind: 'Wind +5.5', elevation: 'Elev +1', temperature: 'Temp \u22125.4' }).wind).toBe(
+      'Wind +5.5',
+    );
     expect(samplePatternVisible({ sampleOn: true, hasFix: false, measured: true })).toBe(false);
     expect(samplePatternVisible({ sampleOn: true, hasFix: true, measured: true })).toBe(true);
     expect(samplePatternVisible({ sampleOn: true, hasFix: true, measured: false })).toBe(false);
@@ -26,7 +53,13 @@ describe('one shot readout', () => {
 
 describe('club card copy', () => {
   it('quotes the card club in the details, not a closer club that was left out', () => {
-    const detail = clubDetail({ clubLabel: '7-iron', metric: 'total', stockYards: 154, targetYards: 163, unit: 'yd' });
+    const detail = clubDetail({
+      clubLabel: '7-iron',
+      metric: 'total',
+      stockYards: 154,
+      targetYards: 163,
+      unit: 'yd',
+    });
     expect(detail.gap).toBe('9 yards short.');
     expect(detail.median).toBe('7-iron total median is 154.');
     expect(`${detail.gap} ${detail.median}`).not.toMatch(/5-iron/);
@@ -44,14 +77,32 @@ describe('club card copy', () => {
 
   it('says the gap in plain words and does not invent one', () => {
     expect(
-      clubWhy({ layupReason: 'Lay up short of the hazard.', stockYards: 170, targetYards: 160, playsLike: true, unit: 'yd' }),
+      clubWhy({
+        layupReason: 'Lay up short of the hazard.',
+        stockYards: 170,
+        targetYards: 160,
+        playsLike: true,
+        unit: 'yd',
+      }),
     ).toBe('Lay up short of the hazard.');
-    expect(clubWhy({ layupReason: null, stockYards: 170, targetYards: 164, playsLike: true, unit: 'yd' })).toBe('6 yards long.');
-    expect(clubWhy({ layupReason: null, stockYards: 163.4, targetYards: 163.2, playsLike: false, unit: 'm' })).toBe('Dead on your number.');
-    expect(clubWhy({ layupReason: null, stockYards: 163, targetYards: 164, playsLike: false, unit: 'm' })).toBe('1 meter short.');
-    expect(clubWhy({ layupReason: null, stockYards: null, targetYards: 160, playsLike: true, unit: 'yd' })).toBeNull();
-    expect(clubWhy({ layupReason: '  ', stockYards: 150, targetYards: 150, playsLike: true, unit: 'yd' })).toBe('Dead on your number.');
-    expect(clubWhy({ layupReason: null, stockYards: 170, targetYards: 164, playsLike: true, unit: 'yd' })).not.toMatch(/plays-like/i);
+    expect(clubWhy({ layupReason: null, stockYards: 170, targetYards: 164, playsLike: true, unit: 'yd' })).toBe(
+      '6 yards long.',
+    );
+    expect(
+      clubWhy({ layupReason: null, stockYards: 163.4, targetYards: 163.2, playsLike: false, unit: 'm' }),
+    ).toBe('Dead on your number.');
+    expect(clubWhy({ layupReason: null, stockYards: 163, targetYards: 164, playsLike: false, unit: 'm' })).toBe(
+      '1 meter short.',
+    );
+    expect(
+      clubWhy({ layupReason: null, stockYards: null, targetYards: 160, playsLike: true, unit: 'yd' }),
+    ).toBeNull();
+    expect(clubWhy({ layupReason: '  ', stockYards: 150, targetYards: 150, playsLike: true, unit: 'yd' })).toBe(
+      'Dead on your number.',
+    );
+    expect(
+      clubWhy({ layupReason: null, stockYards: 170, targetYards: 164, playsLike: true, unit: 'yd' }),
+    ).not.toMatch(/plays-like/i);
   });
 });
 
@@ -90,15 +141,56 @@ describe('club card without shots', () => {
     const oval = dispersionOval([...SAMPLE_PATTERN]);
     expect(oval).not.toBeNull();
     expect(
-      patternCaption({ onGreen: false, noShots: true, lowConfidence: false, sample: true, oval, invite: PATTERN_INVITE }),
+      patternCaption({
+        onGreen: false,
+        noShots: true,
+        lowConfidence: false,
+        sample: true,
+        oval,
+        invite: PATTERN_INVITE,
+      }),
     ).toBeNull();
     expect(
-      patternCaption({ onGreen: false, noShots: false, lowConfidence: false, sample: true, oval, invite: PATTERN_INVITE }),
+      patternCaption({
+        onGreen: false,
+        noShots: false,
+        lowConfidence: false,
+        sample: true,
+        oval,
+        invite: PATTERN_INVITE,
+      }),
     ).toBe(`Sample pattern · ±${oval!.carryStdYards} × ±${oval!.lateralStdYards} yd`);
-    expect(patternCaption({ onGreen: false, noShots: false, lowConfidence: true, sample: false, oval: null, invite: PATTERN_INVITE })).toBeNull();
-    expect(patternCaption({ onGreen: false, noShots: false, lowConfidence: false, sample: false, oval: null, invite: PATTERN_INVITE, thinLine: true })).toBeNull();
     expect(
-      patternCaption({ onGreen: false, noShots: false, lowConfidence: false, sample: true, oval, invite: PATTERN_INVITE, thinLine: true }),
+      patternCaption({
+        onGreen: false,
+        noShots: false,
+        lowConfidence: true,
+        sample: false,
+        oval: null,
+        invite: PATTERN_INVITE,
+      }),
+    ).toBeNull();
+    expect(
+      patternCaption({
+        onGreen: false,
+        noShots: false,
+        lowConfidence: false,
+        sample: false,
+        oval: null,
+        invite: PATTERN_INVITE,
+        thinLine: true,
+      }),
+    ).toBeNull();
+    expect(
+      patternCaption({
+        onGreen: false,
+        noShots: false,
+        lowConfidence: false,
+        sample: true,
+        oval,
+        invite: PATTERN_INVITE,
+        thinLine: true,
+      }),
     ).toBe(`Sample pattern · ±${oval!.carryStdYards} × ±${oval!.lateralStdYards} yd`);
     expect(CLOSED_CARD).toBeGreaterThanOrEqual(108);
     expect(CLOSED_CARD).toBeLessThanOrEqual(124);
@@ -108,11 +200,21 @@ describe('club card without shots', () => {
     expect(greenMarkLabel('Back', null, 'yd')).toBe('Back');
     expect(greenMarkLabel('Back', '—', 'yd')).toBe('Back');
     expect(
-      patternCaption({ onGreen: false, noShots: false, lowConfidence: false, sample: false, oval: null, invite: PATTERN_INVITE, emptyBag: true }),
+      patternCaption({
+        onGreen: false,
+        noShots: false,
+        lowConfidence: false,
+        sample: false,
+        oval: null,
+        invite: PATTERN_INVITE,
+        emptyBag: true,
+      }),
     ).toBeNull();
     const play = readFileSync(new URL('../app/play.tsx', import.meta.url), 'utf8');
-    expect(play).toContain('emptyBag: bagEmpty');
-    expect(play).toContain('<DecisionEvidence decision={checked.decision} distance={checked.distance} />');
+    expect(play).toContain('/cedars/play');
+    expect(readFileSync(new URL('../src/hole/shell.tsx', import.meta.url), 'utf8')).toContain(
+      'Add a distance in Bag.',
+    );
     expect(cardGravity(true)).toBe('center');
     expect(cardGravity(false)).toBe('flex-start');
     const sheet = closedPlaySheet(200);
@@ -163,7 +265,15 @@ describe('one-thumb score', () => {
     expect(foldSnap([{ top: 100, bottom: 140 }], 200)).toBe(0);
     expect(foldSnap([], Number.NaN)).toBe(0);
     expect(foldInset([{ top: 714, bottom: 762 }], 737)).toBe(29);
-    expect(foldInset([{ top: 660, bottom: 710 }, { top: 700, bottom: 740 }], 720)).toBe(66);
+    expect(
+      foldInset(
+        [
+          { top: 660, bottom: 710 },
+          { top: 700, bottom: 740 },
+        ],
+        720,
+      ),
+    ).toBe(66);
     expect(foldInset([{ top: 100, bottom: 120 }], 140)).toBe(0);
     expect(foldInset([{ top: 200, bottom: 240 }], 180)).toBe(0);
     expect(foldInset([{ top: 0, bottom: 400 }], 200)).toBe(96);

@@ -1,4 +1,4 @@
-import { adviceMode, type TalkContext } from '@coopr/engine';
+import { type TalkContext } from '@coopr/engine';
 import type { CourseWeather } from './auburn-weather';
 
 function wind(sky?: CourseWeather) {
@@ -29,8 +29,6 @@ export function checkedAnswer(text: string, context: TalkContext, sky?: CourseWe
   const d = context.decision;
   if (
     !d ||
-    adviceMode(context.policy) !== 'practice' ||
-    d.status === 'restricted' ||
     d.scope.hole !== context.hole ||
     !d.scope.roundId ||
     !d.scope.courseId ||
@@ -79,6 +77,11 @@ export function checkedAnswer(text: string, context: TalkContext, sky?: CourseWe
       q,
     );
   if (!why && !pick) return null;
+  if (d.pick) {
+    if (q === 'how far do i carry it' && d.pick.metric === 'total')
+      return 'I only have a total. Measure where the ball lands for carry.';
+    return d.action + '. ' + d.reason;
+  }
   if (d.status === 'unavailable' || !d.clubLabel) {
     if (d.action === 'Set your shot distance')
       return 'Set your shot distance in COOPR Caddie. Use the yards from your ball to the spot you want to land it.';

@@ -31,6 +31,7 @@ export function profilesFromFounder(dataset: FounderDataset): DistanceProfile[] 
     const label = labels.get(shot.clubId);
     if (!label) throw new Error('shot club missing');
     observations.push({
+      observationId: shot.id,
       clubId: shot.clubId,
       clubLabel: label,
       environment: shot.environment,

@@ -4,34 +4,69 @@ import { createElement, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
+const state = { settings: {} };
+vi.mock('../src/use-play-location', () => ({ usePlayLocation: () => ({ player: null }) }));
+vi.mock('../src/hole/course-drawing', () => ({ CourseDrawing: 'Drawing' }));
 const blank = Array.from({ length: 18 }, () => null as number | null);
 
-let cedarsOpen: { hole: number; tee: 'white' | 'blue' | 'gold' | 'red'; strokes: Array<number | null>; id?: string } | null = null;
+let cedarsOpen: {
+  hole: number;
+  tee: 'white' | 'blue' | 'gold' | 'red';
+  strokes: Array<number | null>;
+  id?: string;
+} | null = null;
 let auburnOpen: { hole: number; tee: 'white' | 'blue' | 'gold'; strokes: Array<number | null> } | null = null;
 let courseOpen: { hole: number; strokes: Array<number | null> } | null = null;
 let playHoles = blank.slice();
 let playHole = 1;
 let notifies = 0;
 const listeners = new Set<() => void>();
-let shellProps: { hole?: number; yardage?: number | null; notes?: unknown; strokes?: number | null; saveFailed?: boolean; onRetrySave?: () => void; onHome?: () => void; scorecard?: import('../src/hole/recap').Recap; onScore?: (score: number | null, target?: number) => void; onRevert?: () => void; onNext?: () => void } = {};
+let shellProps: {
+  hole?: number;
+  yardage?: number | null;
+  notes?: unknown;
+  strokes?: number | null;
+  saveFailed?: boolean;
+  onRetrySave?: () => void;
+  onHome?: () => void;
+  scorecard?: import('../src/hole/recap').Recap;
+  onScore?: (score: number | null, target?: number) => void;
+  onRevert?: () => void;
+  onNext?: () => void;
+} = {};
 let writeFailure = false;
 const navigations: string[] = [];
 const finishedRounds: string[] = [];
 
 vi.mock('../src/device-store', () => ({
+  readDevice: () => state,
+  subscribeDevice: () => () => {},
+  writePlayerSettings: vi.fn(),
   deviceSaveFailed: () => writeFailure,
-  retryDeviceSave: () => { writeFailure = false; return true; },
+  retryDeviceSave: () => {
+    writeFailure = false;
+    return true;
+  },
 }));
 
 // These tests exercise the existing round/score lifecycle. Policy persistence and
 // checked decisions have separate real-provider tests; keep this fixture in practice.
-vi.mock('../src/round-policy', () => ({ useRoundPolicy: () => ({
-  policy: { mode: 'practice', competitive: false, confirmed: true }, mode: 'practice', dialog: null, open: () => undefined,
-}) }));
+vi.mock('../src/round-policy', () => ({
+  useRoundPolicy: () => ({
+    policy: { mode: 'practice', competitive: false, confirmed: true },
+    mode: 'practice',
+    dialog: null,
+    open: () => undefined,
+  }),
+}));
 
 vi.mock('../src/personal-round-save', () => ({
   useRoundSaveFailed: () => writeFailure,
-  finishHighCedarsRound: async (_open: unknown, _round: unknown, complete: (commit: () => boolean) => Promise<boolean>) => {
+  finishHighCedarsRound: async (
+    _open: unknown,
+    _round: unknown,
+    complete: (commit: () => boolean) => Promise<boolean>,
+  ) => {
     if (writeFailure) return false;
     return complete(() => {
       finishedRounds.push('high-cedars');
@@ -123,8 +158,12 @@ vi.mock('../src/auburn-round', () => ({
 
 vi.mock('../src/course-round', () => ({
   readCourseOpen: () => courseOpen,
-  saveCourseOpen: (_id: string, round: typeof courseOpen) => { courseOpen = round; },
-  clearCourseOpen: () => { courseOpen = null; },
+  saveCourseOpen: (_id: string, round: typeof courseOpen) => {
+    courseOpen = round;
+  },
+  clearCourseOpen: () => {
+    courseOpen = null;
+  },
 }));
 
 vi.mock('../src/local-store', () => ({
@@ -136,7 +175,9 @@ vi.mock('../src/local-store', () => ({
       return () => listeners.delete(listener);
     }, []);
     return {
-      profiles: [], clubs: [], wedges: {},
+      profiles: [],
+      clubs: [],
+      wedges: {},
       adoptPersonalRound: (round: NonNullable<typeof cedarsOpen>) => {
         playHoles = [...round.strokes];
         playHole = round.hole;
@@ -187,56 +228,76 @@ describe('hole screens render', () => {
     finishedRounds.length = 0;
   });
 
-  it.each(['auburn', 'high-cedars'])('keeps %s on the round after failed Exit/Finish and finishes only once after recovery', async (course) => {
-    const open = { hole: 18, tee: 'white' as const, strokes: blank.map((value, i) => i === 17 ? 4 : value) };
-    if (course === 'auburn') auburnOpen = open;
-    else cedarsOpen = { ...open, id: 'same-round' };
-    const component = course === 'auburn' ? (await import('../app/auburn/play')).default : (await import('../app/cedars/play')).default;
-    const renderer = await mount(component);
-    writeFailure = true;
-    await act(async () => shellProps.onScore!(5));
-    expect(shellProps.saveFailed).toBe(true);
-    await act(async () => shellProps.onHome!());
-    expect(navigations).toEqual([]);
-    await act(async () => shellProps.onNext!());
-    expect(finishedRounds).toEqual([]);
-    expect(course === 'auburn' ? auburnOpen : cedarsOpen).not.toBeNull();
-    expect(shellProps.strokes).toBe(5);
-    writeFailure = false; // Storage has recovered independently of the Retry button.
-    await act(async () => shellProps.onRetrySave!());
-    const finish = shellProps.onNext!;
-    await act(async () => { finish(); finish(); });
-    expect(finishedRounds).toEqual([course]);
-    expect(course === 'auburn' ? auburnOpen : cedarsOpen).toBeNull();
-    await act(async () => renderer.unmount());
-  });
-
-  it.each(['auburn', 'high-cedars', 'sample-links'])('corrects and clears an earlier %s score without moving the live hole', async course => {
-    vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
-    try {
-      const open = { hole: 7, tee: 'white' as const, strokes: blank.map((_, i) => i === 0 ? 5 : i === 6 ? 3 : null) };
+  it.each(['auburn', 'high-cedars'])(
+    'keeps %s on the round after failed Exit/Finish and finishes only once after recovery',
+    async (course) => {
+      const open = { hole: 18, tee: 'white' as const, strokes: blank.map((value, i) => (i === 17 ? 4 : value)) };
       if (course === 'auburn') auburnOpen = open;
-      else if (course === 'high-cedars') cedarsOpen = { ...open, id: 'correction' };
-      else courseOpen = open;
-      const screen = course === 'auburn' ? await import('../app/auburn/play')
-        : course === 'high-cedars' ? await import('../app/cedars/play') : await import('../app/c/[courseId]/play');
-      const renderer = await mount(screen.default);
-      expect(shellProps.scorecard).toMatchObject({ gross: 8, scored: 2 });
-      await act(async () => shellProps.onScore!(null, 1));
-      expect(shellProps.scorecard).toMatchObject({ gross: 3, scored: 1 });
-      await act(async () => shellProps.onRevert!());
-      expect(shellProps.scorecard).toMatchObject({ gross: 8, scored: 2 });
-      await act(async () => shellProps.onScore!(4, 1));
-      expect(shellProps.scorecard).toMatchObject({ gross: 7, scored: 2 });
-      expect(shellProps).toMatchObject({ hole: 7, strokes: 3 });
+      else cedarsOpen = { ...open, id: 'same-round' };
+      const component =
+        course === 'auburn'
+          ? (await import('../app/auburn/play')).default
+          : (await import('../app/cedars/play')).default;
+      const renderer = await mount(component);
+      writeFailure = true;
+      await act(async () => shellProps.onScore!(5));
+      expect(shellProps.saveFailed).toBe(true);
+      await act(async () => shellProps.onHome!());
+      expect(navigations).toEqual([]);
+      await act(async () => shellProps.onNext!());
+      expect(finishedRounds).toEqual([]);
+      expect(course === 'auburn' ? auburnOpen : cedarsOpen).not.toBeNull();
+      expect(shellProps.strokes).toBe(5);
+      writeFailure = false; // Storage has recovered independently of the Retry button.
+      await act(async () => shellProps.onRetrySave!());
+      const finish = shellProps.onNext!;
+      await act(async () => {
+        finish();
+        finish();
+      });
+      expect(finishedRounds).toEqual([course]);
+      expect(course === 'auburn' ? auburnOpen : cedarsOpen).toBeNull();
       await act(async () => renderer.unmount());
-      const resumed = await mount(screen.default);
-      expect(shellProps).toMatchObject({ hole: 7, strokes: 3, scorecard: { gross: 7, scored: 2 } });
-      await act(async () => resumed.unmount());
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
+    },
+  );
+
+  it.each(['auburn', 'high-cedars', 'sample-links'])(
+    'corrects and clears an earlier %s score without moving the live hole',
+    async (course) => {
+      vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
+      try {
+        const open = {
+          hole: 7,
+          tee: 'white' as const,
+          strokes: blank.map((_, i) => (i === 0 ? 5 : i === 6 ? 3 : null)),
+        };
+        if (course === 'auburn') auburnOpen = open;
+        else if (course === 'high-cedars') cedarsOpen = { ...open, id: 'correction' };
+        else courseOpen = open;
+        const screen =
+          course === 'auburn'
+            ? await import('../app/auburn/play')
+            : course === 'high-cedars'
+              ? await import('../app/cedars/play')
+              : await import('../app/c/[courseId]/play');
+        const renderer = await mount(screen.default);
+        expect(shellProps.scorecard).toMatchObject({ gross: 8, scored: 2 });
+        await act(async () => shellProps.onScore!(null, 1));
+        expect(shellProps.scorecard).toMatchObject({ gross: 3, scored: 1 });
+        await act(async () => shellProps.onRevert!());
+        expect(shellProps.scorecard).toMatchObject({ gross: 8, scored: 2 });
+        await act(async () => shellProps.onScore!(4, 1));
+        expect(shellProps.scorecard).toMatchObject({ gross: 7, scored: 2 });
+        expect(shellProps).toMatchObject({ hole: 7, strokes: 3 });
+        await act(async () => renderer.unmount());
+        const resumed = await mount(screen.default);
+        expect(shellProps).toMatchObject({ hole: 7, strokes: 3, scorecard: { gross: 7, scored: 2 } });
+        await act(async () => resumed.unmount());
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it('mounts a fresh High Cedars round on hole 1 without a store loop', async () => {
     const { default: CedarsPlay } = await import('../app/cedars/play');
@@ -248,7 +309,12 @@ describe('hole screens render', () => {
   });
 
   it('mounts a resumed High Cedars round on the saved hole', async () => {
-    cedarsOpen = { hole: 7, tee: 'blue', strokes: blank.map((value, index) => (index === 6 ? 5 : value)), id: 'round-a' };
+    cedarsOpen = {
+      hole: 7,
+      tee: 'blue',
+      strokes: blank.map((value, index) => (index === 6 ? 5 : value)),
+      id: 'round-a',
+    };
     const { default: CedarsPlay } = await import('../app/cedars/play');
     const renderer = await mount(CedarsPlay);
     expect(shellProps.hole).toBe(7);
@@ -272,7 +338,7 @@ describe('hole screens render', () => {
     // Exercise the generic route even in the production-flag test run.
     vi.stubEnv('EXPO_PUBLIC_FOUNDER_TOOLS', '1');
     try {
-      courseOpen = { hole: 18, strokes: blank.map((value, index) => index === 17 ? 4 : value) };
+      courseOpen = { hole: 18, strokes: blank.map((value, index) => (index === 17 ? 4 : value)) };
       const { default: CoursePlay } = await import('../app/c/[courseId]/play');
       const first = await mount(CoursePlay);
       expect(shellProps.hole).toBe(18);

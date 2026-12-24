@@ -1,7 +1,8 @@
 import type { CaddieDecision, DistanceProfile } from '@coopr/engine';
 import type { LocalShot } from './local-store';
 
-export function clubCall(d: Pick<CaddieDecision, 'status' | 'clubLabel' | 'rawYards' | 'adjustedYards' | 'sampleCount'>) {
+export function clubCall(d: Pick<CaddieDecision, 'pick' | 'status' | 'clubLabel' | 'rawYards' | 'adjustedYards' | 'sampleCount'>) {
+  if (d.pick) return (d.pick.fromTee?'Tee plan from the card. ':'')+d.pick.label+', '+d.pick.yards+' yards '+d.pick.basis+'. '+d.pick.aim+'. '+d.pick.reason;
   if (!d.clubLabel || !d.rawYards || d.sampleCount < 1 ||
       (d.status !== 'preliminary' && d.status !== 'recommend')) return null;
   const distance = d.adjustedYards == null
