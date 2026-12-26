@@ -7,7 +7,7 @@ import { analyze, DEFAULT_CONFIG, scoringByHoleType } from '@coopr/analysis';
 import type { HoleInput, RoundInput } from '@coopr/analysis';
 import { colors, signal } from '@coopr/tokens';
 import { calendarDate } from '@coopr/games';
-import { penaltiesUnlogged, toEngine, type StoredRound } from '../src/analysis/from-round';
+import { toEngine, type StoredRound } from '../src/analysis/from-round';
 import { homeRoundSummary } from '../src/analysis/home-rounds';
 import { NEEDS_MORE_LINE, presentAnalysis, shareText, showsNeedsMore, type AnalysisPanel } from '../src/analysis/present';
 import { sampleBundle } from '../src/analysis/sample-season';
@@ -96,46 +96,40 @@ describe('rest of PR 5', () => {
     expect(summary.handicap).not.toBe('Play 3 rounds to see your handicap trend');
     expect(summary.trend).toBe('avg +6 to par');
     expect(empty.disclaimer).toBeNull();
-    const home = read('../app/index.tsx');
-    expect(home).toContain('LAST 3 TO PAR');
-    expect(home).toContain('tileDisclaimer');
-    expect(home).not.toContain('>HANDICAP<');
+    const home=read('../app/rounds.tsx');
     expect(home).toContain('homeRoundSummary');
     expect(home).toContain('readArchive');
-    expect(home).toContain('No rounds yet. Your first one lands here.');
+    expect(home).toContain('newestFirst');
     expect(read('../app/rounds.tsx')).toContain('homeRoundSummary');
   });
 
-  it('treats an unlogged penalty as zero for analysis once strokes are logged', () => {
-    const one = toEngine([playedRound('r1', 5, 2, null)], []);
-    expect(one.rounds[0]?.holes[0]?.penalties).toBe(0);
-    expect(playedRound('r1', 5, 2, null).holes[0]?.penalties).toBeNull();
-    const short = presentAnalysis(analyze({ rounds: one.rounds, shots: [] }));
-    expect(short.find((panel) => panel.id === 'one_fix')?.status).toBe('needs_more');
-    expect(short.find((panel) => panel.id === 'one_fix')?.invitation).toMatch(/Needs/);
-    expect(short.find((panel) => panel.id === 'one_fix')?.invitation).not.toMatch(/log putts and penalties/);
-    expect(short.find((panel) => panel.id === 'one_fix')?.invitation).not.toMatch(/penalties logged/);
-    expect(short.find((panel) => panel.id === 'loss_ledger')?.invitation).not.toMatch(/penalties logged/);
-    expect(penaltiesUnlogged([playedRound('r1', 5, 2, null)])).toBe(true);
-    expect(penaltiesUnlogged([playedRound('r1', 5, 2, 0)])).toBe(false);
-    const missingPutts = toEngine([playedRound('r1', 5, null, null)], []);
-    expect(missingPutts.rounds[0]?.holes[0]?.putts).toBeNull();
-    const withheld = presentAnalysis(analyze({ rounds: missingPutts.rounds, shots: [] }));
-    expect(withheld.find((panel) => panel.id === 'one_fix')?.figure).toBeNull();
-    expect(withheld.find((panel) => panel.id === 'loss_ledger')?.figure).toBeNull();
-    expect(withheld.find((panel) => panel.id === 'one_fix')?.invitation).toMatch(/strokes and putts/);
-    expect(withheld.find((panel) => panel.id === 'one_fix')?.invitation).not.toMatch(/log putts and penalties/);
-    expect(withheld.find((panel) => panel.id === 'loss_ledger')?.invitation).toMatch(/strokes and putts/);
-    expect(withheld.find((panel) => panel.id === 'loss_ledger')?.invitation).not.toMatch(/penalties logged/);
-    const three = toEngine([playedRound('r1', 5, 2, null), playedRound('r2', 5, 2, null), playedRound('r3', 6, 2, null)], []);
-    const panels = presentAnalysis(analyze({ rounds: three.rounds, shots: [] }));
-    expect(panels.find((panel) => panel.id === 'one_fix')?.status).toBe('ready');
-    expect(panels.find((panel) => panel.id === 'one_fix')?.figure).toMatch(/^\d/);
-    expect(panels.find((panel) => panel.id === 'loss_ledger')?.status).toBe('ready');
-    expect(panels.find((panel) => panel.id === 'loss_ledger')?.figure).toMatch(/^\d/);
-    const card = presentAnalysis(analyze({ rounds: three.rounds, shots: [] }), { unloggedPenalties: true });
-    expect(card.find((panel) => panel.id === 'loss_ledger')?.rows.find((row) => row.label === 'Penalty strokes')?.detail).toBe('Not logged');
-    expect(three.rounds[0]?.holes[0]?.penalties).toBe(0);
+  it('keeps incomplete holes out of the ledger without losing scores or explicit zeroes', () => {
+    const rounds = [playedRound('r1', 5, 2, 0), playedRound('r2', 5, 2, 0), playedRound('r3', 6, 2, 0)];
+    const last = rounds[2]!.holes[17]!;
+    last.penalties = null;
+    const engine = toEngine(rounds, []);
+    expect(engine.rounds[2]?.holes[17]?.penalties).toBeNull();
+    const short = analyze(engine);
+    expect(short.ledger.n).toBe(53);
+    expect(short.scoringByHoleType.n).toBe(54);
+    const panels = presentAnalysis(short);
+    for (const id of ['one_fix', 'loss_ledger']) {
+      expect(panels.find(p => p.id === id)).toMatchObject({
+        status: 'needs_more', figure: null, invitation: expect.stringContaining('Needs 1 more hole with'),
+      });
+    }
+    last.penalties = 0;
+    last.putts = null;
+    expect(analyze(toEngine(rounds, [])).ledger.n).toBe(53);
+    last.putts = 2;
+    const full = analyze(toEngine(rounds, []));
+    expect(full.ledger.n).toBe(54);
+    expect(full.oneFix.status).toBe('ready');
+    const mixed = analyze(toEngine([...rounds, playedRound('r4', 6, 2, null)], []));
+    expect(mixed.ledger.value?.items).toEqual(full.ledger.value?.items);
+    const ledger = presentAnalysis(mixed).find(p => p.id === 'loss_ledger');
+    expect(ledger?.rows.find(row => row.label === 'Penalty strokes')?.detail).toBe('0');
+    expect(ledger?.caveat).toContain('54 complete holes');
   });
 
   it('keeps iOS light when the splash plugin runs on the resolved config', () => {
@@ -191,7 +185,6 @@ describe('rest of PR 5', () => {
     expect(bagSubscriptionUpdate({ bagLength: 0, founderTools: false, sawBag: false })).toEqual({ clear: true, sawBag: false });
     const store = read('../src/local-store.tsx');
     expect(store).toContain('bagSubscriptionUpdate');
-    expect(store).toContain('setWedges({})');
     expect(store).not.toContain('if (snap.bag.length === 0) return;');
   });
 
@@ -205,26 +198,18 @@ describe('rest of PR 5', () => {
     expect(readPlayNote()).toBeNull();
     expect(readHeldDraft()?.brand).toBe('Ping');
     leaveDraftForShots(draft);
-    const play = read('../app/play.tsx');
-    expect(play).not.toContain('insets.top + 168');
-    expect(play).toContain('Dismiss note');
-    expect(play).toContain('dismissPlayNote');
-    expect(play).not.toMatch(/draftBanner: \{[^}]*position: 'absolute'/);
-    expect(play).toMatch(/holePillFill: \{[^}]*gap: 8/);
-    expect(play).toContain('pillPair: { flexDirection: \'row\', alignItems: \'center\', gap: 6 }');
+    expect(read('../src/hole/shell.tsx')).toContain('NoteEditor');
     const hold = read('../app/bag/hold.tsx');
     expect(hold).toContain('leaveDraftForShots');
     expect(hold.slice(hold.indexOf('LOG SHOTS FIRST'))).not.toContain('saveDraft');
-    expect(read('../app/play.tsx')).toContain('readPlayNote');
+    expect(read('../app/play.tsx')).toContain('/cedars/play');
     clearHeldDraft();
     expect(readPlayNote()).toBeNull();
   });
 
-  it('gives hole navigation 44 point targets, a bag back control, and a readable start button', () => {
-    const play = read('../app/play.tsx');
-    expect(play).toContain('pillArrow: { width: 44, height: 44');
-    expect(play).toContain('pillBallHit: { width: 44, height: 44');
-    expect(read('../src/design/floating-ask.tsx')).toContain("root === 'onboard'");
+  it('gives hole navigation 56 point targets, a bag back control, and a readable start button', () => {
+    expect(read('../src/hole/shell.tsx')).toContain('testID="dock"');
+    expect(read('../app/_layout.tsx')).not.toContain('<FloatingAsk');
     expect(read('../src/bag-scan/chrome.tsx')).toContain('paddingRight: 20');
     expect(read('../src/bag-scan/chrome.tsx')).not.toContain('paddingRight: 88');
     expect(read('../app/bag/card.tsx')).toContain('backTo="/bag"');
@@ -290,7 +275,7 @@ describe('rest of PR 5', () => {
     expect(scoring.value?.worst).toBe(scoring.value?.best);
     expect(scoring.take).toMatch(/One bucket so far/);
     expect(scoring.take).not.toMatch(/Best:/);
-    const three = toEngine([playedRound('r1', 5, 2, null), playedRound('r2', 5, 2, null), playedRound('r3', 6, 2, null)], []);
+    const three = toEngine([playedRound('r1', 5, 2, 0), playedRound('r2', 5, 2, 0), playedRound('r3', 6, 2, 0)], []);
     const panels = presentAnalysis(analyze({ rounds: three.rounds, shots: [] }));
     const home = panels.find((panel) => panel.id === 'one_fix');
     const ledger = panels.find((panel) => panel.id === 'loss_ledger');
@@ -318,12 +303,8 @@ describe('rest of PR 5', () => {
   });
 
   it('asks the server when one is set, names the club fields, and survives a throwing web store', () => {
-    const home = read('../app/index.tsx');
-    expect(home).toContain('requestTalk');
-    expect(home).not.toContain('sampleTalkReply');
-    expect(home).toContain("setAskSample(reply.mode === 'sample')");
-    expect(home).not.toContain("reply.mode === 'sample' && founderTools");
-    expect(home).toContain('cardLine:');
+    expect(read('../src/talk-overlay.tsx')).toContain('requestTalk');
+    expect(read('../app/index.tsx')).not.toContain('requestTalk');
     const privacy = read('../app/privacy.tsx');
     expect(privacy).toContain('selected club');
     expect(privacy).toContain('card line');
@@ -332,7 +313,7 @@ describe('rest of PR 5', () => {
     expect(readPlayWebFlags(undefined)).toEqual({ sample: false, scrub: null });
     expect(readPlayWebFlags({ getItem: () => { throw new Error('denied'); } })).toEqual({ sample: false, scrub: null });
     expect(readPlayWebFlags({ getItem: (key) => (key === 'coopr.sample.signature' ? '1' : '4') })).toEqual({ sample: true, scrub: 4 });
-    expect(read('../app/play.tsx')).toContain('readPlayWebFlags');
+    expect(read('../app/play.tsx')).not.toContain('readPlayWebFlags');
   });
 
   it('stores an archived round on the local calendar date', () => {

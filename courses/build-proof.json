@@ -1,0 +1,21 @@
+{
+  "algorithm": "sha256",
+  "encoding": "utf8 path, 0x00, raw file bytes, 0x00, in COMBINED_HASH_INPUTS order",
+  "inputs": [
+    "apps/mobile/src/courses/generated/registry.ts",
+    "apps/mobile/src/courses/generated/images.ts",
+    "apps/mobile/src/courses/generated/scorecards.ts",
+    "apps/mobile/src/courses/generated/registry.shipped.ts",
+    "apps/mobile/src/courses/generated/images.shipped.ts",
+    "apps/mobile/src/courses/generated/scorecards.shipped.ts",
+    "courses/registry.json",
+    "courses/auburn/package.json",
+    "courses/auburn/manifest.json",
+    "courses/high-cedars/package.json",
+    "courses/high-cedars/manifest.json",
+    "courses/sample-links/package.json",
+    "courses/sample-links/manifest.json"
+  ],
+  "hash": "62a5bc1ef11d64f7b742266c03d0eb9b9fe3377a8cbd0fe0d543cd84ded8a10c",
+  "supersedes": "44523452 hashed a different file list, including build-proof.json, before the typed registry was written. It is not a digest of the committed tree."
+}

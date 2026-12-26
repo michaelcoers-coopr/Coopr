@@ -44,6 +44,10 @@ describe('High Cedars scorecard and geometry', () => {
     expect(highCedarsTees.find((tee) => tee.key === 'gold')?.totalYards).toBe(5577);
     expect(highCedarsTees.find((tee) => tee.key === 'red')?.totalYards).toBe(5295);
     expect(HIGH_CEDARS_GOLD_PRINTED_TOTAL).toBe(5579);
+    expect(highCedarsTees.find((tee) => tee.key === 'blue')?.womenRating).toBeNull();
+    expect(highCedarsTees.find((tee) => tee.key === 'white')?.womenRating).toEqual({ course: 75.5, slope: 127 });
+    expect(highCedarsTees.find((tee) => tee.key === 'gold')?.womenRating).toEqual({ course: 71.5, slope: 118 });
+    expect(highCedarsTees.find((tee) => tee.key === 'red')?.womenRating).toEqual({ course: 70.5, slope: 115 });
     expect(new Set(highCedarsCourse.holes.map((hole) => hole.strokeIndex)).size).toBe(18);
     expect(new Set(highCedarsCourse.holes.map((hole) => hole.strokeIndexRed)).size).toBe(18);
   });

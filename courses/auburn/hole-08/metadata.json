@@ -1,0 +1,68 @@
+{
+  "hole": 8,
+  "par": 3,
+  "strokeIndex": {
+    "default": 17,
+    "byTee": {
+      "gold": 17
+    }
+  },
+  "yards": {
+    "blue": 151,
+    "white": 135,
+    "gold": 111
+  },
+  "bearingDeg": 80.1,
+  "elevationFt": 0.8,
+  "lineYd": 127,
+  "hazards": [
+    {
+      "kind": "water",
+      "side": "left",
+      "basis": "estimated"
+    },
+    {
+      "kind": "bunker",
+      "side": "right",
+      "basis": "estimated"
+    }
+  ],
+  "unverified": [
+    "Front, back, and hazard distances are Estimated."
+  ],
+  "featuresVerified": false,
+  "images": {
+    "cinematic": {
+      "view": "cinematic",
+      "file": "apps/mobile/assets/courses/auburn/auburn-8.jpg",
+      "sha256": "656deb027178338d764743f7e065404f99b936e94478a3389e0bd8bcdbb70e48",
+      "bytes": 366655,
+      "width": 1080,
+      "height": 1910,
+      "aiGenerated": false,
+      "captureDate": null,
+      "disclosure": "Illustrative, not a measuring surface.",
+      "provenanceRef": [
+        "auburn-illustration"
+      ],
+      "storage": {
+        "assetId": "apps/mobile/assets/courses/auburn/auburn-8.jpg",
+        "sourceRef": "auburn-illustration",
+        "version": "delivery",
+        "sha256": "656deb027178338d764743f7e065404f99b936e94478a3389e0bd8bcdbb70e48",
+        "scheme": "repo",
+        "uri": "repo://apps/mobile/assets/courses/auburn/auburn-8.jpg",
+        "provisional": false,
+        "note": "V1 delivery file already in the repo. Originals and full-resolution masters are not stored here."
+      }
+    }
+  },
+  "georef": null,
+  "gps": null,
+  "playsLikeInputs": {
+    "elevation": true,
+    "wind": false,
+    "temperature": false
+  },
+  "playerSampleSize": null
+}

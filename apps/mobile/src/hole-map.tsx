@@ -1,12 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LatLon } from '@coopr/domain';
 import { colors, font } from '@coopr/tokens';
 import { destinationPoint, distanceYards, shotBearing } from '@coopr/engine';
 import type { HoleMapProps } from './hole-map-props';
 import { HoleMap as AerialCanvas } from './hole-map-canvas';
 import { Muted } from './ui';
+import {
+  FLAT_PITCH,
+  PLAY_PITCH,
+  flyoverWaypoints,
+  hazardCallouts,
+  lineLengthYards,
+  mapTypeForPlatform,
+  originForHole,
+  playCamera,
+  teeViewCamera,
+  yardageArcs,
+  type MapCamera,
+} from './hole-flyover-geo';
 
 export type { HoleMapProps } from './hole-map-props';
 
@@ -14,17 +27,143 @@ function coords(ring: readonly LatLon[]) {
   return ring.map((point) => ({ latitude: point.lat, longitude: point.lon }));
 }
 
+function toNative(camera: MapCamera) {
+  return {
+    center: { latitude: camera.center.lat, longitude: camera.center.lon },
+    pitch: camera.pitch,
+    heading: camera.heading,
+    altitude: camera.altitude,
+    zoom: camera.zoom,
+  };
+}
+
 const MARK_NAME = { front: 'Front', center: 'Center', back: 'Back' } as const;
 
 export function HoleMap(props: HoleMapProps) {
+  const mapRef = useRef<MapView | null>(null);
+  const flyoverTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const flying = useRef(false);
   const [flash, setFlash] = useState<'front' | 'center' | 'back' | null>(null);
+  const [angled, setAngled] = useState(true);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearFlyover = () => {
+    flying.current = false;
+    for (const timer of flyoverTimers.current) clearTimeout(timer);
+    flyoverTimers.current = [];
+  };
+
   useEffect(
     () => () => {
       if (flashTimer.current) clearTimeout(flashTimer.current);
+      clearFlyover();
     },
     [],
   );
+
+  const tee = props.line[0] ?? null;
+  const pin = props.line.length > 1 ? props.line[props.line.length - 1]! : null;
+  const bearing = props.orient?.bearing ?? shotBearing(props.line);
+  const holeYards = lineLengthYards(props.line);
+  const origin = tee && pin ? originForHole(props.player, tee, pin) : (props.player ?? tee);
+  const hazardRings = useMemo(
+    () =>
+      props.hazardRings ?? [
+        ...props.bunkers.map((ring) => ({
+          kind: 'bunker' as const,
+          ring,
+          basis: props.featuresVerified ? ('osm' as const) : ('estimated' as const),
+        })),
+        ...props.hazards.map((ring) => ({
+          kind: 'hazard' as const,
+          ring,
+          basis: props.featuresVerified ? ('osm' as const) : ('estimated' as const),
+        })),
+      ],
+    [props.hazardRings, props.bunkers, props.hazards, props.featuresVerified],
+  );
+  const arcs = useMemo(
+    () =>
+      origin && bearing != null
+        ? yardageArcs({
+            origin,
+            bearing,
+            holeYards,
+            driverCarryYards: props.driverCarryYards,
+          })
+        : [],
+    [origin, bearing, holeYards, props.driverCarryYards],
+  );
+  const callouts = useMemo(
+    () =>
+      origin
+        ? hazardCallouts({
+            from: origin,
+            rings: hazardRings,
+            featuresVerified: props.featuresVerified === true,
+          })
+        : [],
+    [origin, hazardRings, props.featuresVerified],
+  );
+
+  const cameras = useMemo(() => {
+    if (!tee || !pin || bearing == null) return null;
+    return {
+      play: playCamera({ tee, green: pin, bearing, holeYards, pitch: PLAY_PITCH }),
+      flat: playCamera({ tee, green: pin, bearing, holeYards, pitch: FLAT_PITCH }),
+      tee: teeViewCamera({ tee, bearing, holeYards }),
+      flyover: flyoverWaypoints({ tee, green: pin, bearing, holeYards }),
+    };
+  }, [tee, pin, bearing, holeYards]);
+
+  const moveCamera = (camera: MapCamera, durationMs: number) => {
+    mapRef.current?.animateCamera(toNative(camera), { duration: durationMs });
+  };
+
+  const haltCamera = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    void map
+      .getCamera()
+      .then((camera) => {
+        map.setCamera(camera);
+        map.animateCamera(camera, { duration: 0 });
+      })
+      .catch(() => undefined);
+  };
+
+  const cancelFlyover = () => {
+    if (!flying.current) return;
+    clearFlyover();
+    haltCamera();
+  };
+
+  const startFlyover = () => {
+    if (!cameras) return;
+    clearFlyover();
+    flying.current = true;
+    const [start, ...rest] = cameras.flyover;
+    if (start) moveCamera(start.camera, 0);
+    let elapsed = 0;
+    rest.forEach((step, index) => {
+      flyoverTimers.current.push(
+        setTimeout(() => {
+          if (!flying.current) return;
+          moveCamera(step.camera, step.durationMs);
+          if (index === rest.length - 1) {
+            flyoverTimers.current.push(
+              setTimeout(() => {
+                flying.current = false;
+              }, step.durationMs),
+            );
+          }
+        }, elapsed),
+      );
+      elapsed += step.durationMs;
+    });
+    setAngled(true);
+  };
+
   if (props.plate) return <AerialCanvas {...props} />;
   const points = [props.line, ...props.fairways, ...props.green, ...props.bunkers, ...props.hazards].flat();
   if (points.length === 0) return <Muted>This hole has no open geometry to draw.</Muted>;
@@ -39,39 +178,88 @@ export function HoleMap(props: HoleMapProps) {
   const latitude = (Math.min(...lats) + Math.max(...lats)) / 2;
   const longitude = (Math.min(...lons) + Math.max(...lons)) / 2;
   const region = { latitude, longitude, latitudeDelta, longitudeDelta };
-  const bearing = props.orient?.bearing ?? shotBearing(props.line);
-  const meters = span * 111_320;
-  const camera =
-    bleed && bearing != null
-      ? {
-          center: { latitude, longitude },
-          pitch: 0,
-          heading: bearing,
-          altitude: Math.max(480, meters * 2.2),
-          zoom: Math.max(14, Math.min(17.2, 17.4 - Math.log2(Math.max(meters, 160) / 220))),
-        }
-      : null;
+  const initial = cameras ? toNative(angled ? cameras.play : cameras.flat) : null;
+  const showControls = props.flyoverControls !== false && cameras != null;
+
   return (
-    <View style={[styles.frame, bleed && styles.bleed, { height: props.height ?? 320 }]}>
+    <View style={[styles.frame, bleed && styles.bleed, props.height != null ? { height: props.height } : styles.fill]}>
       <MapView
+        ref={mapRef}
         style={styles.map}
-        mapType="satellite"
-        {...(camera ? { initialCamera: camera } : { initialRegion: region })}
-        rotateEnabled={false}
-        pitchEnabled={false}
-        onPress={(event) => props.onTap({ lat: event.nativeEvent.coordinate.latitude, lon: event.nativeEvent.coordinate.longitude })}
+        mapType={mapTypeForPlatform(Platform.OS)}
+        {...(initial ? { initialCamera: initial } : { initialRegion: region })}
+        rotateEnabled
+        pitchEnabled
+        onPress={(event) => {
+          cancelFlyover();
+          props.onTap({ lat: event.nativeEvent.coordinate.latitude, lon: event.nativeEvent.coordinate.longitude });
+        }}
+        onPanDrag={() => cancelFlyover()}
+        onTouchStart={() => cancelFlyover()}
       >
         {props.fairways.map((ring, index) => (
-          <Polygon key={`fairway-${index}`} coordinates={coords(ring)} fillColor={bleed ? 'rgba(31,138,76,0.2)' : 'rgba(255,255,255,0.28)'} strokeColor="rgba(255,255,255,0.7)" strokeWidth={2} />
+          <Polygon
+            key={`fairway-${index}`}
+            coordinates={coords(ring)}
+            fillColor="rgba(31,138,76,0.12)"
+            strokeColor="rgba(255,255,255,0.42)"
+            strokeWidth={1.5}
+          />
         ))}
         {props.bunkers.map((ring, index) => (
-          <Polygon key={`bunker-${index}`} coordinates={coords(ring)} fillColor={bleed ? 'rgba(228,201,138,0.38)' : 'rgba(255,255,255,0.55)'} strokeColor="rgba(255,255,255,0.8)" strokeWidth={1} />
+          <Polygon
+            key={`bunker-${index}`}
+            coordinates={coords(ring)}
+            fillColor="rgba(228,201,138,0.16)"
+            strokeColor="rgba(255,255,255,0.55)"
+            strokeWidth={1}
+          />
         ))}
         {props.hazards.map((ring, index) => (
-          <Polygon key={`hazard-${index}`} coordinates={coords(ring)} fillColor="rgba(200,16,46,0.45)" strokeColor={colors.red} strokeWidth={2} />
+          <Polygon
+            key={`hazard-${index}`}
+            coordinates={coords(ring)}
+            fillColor="rgba(200,16,46,0.16)"
+            strokeColor="rgba(255,180,190,0.7)"
+            strokeWidth={1.5}
+          />
         ))}
         {props.green.map((ring, index) => (
-          <Polygon key={`green-${index}`} coordinates={coords(ring)} fillColor={bleed ? 'rgba(182,242,162,0.28)' : 'rgba(255,255,255,0.72)'} strokeColor="rgba(255,255,255,0.9)" strokeWidth={2} />
+          <Polygon
+            key={`green-${index}`}
+            coordinates={coords(ring)}
+            fillColor="rgba(182,242,162,0.14)"
+            strokeColor="rgba(255,255,255,0.62)"
+            strokeWidth={1.5}
+          />
+        ))}
+        {arcs.map((arc) => (
+          <Polyline
+            key={`${arc.kind}-${arc.yards}`}
+            coordinates={coords(arc.points)}
+            strokeColor={arc.kind === 'driver' ? '#C6F25A' : 'rgba(255,255,255,0.88)'}
+            strokeWidth={arc.kind === 'driver' ? 3.5 : 2}
+          />
+        ))}
+        {arcs.map((arc) => (
+          <Marker
+            key={`arc-label-${arc.kind}-${arc.yards}`}
+            coordinate={{ latitude: arc.labelAt.lat, longitude: arc.labelAt.lon }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+          >
+            <Text style={[styles.arcLabel, arc.kind === 'driver' && styles.driverLabel]}>{arc.label}</Text>
+          </Marker>
+        ))}
+        {callouts.map((callout, index) => (
+          <Marker
+            key={`hazard-${callout.kind}-${index}`}
+            coordinate={{ latitude: callout.at.lat, longitude: callout.at.lon }}
+            anchor={{ x: 0.5, y: 1 }}
+            tracksViewChanges={false}
+          >
+            <Text style={styles.hazardPill}>{callout.label}</Text>
+          </Marker>
         ))}
         {props.marks
           ? (['front', 'center', 'back'] as const).map((key) => {
@@ -108,7 +296,7 @@ export function HoleMap(props: HoleMapProps) {
               );
             })
           : null}
-        {props.line.length > 1 ? <Polyline coordinates={coords(props.line)} strokeColor={bleed ? 'rgba(255,255,255,0.9)' : colors.navy} strokeWidth={3} /> : null}
+        {props.line.length > 1 ? <Polyline coordinates={coords(props.line)} strokeColor="rgba(255,255,255,0.78)" strokeWidth={2} /> : null}
         {props.ellipse && props.ellipse.length > 2 ? (
           <Polygon coordinates={coords(props.ellipse)} fillColor={props.ellipseColor ?? '#8AC926'} strokeColor={props.ellipseColor ?? '#8AC926'} strokeWidth={2} />
         ) : null}
@@ -118,8 +306,8 @@ export function HoleMap(props: HoleMapProps) {
               lat: props.ellipse.reduce((sum, point) => sum + point.lat, 0) / props.ellipse.length,
               lon: props.ellipse.reduce((sum, point) => sum + point.lon, 0) / props.ellipse.length,
             };
-            const pin = props.line.length > 1 ? props.line[props.line.length - 1]! : null;
-            const beside = pin != null && distanceYards(centroid, pin) < 22 ? pin : null;
+            const pinPoint = props.line.length > 1 ? props.line[props.line.length - 1]! : null;
+            const beside = pinPoint != null && distanceYards(centroid, pinPoint) < 22 ? pinPoint : null;
             const at = beside ? destinationPoint(centroid, beside.lon >= centroid.lon ? 270 : 90, 16) : centroid;
             return (
               <Marker
@@ -136,16 +324,55 @@ export function HoleMap(props: HoleMapProps) {
         {props.dispersionLine.length > 1 ? <Polyline coordinates={coords(props.dispersionLine)} strokeColor={colors.white} strokeWidth={4} /> : null}
         {props.measure.length > 1 ? <Polyline coordinates={coords(props.measure)} strokeColor={colors.red} strokeWidth={3} /> : null}
       </MapView>
-      {bleed ? null : <View pointerEvents="none" style={styles.float}>
-        <View>
-          <Text style={styles.kicker}>Shot</Text>
-          <Text style={styles.raw}>{props.rawLabel}</Text>
+      {showControls ? (
+        <View pointerEvents="box-none" style={styles.controls}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={angled ? 'Switch to 2D overhead' : 'Switch to 3D angled view'}
+            onPress={() => {
+              cancelFlyover();
+              const next = !angled;
+              setAngled(next);
+              if (cameras) moveCamera(next ? cameras.play : cameras.flat, 350);
+            }}
+            style={styles.pill}
+          >
+            <Text style={styles.pillText}>{angled ? '3D' : '2D'}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tee View"
+            onPress={() => {
+              cancelFlyover();
+              setAngled(true);
+              if (cameras) moveCamera(cameras.tee, 450);
+            }}
+            style={styles.pill}
+          >
+            <Text style={styles.pillText}>Tee View</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Flyover"
+            onPress={startFlyover}
+            style={styles.pill}
+          >
+            <Text style={styles.pillText}>Flyover</Text>
+          </Pressable>
         </View>
-        <View>
-          <Text style={styles.kicker}>Plays like</Text>
-          <Text style={styles.plays}>{props.playsLabel}</Text>
+      ) : null}
+      {bleed ? null : (
+        <View pointerEvents="none" style={styles.float}>
+          <View>
+            <Text style={styles.kicker}>Shot</Text>
+            <Text style={styles.raw}>{props.rawLabel}</Text>
+          </View>
+          <View>
+            <Text style={styles.kicker}>Plays like</Text>
+            <Text style={styles.plays}>{props.playsLabel}</Text>
+          </View>
         </View>
-      </View>}
+      )}
     </View>
   );
 }
@@ -153,7 +380,58 @@ export function HoleMap(props: HoleMapProps) {
 const styles = StyleSheet.create({
   frame: { borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: '#F7F5F2' },
   bleed: { borderRadius: 0, borderWidth: 0 },
+  fill: { flex: 1 },
   map: { flex: 1 },
+  controls: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    zIndex: 3,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  pill: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 12,
+    borderRadius: 22,
+    backgroundColor: 'rgba(6,16,28,0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.7)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillText: { color: '#FFFFFF', fontFamily: font.family, fontSize: 13, fontWeight: '800' },
+  arcLabel: {
+    color: '#FFFFFF',
+    backgroundColor: 'rgba(6,16,28,0.86)',
+    overflow: 'hidden',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    fontFamily: font.family,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  driverLabel: {
+    color: '#0B1F3A',
+    backgroundColor: '#C6F25A',
+  },
+  hazardPill: {
+    color: '#FFFFFF',
+    backgroundColor: 'rgba(6,16,28,0.9)',
+    overflow: 'hidden',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.65)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    fontFamily: font.family,
+    fontSize: 11,
+    fontWeight: '800',
+  },
   markWrap: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   dot: {
     width: 6,

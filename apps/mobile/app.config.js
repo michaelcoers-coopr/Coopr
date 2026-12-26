@@ -6,9 +6,7 @@
  * APP_VARIANT=production → store bundle id, used with EXPO_PUBLIC_FOUNDER_TOOLS=0
  * Unset → Expo Go / local dev, bundle id app.coopr.mobile
  *
- * App Store Expo Go is SDK 58. runtimeVersion policy `sdkVersion` resolves to
- * exposdk:58.0.0, which is the runtime that build of Expo Go will load.
- * SDK 55 removed the newArchEnabled flag; the New Architecture is required.
+ * Fingerprint native changes so older binaries cannot load incompatible updates.
  */
 function lightSplash(plugins) {
   if (!Array.isArray(plugins)) return plugins;
@@ -59,7 +57,7 @@ module.exports = ({ config }) => {
       package: preview ? 'app.coopr.mobile.preview' : config.android?.package,
     },
     runtimeVersion: {
-      policy: 'sdkVersion',
+      policy: 'fingerprint',
     },
     updates: projectId
       ? {

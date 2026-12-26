@@ -1,0 +1,577 @@
+{
+  "schema": "coopr.course/1",
+  "id": "sample-links",
+  "name": "Sample Links",
+  "delivery": "bundled-static-v1",
+  "version": "1.0.4",
+  "contentHash": "03082377b2698ccdac8b79f59da8f0b5d2763963f816c77a03eb4c32eeff3264",
+  "approval": {
+    "visual": null,
+    "geographic": null,
+    "legal": {
+      "commercialUse": "pending",
+      "reviewedBy": null,
+      "date": null
+    }
+  },
+  "plateApprovals": [],
+  "candidates": [],
+  "aliases": [],
+  "locality": "Nowhere",
+  "region": "XX",
+  "country": "US",
+  "location": {
+    "lat": 0,
+    "lng": 0,
+    "timezone": "UTC"
+  },
+  "holeCount": 18,
+  "par": 72,
+  "tees": [
+    {
+      "key": "blue",
+      "name": "Blue",
+      "totalYards": 6597
+    },
+    {
+      "key": "white",
+      "name": "White",
+      "totalYards": 6237
+    }
+  ],
+  "discrepancies": [],
+  "public": false,
+  "synthetic": true,
+  "status": "draft",
+  "provenance": [
+    {
+      "id": "sample-links-synthetic",
+      "role": "fixture",
+      "attribution": "Synthetic fixture. Not a real course.",
+      "license": "test-only",
+      "commercialUse": "not-applicable",
+      "derivativeRestrictions": "Never publish.",
+      "rightsState": "approved",
+      "storage": {
+        "assetId": "packages/course/src/package/assemble.ts",
+        "sourceRef": "sample-links-synthetic",
+        "version": "fixture",
+        "sha256": null,
+        "scheme": "repo",
+        "uri": "repo://packages/course/src/package/assemble.ts",
+        "provisional": false,
+        "note": "Generated in memory. No imagery."
+      }
+    }
+  ],
+  "attribution": {
+    "short": "Synthetic fixture",
+    "long": "Sample Links is synthetic and is not a real course."
+  },
+  "holes": [
+    {
+      "hole": 1,
+      "par": 4,
+      "strokeIndex": {
+        "default": 1
+      },
+      "yards": {
+        "blue": 307,
+        "white": 287
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 2,
+      "par": 4,
+      "strokeIndex": {
+        "default": 2
+      },
+      "yards": {
+        "blue": 314,
+        "white": 294
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 3,
+      "par": 3,
+      "strokeIndex": {
+        "default": 3
+      },
+      "yards": {
+        "blue": 321,
+        "white": 301
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 4,
+      "par": 5,
+      "strokeIndex": {
+        "default": 4
+      },
+      "yards": {
+        "blue": 328,
+        "white": 308
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 5,
+      "par": 4,
+      "strokeIndex": {
+        "default": 5
+      },
+      "yards": {
+        "blue": 335,
+        "white": 315
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 6,
+      "par": 3,
+      "strokeIndex": {
+        "default": 6
+      },
+      "yards": {
+        "blue": 342,
+        "white": 322
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 7,
+      "par": 4,
+      "strokeIndex": {
+        "default": 7
+      },
+      "yards": {
+        "blue": 349,
+        "white": 329
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 8,
+      "par": 5,
+      "strokeIndex": {
+        "default": 8
+      },
+      "yards": {
+        "blue": 356,
+        "white": 336
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 9,
+      "par": 4,
+      "strokeIndex": {
+        "default": 9
+      },
+      "yards": {
+        "blue": 363,
+        "white": 343
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 10,
+      "par": 4,
+      "strokeIndex": {
+        "default": 10
+      },
+      "yards": {
+        "blue": 370,
+        "white": 350
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 11,
+      "par": 3,
+      "strokeIndex": {
+        "default": 11
+      },
+      "yards": {
+        "blue": 377,
+        "white": 357
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 12,
+      "par": 5,
+      "strokeIndex": {
+        "default": 12
+      },
+      "yards": {
+        "blue": 384,
+        "white": 364
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 13,
+      "par": 4,
+      "strokeIndex": {
+        "default": 13
+      },
+      "yards": {
+        "blue": 391,
+        "white": 371
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 14,
+      "par": 4,
+      "strokeIndex": {
+        "default": 14
+      },
+      "yards": {
+        "blue": 398,
+        "white": 378
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 15,
+      "par": 3,
+      "strokeIndex": {
+        "default": 15
+      },
+      "yards": {
+        "blue": 405,
+        "white": 385
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 16,
+      "par": 4,
+      "strokeIndex": {
+        "default": 16
+      },
+      "yards": {
+        "blue": 412,
+        "white": 392
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 17,
+      "par": 5,
+      "strokeIndex": {
+        "default": 17
+      },
+      "yards": {
+        "blue": 419,
+        "white": 399
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    },
+    {
+      "hole": 18,
+      "par": 4,
+      "strokeIndex": {
+        "default": 18
+      },
+      "yards": {
+        "blue": 426,
+        "white": 406
+      },
+      "bearingDeg": null,
+      "elevationFt": null,
+      "lineYd": null,
+      "hazards": [],
+      "unverified": [
+        "Synthetic fixture. Not a real course."
+      ],
+      "featuresVerified": false,
+      "images": {},
+      "georef": null,
+      "gps": null,
+      "playsLikeInputs": {
+        "elevation": false,
+        "wind": false,
+        "temperature": false
+      },
+      "playerSampleSize": null
+    }
+  ]
+}

@@ -22,7 +22,10 @@ export default function FounderIndex() {
   }
   return (
     <Screen>
-      <Title>Founder verification</Title>
+      <Title>Founder</Title>
+      <Button label="Swing Lab" onPress={()=>router.push('/swing')}/>
+      <Button label="TrackMan import" onPress={()=>router.push('/bag/distances')}/>
+      <Button label="Course quality" onPress={()=>router.push('/course')}/>
       <Card>
         <Muted>Private. This is not a public demo. Founder history stays on this route.</Muted>
       </Card>

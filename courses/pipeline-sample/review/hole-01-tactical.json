@@ -1,0 +1,30 @@
+{
+  "title": "Pipeline Sample hole 1 tactical",
+  "points": [
+    {
+      "name": "tee",
+      "lat": 47.12,
+      "lng": -122.24,
+      "usedInFit": true,
+      "independent": false,
+      "source": "survey",
+      "expectedPx": [
+        32,
+        48
+      ]
+    },
+    {
+      "name": "bunker",
+      "lat": 47.1204,
+      "lng": -122.2404,
+      "usedInFit": false,
+      "independent": true,
+      "source": "licensed-naip",
+      "expectedPx": [
+        1.734406049544667,
+        92.47797065771984
+      ]
+    }
+  ],
+  "result": "pending"
+}

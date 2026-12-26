@@ -16,6 +16,7 @@ import {
   invertAerialPx,
   pointOnAerial,
   projectAerialPx,
+  verifiedAerialMarkers,
 } from '../src/aerial/project';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -57,20 +58,15 @@ describe('aerial affine', () => {
     }
   });
 
-  it('bundles a webp plate and a 1x placeholder for every hole, and falls back when art is missing', () => {
+  it('bundles the corrected NAIP plate for every hole, and falls back when art is missing', () => {
     const source = readFileSync(join(here, '../src/aerial/registry.ts'), 'utf8');
     expect(source).toContain('if (!georef || !art) return null');
     expect(source).toContain('const art = ART[holeNumber] ?? null');
     for (let hole = 1; hole <= 18; hole += 1) {
-      const sharp = `hole${hole}_aerial_2x.webp`;
-      const placeholder = `hole${hole}_aerial_1x_placeholder.jpg`;
-      expect(source, sharp).toContain(sharp);
-      expect(source, placeholder).toContain(placeholder);
-      expect(existsSync(join(here, '../assets/aerials', sharp)), sharp).toBe(true);
-      expect(existsSync(join(here, '../assets/aerials', placeholder)), placeholder).toBe(true);
+      const plate = `corrected/hole${hole}.jpg`;
+      expect(source, plate).toContain(plate);
+      expect(existsSync(join(here, '../assets/aerials', plate)), plate).toBe(true);
     }
-    expect(source).not.toContain('hole1_aerial_2x.jpg');
-    expect(source).not.toContain('hole2_aerial_2x.jpg');
   });
 
   it('frames the full hole so the tee is near 69% and the green near 23.5%', () => {
@@ -123,6 +119,10 @@ describe('aerial affine', () => {
       expect(screen.x).toBeCloseTo(view.originX + px.x * view.scale, 5);
       expect(screen.y).toBeCloseTo(view.originY + px.y * view.scale, 5);
     }
+  });
+
+  it('does not treat registered pixels as verified tee and green markers', () => {
+    for (const geo of HIGH_CEDARS_AERIALS) expect(verifiedAerialMarkers(geo)).toBeNull();
   });
 
   it('treats the tee and green as on the picture and a distant fix as off it', () => {

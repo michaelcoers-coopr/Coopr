@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,12 +6,31 @@ import { colors, font } from '@coopr/tokens';
 
 const TABS = [
   { id: 'play', label: 'Play', href: '/' as const },
+  { id: 'bag', label: 'Bag', href: '/bag' as const },
   { id: 'rounds', label: 'Rounds', href: '/rounds' as const },
-  { id: 'more', label: 'More', href: '/more' as const },
+  { id: 'more', label: 'Me', href: '/more' as const },
 ];
 
-/** Play, Rounds, More. Every other screen stays one step further in. */
-export function AppTabs({ current }: { current: 'play' | 'rounds' | 'more' }) {
+/** Shared navigation rows for the light utility screens. */
+export function NavigationList({ children }: { children: ReactNode }) {
+  return <View style={styles.list}>{children}</View>;
+}
+
+export function NavigationRow({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+      <Text style={styles.linkLabel}>{label}</Text>
+      <Text accessible={false} style={styles.arrow}>›</Text>
+    </Pressable>
+  );
+}
+
+/** Play, Bag, Rounds and Me. Every other screen stays one step further in. */
+export function AppTabs({ current, onReselect }: {
+  current: 'bag' | 'play' | 'rounds' | 'more';
+  onReselect?: () => void;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
@@ -20,12 +40,15 @@ export function AppTabs({ current }: { current: 'play' | 'rounds' | 'more' }) {
           <Pressable
             key={tab.id}
             accessibilityRole="button"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={tab.id==='play'?'Play tab':tab.label}
             accessibilityState={{ selected: on }}
+            aria-current={on ? 'page' : undefined}
             onPress={() => {
-              if (!on) router.replace(tab.href);
+              if (on) onReselect?.();
+              else router.replace(tab.href);
             }}
-            style={styles.hit}
+            accessibilityHint={on && onReselect ? 'Scroll to top' : undefined}
+            style={({ pressed }) => [styles.hit, on && styles.selected, pressed && styles.dim]}
           >
             <Text style={[styles.label, on && styles.on]}>{tab.label}</Text>
           </Pressable>
@@ -36,13 +59,23 @@ export function AppTabs({ current }: { current: 'play' | 'rounds' | 'more' }) {
 }
 
 const styles = StyleSheet.create({
+  list: { overflow: 'hidden', borderRadius: 18, backgroundColor: colors.line, padding: 1, gap: 1 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.white },
+  linkLabel: { flex: 1, color: colors.navy, fontFamily: font.family, fontWeight: '700', fontSize: 17 },
+  arrow: { color: colors.muted, fontSize: 24, fontWeight: '600' },
+  dim: { opacity: 0.8 },
   bar: {
     flexDirection: 'row',
-    backgroundColor: colors.white,
+    paddingHorizontal: 5,
+    paddingTop: 6,
+    gap: 2,
+    backgroundColor: '#091B31',
     borderTopWidth: 1,
-    borderTopColor: colors.line,
+    borderTopColor: '#294663',
   },
-  hit: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
-  label: { color: colors.muted, fontFamily: font.family, fontSize: 15, fontWeight: '800' },
+  pressed: { backgroundColor: colors.bg },
+  selected: { backgroundColor: '#BCED48' },
+  hit: { flex: 1, minWidth: 56, minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  label: { textAlign: 'center', color: '#D1E0EE', fontFamily: font.family, fontSize: 17, fontWeight: '800' },
   on: { color: colors.navy },
 });

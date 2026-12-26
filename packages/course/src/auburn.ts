@@ -1,5 +1,5 @@
 import raw from './fixtures/auburn/course.json';
-import { PLAYS_LIKE_RULES, headwindMph } from '@coopr/engine';
+import { calculateDistance, headwindMph } from '@coopr/engine';
 
 /**
  * Auburn Golf Course, Auburn, WA. The 2022 card has three tees: Blue, White, Gold.
@@ -200,38 +200,10 @@ export function estimatedPlaysLike(input: {
   elevationFeet: number | null;
   temperatureF: number | null;
 }): EstimatedPlaysLike {
-  const label = 'Estimated' as const;
-  if (!Number.isFinite(input.rawYards) || input.rawYards <= 0 || input.rawYards > 700) {
-    return { yards: null, missing: ['distance'], label };
-  }
-  const missing: string[] = [];
-  let wind = 0;
-  let elevation = 0;
-  let temperature = 0;
-  if (input.headwindMph == null || !Number.isFinite(input.headwindMph)) missing.push('wind');
-  else {
-    const capped = Math.max(-80, Math.min(80, input.headwindMph));
-    const fraction = capped >= 0 ? PLAYS_LIKE_RULES.windFractionPerMph : PLAYS_LIKE_RULES.windFractionPerMph / 2;
-    let yards = input.rawYards * fraction * capped;
-    const cap = input.rawYards * PLAYS_LIKE_RULES.maxWindFraction;
-    if (Math.abs(yards) > cap) yards = Math.sign(yards) * cap;
-    wind = yards;
-  }
-  if (input.elevationFeet == null || !Number.isFinite(input.elevationFeet)) missing.push('elevation');
-  else {
-    const feet = Math.max(-400, Math.min(400, input.elevationFeet));
-    elevation = feet * PLAYS_LIKE_RULES.yardsPerFoot;
-  }
-  if (input.temperatureF == null || !Number.isFinite(input.temperatureF)) missing.push('temperature');
-  else {
-    const temp = Math.max(-20, Math.min(130, input.temperatureF));
-    temperature =
-      ((temp - PLAYS_LIKE_RULES.temperatureReferenceF) / 10) *
-      PLAYS_LIKE_RULES.yardsPer10FAt250 *
-      (input.rawYards / PLAYS_LIKE_RULES.referenceDistance);
-  }
-  if (missing.length > 0) return { yards: null, missing, label };
-  return { yards: Math.round((input.rawYards + wind + elevation + temperature) * 10) / 10, missing, label };
+  const result = calculateDistance({ ...input, context: 'holeCard' });
+  return 'error' in result
+    ? { yards: null, missing: ['distance'], label: 'Estimated' }
+    : { yards: result.playsLikeYards, missing: result.missing, label: 'Estimated' };
 }
 
 export function hazardLine(hazard: AuburnHazard, tee: AuburnTee): string {

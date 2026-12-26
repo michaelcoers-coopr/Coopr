@@ -80,6 +80,16 @@ function club(partial: Partial<ScanClub> & Pick<ScanClub, 'id'>): ScanClub {
 }
 
 describe('bag scan', () => {
+  it('keeps Back and choices at least 56 points and labels inputs for screen readers', () => {
+    const chrome = read('../src/bag-scan/chrome.tsx');
+    expect(chrome).toMatch(/back: \{[^}]*width: 56, minHeight: 56/);
+    expect(chrome).toMatch(/choice: \{[^}]*minWidth: 56,\s*minHeight: 56/);
+    expect(chrome).toContain('accessibilityLabel={label}');
+    const bag = read('../app/bag/index.tsx');
+    expect(bag).toContain('accessibilityRole="switch"');
+    expect(bag).toMatch(/accessibilityState=\{\{\s*checked:/);
+  });
+
   it('keeps the sample bag out of the friends bundle', () => {
     const off = read('../src/bag-scan/sample-data-off.ts');
     const metro = read('../metro.config.js');
@@ -263,7 +273,7 @@ describe('bag scan', () => {
     expect(hold.slice(hold.indexOf('LOG SHOTS FIRST'))).not.toContain('saveDraft');
     expect(hold).toContain('color: scan.white');
     expect(card).toContain("router.push('/bag/hold')");
-    expect(read('../app/bag/index.tsx')).toContain('No clubs in the bag yet. Nothing was filled in for you.');
+    expect(read('../app/bag/index.tsx')).toContain('Add a club by name');
     expect(read('../app.json')).toContain('club details, shots, scores, or distances in the photo');
     expect(read('../app.json')).not.toContain('only to read the club details');
     expect(read('../app.json')).not.toContain('Nothing is uploaded.');

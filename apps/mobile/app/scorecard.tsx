@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '@coopr/tokens';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, touch } from '@coopr/tokens';
 import { loadHighCedarsPilot } from '@coopr/course';
 import { useLocalStore } from '../src/local-store';
-import { Button, Card, Choice, Muted, Screen, Title } from '../src/ui';
+import { Button, Card, Muted, Screen, Title } from '../src/ui';
 
 const pilot = loadHighCedarsPilot();
 
@@ -22,6 +22,30 @@ function lastMark(tagged: readonly { hole: number; result: string }[], hole: num
 function stepCount(current: number | null, direction: 'down' | 'up'): number | null {
   if (direction === 'down') return current == null || current <= 0 ? null : current - 1;
   return current == null ? 1 : Math.min(99, current + 1);
+}
+
+function Counter({ hole, label, field, value, change }: {
+  hole: number;
+  label: string;
+  field: string;
+  value: number | null;
+  change: (direction: 'down' | 'up') => void;
+}) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.label}>{label}</Text>
+      <Text accessibilityLiveRegion="polite" style={styles.value}>{value ?? '—'}</Text>
+      {(['down', 'up'] as const).map((direction) => (
+        <Pressable key={direction} accessibilityRole="button"
+          accessibilityLabel={`Hole ${hole} ${field} ${direction === 'up' ? 'plus' : 'minus'}`}
+          accessibilityValue={{ text: value == null ? 'Not recorded' : String(value) }}
+          onPress={() => change(direction)}
+          style={({ pressed }) => [styles.adjust, pressed && styles.pressed]}>
+          <Text style={styles.sign}>{direction === 'up' ? '+' : '−'}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
 }
 
 export default function ScorecardScreen() {
@@ -52,52 +76,28 @@ export default function ScorecardScreen() {
           ))}
         </Card>
       ))}
-      <Text style={styles.nine}>Front nine</Text>
-      {holes.slice(0, 9).map((strokes, index) => {
-        const hole = pars.find((item) => item.holeNumber === index + 1);
-        const par = hole?.par ?? null;
+      {holes.map((strokes, index) => {
+        const number = index + 1;
+        const par = pars.find((item) => item.holeNumber === number)?.par ?? null;
+        const mark = lastMark(tagged, number);
+        const result = strokes == null ? '' : versus(strokes, par);
         return (
-          <View key={index + 1}>
-            <View style={styles.row}>
-              <Text style={styles.hole}>{index + 1}</Text>
-              <Text style={styles.par}>{`Par ${par ?? '—'}`}</Text>
-              <Text style={styles.strokes}>{strokes ?? '—'}</Text>
-              <Text style={styles.versus}>{strokes == null ? '' : versus(strokes, par)}</Text>
-              <Choice label="−" accessibilityLabel={`Hole ${index + 1} score minus`} selected={false} onPress={() => setStrokes(index + 1, strokes == null || strokes <= 1 ? null : strokes - 1)} />
-              <Choice label="+" accessibilityLabel={`Hole ${index + 1} score plus`} selected={false} onPress={() => setStrokes(index + 1, (strokes ?? 0) + 1)} />
-            </View>
-            <Text style={styles.extra}>{`Putts ${putts[index] ?? '—'} · Pen ${penalties[index] ?? '—'} · ${lastMark(tagged, index + 1)}`}</Text>
-            <View style={styles.row}>
-              <Choice label="Putt −" selected={false} onPress={() => setPutts(index + 1, stepCount(putts[index] ?? null, 'down'))} />
-              <Choice label="Putt +" selected={false} onPress={() => setPutts(index + 1, stepCount(putts[index] ?? null, 'up'))} />
-              <Choice label="Pen −" selected={false} onPress={() => setPenalties(index + 1, stepCount(penalties[index] ?? null, 'down'))} />
-              <Choice label="Pen +" selected={false} onPress={() => setPenalties(index + 1, stepCount(penalties[index] ?? null, 'up'))} />
-            </View>
-          </View>
-        );
-      })}
-      <Text style={styles.nine}>Back nine</Text>
-      {holes.slice(9).map((strokes, index) => {
-        const holeNumber = index + 10;
-        const hole = pars.find((item) => item.holeNumber === holeNumber);
-        const par = hole?.par ?? null;
-        return (
-          <View key={holeNumber}>
-            <View style={styles.row}>
-              <Text style={styles.hole}>{holeNumber}</Text>
-              <Text style={styles.par}>{`Par ${par ?? '—'}`}</Text>
-              <Text style={styles.strokes}>{strokes ?? '—'}</Text>
-              <Text style={styles.versus}>{strokes == null ? '' : versus(strokes, par)}</Text>
-              <Choice label="−" accessibilityLabel={`Hole ${holeNumber} score minus`} selected={false} onPress={() => setStrokes(holeNumber, strokes == null || strokes <= 1 ? null : strokes - 1)} />
-              <Choice label="+" accessibilityLabel={`Hole ${holeNumber} score plus`} selected={false} onPress={() => setStrokes(holeNumber, (strokes ?? 0) + 1)} />
-            </View>
-            <Text style={styles.extra}>{`Putts ${putts[holeNumber - 1] ?? '—'} · Pen ${penalties[holeNumber - 1] ?? '—'} · ${lastMark(tagged, holeNumber)}`}</Text>
-            <View style={styles.row}>
-              <Choice label="Putt −" selected={false} onPress={() => setPutts(holeNumber, stepCount(putts[holeNumber - 1] ?? null, 'down'))} />
-              <Choice label="Putt +" selected={false} onPress={() => setPutts(holeNumber, stepCount(putts[holeNumber - 1] ?? null, 'up'))} />
-              <Choice label="Pen −" selected={false} onPress={() => setPenalties(holeNumber, stepCount(penalties[holeNumber - 1] ?? null, 'down'))} />
-              <Choice label="Pen +" selected={false} onPress={() => setPenalties(holeNumber, stepCount(penalties[holeNumber - 1] ?? null, 'up'))} />
-            </View>
+          <View key={number} style={styles.section}>
+            {index === 0 || index === 9 ? (
+              <Text accessibilityRole="header" style={styles.nine}>{index === 0 ? 'Front nine' : 'Back nine'}</Text>
+            ) : null}
+            <Card>
+              <Text accessibilityRole="header" style={styles.hole}>
+                {`Hole ${number} · Par ${par ?? '—'}${result ? ' · ' + result : ''}`}
+              </Text>
+              {mark !== '—' ? <Muted>{`Last tag · ${mark}`}</Muted> : null}
+              <Counter hole={number} label="Strokes" field="score" value={strokes}
+                change={direction => setStrokes(number, direction === 'up' ? (strokes ?? 0) + 1 : strokes == null || strokes <= 1 ? null : strokes - 1)} />
+              <Counter hole={number} label="Putts" field="putts" value={putts[index] ?? null}
+                change={direction => setPutts(number, stepCount(putts[index] ?? null, direction))} />
+              <Counter hole={number} label="Penalties" field="penalties" value={penalties[index] ?? null}
+                change={direction => setPenalties(number, stepCount(penalties[index] ?? null, direction))} />
+            </Card>
           </View>
         );
       })}
@@ -109,10 +109,12 @@ export default function ScorecardScreen() {
 const styles = StyleSheet.create({
   gross: { color: colors.navy, fontSize: 36, fontWeight: '800' },
   nine: { color: colors.navy, fontSize: 24, fontWeight: '800', marginTop: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  hole: { color: colors.navy, width: 28, fontSize: 20, fontWeight: '800' },
-  par: { color: colors.muted, width: 64, fontSize: 16 },
-  strokes: { color: colors.navy, width: 36, fontSize: 28, fontWeight: '800', textAlign: 'center' },
-  versus: { color: colors.navy, width: 36, fontSize: 18, fontWeight: '800' },
-  extra: { color: colors.muted, fontSize: 16, marginLeft: 36, marginBottom: 4 },
+  section: { gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  hole: { color: colors.navy, fontSize: 21, fontWeight: '800' },
+  label: { flex: 1, color: colors.muted, fontSize: 17, fontWeight: '600' },
+  value: { minWidth: 30, color: colors.navy, fontSize: 21, fontWeight: '800', textAlign: 'center' },
+  adjust: { minWidth: touch, minHeight: touch, borderRadius: 16, borderWidth: 2, borderColor: colors.navy, justifyContent: 'center', alignItems: 'center' },
+  pressed: { backgroundColor: colors.line },
+  sign: { fontSize: 24, color: colors.navy, fontWeight: '700' },
 });

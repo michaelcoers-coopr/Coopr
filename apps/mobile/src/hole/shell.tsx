@@ -1,232 +1,469 @@
+import { SpokenAside } from '../listen-to-pick';
+import { NoteEditor } from './note-editor';
+import { VoiceOptions } from '../speech/options';
+import { useAutoNext } from './auto-next';
+import { ShotPlanner } from './shot-planner';
+import type { CourseKey } from '@coopr/course';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { drawerStops, moveDrawer, snapDrawer, type DrawerStop } from '@coopr/course';
-import { colors, font } from '@coopr/tokens';
-import { useDisplayFace } from '../design/display-font';
-import { Frost } from './frost';
-import { cardNumeralStyle, changeHoleLabel, scoreChipTap, type ScoreMark, type ScoreTap, strokesForTap } from './model';
+import type { ScoreMark } from './model';
+import type { Recap } from './recap';
+
+export type YardageSource = 'Card' | 'GPS' | 'Manual';
 
 export interface HoleShellProps {
   background: ReactNode;
-  /** Drawn over the hole. Must not take taps. */
-  overlay?: ReactNode;
+  plannerCourse?: CourseKey;
+  pauseAdvance?: boolean;
+  /** View selector. Omitted when the hole has only one plate. */
+  overlay?: ReactNode | ((top: number) => ReactNode);
+  terrain?: ReactNode;
+  courseName: string;
   hole: number;
   par: number;
-  /** Yardage to the pin. Null when the card has no number. */
+  teeName: string;
   yardage: number | null;
-  corner?: ReactNode;
+  yardageSource: YardageSource;
+  playsLike: number | null;
+  weatherLabel: string;
+  weatherSource?: string;
+  onWeather?: () => void;
+  canEnterDistance?: boolean;
+  caddieLine: string;
+  caddieReason?: string;
+  strategy?: ReactNode;
+  scorecard?: Recap;
   strokes: number | null;
-  onScore: (next: number | null) => void;
-  /** Last score, including after the player has walked on. */
+  onScore: (next: number | null, target?: number) => void;
   revision?: ScoreMark | null;
   onRevert?: () => void;
   onHome?: () => void;
+  onSelectHole?: (hole: number) => void;
+  onTools?: () => void;
+  roundId?: string;
+  handicap?: number | null;
+  pick?: import('@coopr/engine').CaddieDecision['pick'];
+  gps?: import('../events/green').GlanceGreen | null;
+  gpsOn?: boolean;
+  toggleGps?: () => void;
+  onAsk?: () => void;
   onPrevious?: () => void;
   onTee?: () => void;
   onExit: () => void;
   onNext: () => void;
   nextLabel: string;
-  notes: ReactNode;
+  credit?: string;
+  notes?: ReactNode;
+  saveFailed?: boolean;
+  onRetrySave?: () => void;
 }
-
-const UNDO_MS = 5000;
 
 function buzz(kind: 'score' | 'undo' | 'next') {
   if (Platform.OS === 'web') return;
-  const pending = kind === 'undo'
-    ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-    : Haptics.impactAsync(kind === 'next' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
+  const pending =
+    kind === 'undo'
+      ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+      : Haptics.impactAsync(
+          kind === 'next' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light,
+        );
   void pending.catch(() => undefined);
 }
 
-/** One hole screen for every course. The picture is the screen. Numbers sit on glass. Notes stay in the drawer. */
-export function HoleShell(props: HoleShellProps) {
-  const display = useDisplayFace();
-  const { height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const [drawer, setDrawer] = useState<DrawerStop>('peek');
-  const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const [toastOn, setToastOn] = useState(false);
-  const [holeOpacity, setHoleOpacity] = useState(1);
-  const dragStart = useRef(0);
-  const peekNeed = height < 700 ? 160 : 220;
-  const stops = drawerStops(height, peekNeed);
-  const shown = dragHeight ?? stops[drawer];
-  const shownRef = useRef(shown);
-  const stopsRef = useRef(stops);
-  shownRef.current = shown;
-  stopsRef.current = stops;
-
-  useEffect(() => {
-    setHoleOpacity(0.45);
-    const id = setTimeout(() => setHoleOpacity(1), 160);
-    return () => clearTimeout(id);
-  }, [props.hole]);
-
-  useEffect(() => {
-    if (!props.revision || props.revision.hole !== props.hole) {
-      setToastOn(false);
-      return;
-    }
-    setToastOn(true);
-    const id = setTimeout(() => setToastOn(false), UNDO_MS);
-    return () => clearTimeout(id);
-  }, [props.revision, props.hole]);
-
-  const pan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        dragStart.current = shownRef.current;
-      },
-      onPanResponderMove: (_, gesture) => {
-        const next = Math.min(stopsRef.current.full, Math.max(stopsRef.current.peek, dragStart.current - gesture.dy));
-        setDragHeight(next);
-      },
-      onPanResponderRelease: (_, gesture) => {
-        setDrawer(snapDrawer(dragStart.current - gesture.dy - gesture.vy * 140, stopsRef.current));
-        setDragHeight(null);
-      },
-      onPanResponderTerminate: () => setDragHeight(null),
-    }),
-  ).current;
-
-  const commit = (tap: ScoreTap) => {
-    const previous = props.strokes;
-    const next = strokesForTap(previous, props.par, tap);
-    if (next === previous) return;
-    buzz('score');
-    props.onScore(next);
+import { Action, TonePicker, s, navy, lime, paper } from '../clubhouse';
+import { useBanter } from './use-banter';
+import { StatusBar } from 'expo-status-bar';
+import { KeyboardAvoidingView } from 'react-native';
+import { router } from 'expo-router';
+type Panel = 'more' | 'notes' | 'score' | 'holes' | 'pick' | null;
+export function HoleShell(p: HoleShellProps) {
+  const { height, width } = useWindowDimensions();
+  const small = height < 660 || width <= 340;
+  const edge = useSafeAreaInsets();
+  const [panel, set] = useState<Panel>(null),
+    [plan, show] = useState(false);
+  const [target, aim] = useState(''),
+    [correct, select] = useState<number | null>(null);
+  const banter = useBanter(p.plannerCourse ?? '', p.roundId ?? '', p.hole, p.scorecard);
+  const auto = useAutoNext(
+    p.plannerCourse,
+    p.hole,
+    p.strokes != null,
+    !!(panel || p.pauseAdvance || plan || p.saveFailed),
+    p.onNext,
+  );
+  const close = () => set(null);
+  const go = (fn: () => void) => {
+    close();
+    fn();
   };
-
-  const changeLabel = props.revision && props.onRevert ? changeHoleLabel(props.revision, props.hole) : null;
-  const numerals = cardNumeralStyle(display);
-
+  const pick = p.pick;
+  const scoreHole = correct ?? p.hole;
+  const row = p.scorecard?.rows.find((r) => r.number === scoreHole);
+  const par = row?.par ?? p.par;
+  const source =
+    p.yardageSource === 'Card' ? 'Card yardage' : p.yardageSource === 'GPS' ? 'GPS · estimated' : 'Your shot';
+  useEffect(() => {
+    close();
+    show(false);
+    aim('');
+    select(null);
+  }, [p.hole, p.teeName]);
+  const score = (n: number | null) => {
+    if (n !== row?.strokes) buzz('score');
+    p.onScore(n, scoreHole);
+    set(correct ? 'holes' : null);
+    select(null);
+  };
+  const stat = (label: string, n: number | null, main = false) => (
+    <View style={{ alignItems: 'center', flexShrink: 1 }}>
+      <Text style={s.body}>{label}</Text>
+      <Text
+        style={[s.title, { fontSize: main ? 46 : 34, lineHeight: main ? 50 : 42, color: main ? lime : paper }]}
+      >
+        {n ?? '—'}
+      </Text>
+    </View>
+  );
+  const dock = (text: string, fn: () => void, bright = false, label = text) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={fn}
+      style={({ pressed }) => ({
+        backgroundColor: bright ? lime : '#193955',
+        flex: 1,
+        minHeight: 54,
+        borderRadius: 13,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.76 : 1,
+      })}
+    >
+      <Text style={{ color: bright ? navy : paper, fontSize: 17, fontWeight: '800' }}>{text}</Text>
+    </Pressable>
+  );
   return (
-    <View style={styles.root}>
-      <View style={{ flex: 1, opacity: holeOpacity }}>
-        {props.background}
-        {props.overlay}
-      </View>
-      <View style={[styles.topRow, { top: insets.top + 8 }]}>
-        {props.onHome ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Home" onPress={props.onHome} style={styles.topHit}>
-            <Text style={styles.topHitText}>Home</Text>
-          </Pressable>
-        ) : null}
-        <Frost style={styles.card}>
-          <Text style={[styles.hole, numerals]}>{props.hole}</Text>
-          <View style={styles.cardCopy}>
-            <Text style={styles.meta}>{`PAR ${props.par}`}</Text>
-            <Text style={[styles.yards, numerals]}>{props.yardage == null ? '—' : String(props.yardage)}</Text>
+    <View style={[s.page, { paddingTop: edge.top, paddingBottom: Math.max(7, edge.bottom) }]}>
+      <StatusBar style="light" />
+      <View style={{ paddingHorizontal: 12, paddingVertical: small ? 5 : 10, gap: 5 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Holes and scorecard"
+          onPress={() => set('holes')}
+          style={[s.row, { minHeight: 44, justifyContent: 'space-between' }]}
+        >
+          <Text style={s.title}>#{p.hole}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={s.label}>{p.courseName} ⌄</Text>
+            <Text style={s.body}>
+              Par {p.par}
+              {p.handicap != null ? ' · HCP ' + p.handicap : ''}
+            </Text>
           </View>
-        </Frost>
-        {props.onPrevious ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Previous hole" onPress={props.onPrevious} style={styles.topHit}>
-            <Text style={styles.topHitText}>Prev</Text>
-          </Pressable>
-        ) : null}
-        {props.onTee ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Change tee" onPress={props.onTee} style={styles.topHit}>
-            <Text style={styles.topHitText}>Tee</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {props.corner}
-      {toastOn && props.onRevert ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { buzz('undo'); props.onRevert?.(); }} style={[styles.toast, { top: insets.top + 72 }]}>
-          <Text style={styles.toastText}>Undo</Text>
+          {!p.gps && (
+            <Text testID="yardage" style={[s.title, { color: lime, fontSize: small ? 42 : 50, lineHeight: 54 }]}>
+              {p.yardage ?? '—'}
+            </Text>
+          )}
         </Pressable>
-      ) : null}
-      {changeLabel && props.onRevert ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={changeLabel} onPress={() => { buzz('undo'); props.onRevert?.(); }} style={[styles.change, { top: insets.top + 72 }]}>
-          <Text style={styles.toastText}>{changeLabel}</Text>
-        </Pressable>
-      ) : null}
-      <View style={[styles.drawer, { height: shown, bottom: Math.max(insets.bottom, 0) }]}>
-        <View {...pan.panHandlers} accessibilityLabel="Drag notes">
-          <View style={styles.handleHit}><View style={styles.handle} /></View>
-        </View>
-        {drawer !== 'peek' ? <ScrollView style={styles.notes} contentContainerStyle={styles.notesBody}>{props.notes}</ScrollView> : null}
-        <View style={styles.row}>
-          <Tap label="Birdie" onPress={() => commit('birdie')} />
-          <Tap label="Par" onPress={() => commit('par')} />
-          <Tap label="Bogey" onPress={() => commit('bogey')} />
-          <Tap label="Lower score" text="−" onPress={() => commit('down')} />
-          <Tap label="Raise score" text="+" onPress={() => commit('up')} />
-        </View>
-        <View style={styles.row}>
-          <Tap label="Exit" onPress={props.onExit} />
-          <Tap label="Score" text={props.strokes == null ? 'Score' : String(props.strokes)} accent face={display} onPress={() => { scoreChipTap(props.strokes, props.par); }} />
-          <Tap label={props.nextLabel} text={props.nextLabel === 'Finish' ? 'Finish' : 'Next'} onPress={() => { buzz('next'); props.onNext(); }} />
-          {drawer === 'peek' ? <Tap label="More notes" text="Notes" onPress={() => setDrawer('half')} /> : <Tap label="Fewer notes" text="Less" onPress={() => setDrawer((value) => moveDrawer(value, 'collapse'))} />}
+        {p.gps && (
+          <View testID="yardage" style={[s.row, { justifyContent: 'space-around' }]}>
+            {stat('Front', p.gps.front)}
+            {stat('Center', p.gps.center, true)}
+            {stat('Back', p.gps.back)}
+          </View>
+        )}
+        <View style={[s.row, { justifyContent: 'space-between' }]}>
+          <Text style={s.body}>{p.teeName} tees</Text>
+          <Text style={s.body}>{source} · yd</Text>
         </View>
       </View>
+      <View
+        testID="hole-visual"
+        style={{ flex: 1, overflow: 'hidden', marginHorizontal: 8, borderRadius: 20, backgroundColor: '#133E39' }}
+      >
+        {p.background}
+        {!!p.credit && (
+          <Text style={[s.body, { backgroundColor: navy, position: 'absolute', bottom: 0 }]}>{p.credit}</Text>
+        )}
+      </View>
+      <View style={{ paddingHorizontal: 7, paddingTop: 7, gap: 7 }}>
+        {p.saveFailed && <Action title="Not saved · Retry" onPress={() => p.onRetrySave?.()} />}
+        <View style={{ backgroundColor: '#11304C', borderRadius: 18, padding: small ? 10 : 14, gap: 3 }}>
+          <View style={[s.row, { justifyContent: 'space-between' }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Club advice"
+              onPress={() => set('pick')}
+              style={{ flex: 1, minHeight: 48 }}
+            >
+              <Text style={s.label}>
+                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick?.aim ?? 'Your shot'}
+              </Text>
+              <Text testID="club-call" style={s.title}>
+                {pick?.label ?? 'Set yards'}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="More"
+              onPress={() => set('more')}
+              style={{
+                paddingHorizontal: 11,
+                minHeight: 48,
+                justifyContent: 'center',
+                borderRadius: 14,
+                backgroundColor: navy,
+              }}
+            >
+              <Text style={s.label}>More</Text>
+            </Pressable>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Why this club"
+            onPress={() => set('pick')}
+            style={{ minHeight: 46 }}
+          >
+            <Text testID="confidence" style={s.body}>
+              {pick ? pick.yards + ' yd · ' + pick.basis : p.caddieLine}
+            </Text>
+            <Text style={s.body}>{pick?.reason ?? 'Add a distance in Bag.'}</Text>
+            {!!banter.line && pick && (
+              <Text testID="banter" style={[s.body, { color: '#D7F79C' }]}>
+                {banter.line}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+        <View testID="dock" style={[s.row, { gap: 4 }]}>
+          {dock(
+            p.strokes == null ? 'Score' : '✓ ' + p.strokes,
+            () => {
+              select(null);
+              set('score');
+            },
+            true,
+            'Score',
+          )}
+          {dock('Notes', () => set('notes'))}
+          {dock(
+            p.nextLabel === 'Finish' ? 'Finish' : 'Next',
+            () => {
+              buzz('next');
+              p.onNext();
+            },
+            false,
+            p.nextLabel,
+          )}
+          {dock('Exit', p.onExit)}
+        </View>
+      </View>
+      {panel === 'notes' && p.plannerCourse ? (
+        <Modal visible onRequestClose={close}>
+          <NoteEditor
+            key={p.hole}
+            slot={p.plannerCourse === 'auburn' ? 'auburnOpen' : 'highCedarsOpen'}
+            hole={p.hole}
+            cancel={close}
+          />
+        </Modal>
+      ) : (
+        panel && (
+          <Modal visible transparent onRequestClose={close}>
+            <KeyboardAvoidingView
+              style={{
+                flex: 1,
+                justifyContent: 'flex-end',
+                backgroundColor: '#020D1ACC',
+                paddingTop: edge.top + 12,
+              }}
+              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+              <View
+                style={{
+                  maxHeight: '100%',
+                  backgroundColor: navy,
+                  borderTopLeftRadius: 24,
+                  borderTopRightRadius: 24,
+                  paddingBottom: Math.max(edge.bottom, 8),
+                }}
+              >
+                <View style={[s.row, { justifyContent: 'space-between', padding: 12 }]}>
+                  <Text style={[s.title, { fontSize: 24 }]}>
+                    {panel === 'holes'
+                      ? 'Scorecard'
+                      : panel === 'score'
+                        ? 'Score · ' + scoreHole
+                        : panel === 'pick'
+                          ? 'Your shot'
+                          : panel === 'notes'
+                            ? 'Notes'
+                            : 'More'}
+                  </Text>
+                  <Action title="Done" onPress={close} />
+                </View>
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ padding: 14, gap: 10, paddingBottom: panel === 'score' ? 8 : 24 }}
+                >
+                  {panel === 'score' && (
+                    <>
+                      <Text style={s.body}>Par {par} · Tap a score to save</Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                        {Array.from({ length: 15 }, (_, i) => (
+                          <Pressable
+                            key={i}
+                            accessibilityRole="button"
+                            accessibilityLabel={'Save ' + (i + 1)}
+                            style={{
+                              width: '18%',
+                              minHeight: 48,
+                              borderRadius: 12,
+                              backgroundColor: (row ? row.strokes : p.strokes) === i + 1 ? lime : '#183955',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={() => score(i + 1)}
+                          >
+                            <Text
+                              style={[s.body, { color: (row ? row.strokes : p.strokes) === i + 1 ? navy : paper }]}
+                            >
+                              {i + 1}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                      {!correct && (
+                        <Action
+                          title={banter.played === 'putts' ? 'Three-putt logged ✓' : 'I three-putted'}
+                          onPress={() => banter.log(banter.played === 'putts' ? '' : 'putts')}
+                        />
+                      )}
+                      {p.revision && p.onRevert && (
+                        <Action title={'Undo hole ' + p.revision.hole} onPress={() => go(p.onRevert!)} />
+                      )}
+                      <Action title="Clear score" onPress={() => score(null)} />
+                    </>
+                  )}
+                  {panel === 'holes' && (
+                    <>
+                      <Text style={s.label}>
+                        {p.scorecard?.gross ?? 0} strokes · {p.scorecard?.scored ?? 0} scored
+                      </Text>
+                      {(
+                        p.scorecard?.rows ??
+                        Array.from({ length: 18 }, (_, i) => ({ number: i + 1, par: null, strokes: null }))
+                      ).map((r) => (
+                        <View key={r.number} style={s.row}>
+                          {dock(
+                            'Hole ' + r.number,
+                            () => go(() => p.onSelectHole?.(r.number)),
+                            r.number === p.hole,
+                          )}
+                          {dock(
+                            'Edit · ' + (r.strokes ?? '—'),
+                            () => {
+                              select(r.number);
+                              set('score');
+                            },
+                            false,
+                            'Edit hole ' + r.number,
+                          )}
+                        </View>
+                      ))}
+                    </>
+                  )}
+                  {panel === 'more' && (
+                    <>
+                      {p.plannerCourse && <Action title="Plan shot" bright onPress={() => go(() => show(true))} />}
+                      {!!target && <Text style={s.body}>Tee plan · {target}</Text>}
+                      {p.onTee && <Action title={'Change tee · ' + p.teeName} onPress={() => go(p.onTee!)} />}
+                      <Action title="Holes and scores" onPress={() => set('holes')} />
+                      {p.toggleGps && (
+                        <>
+                          <Text style={s.body}>Location shows how far you are from the green while you play.</Text>
+                          <Action title={p.gpsOn ? 'Stop GPS' : 'Use GPS'} onPress={() => go(p.toggleGps!)} />
+                        </>
+                      )}
+                      {auto}
+                      {!!p.weatherLabel && (
+                        <Pressable
+                          accessibilityRole="link"
+                          style={{ minHeight: 44, justifyContent: 'center' }}
+                          onPress={p.onWeather}
+                        >
+                          <Text style={s.body}>Weather · {p.weatherLabel} ↗</Text>
+                        </Pressable>
+                      )}
+                      <Action title="Club and distances" onPress={() => set('pick')} />
+                      {p.onAsk && <Action title="Ask COOPR" onPress={() => go(p.onAsk!)} />}
+                      <TonePicker />
+                      <VoiceOptions />
+                      <Text style={s.body}>{p.caddieReason}</Text>
+                      {!!p.pick && (
+                        <Text style={s.body}>
+                          We compare your in-play clubs with the yardage. Total includes roll. Check the carry over
+                          trouble.
+                        </Text>
+                      )}
+                    </>
+                  )}
+                  {panel === 'pick' && (
+                    <>
+                      <Text style={s.label}>{p.caddieLine}</Text>
+                      <Text style={s.body}>{p.caddieReason}</Text>
+                      <SpokenAside.Provider value={banter.line}>{p.strategy}</SpokenAside.Provider>
+                      <Action title="Edit my bag" onPress={() => go(() => router.push('/bag'))} />
+                      {p.plannerCourse && (
+                        <>
+                          <Text style={s.label}>What did you play?</Text>
+                          {(
+                            [
+                              ['override', 'A different club'],
+                              ['tight', 'Driver on a tight hole'],
+                              ['water', 'Went for it over water'],
+                            ] as const
+                          ).map(([id, text]) => (
+                            <Action
+                              key={id}
+                              bright={banter.played === id}
+                              title={text}
+                              onPress={() => go(() => banter.log(banter.played === id ? '' : id))}
+                            />
+                          ))}
+                        </>
+                      )}
+                    </>
+                  )}
+                  {panel === 'notes' && p.notes}
+                </ScrollView>
+                {panel === 'score' && (
+                  <View style={[s.row, { padding: 10 }]}>
+                    {dock('Birdie', () => score(par - 1))}
+                    {dock('Par', () => score(par), true)}
+                    {dock('Bogey', () => score(par + 1))}
+                  </View>
+                )}
+              </View>
+            </KeyboardAvoidingView>
+          </Modal>
+        )
+      )}
+      {plan && p.plannerCourse && (
+        <ShotPlanner
+          visible
+          course={p.plannerCourse}
+          hole={p.hole}
+          tee={p.teeName}
+          close={(label) => {
+            aim(label);
+            show(false);
+          }}
+        />
+      )}
     </View>
   );
 }
-
-function Tap({ label, text, onPress, accent, face }: { label: string; text?: string; onPress: () => void; accent?: boolean; face?: string }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.hit, accent && styles.hitAccent]}>
-      <Text style={[styles.hitText, accent && styles.hitTextAccent, face ? { fontFamily: face, fontSize: 22 } : null]} numberOfLines={1}>{text ?? label}</Text>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.navy, overflow: 'hidden' },
-  topRow: { position: 'absolute', left: 10, right: 10, height: 56, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 5 },
-  card: { flex: 1, minWidth: 0, height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
-  cardCopy: { flex: 1, minWidth: 0 },
-  topHit: { width: 56, height: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  topHitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
-  hole: { fontSize: 40, lineHeight: 40 },
-  meta: { color: colors.navy, fontFamily: font.family, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  yards: { fontSize: 28, lineHeight: 28 },
-  toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    minHeight: 56,
-    minWidth: 88,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    backgroundColor: colors.navy,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toastText: { color: colors.white, fontFamily: font.family, fontSize: 14, fontWeight: '800' },
-  change: {
-    position: 'absolute',
-    left: 10,
-    maxWidth: '70%',
-    minHeight: 56,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    backgroundColor: colors.navy,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 5,
-  },
-  drawer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    backgroundColor: `rgba(255,255,255,0.94)`,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    overflow: 'hidden',
-  },
-  handleHit: { minHeight: 22, alignItems: 'center', justifyContent: 'center' },
-  handle: { width: 42, height: 4, borderRadius: 2, backgroundColor: 'rgba(11,31,58,0.28)' },
-  notes: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
-  notesBody: { paddingHorizontal: 14, paddingBottom: 8 },
-  row: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 6 },
-  hit: { flex: 1, minHeight: 56, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  hitAccent: { backgroundColor: '#8AC926' },
-  hitText: { color: colors.white, fontFamily: font.family, fontSize: 12, fontWeight: '800' },
-  hitTextAccent: { color: colors.navy },
-});

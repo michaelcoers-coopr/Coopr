@@ -37,13 +37,14 @@ describe('Ask COOPR hosting guards', () => {
     expect(declaredTooLarge(request)).toBe(true);
   });
 
-  it('answers a photo extract without a vision key', async () => {
+  it('answers an authorized photo extract without a vision key', async () => {
+    const fixture = crypto.randomUUID();
     const request = new Request('https://coopr.example/v1/extract', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.12' },
+      headers: { authorization: 'Bearer ' + fixture, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.12' },
       body: JSON.stringify({ imageBase64: 'aGVsbG8=', mediaType: 'image/jpeg' }),
     });
-    const response = await serveExtract(request, {});
+    const response = await serveExtract(request, { EXTRACT_TOKEN: fixture });
     expect(response.status).toBe(200);
     const body = (await response.json()) as { mode?: string; readFromImage?: boolean; imageRetained?: boolean };
     expect(body.mode).toBe('stub');

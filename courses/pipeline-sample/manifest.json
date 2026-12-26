@@ -1,0 +1,22 @@
+{
+  "id": "pipeline-sample",
+  "version": "1.0.0",
+  "synthetic": true,
+  "public": false,
+  "files": [
+    {
+      "hole": 1,
+      "view": "cinematic",
+      "file": "courses/pipeline-sample/delivery/hole-01-cinematic.jpg",
+      "sha256": "4751f703edf3fe6f03c794d16de9135993081aaf9314d513e2533e52020fe172",
+      "bytes": 724
+    },
+    {
+      "hole": 1,
+      "view": "tactical",
+      "file": "courses/pipeline-sample/delivery/hole-01-tactical.jpg",
+      "sha256": "108596815a1df9912613c255e8a94b0ce577bd54a821ac399f706b7cbf6612e8",
+      "bytes": 725
+    }
+  ]
+}

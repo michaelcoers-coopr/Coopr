@@ -1,5 +1,7 @@
 # COOPR 2.0 — milestone 1 status
 
+Historical milestone 1 record. The current Course Factory maintenance audit is [WS00 closeout, December 4, 2026](docs/WS00_CLOSEOUT_2026-12-04.md). Its verification and remaining acceptance gates supersede the old test counts below; this history is retained for context.
+
 Honest snapshot of this branch. Test counts below are filled after the suite that shipped with this commit.
 
 ## Done
