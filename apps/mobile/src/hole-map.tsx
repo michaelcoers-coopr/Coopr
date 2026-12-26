@@ -14,6 +14,7 @@ import {
   hazardCallouts,
   lineLengthYards,
   mapTypeForPlatform,
+  originForHole,
   playCamera,
   teeViewCamera,
   yardageArcs,
@@ -64,7 +65,7 @@ export function HoleMap(props: HoleMapProps) {
   const pin = props.line.length > 1 ? props.line[props.line.length - 1]! : null;
   const bearing = props.orient?.bearing ?? shotBearing(props.line);
   const holeYards = lineLengthYards(props.line);
-  const origin = props.player ?? tee;
+  const origin = tee && pin ? originForHole(props.player, tee, pin) : (props.player ?? tee);
   const hazardRings = useMemo(
     () =>
       props.hazardRings ?? [
@@ -119,9 +120,22 @@ export function HoleMap(props: HoleMapProps) {
     mapRef.current?.animateCamera(toNative(camera), { duration: durationMs });
   };
 
+  const haltCamera = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    void map
+      .getCamera()
+      .then((camera) => {
+        map.setCamera(camera);
+        map.animateCamera(camera, { duration: 0 });
+      })
+      .catch(() => undefined);
+  };
+
   const cancelFlyover = () => {
     if (!flying.current) return;
     clearFlyover();
+    haltCamera();
   };
 
   const startFlyover = () => {
@@ -136,7 +150,13 @@ export function HoleMap(props: HoleMapProps) {
         setTimeout(() => {
           if (!flying.current) return;
           moveCamera(step.camera, step.durationMs);
-          if (index === rest.length - 1) flying.current = false;
+          if (index === rest.length - 1) {
+            flyoverTimers.current.push(
+              setTimeout(() => {
+                flying.current = false;
+              }, step.durationMs),
+            );
+          }
         }, elapsed),
       );
       elapsed += step.durationMs;
@@ -373,9 +393,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   pill: {
-    minHeight: 32,
-    paddingHorizontal: 10,
-    borderRadius: 16,
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 12,
+    borderRadius: 22,
     backgroundColor: 'rgba(6,16,28,0.88)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.7)',

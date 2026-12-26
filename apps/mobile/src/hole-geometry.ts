@@ -2,7 +2,7 @@ import type { LatLon, MapFeature } from '@coopr/domain';
 import { loadAuburnPilot, loadHighCedarsPilot, type CourseKey } from '@coopr/course';
 import { holeOverlay, shotBearing } from '@coopr/engine';
 import { holeHonesty, hazardBasisForKind } from './hole-honesty';
-import { holeHeading, lineLengthYards, ringAlongHole } from './hole-flyover-geo';
+import { centroidBelongsToHole, hazardPastGreen, holeHeading, lineLengthYards, ringAlongHole } from './hole-flyover-geo';
 
 export interface PlayHoleGeometry {
   line: LatLon[];
@@ -30,33 +30,42 @@ export function playHoleGeometry(course: CourseKey, holeNumber: number): PlayHol
   const overlay = holeOverlay(pilot.features, pilot.record.scorecard, holeNumber);
   if (overlay.line.length < 2) return null;
   const honesty = holeHonesty(course, holeNumber);
+  const otherLines = pilot.record.scorecard
+    .map((row) => row.holeNumber)
+    .filter((number) => number !== holeNumber)
+    .map((number) => holeOverlay(pilot.features, pilot.record.scorecard, number).line)
+    .filter((line) => line.length >= 2);
+  const tee = overlay.line[0]!;
+  const greenPoint = overlay.line[overlay.line.length - 1]!;
+  const belongs = (ring: readonly LatLon[]) =>
+    ringAlongHole(ring, overlay.line) &&
+    centroidBelongsToHole(ring, overlay.line, otherLines) &&
+    !hazardPastGreen(tee, greenPoint, ring);
   const along = (kind: MapFeature['kind']) =>
-    pilot.features.filter((feature) => feature.kind === kind && feature.rings.some((ring) => ringAlongHole(ring, overlay.line)));
+    pilot.features.filter((feature) => feature.kind === kind && feature.rings.some((ring) => belongs(ring)));
   const bunkerFeatures = along('bunker');
   const hazardFeatures = along('hazard');
   const bearing = holeHeading(overlay.line, shotBearing(overlay.line));
   if (bearing == null) return null;
+  const bunkerRings = bunkerFeatures.flatMap(ringsOf).filter((ring) => belongs(ring));
+  const hazardRings = hazardFeatures.flatMap(ringsOf).filter((ring) => belongs(ring));
   return {
     line: [...overlay.line],
     fairways: overlay.fairways.flatMap(ringsOf),
     green: overlay.green ? ringsOf(overlay.green) : [],
-    bunkers: bunkerFeatures.flatMap(ringsOf),
-    hazards: hazardFeatures.flatMap(ringsOf),
+    bunkers: bunkerRings,
+    hazards: hazardRings,
     bunkerHazards: [
-      ...bunkerFeatures.flatMap((feature) =>
-        ringsOf(feature).map((ring) => ({
-          kind: 'bunker' as const,
-          ring,
-          basis: hazardBasisForKind(honesty, 'bunker'),
-        })),
-      ),
-      ...hazardFeatures.flatMap((feature) =>
-        ringsOf(feature).map((ring) => ({
-          kind: 'hazard' as const,
-          ring,
-          basis: hazardBasisForKind(honesty, 'hazard'),
-        })),
-      ),
+      ...bunkerRings.map((ring) => ({
+        kind: 'bunker' as const,
+        ring,
+        basis: hazardBasisForKind(honesty, 'bunker'),
+      })),
+      ...hazardRings.map((ring) => ({
+        kind: 'hazard' as const,
+        ring,
+        basis: hazardBasisForKind(honesty, 'hazard'),
+      })),
     ],
     bearing,
     holeYards: lineLengthYards(overlay.line),

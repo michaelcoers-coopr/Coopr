@@ -13,6 +13,7 @@ export const YARDAGE_MARKS = [150, 200, 250, 300] as const;
 export const ARC_SPREAD_DEG = 42;
 export const ARC_STEPS = 28;
 export const HOLE_CORRIDOR_YARDS = 55;
+export const ON_HOLE_YARDS = 800;
 export const PLAY_PITCH = 55;
 export const TEE_PITCH = 65;
 export const FLAT_PITCH = 0;
@@ -199,6 +200,50 @@ export function flyoverWaypoints(input: {
     { camera: approach, durationMs: slice },
     { camera: settle, durationMs: FLYOVER_DURATION_MS - slice * 2 },
   ];
+}
+
+export function distanceToLineYards(point: LatLon, line: readonly LatLon[]): number {
+  if (!finitePoint(point) || line.length < 2) return Number.POSITIVE_INFINITY;
+  let best = Number.POSITIVE_INFINITY;
+  for (let index = 1; index < line.length; index += 1) {
+    const nearest = closestPointOnSegment(point, line[index - 1]!, line[index]!);
+    best = Math.min(best, distanceYards(point, nearest));
+  }
+  return best;
+}
+
+/** Keep a polygon on this hole only when its centroid is nearer this centerline than any other hole. */
+export function centroidBelongsToHole(
+  ring: readonly LatLon[],
+  holeLine: readonly LatLon[],
+  otherLines: readonly (readonly LatLon[])[],
+): boolean {
+  const centroid = ringCentroid(ring);
+  if (!centroid) return false;
+  const own = distanceToLineYards(centroid, holeLine);
+  if (!Number.isFinite(own)) return false;
+  for (const other of otherLines) {
+    if (other.length < 2) continue;
+    if (distanceToLineYards(centroid, other) < own) return false;
+  }
+  return true;
+}
+
+export function hazardPastGreen(tee: LatLon, green: LatLon, ring: readonly LatLon[]): boolean {
+  const distances = hazardDistances(tee, ring);
+  if (!distances) return true;
+  return distances.reachYards > distanceYards(tee, green);
+}
+
+/** Live GPS is the measuring origin only when the player is actually near this hole. */
+export function originForHole(player: LatLon | null | undefined, tee: LatLon, green: LatLon): LatLon {
+  if (
+    finitePoint(player) &&
+    (distanceYards(player, tee) <= ON_HOLE_YARDS || distanceYards(player, green) <= ON_HOLE_YARDS)
+  ) {
+    return player;
+  }
+  return tee;
 }
 
 export function ringAlongHole(ring: readonly LatLon[], line: readonly LatLon[], corridorYards = HOLE_CORRIDOR_YARDS): boolean {

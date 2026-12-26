@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { destinationPoint, distanceYards } from '@coopr/engine';
+import { destinationPoint, distanceYards, ringCentroid } from '@coopr/engine';
 import auburnHole1 from '../../../courses/auburn/hole-01/metadata.json';
 import { playHoleGeometry } from '../src/hole-geometry';
 import { holeHonesty } from '../src/hole-honesty';
 import {
   FLYOVER_DURATION_MS,
+  ON_HOLE_YARDS,
   PLAY_PITCH,
   TEE_PITCH,
   YARDAGE_MARKS,
@@ -18,6 +19,7 @@ import {
   hazardDistances,
   hazardIsEstimated,
   mapTypeForPlatform,
+  originForHole,
   playCamera,
   teeViewCamera,
   yardageArcPoints,
@@ -67,6 +69,17 @@ describe('yardage arc geometry', () => {
     expect(driverCarryFromBag([{ label: 'Driver · XR', metric: 'total', yards: 213 }])).toBeNull();
     expect(driverCarryFromBag([{ label: '3 wood', metric: 'carry', yards: 200 }])).toBeNull();
   });
+
+  it('uses live GPS only when the player is near the hole', () => {
+    const geometry = playHoleGeometry('auburn', 1)!;
+    const tee = geometry.line[0]!;
+    const green = geometry.line[geometry.line.length - 1]!;
+    const nearby = destinationPoint(tee, geometry.bearing, 40);
+    const far = destinationPoint(tee, geometry.bearing + 180, ON_HOLE_YARDS + 50);
+    expect(originForHole(nearby, tee, green)).toEqual(nearby);
+    expect(originForHole(far, tee, green)).toEqual(tee);
+    expect(originForHole(null, tee, green)).toEqual(tee);
+  });
 });
 
 describe('flyover camera waypoints', () => {
@@ -105,12 +118,12 @@ describe('flyover camera waypoints', () => {
 });
 
 describe('estimated hazard labeling', () => {
-  it('computes Auburn Hole 1 bunker distances from OSM polygons and tags them Est.', () => {
+  it('computes remaining Auburn bunker distances from OSM polygons and tags them Est.', () => {
     expect(auburnHole1.featuresVerified).toBe(false);
     expect(auburnHole1.hazards.every((hazard) => hazard.basis === 'estimated')).toBe(true);
     const honesty = holeHonesty('auburn', 1);
     expect(honesty.featuresVerified).toBe(false);
-    const geometry = playHoleGeometry('auburn', 1)!;
+    const geometry = playHoleGeometry('auburn', 6)!;
     expect(geometry.bunkers.length).toBeGreaterThan(0);
     const tee = geometry.line[0]!;
     const callouts = hazardCallouts({
@@ -129,6 +142,43 @@ describe('estimated hazard labeling', () => {
       const measured = hazardDistances(tee, ring!.ring)!;
       expect(callout.reachYards).toBeCloseTo(measured.reachYards, 8);
       expect(callout.carryYards).toBeCloseTo(measured.carryYards, 8);
+    }
+  });
+
+  it('keeps Auburn Hole 1 pills off the four Hole 6 bunkers and drops reach past the green', () => {
+    const hole1 = playHoleGeometry('auburn', 1)!;
+    const hole6 = playHoleGeometry('auburn', 6)!;
+    const hole6Centers = hole6.bunkers.map((ring) => ringCentroid(ring)).filter((point) => point != null);
+    expect(hole6Centers.length).toBeGreaterThan(0);
+    for (const item of hole1.bunkerHazards) {
+      const center = ringCentroid(item.ring);
+      expect(center).toBeTruthy();
+      expect(hole6Centers.some((other) => distanceYards(center!, other!) < 1)).toBe(false);
+    }
+    const hole1Tee = hole1.line[0]!;
+    const hole1Reaches = hazardCallouts({
+      from: hole1Tee,
+      rings: hole1.bunkerHazards,
+      featuresVerified: hole1.featuresVerified,
+    }).map((callout) => Math.round(callout.reachYards));
+    expect(hole1Reaches).not.toEqual(expect.arrayContaining([50, 65, 173, 198]));
+
+    for (const course of ['auburn', 'high-cedars'] as const) {
+      for (let hole = 1; hole <= 18; hole += 1) {
+        const geometry = playHoleGeometry(course, hole);
+        if (!geometry) continue;
+        const tee = geometry.line[0]!;
+        const green = geometry.line[geometry.line.length - 1]!;
+        const greenYards = distanceYards(tee, green);
+        const callouts = hazardCallouts({
+          from: tee,
+          rings: geometry.bunkerHazards,
+          featuresVerified: geometry.featuresVerified,
+        });
+        for (const callout of callouts) {
+          expect(callout.reachYards, `${course} hole ${hole}`).toBeLessThanOrEqual(greenYards + 0.5);
+        }
+      }
     }
   });
 
@@ -153,6 +203,9 @@ describe('native hole map wiring', () => {
     expect(source).toContain('Tee View');
     expect(source).toContain('Flyover');
     expect(source).toContain('onPanDrag');
+    expect(source).toContain('minHeight: 44');
+    expect(source).toContain('getCamera');
+    expect(source).toContain('setCamera');
     expect(source).not.toContain('pitchEnabled={false}');
     expect(source).not.toContain('rotateEnabled={false}');
     const web = readFileSync(join(here, '../src/hole-map.web.tsx'), 'utf8');
