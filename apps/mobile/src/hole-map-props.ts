@@ -79,4 +79,18 @@ export interface HoleMapProps {
   aerialNote?: string | null;
   /** Draws the dispersion oval this many times larger. 1 keeps the measured shape. */
   ellipseScale?: number;
+  /** Live player position. Yardage arcs and hazard pills measure from here when set. */
+  player?: LatLon | null;
+  /** Bag driver carry in yards. Drawn only when the bag actually has a carry. */
+  driverCarryYards?: number | null;
+  /** False when hole features were not independently verified. */
+  featuresVerified?: boolean;
+  /** Hazard rings with honesty basis, used for reach/carry pills. */
+  hazardRings?: readonly {
+    kind: 'bunker' | 'hazard';
+    ring: readonly LatLon[];
+    basis?: 'card' | 'osm' | 'estimated' | null;
+  }[];
+  /** Show tee-box, flyover, and 3D/2D controls. */
+  flyoverControls?: boolean;
 }
