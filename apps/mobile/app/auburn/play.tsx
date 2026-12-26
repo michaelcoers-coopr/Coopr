@@ -1,4 +1,5 @@
 import {CourseDrawing} from '../../src/hole/course-drawing';
+import {HoleFlyoverMap} from '../../src/hole-flyover-map';
 import {usePlayLocation} from '../../src/use-play-location';
 import {glanceGreenYards} from '../../src/events/green';
 import {courseKeyForName} from '../../src/courses/pick';
@@ -218,7 +219,7 @@ export default function AuburnPlay() {
       <HoleShell
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
-        background={process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
+        background={Platform.OS!=='web'? <HoleFlyoverMap course='auburn' hole={hole.hole} tee={tee} player={location.player}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
         roundId={roundId.current} handicap={strokeIndexFor(hole,tee)}
         gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
         pick={checked.decision.pick}

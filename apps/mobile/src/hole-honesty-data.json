@@ -1,0 +1,431 @@
+{
+  "auburn": {
+    "1": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "2": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "3": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "4": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "5": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "6": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "7": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "8": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "9": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "crosses",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "10": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "11": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "12": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "13": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "14": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "15": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "16": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "crosses",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "17": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ]
+    },
+    "18": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "crosses",
+          "basis": "estimated"
+        },
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "right",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        },
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "estimated"
+        }
+      ]
+    }
+  },
+  "high-cedars": {
+    "1": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "2": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "3": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "4": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "5": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "6": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "7": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "8": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "osm"
+        }
+      ]
+    },
+    "9": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "10": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "11": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "12": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "13": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "14": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "15": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "osm"
+        }
+      ]
+    },
+    "16": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "osm"
+        }
+      ]
+    },
+    "17": {
+      "featuresVerified": false,
+      "hazards": []
+    },
+    "18": {
+      "featuresVerified": false,
+      "hazards": [
+        {
+          "kind": "bunker",
+          "side": "left",
+          "basis": "osm"
+        },
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "osm"
+        },
+        {
+          "kind": "water",
+          "side": "right",
+          "basis": "osm"
+        }
+      ]
+    }
+  }
+}
