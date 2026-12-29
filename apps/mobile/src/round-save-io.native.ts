@@ -1,12 +1,13 @@
-import { landingDetached, projectRound, restoreLanding, readBatch, type LandingStore } from './landing-storage';
+import { discardUnusedBatches, landingNoticeFor, projectRound, restoreLanding, readBatch, type LandingStore } from './landing-storage';
 import { protectedRecord } from './protected-record.native';
 import { parseRoundSave, type RoundSave } from './round-save';
 import { safeSavedRead, safeSavedWrite } from './safe-saved-read';
 
 let readFailed = false;
-let detached = false;
+let notice: string | null = null;
 export function roundReadFailed(): boolean { return readFailed; }
-export function landingMeasurementsDetached(): boolean { return detached; }
+export function landingNotice(): string | null { return notice; }
+export function landingMeasurementsDetached(): boolean { return notice != null; }
 
 export function hasWebStorage(): boolean {
   return false;
@@ -47,6 +48,10 @@ async function openRoundDb() {
       const rows = db.getAllSync?.<{ batch: string }>('SELECT batch FROM landing_v1') ?? [];
       return rows.map(row => row.batch);
     },
+    drop: batch => {
+      db.execSync('CREATE TABLE IF NOT EXISTS landing_v1 (batch TEXT PRIMARY KEY, json TEXT NOT NULL)');
+      db.runSync('DELETE FROM landing_v1 WHERE batch = ?', batch);
+    },
   };
   return { round, landing };
 }
@@ -56,12 +61,12 @@ export async function readRound(): Promise<RoundSave | null> {
     const db = await openRoundDb();
     const primary = safeSavedRead(db.round.get(), parseRoundSave);
     const saved = restoreLanding(primary, db.landing);
-    detached = landingDetached(primary, db.landing);
+    notice = landingNoticeFor(primary, db.landing);
     readFailed = false;
     return saved;
   } catch {
     readFailed = true;
-    detached = false;
+    notice = null;
     return null;
   }
 }
@@ -79,10 +84,22 @@ export function writeRound(save: RoundSave): Promise<boolean> {
       let previous;
       try { previous = safeSavedRead(db.round.get(), parseRoundSave); }
       catch { readFailed = true; return false; }
-      const projected = projectRound(json, previous, db.landing);
-      db.round.set(projected);
-      detached = landingDetached(safeSavedRead(projected, parseRoundSave), db.landing);
-      return true;
+      let before = new Set<string>();
+      try { before = new Set(db.landing.list()); } catch { before = new Set(); }
+      try {
+        const projected = projectRound(json, previous, db.landing);
+        db.round.set(projected);
+        notice = landingNoticeFor(safeSavedRead(projected, parseRoundSave), db.landing);
+        return true;
+      } catch {
+        try {
+          const primary = db.round.get();
+          const parsed = safeSavedRead(primary, parseRoundSave);
+          discardUnusedBatches(db.landing, before, primary);
+          notice = landingNoticeFor(parsed, db.landing);
+        } catch { /* An unreadable primary cannot authorize deleting a batch. */ }
+        return false;
+      }
     } catch {
       return false;
     }

@@ -31,7 +31,7 @@ import { bagSubscriptionUpdate } from './device/bag-sync';
 import { deviceReadFailed, hydrateDevice, readDevice, readPlayerFit, subscribeDevice, writePlayerBag, writePlayerFit, writePlayerSettings } from './device-store';
 import { playingFromBag, type PlayingClubView } from './device/snapshot';
 import { FOUNDER_TOOLS_ENABLED } from './founder-flag';
-import { hasWebStorage, landingMeasurementsDetached, readRound, readRoundSync, roundReadFailed, writeRound } from './round-save-io';
+import { hasWebStorage, landingNotice, readRound, readRoundSync, roundReadFailed, writeRound } from './round-save-io';
 import { EMPTY_PUTTS, FRESH_CONDITIONS, type RoundConditions, type RoundSave, type SavedLie, type SavedMark } from './round-save';
 
 export type { DistanceUnit };
@@ -178,7 +178,7 @@ interface LocalStore {
   setStrokes: (hole: number, strokes: number | null) => void;
   completePersonalRound: (commit: () => boolean) => Promise<boolean>;
   roundSaveFailed: boolean;
-  landingDetached: boolean;
+  landingNotice: string | null;
   roundSavePending: boolean;
   retryRoundSave: () => Promise<boolean>;
   sharedRound?: RoundIdentity;
@@ -449,7 +449,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
   const clearingScores = useRef(false);
   const [saveRevision, setSaveRevision] = useState(0);
   const [roundSaveFailed, setRoundSaveFailed] = useState(false);
-  const [landingDetached, setLandingDetached] = useState(false);
+  const [landingNoticeText, setLandingNoticeText] = useState<string | null>(null);
   const [roundSavePending, setRoundSavePending] = useState(false);
   const saveAttempt = useRef(0);
   const roundSave = useMemo<RoundSave>(() => {
@@ -502,6 +502,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       if (saved && current) confirmedRoundSave.current = copy;
       setRoundSaveFailed(!saved);
       setRoundSavePending(false);
+      setLandingNoticeText(landingNotice());
     }
     // A confirmed old copy cannot authorize leaving after another edit.
     return saved && current && attempt === saveAttempt.current;
@@ -658,7 +659,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       holes,
       sharedRound,
       roundSaveFailed,
-      landingDetached,
+      landingNotice: landingNoticeText,
       roundSavePending: roundSavePending || confirmedRoundSave.current !== roundSave,
       retryRoundSave,
       setAdvicePolicy: (policy) => {
@@ -867,7 +868,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound, roundSaveFailed, roundSavePending, retryRoundSave, landingDetached]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound, roundSaveFailed, roundSavePending, retryRoundSave, landingNoticeText]);
 
   useEffect(() => {
     storeMounted.current = true;
@@ -935,7 +936,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         const saved = hasWebStorage() ? readRoundSync() : await readRound();
         if (deviceReadFailed() || roundReadFailed()) throw new Error('Saved data could not be loaded.');
         apply(saved);
-        if (!cancel) setLandingDetached(landingMeasurementsDetached());
+        if (!cancel) setLandingNoticeText(landingNotice());
       } catch {
         if (!cancel) setLoadingFailed(true);
         return;

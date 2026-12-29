@@ -50,7 +50,7 @@ it('keeps optional measurements out of v1 and restores them after score-only rew
   const localShots = stock(rows(10));
   const save = parseRoundSave(JSON.stringify({ version: 1, holes: Array(18).fill(null), currentHole: 1, unit: 'm', localShots }))!;
   const data = new Map<string, string>();
-  const store = { get: (k: string) => data.get(k) ?? null, put: (k: string, v: string) => data.set(k, v), list: () => [...data.keys()] };
+  const store = { get: (k: string) => data.get(k) ?? null, put: (k: string, v: string) => data.set(k, v), list: () => [...data.keys()], drop: (k: string) => { data.delete(k); } };
   const wire = projectRound(safeSavedWrite(save, parseRoundSave), null, store);
   expect(wire).not.toContain('carryLanding');
   const down = safeSavedRead(wire, parseRoundSave)!;

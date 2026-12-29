@@ -197,9 +197,10 @@ for (const kind of ['web', 'native'] as const) {
       expect(parseRoundSave(h.primary()!)!.holes[2]).toBe(3);
     });
 
-    it('5 keeps an interrupted later batch available and does not rewrite the saved copy without it', async () => {
+    it('5 removes only the batch created by a failed later save and keeps the earlier batch', async () => {
       const first = { ...blank([4, 5]), localShots: batchA() };
       expect(await h.write(first)).toBe(true);
+      const before = h.batches();
       h.failNextPrimary();
       const kept = (await h.read())!.localShots;
       const extra = reviewSimulator(previewTrackManCsv([
@@ -207,13 +208,11 @@ for (const kind of ['web', 'native'] as const) {
         ...Array.from({ length: 10 }, (_, i) => ['Oak', 150 + i % 5, 170, 3 + (i % 2), 152, 20 + i].join(',')),
       ].join('\n')).shots, [], kept).shots.map(s => ({ ...s, swingMode: 'stock' as const }));
       expect(await h.write({ ...blank([4, 6]), localShots: [...kept, ...extra] })).toBe(false);
-      const batches = h.batches();
-      expect(batches.length).toBeGreaterThan(1);
+      expect(h.batches()).toEqual(before);
       const back = await h.read();
       expect(back?.holes[1]).toBe(5);
       expect(back?.localShots).toHaveLength(10);
-      expect(h.batches()).toEqual(batches);
-      expect(kind === 'web' ? landingMeasurementsDetached() : nativeDetached()).toBe(true);
+      expect(kind === 'web' ? landingMeasurementsDetached() : nativeDetached()).toBe(false);
     });
 
     it('6 does not turn a failed save into a later successful read', async () => {

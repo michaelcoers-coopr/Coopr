@@ -1,4 +1,4 @@
-import { landingDetached, projectRound, restoreLanding, type LandingStore } from './landing-storage';
+import { discardUnusedBatches, landingNoticeFor, projectRound, restoreLanding, type LandingStore } from './landing-storage';
 import { parseRoundSave, ROUND_KEY, type RoundSave } from './round-save';
 import { webStore } from './web-storage';
 import { safeSavedRead, safeSavedWrite } from './safe-saved-read';
@@ -16,13 +16,15 @@ function landing(store: Storage): LandingStore {
       }
       return batches;
     },
+    drop: batch => store.removeItem(prefix + batch),
   };
 }
 
 let readFailed = false;
-let detached = false;
+let notice: string | null = null;
 export function roundReadFailed(): boolean { return readFailed; }
-export function landingMeasurementsDetached(): boolean { return detached; }
+export function landingNotice(): string | null { return notice; }
+export function landingMeasurementsDetached(): boolean { return notice != null; }
 
 export function hasWebStorage(): boolean {
   return webStore() != null;
@@ -34,12 +36,12 @@ export function readRoundSync(): RoundSave | null {
     if (!store) throw new Error('Storage is unavailable.');
     const primary = safeSavedRead(store.getItem(ROUND_KEY), parseRoundSave);
     const saved = restoreLanding(primary, landing(store));
-    detached = landingDetached(primary, landing(store));
+    notice = landingNoticeFor(primary, landing(store));
     readFailed = false;
     return saved;
   } catch {
     readFailed = true;
-    detached = false;
+    notice = null;
     return null;
   }
 }
@@ -54,14 +56,23 @@ export async function writeRound(save: RoundSave): Promise<boolean> {
   let previous;
   try { previous = safeSavedRead(store.getItem(ROUND_KEY), parseRoundSave); }
   catch { readFailed = true; return false; }
+  const batches = landing(store);
+  let before = new Set<string>();
+  try { before = new Set(batches.list()); } catch { before = new Set(); }
   try {
     const json = safeSavedWrite(save, parseRoundSave);
-    const projected = projectRound(json, previous, landing(store));
+    const projected = projectRound(json, previous, batches);
     store.setItem(ROUND_KEY, projected);
-    detached = landingDetached(safeSavedRead(projected, parseRoundSave), landing(store));
+    notice = landingNoticeFor(safeSavedRead(projected, parseRoundSave), batches);
     return true;
   } catch {
     // The caller must keep the round open when a required write fails.
+    try {
+      const primary = store.getItem(ROUND_KEY);
+      const parsed = safeSavedRead(primary, parseRoundSave);
+      discardUnusedBatches(batches, before, primary);
+      notice = landingNoticeFor(parsed, batches);
+    } catch { /* An unreadable primary cannot authorize deleting a batch. */ }
     return false;
   }
 }

@@ -13,8 +13,10 @@ export interface LandingStore {
   get(batch: string): string | null;
   put(batch: string, json: string): void;
   list(): string[];
+  drop(batch: string): void;
 }
 export const LANDING_DETACHED = 'Some landing measurements are saved but not attached to this round.';
+export const LANDING_MISSING = 'Some landing measurements for this round could not be found.';
 const reference = /^sim-pair-v1-([a-z0-9]+):(.+)$/;
 type Entry = { id: string; binding: string; sideYds: number; intendedCarryYds: number };
 function binding(s: SavedShot) {
@@ -118,26 +120,59 @@ export function projectRound(json: string, previous: RoundSave | null, store: La
   return raw;
 }
 
-function attachedIds(save: RoundSave | null) {
-  const ids = new Set<string>();
+function referenced(save: RoundSave | null) {
+  const refs = new Set<string>();
   for (const shot of save?.localShots ?? []) {
     const ref = reference.exec(shot.id);
-    ids.add(ref ? ref[2]! : shot.id);
+    if (ref) refs.add(ref[1] + ':' + ref[2]);
   }
-  return ids;
+  return refs;
 }
 
-/** True when a stored batch is not tied to a shot still on the primary round. */
-export function landingDetached(save: RoundSave | null, store: LandingStore): boolean {
+/** One notice, or null on a healthy round. Missing batches are not described as saved. */
+export function landingNoticeFor(save: RoundSave | null, store: LandingStore): string | null {
   let batches: string[] = [];
-  try { batches = store.list(); } catch { return false; }
-  const attached = attachedIds(save);
+  try { batches = store.list(); } catch { return null; }
+  const refs = referenced(save);
+  let missing = false;
+  let detached = false;
+  for (const shot of save?.localShots ?? []) {
+    const ref = reference.exec(shot.id);
+    if (!ref) continue;
+    try {
+      if (!readBatch(store.get(ref[1]!), ref[1]!).has(ref[2]!)) missing = true;
+    } catch { missing = true; }
+  }
   for (const batch of batches) {
     try {
-      for (const id of readBatch(store.get(batch), batch).keys()) if (!attached.has(id)) return true;
-    } catch {
-      return true;
-    }
+      for (const id of readBatch(store.get(batch), batch).keys()) {
+        if (!refs.has(batch + ':' + id)) detached = true;
+      }
+    } catch { missing = true; }
   }
-  return false;
+  if (missing) return LANDING_MISSING;
+  if (detached) return LANDING_DETACHED;
+  return null;
+}
+
+export function landingDetached(save: RoundSave | null, store: LandingStore): boolean {
+  return landingNoticeFor(save, store) != null;
+}
+
+export function referencedBatches(raw: string | null): Set<string> {
+  const batches = new Set<string>();
+  const save = raw ? parseRoundSave(raw) : null;
+  for (const shot of save?.localShots ?? []) {
+    const ref = reference.exec(shot.id);
+    if (ref) batches.add(ref[1]!);
+  }
+  return batches;
+}
+
+/** Drop only batches this save created, and only when the primary is confirmed not to use them. */
+export function discardUnusedBatches(store: LandingStore, before: Set<string>, primaryRaw: string | null) {
+  const used = referencedBatches(primaryRaw);
+  for (const batch of store.list()) {
+    if (!before.has(batch) && !used.has(batch)) store.drop(batch);
+  }
 }
