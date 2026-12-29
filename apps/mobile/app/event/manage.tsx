@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { ConfirmAction } from '../../src/events/confirm-action';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Share, Text, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { eventRequest, joinLink, loadOrganizerToken, loadPublicEvent } from '../../src/events/client';
+import { postDeskScore, eventRequest, joinLink, loadOrganizerToken, loadPublicEvent } from '../../src/events/client';
 import { pickLogoFile } from '../../src/events/pick-logo';
 import { JoinQr } from '../../src/events/qr';
-import type { PublicEvent } from '../../src/events/types';
+import { validResetVersion, type PublicEvent } from '../../src/events/types';
 import { mulliganLine } from '../../src/events/mulligans';
 import { teamNameProblem } from '../../src/events/teams-csv';
 import { duplicateStartLabels, nextOpenStart } from '../../src/events/starts';
@@ -20,7 +21,8 @@ export default function ManageEvent() {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [hole, setHole] = useState('1');
   const [logoHole, setLogoHole] = useState<Record<string, number>>({});
-  const [strokes, setStrokes] = useState('4');
+  const [strokes, setStrokes] = useState('');
+  useEffect(() => { setStrokes(''); }, [code, event?.resetVersion]);
   const [closest, setClosest] = useState('');
   const [drive, setDrive] = useState('');
   const [friends, setFriends] = useState('');
@@ -36,12 +38,16 @@ export default function ManageEvent() {
   const [error, setError] = useState<string | null>(null);
   const token = code ? loadOrganizerToken(code) : null;
   const link = code ? joinLink(code) : '';
+  const refreshSeq = useRef(0);
+  const rulesDirty = useRef(false);
 
   const refresh = useCallback(async () => {
     if (!code) return;
+    const seq = ++refreshSeq.current;
     const next = await loadPublicEvent(code);
+    if (seq !== refreshSeq.current) return;
     setEvent(next);
-    if (next) {
+    if (next && !rulesDirty.current) {
       setMulliganScope(next.mulliganScope);
       setMulliganMax(String(next.mulliganMax));
       setTiebreak(next.tiebreak);
@@ -91,21 +97,33 @@ export default function ManageEvent() {
   };
   const clearScores = async () => {
     setImportError(null);
-    const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}/reset`, { method: 'POST', token, body: {} });
-    if (result.status !== 200) {
-      setImportError(typeof result.body.error === 'string' ? result.body.error : 'The scores did not clear.');
-      return;
+    if (!event || event.code !== code || !validResetVersion(event.resetVersion)) return setImportError('Refresh the event before resetting.');
+    const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}/reset`, {
+      method: 'POST', token, body: { resetVersion: event.resetVersion },
+    });
+    const cleared = result.body?.event as PublicEvent | undefined;
+    if (result.status === 200 && cleared?.code === code && cleared.resetVersion === event.resetVersion + 1) {
+      setEvent(cleared);
+      setImportError('Scores, mulligans and hole locks cleared. Refresh all scorer cards.');
+    } else {
+      setImportError(result.status === 200 || !result.status || result.status >= 500
+        ? 'Reset unconfirmed. Check the board before retrying.'
+        : String(result.body?.error ?? 'Reset refused. Refresh the event.'));
     }
     await refresh();
   };
   const saveRules = async () => {
-    const max = Math.max(1, Number(mulliganMax) || 4);
+    if (!event || event.code !== code) return setError('Refresh the event before saving rules.');
+    const max = Number(mulliganMax);
+    if (!/^\d+$/.test(mulliganMax.trim()) || max > 20) return setError('Enter a whole mulligan limit from 0 to 20.');
+    setError(null);
     const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}`, {
       method: 'PATCH',
       token,
       body: { mulliganScope, mulliganMax: max, tiebreak },
     });
     if (result.status !== 200) setError(typeof result.body.error === 'string' ? result.body.error : 'The rules did not save.');
+    else rulesDirty.current = false;
     await refresh();
   };
 
@@ -177,20 +195,14 @@ export default function ManageEvent() {
   const postScore = async () => {
     const group = event?.groups.find((item) => item.id === groupId);
     const player = group?.players.find((item) => item.id === playerId) ?? group?.players[0];
-    if (!group || !player) return;
-    const result = await eventRequest(`/v1/events/${encodeURIComponent(code)}/score`, {
-      method: 'POST',
-      token,
-      body: {
-        groupId: group.id,
-        playerId: player.id,
-        hole: Number(hole),
-        strokes: Number(strokes),
-        clientSeq: Date.now(),
-        idempotencyKey: `org-${code}-${group.id}-${player.id}-${hole}-${Date.now()}`,
-      },
+    if (!group || !player || !event || event.code !== code) return;
+    if (!validResetVersion(event.resetVersion)) return setError('Refresh the event before scoring.');
+    if (!/^\d+$/.test(strokes.trim()) || !/^\d+$/.test(hole.trim())) return setError('Enter whole numbers for hole and score.');
+    const result = await postDeskScore(code, token, {
+      resetVersion: event.resetVersion, groupId: group.id, playerId: player.id,
+      hole: Number(hole), strokes: Number(strokes),
     });
-    if (result.status !== 200) setError(typeof result.body.error === 'string' ? result.body.error : 'The score did not save.');
+    setError(result);
     await refresh();
   };
 
@@ -248,24 +260,28 @@ export default function ManageEvent() {
         </View>
       ))}
       <FieldLabel>Teams from the registration file</FieldLabel>
-      <Note>Paste a CSV from Jotform: team name, then up to four golfers. A team name alone is enough. This replaces the teams only before any scores are posted. After a score, use Add a team.</Note>
+      <Note>Paste a CSV from Jotform: team name, then up to four golfers. A team name alone is enough. Replacement requires no scores, mulligan activity or hole locks. Otherwise use Add a team.</Note>
       <TextInput accessibilityLabel="Team CSV" value={csv} onChangeText={setCsv} multiline placeholder="Team name, Golfer 1, Golfer 2, Golfer 3, Golfer 4" placeholderTextColor={ink.muted} style={[inputStyle, { minHeight: 112 }]} />
       <BigButton label="Import teams" tone="navy" onPress={() => void importRoster()} />
       {importError ? <Note>{importError}</Note> : null}
-      <BigButton label="Clear scores" tone="navy" onPress={() => void clearScores()} />
+      <Note>Clears all teams’ scores, mulligans and hole locks. Rosters stay. Earlier offline entries cannot sync. Ask scorers to refresh.</Note>
+      <ConfirmAction scope={JSON.stringify([code, event?.resetVersion])}
+        label="Clear scores, mulligans and hole locks"
+        warning={`Reset ${event?.name} (${code}) for every team? All scores, mulligans and locks will be lost. Earlier offline entries will be held. This cannot be undone.`}
+        run={clearScores} />
       <BigButton label="Check-in desk" tone="navy" onPress={() => router.push(`/event/check-in?code=${code}`)} />
       <BigButton label="Awards" tone="navy" onPress={() => router.push(`/event/awards?code=${code}`)} />
       <FieldLabel>Mulligan cap</FieldLabel>
       <Note>{mulliganLine({ name: event?.name ?? 'This event', mulliganMax: Math.max(0, Number(mulliganMax) || 0), mulliganScope })}</Note>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Choice label="Per team" on={mulliganScope === 'team'} onPress={() => setMulliganScope('team')} />
-        <Choice label="Per player" on={mulliganScope === 'player'} onPress={() => setMulliganScope('player')} />
+        <Choice label="Per team" on={mulliganScope === 'team'} onPress={() => { rulesDirty.current = true; setMulliganScope('team'); }} />
+        <Choice label="Per player" on={mulliganScope === 'player'} onPress={() => { rulesDirty.current = true; setMulliganScope('player'); }} />
       </View>
-      <TextInput accessibilityLabel="Mulligan limit" value={mulliganMax} onChangeText={setMulliganMax} keyboardType="number-pad" style={inputStyle} />
+      <TextInput accessibilityLabel="Mulligan limit" value={mulliganMax} onChangeText={(value) => { rulesDirty.current = true; setMulliganMax(value); }} keyboardType="number-pad" style={inputStyle} />
       <FieldLabel>Tiebreak</FieldLabel>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Choice label="Back nine" on={tiebreak === 'back-nine'} onPress={() => setTiebreak('back-nine')} />
-        <Choice label="Share the rank" on={tiebreak === 'share'} onPress={() => setTiebreak('share')} />
+        <Choice label="Back nine" on={tiebreak === 'back-nine'} onPress={() => { rulesDirty.current = true; setTiebreak('back-nine'); }} />
+        <Choice label="Share the rank" on={tiebreak === 'share'} onPress={() => { rulesDirty.current = true; setTiebreak('share'); }} />
       </View>
       <BigButton label="Save rules" tone="navy" onPress={() => void saveRules()} />
       <FieldLabel>Starting holes</FieldLabel>

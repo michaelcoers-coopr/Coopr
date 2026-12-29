@@ -66,8 +66,9 @@ export async function serveEvent(request: Request, store: EventStore): Promise<R
   try {
     const result = await routeEvent(request, store);
     return json(origin, result.status, result.body);
-  } catch {
-    return json(origin, 400, { error: 'Bad request.' });
+  } catch (error) {
+    if (error instanceof SyntaxError) return json(origin, 400, { error: 'Bad request.' });
+    return json(origin, 503, { error: 'Could not save. Refresh and try again.' });
   }
 }
 
@@ -120,12 +121,16 @@ async function routeEvent(request: Request, store: EventStore): Promise<{ status
   }
   if (action === 'score' && method === 'POST') {
     const posted = store.applyScore(code, { organizer, guest }, body);
-    if (!posted.ok) return { status: posted.status, body: { error: posted.error } };
-    return { status: 200, body: { ok: true, duplicate: posted.duplicate, stale: posted.stale } };
+    if (!posted.ok) return { status: posted.status, body: { error: posted.error, resetRequired: posted.resetRequired, scoreConflict: posted.scoreConflict } };
+    return { status: 200, body: {
+      ok: true, duplicate: posted.duplicate, stale: posted.stale, scorerId: posted.scorerId,
+      eventCode: code.toUpperCase(), resetVersion: body.resetVersion, idempotencyKey: body.idempotencyKey,
+      groupId: body.groupId, playerId: body.playerId, hole: body.hole, strokes: body.strokes, clientSeq: body.clientSeq,
+    } };
   }
   if (action === 'reset' && method === 'POST') {
-    const cleared = store.clearScores(code, organizer);
-    if (!cleared.ok) return { status: cleared.status, body: { error: cleared.error } };
+    const cleared = store.clearScores(code, organizer, body.resetVersion);
+    if (!cleared.ok) return { status: cleared.status, body: { error: cleared.error, resetRequired: cleared.resetRequired } };
     return { status: 200, body: { event: cleared.event } };
   }
   if (action === 'roster' && method === 'POST') {
@@ -140,8 +145,12 @@ async function routeEvent(request: Request, store: EventStore): Promise<{ status
   }
   if (action === 'mulligan' && method === 'POST') {
     const counted = store.useMulligan(code, guest, body);
-    if (!counted.ok) return { status: counted.status, body: { error: counted.error } };
-    return { status: 200, body: counted };
+    const receipt = { eventCode: code.toUpperCase(), resetVersion: body.resetVersion,
+      idempotencyKey: body.idempotencyKey, hole: body.hole, final: true };
+    if (counted.ok) return { status: 200, body: { ...counted, ...receipt } };
+    if (counted.refusal) return { status: 409, body: { ...receipt, ...counted.refusal,
+      ok: false, rejection: 'mulligan-limit', error: counted.error } };
+    return { status: counted.status, body: { error: counted.error, resetRequired: counted.resetRequired } };
   }
   if (action === 'survey' && method === 'POST') {
     const saved = store.saveSurvey(code, guest, body);
@@ -150,7 +159,7 @@ async function routeEvent(request: Request, store: EventStore): Promise<{ status
   }
   if (action === 'lock' && method === 'POST') {
     const locked = store.lockHole(code, organizer, body);
-    if (!locked.ok) return { status: locked.status, body: { error: locked.error } };
+    if (!locked.ok) return { status: locked.status, body: { error: locked.error, resetRequired: locked.resetRequired } };
     return { status: 200, body: { ok: true } };
   }
   if (action === 'logos' && method === 'POST') {

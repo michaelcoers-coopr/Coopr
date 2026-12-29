@@ -66,6 +66,7 @@ export function buildDemoEvent(): StoredEvent {
   return {
     id: 'demo-event',
     code: DEMO_CODE,
+    resetVersion: 0,
     name: 'Panthers Golf Classic',
     charityName: 'Bonney Lake Jr. Panthers',
     charityDetail: 'Youth football and cheer. A 501(c)(3).',
@@ -128,6 +129,7 @@ export function demoPublic(): PublicEvent {
   const event = buildDemoEvent();
   return {
     code: event.code,
+    resetVersion: event.resetVersion,
     name: event.name,
     charityName: event.charityName,
     charityDetail: event.charityDetail,
