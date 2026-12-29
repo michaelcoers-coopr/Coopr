@@ -54,23 +54,30 @@ export async function writeRound(save: RoundSave): Promise<boolean> {
   const store = webStore();
   if (!store || readFailed) return false;
   let previous;
-  try { previous = safeSavedRead(store.getItem(ROUND_KEY), parseRoundSave); }
-  catch { readFailed = true; return false; }
+  let beforeRaw: string | null;
+  try {
+    beforeRaw = store.getItem(ROUND_KEY);
+    previous = safeSavedRead(beforeRaw, parseRoundSave);
+  } catch { readFailed = true; return false; }
   const batches = landing(store);
   let before = new Set<string>();
   try { before = new Set(batches.list()); } catch { before = new Set(); }
+  let projected: string | null = null;
   try {
     const json = safeSavedWrite(save, parseRoundSave);
-    const projected = projectRound(json, previous, batches);
+    projected = projectRound(json, previous, batches);
     store.setItem(ROUND_KEY, projected);
     notice = landingNoticeFor(safeSavedRead(projected, parseRoundSave), batches);
     return true;
   } catch {
     // The caller must keep the round open when a required write fails.
     try {
-      const primary = store.getItem(ROUND_KEY);
-      const parsed = safeSavedRead(primary, parseRoundSave);
-      discardUnusedBatches(batches, before, primary);
+      const first = store.getItem(ROUND_KEY);
+      const second = store.getItem(ROUND_KEY);
+      // A single confirming read can be stale. Keep the new batch unless two reads agree.
+      if (first !== second || (first !== beforeRaw && first !== projected)) return false;
+      const parsed = safeSavedRead(first, parseRoundSave);
+      if (first === beforeRaw) discardUnusedBatches(batches, before, first);
       notice = landingNoticeFor(parsed, batches);
     } catch { /* An unreadable primary cannot authorize deleting a batch. */ }
     return false;

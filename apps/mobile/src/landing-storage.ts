@@ -143,12 +143,28 @@ export function landingNoticeFor(save: RoundSave | null, store: LandingStore): s
       if (!readBatch(store.get(ref[1]!), ref[1]!).has(ref[2]!)) missing = true;
     } catch { missing = true; }
   }
-  for (const batch of batches) {
+  const present = new Map<string, number>();
+  for (const shot of save?.localShots ?? []) {
+    const ref = reference.exec(shot.id);
+    if (!ref) continue;
     try {
-      for (const id of readBatch(store.get(batch), batch).keys()) {
-        if (!refs.has(batch + ':' + id)) detached = true;
-      }
-    } catch { missing = true; }
+      const entry = readBatch(store.get(ref[1]!), ref[1]!).get(ref[2]!);
+      if (!entry) continue;
+      const key = entry.binding + '|' + entry.sideYds + '|' + entry.intendedCarryYds;
+      present.set(key, (present.get(key) ?? 0) + 1);
+    } catch { /* A referenced batch that cannot be read is already marked missing. */ }
+  }
+  for (const batch of batches) {
+    let entries: Map<string, Entry>;
+    try { entries = readBatch(store.get(batch), batch); }
+    catch { continue; }
+    for (const entry of entries.values()) {
+      if (refs.has(batch + ':' + entry.id)) continue;
+      const key = entry.binding + '|' + entry.sideYds + '|' + entry.intendedCarryYds;
+      const left = present.get(key) ?? 0;
+      if (left > 0) present.set(key, left - 1);
+      else detached = true;
+    }
   }
   if (missing) return LANDING_MISSING;
   if (detached) return LANDING_DETACHED;

@@ -82,20 +82,26 @@ export function writeRound(save: RoundSave): Promise<boolean> {
     try {
       const db = await openRoundDb();
       let previous;
-      try { previous = safeSavedRead(db.round.get(), parseRoundSave); }
-      catch { readFailed = true; return false; }
+      let beforeRaw: string | null;
+      try {
+        beforeRaw = db.round.get();
+        previous = safeSavedRead(beforeRaw, parseRoundSave);
+      } catch { readFailed = true; return false; }
       let before = new Set<string>();
       try { before = new Set(db.landing.list()); } catch { before = new Set(); }
+      let projected: string | null = null;
       try {
-        const projected = projectRound(json, previous, db.landing);
+        projected = projectRound(json, previous, db.landing);
         db.round.set(projected);
         notice = landingNoticeFor(safeSavedRead(projected, parseRoundSave), db.landing);
         return true;
       } catch {
         try {
-          const primary = db.round.get();
-          const parsed = safeSavedRead(primary, parseRoundSave);
-          discardUnusedBatches(db.landing, before, primary);
+          const first = db.round.get();
+          const second = db.round.get();
+          if (first !== second || (first !== beforeRaw && first !== projected)) return false;
+          const parsed = safeSavedRead(first, parseRoundSave);
+          if (first === beforeRaw) discardUnusedBatches(db.landing, before, first);
           notice = landingNoticeFor(parsed, db.landing);
         } catch { /* An unreadable primary cannot authorize deleting a batch. */ }
         return false;

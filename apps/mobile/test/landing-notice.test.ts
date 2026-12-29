@@ -95,6 +95,33 @@ describe('web landing notice', () => {
     expect([...values.keys()].filter(k => k.startsWith('coopr.landing.v1.'))).toEqual(kept);
     expect(readRoundSync()?.localShots).toHaveLength(10);
   });
+
+  it('keeps the new batch when one confirming read after a landed write is stale', async () => {
+    expect(await writeRound(round())).toBe(true);
+    const before = values.get(ROUND_KEY)!;
+    let stale = false;
+    vi.stubGlobal('localStorage', {
+      ...webStore(values),
+      getItem: (key: string) => {
+        if (stale && key === ROUND_KEY) { stale = false; return before; }
+        return values.get(key) ?? null;
+      },
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+        if (key === ROUND_KEY) { stale = true; throw Error('reported failure'); }
+      },
+    });
+    const extra = reviewSimulator(previewTrackManCsv([
+      header,
+      ...Array.from({ length: 10 }, (_, i) => ['Oak', 150 + i % 5, 170, 3, 152, 20 + i].join(',')),
+    ].join('\n')).shots, [], readRoundSync()!.localShots).shots.map(s => ({ ...s, swingMode: 'stock' as const }));
+    const current = readRoundSync()!;
+    expect(await writeRound({ ...current, localShots: [...current.localShots, ...extra] })).toBe(false);
+    expect([...values.keys()].filter(k => k.startsWith('coopr.landing.v1.'))).toHaveLength(2);
+    const back = readRoundSync()!;
+    expect(back.localShots).toHaveLength(20);
+    expect(back.localShots.every(s => s.carryLanding)).toBe(true);
+  });
 });
 
 describe('native landing notice', () => {
