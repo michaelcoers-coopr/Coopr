@@ -4,6 +4,8 @@ import type { AerialPlate } from './aerial/registry';
 import type { MapTileSource } from './tile-source';
 
 export interface HoleMapProps {
+  /** Stable across position fixes, score edits and manual pans. Null yardage means overview only. */
+  playView?: { id: string; modeledCardYards: number | null };
   line: readonly LatLon[];
   fairways: readonly (readonly LatLon[])[];
   green: readonly (readonly LatLon[])[];

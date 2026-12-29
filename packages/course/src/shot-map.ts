@@ -19,14 +19,14 @@ export function along(line: XY[], yards: number): XY {
   return line[line.length - 1]!;
 }
 type Obstacle = { kind: string; side: string; near: number; far: number; offset: number; mark: XY; ring: XY[] };
-export function shotMap(course: CourseKey, n: number, tee: string) {
+function planningRoute(course: CourseKey, n: number, tee: string) {
   const auburn = course === 'auburn';
   const a = auburnCourse.holes[n - 1],
     c = highCedarsCourse.holes[n - 1];
   const hc = auburn ? null : highCedarsPlan(n);
   const raw = auburn ? geometry.holes[String(n) as keyof typeof geometry.holes] : hc;
   const card = auburn ? a?.yards[tee as AuburnTee] : c?.yards[tee as HighCedarsTee];
-  if (!a || !c || !raw || !card || raw.line.length < 2) return null;
+  if (!a || !c || !raw || !card || !Number.isFinite(card) || card <= 0 || raw.line.length < 2) return null;
   // Local tangent plane, yards. Rotate the mapped hole end to the top of the screen.
   const [lat, lon] = raw.line[0]!;
   const local = ([u, v]: number[]) => ({
@@ -41,19 +41,42 @@ export function shotMap(course: CourseKey, n: number, tee: string) {
     return { x: (p.x * end.y - p.y * end.x) / len, y: -(p.x * end.x + p.y * end.y) / len };
   };
   const route = raw.line.map(project);
+  const shift = route.reduce((sum, p, i) => (i ? sum + yardsBetween(p, route[i - 1]!) : 0), 0) - card;
+  let remaining = shift;
+  for (let next = 1; next < route.length; next++) {
+    const length = yardsBetween(route[next - 1]!, route[next]!);
+    if (!length) continue;
+    if (remaining < length) {
+      const fraction = remaining / length;
+      const start = mix(route[next - 1]!, route[next]!, fraction);
+      return { auburn, a, c, hc, raw, card, project, route, shift, start, next, fraction };
+    }
+    remaining -= length;
+  }
+  return null;
+}
+
+/** The planner's estimated start, only where it lies on an existing mapped segment.
+ * A card longer than the route cannot tell us where the tee is behind that route. */
+export function modeledTeeRoute(course: CourseKey, hole: number, tee: string) {
+  const plan = planningRoute(course, hole, tee);
+  if (!plan || plan.fraction < 0 || !Number.isFinite(plan.fraction)) return null;
+  const { raw, next, fraction, card } = plan;
+  const before = raw.line[next - 1]!, after = raw.line[next]!;
+  const start = {
+    lat: before[0]! + (after[0]! - before[0]!) * fraction,
+    lon: before[1]! + (after[1]! - before[1]!) * fraction,
+  };
+  return { card, line: [start, ...raw.line.slice(next).map(([lat, lon]) => ({ lat: lat!, lon: lon! }))] };
+}
+
+export function shotMap(course: CourseKey, n: number, tee: string) {
+  const plan = planningRoute(course, n, tee);
+  if (!plan) return null;
+  const { auburn, a, c, hc, raw, card, project, route, shift, start, next } = plan;
   const green = raw.green.map(project);
   const center = route[route.length - 1]!;
-  const shift = route.reduce((sum, p, i) => (i ? sum + yardsBetween(p, route[i - 1]!) : 0), 0) - card;
-  const start = along(route, shift);
-  let skip = shift;
-  const line = [
-    start,
-    ...route.filter((p, i) => {
-      if (!i) return false;
-      skip -= yardsBetween(p, route[i - 1]!);
-      return skip < 0;
-    }),
-  ];
+  const line = [start, ...route.slice(next)];
   const ringOf = (ring: readonly { lat: number; lon: number }[]) => ring.map((p) => project([p.lat, p.lon]));
   const pilot = auburn ? loadAuburnPilot() : null;
   const overlay = pilot ? holeOverlay(pilot.features, pilot.record.scorecard, n) : null;

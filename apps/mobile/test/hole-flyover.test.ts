@@ -204,7 +204,7 @@ describe('native hole map wiring', () => {
     expect(source).toContain('Flyover');
     expect(source).toContain('onPanDrag');
     expect(source).toContain('minHeight: 44');
-    expect(source).toContain('getCamera');
+    expect(source).not.toContain('.getCamera(');
     expect(source).toContain('setCamera');
     expect(source).not.toContain('pitchEnabled={false}');
     expect(source).not.toContain('rotateEnabled={false}');
