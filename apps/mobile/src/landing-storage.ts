@@ -14,7 +14,7 @@ export interface LandingStore {
   put(batch: string, json: string): void;
 }
 /** Last primary the current app committed. Older writers never touch this copy. */
-export const SHADOW_KEY = 'coopr.round.shadow.v1';
+export const ROUND_SHADOW = 'coopr.round.shadow.v1';
 const reference = /^sim-pair-v1-([a-z0-9]+):(.+)$/;
 type Entry = { id: string; binding: string; sideYds: number; intendedCarryYds: number };
 function binding(s: SavedShot) {

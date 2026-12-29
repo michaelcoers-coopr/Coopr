@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { previewTrackManCsv } from '@coopr/engine';
 import { storedShots, toEngine } from '../src/analysis/from-round';
 import { analyze } from '@coopr/analysis';
-import { SHADOW_KEY } from '../src/landing-storage';
+import { ROUND_SHADOW } from '../src/landing-storage';
 import { parseRoundSave, ROUND_KEY, type RoundSave } from '../src/round-save';
 import { safeSavedRead, safeSavedWrite } from '../src/safe-saved-read';
 import { reviewSimulator } from '../src/simulator-review';
@@ -62,7 +62,7 @@ describe('web stale older writer', () => {
     expect(recovered.holes.slice(0, 2)).toEqual([4, 5]);
     expect(recovered.localShots).toEqual(current.localShots);
     expect(dispersionOf(recovered)).toMatchObject({ n: 10, status: 'ready' });
-    expect(values.get(ROUND_KEY)).toBe(values.get(SHADOW_KEY));
+    expect(values.get(ROUND_KEY)).toBe(values.get(ROUND_SHADOW));
     expect(parseRoundSave(values.get(ROUND_KEY)!)!.localShots.every(s => s.id.startsWith('sim-pair-v1-'))).toBe(true);
     expect(values.get(ROUND_KEY)).not.toContain('carryLanding');
   });
@@ -101,7 +101,7 @@ describe('web stale older writer', () => {
     const current = { ...blank(4, 5), localShots: measured() };
     expect(await writeRound(current)).toBe(true);
     const batchKey = [...values.keys()].find(k => k.startsWith('coopr.landing.v1.'))!;
-    values.delete(SHADOW_KEY);
+    values.delete(ROUND_SHADOW);
     values.set(ROUND_KEY, safeSavedWrite(blank(4), parseRoundSave));
     const after = readRoundSync()!;
     expect(after.holes[1]).toBeNull();

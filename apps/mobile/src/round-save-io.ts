@@ -1,4 +1,4 @@
-import { projectRound, recoverCommittedRound, SHADOW_KEY, type LandingStore } from './landing-storage';
+import { projectRound, recoverCommittedRound, ROUND_SHADOW, type LandingStore } from './landing-storage';
 import { parseRoundSave, ROUND_KEY, type RoundSave } from './round-save';
 import { webStore } from './web-storage';
 import { safeSavedRead, safeSavedWrite } from './safe-saved-read';
@@ -21,10 +21,10 @@ export function hasWebStorage(): boolean {
 function load(store: Storage) {
   return recoverCommittedRound(
     store.getItem(ROUND_KEY),
-    store.getItem(SHADOW_KEY),
+    store.getItem(ROUND_SHADOW),
     landing(store),
     raw => store.setItem(ROUND_KEY, raw),
-    raw => store.setItem(SHADOW_KEY, raw),
+    raw => store.setItem(ROUND_SHADOW, raw),
   );
 }
 
@@ -55,7 +55,7 @@ export async function writeRound(save: RoundSave): Promise<boolean> {
     const json = safeSavedWrite(save, parseRoundSave);
     const projected = projectRound(json, previous, landing(store));
     // Shadow first. A crash after this still recovers on the next read.
-    store.setItem(SHADOW_KEY, projected);
+    store.setItem(ROUND_SHADOW, projected);
     store.setItem(ROUND_KEY, projected);
     return true;
   } catch {
