@@ -110,23 +110,64 @@ export function bagNumbers(
   return numbers;
 }
 
+/** A club up to 3 yards short still counts as getting to the number. */
+export const STOCK_SHORT_ALLOWANCE_YARDS = 3;
+/** A club more than 15 yards past the target is too long to prefer for reach. */
+export const STOCK_LONG_ALLOWANCE_YARDS = 15;
+
+function usableClub(number: BagNumber) {
+  return Number.isFinite(number.yards) && number.yards > 0;
+}
+
+function stockGap(clubYards: number, targetYards: number) {
+  return clubYards - targetYards;
+}
+
+function clubReaches(clubYards: number, targetYards: number) {
+  const gap = stockGap(clubYards, targetYards);
+  return gap >= -STOCK_SHORT_ALLOWANCE_YARDS && gap <= STOCK_LONG_ALLOWANCE_YARDS;
+}
+
+function compareStock(a: BagNumber, b: BagNumber, yards: number) {
+  return (
+    Math.abs(a.yards - yards) - Math.abs(b.yards - yards) ||
+    Number(b.metric === 'carry') - Number(a.metric === 'carry') ||
+    b.yards - a.yards ||
+    a.clubId.localeCompare(b.clubId) ||
+    a.label.localeCompare(b.label)
+  );
+}
+
+/** Ordinary club pick: take a club that gets there unless every such club is too long. */
+export function chooseStockClub(numbers: readonly BagNumber[], yards: number) {
+  const usable = numbers.filter(usableClub);
+  if (!usable.length) return null;
+  const reaching = usable.filter((n) => clubReaches(n.yards, yards));
+  const pool = reaching.length ? reaching : usable;
+  return [...pool].sort((a, b) => compareStock(a, b, yards))[0] ?? null;
+}
+
 export function stockCall(numbers: readonly BagNumber[], yards: number, fromTee: boolean) {
   if (!Number.isFinite(yards) || yards <= 0 || yards > 1000) return null;
-  const best = [...numbers].sort(
-    (a, b) =>
-      Math.abs(a.yards - yards) - Math.abs(b.yards - yards) ||
-      Number(b.metric === 'carry') - Number(a.metric === 'carry'),
-  )[0];
+  const usable = numbers.filter(usableClub);
+  const best = chooseStockClub(usable, yards);
   if (!best) return null;
   const long = yards - best.yards > 16,
     short = best.yards - yards > 16;
   const aim = long ? 'Wide fairway' : short ? 'Soft shot' : 'Green center';
   const basis = best.source + ' ' + best.metric +
     (best.reviewConfidence ? ' · ' + best.reviewConfidence + ' confidence' : '');
+  const closestAbs = Math.min(...usable.map((n) => Math.abs(n.yards - yards)));
+  const isClosest = Math.abs(best.yards - yards) === closestAbs;
+  const shortBy = yards - best.yards;
   const reason = long
-    ? 'About ' + Math.round(yards - best.yards) + ' yd left on line.'
-    : short
-      ? 'Take some off.'
-      : 'Closest to your yardage.';
+    ? 'About ' + Math.round(shortBy) + ' yd left on line.'
+    : shortBy > 0
+      ? 'About ' + Math.round(shortBy) + ' yd short.'
+      : short
+        ? 'Take some off.'
+        : isClosest
+          ? 'Closest to your yardage.'
+          : 'Gets you there.';
   return { ...best, aim, basis, reason, fromTee };
 }
