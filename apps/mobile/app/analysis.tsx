@@ -7,6 +7,7 @@ import { calendarDate } from '@coopr/games';
 import { signal } from '@coopr/tokens';
 import { loadHighCedarsPilot } from '@coopr/course';
 import { useDisplayFace } from '../src/design/display-font';
+import { LANDING_DETACHED } from '../src/landing-storage';
 import { useLocalStore } from '../src/local-store';
 import { readArchive, readLastFix } from '../src/analysis/archive';
 import { openRound, storedShots, toEngine, type StoredRound } from '../src/analysis/from-round';
@@ -34,7 +35,7 @@ export default function AnalysisScreen() {
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { founderTools, holes, putts, penalties, shots } = useLocalStore();
+  const { founderTools, holes, putts, penalties, shots, landingDetached } = useLocalStore();
   const [page, setPage] = useState(0);
   const [sampleOn, setSampleOn] = useState(false);
   const sample = founderTools ? sampleBundle() : null;
@@ -78,6 +79,7 @@ export default function AnalysisScreen() {
           </Pressable>
         ) : null}
       </View>
+      {landingDetached ? <Text style={[styles.body, { paddingHorizontal: 16 }]}>{LANDING_DETACHED}</Text> : null}
       <ScrollView
         horizontal
         pagingEnabled
@@ -130,6 +132,17 @@ function Panel({ panel, display }: { panel: AnalysisPanel; display: string }) {
           </Text>
         </View>
       ))}
+      {panel.dispersion?.length ? (
+        <View>
+          <Text style={styles.action}>Dispersion</Text>
+          {panel.dispersion.map(({ basis, detail }) => (
+            <View key={basis}>
+              <Text style={styles.body}>{basis}</Text>
+              <Text style={styles.action}>{detail}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {facts ? (
         <Pressable
           accessibilityRole="button"

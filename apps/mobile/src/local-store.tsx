@@ -31,7 +31,7 @@ import { bagSubscriptionUpdate } from './device/bag-sync';
 import { deviceReadFailed, hydrateDevice, readDevice, readPlayerFit, subscribeDevice, writePlayerBag, writePlayerFit, writePlayerSettings } from './device-store';
 import { playingFromBag, type PlayingClubView } from './device/snapshot';
 import { FOUNDER_TOOLS_ENABLED } from './founder-flag';
-import { hasWebStorage, readRound, readRoundSync, roundReadFailed, writeRound } from './round-save-io';
+import { hasWebStorage, landingMeasurementsDetached, readRound, readRoundSync, roundReadFailed, writeRound } from './round-save-io';
 import { EMPTY_PUTTS, FRESH_CONDITIONS, type RoundConditions, type RoundSave, type SavedLie, type SavedMark } from './round-save';
 
 export type { DistanceUnit };
@@ -39,6 +39,7 @@ export type LandingResult = 'fairway' | 'left' | 'right' | 'short' | 'rough' | '
 export type { SavedMark };
 
 export interface LocalShot {
+  carryLanding?: ImportedSimShot['carryLanding'];
   id: string;
   clubId: string;
   clubLabel: string;
@@ -167,7 +168,7 @@ interface LocalStore {
   shots: LocalShot[];
   addShot: (shot: Omit<LocalShot, 'id' | 'origin' | 'sourceApp' | 'capturedOn'> & Partial<Pick<LocalShot, 'origin' | 'sourceApp' | 'capturedOn'>>) => void;
   recordCarry: (name: string, carry: number) => string | null;
-  saveSimulator: (rows: ImportedSimShot[], stock: boolean, source: 'history' | 'manual' | 'csv') => number;
+  saveSimulator: (rows: ImportedSimShot[], stock: boolean, source: 'history' | 'manual' | 'csv', confirmDistinct?: boolean) => number;
   reportedAverages: ReportedAverage[];
   photoScorecards: PhotoScorecard[];
   keptPhotos: KeptPhoto[];
@@ -177,6 +178,7 @@ interface LocalStore {
   setStrokes: (hole: number, strokes: number | null) => void;
   completePersonalRound: (commit: () => boolean) => Promise<boolean>;
   roundSaveFailed: boolean;
+  landingDetached: boolean;
   roundSavePending: boolean;
   retryRoundSave: () => Promise<boolean>;
   sharedRound?: RoundIdentity;
@@ -447,6 +449,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
   const clearingScores = useRef(false);
   const [saveRevision, setSaveRevision] = useState(0);
   const [roundSaveFailed, setRoundSaveFailed] = useState(false);
+  const [landingDetached, setLandingDetached] = useState(false);
   const [roundSavePending, setRoundSavePending] = useState(false);
   const saveAttempt = useRef(0);
   const roundSave = useMemo<RoundSave>(() => {
@@ -601,9 +604,10 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         }
         return null;
       },
-      saveSimulator: (rows, stock, source) => {
+      saveSimulator: (rows, stock, source, confirmDistinct = false) => {
         if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1') return 0;
-        const review = reviewSimulator(rows, clubs, shots);
+        const inputs = source === 'csv' ? rows : rows.map(({ carryLanding, ...distance }) => distance);
+        const review = reviewSimulator(inputs, clubs, shots, confirmDistinct);
         if (review.error || !review.shots.length) return 0;
         setShots(current => [...current, ...review.shots.map(s => ({
           ...s, swingMode: stock ? 'stock' : source === 'history' ? 'starter' : 'unknown',
@@ -654,6 +658,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
       holes,
       sharedRound,
       roundSaveFailed,
+      landingDetached,
       roundSavePending: roundSavePending || confirmedRoundSave.current !== roundSave,
       retryRoundSave,
       setAdvicePolicy: (policy) => {
@@ -862,7 +867,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         setConditionsState({ ...FRESH_CONDITIONS });
       },
     };
-  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound, roundSaveFailed, roundSavePending, retryRoundSave]);
+  }, [shots, reportedAverages, photoScorecards, keptPhotos, knownClubs, holes, clubs, bagMessage, courseReviews, unit, currentHole, manualYards, tagged, caddieName, personality, voice, plans, debriefs, wedges, putts, penalties, conditions, marks, displayName, onboarded, roundSave, sharedRound, roundSaveFailed, roundSavePending, retryRoundSave, landingDetached]);
 
   useEffect(() => {
     storeMounted.current = true;
@@ -930,6 +935,7 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         const saved = hasWebStorage() ? readRoundSync() : await readRound();
         if (deviceReadFailed() || roundReadFailed()) throw new Error('Saved data could not be loaded.');
         apply(saved);
+        if (!cancel) setLandingDetached(landingMeasurementsDetached());
       } catch {
         if (!cancel) setLoadingFailed(true);
         return;

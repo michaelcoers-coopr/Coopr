@@ -1,6 +1,6 @@
 import { parseRoundIdentity, type RoundIdentity } from './round-revision';
 import type { EnvironmentName } from '@coopr/domain';
-import type { WedgeLength } from '@coopr/engine';
+import { carryLandingOf, type CarryLanding, type WedgeLength } from '@coopr/engine';
 
 export interface SavedTag {
   id: string;
@@ -14,6 +14,7 @@ export interface SavedTag {
 }
 
 export interface SavedShot {
+  carryLanding?: CarryLanding;
   id: string;
   clubId: string;
   clubLabel: string;
@@ -176,7 +177,10 @@ function shotsOf(value: unknown): SavedShot[] {
     const carry = optionalYards(row.carry);
     const total = optionalYards(row.total);
     if (carry === undefined || total === undefined) continue;
+    const carryLanding = origin === 'csv' && environment === 'simulator'
+      ? carryLandingOf(carry, row.carryLanding) : undefined;
     shots.push({
+      ...(carryLanding && { carryLanding }),
       id: row.id,
       clubId: row.clubId,
       clubLabel: row.clubLabel,
