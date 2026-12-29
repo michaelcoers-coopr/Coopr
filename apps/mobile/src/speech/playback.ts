@@ -73,17 +73,20 @@ export async function speakCaddie(text: string, allowMuted = false): Promise<boo
   if (!line) return false;
   if (!allowMuted && loadMute()) return false;
   const ticket = ++turn;
-  error = null;
   speaking = true;
   started = false;
   emit();
   try {
     caddieVoice().stop();
     await caddieVoice().speak(line, () => {
-      if (ticket === turn) started = true;
+      if (ticket !== turn) return;
+      started = true;
+      error = null;
+      emit();
     });
     if (ticket !== turn) return false;
     speaking = false;
+    if (started) error = null;
     emit();
     return true;
   } catch {

@@ -9,6 +9,7 @@ const engine = vi.hoisted(() => ({
   speaks: [] as string[],
   startMs: 0 as number | null,
   fail: null as null | 'before' | 'after',
+  throwSpeak: false,
   pending: [] as Array<{ text: string; opts: { onStart?: () => void; onDone?: () => void; onError?: (error: Error) => void; onStopped?: () => void } }>,
 }));
 
@@ -17,6 +18,7 @@ vi.mock('expo-speech', () => ({
   speak: (text: string, opts: { onStart?: () => void; onDone?: () => void; onError?: (error: Error) => void; onStopped?: () => void }) => {
     engine.speaks.push(text);
     engine.pending.push({ text, opts });
+    if (engine.throwSpeak) throw new Error('engine');
     if (engine.fail === 'before') {
       queueMicrotask(() => opts.onError?.(new Error('engine')));
       return;
@@ -82,7 +84,7 @@ vi.mock('../src/talk-client', () => ({
 import { AppState } from 'react-native';
 import { useAutoCaddieCall } from '../src/speech/use-auto-call';
 import { useTalkCaddie } from '../src/talk-overlay';
-import { setCaddieMuted, stopCaddieSpeech } from '../src/speech/playback';
+import { playbackState, setCaddieMuted, speakCaddie, stopCaddieSpeech } from '../src/speech/playback';
 
 type Shot = { hole: number; tee: string; yards: number; club: string; clubYards: number; aim: string; source?: 'Card' | 'GPS' | 'Manual' };
 
@@ -149,6 +151,7 @@ beforeEach(() => {
   engine.pending = [];
   engine.startMs = 0;
   engine.fail = null;
+  engine.throwSpeak = false;
   talkApi = null;
   setCaddieMuted(false);
   (AppState as { currentState: string }).currentState = 'active';
@@ -186,7 +189,7 @@ describe('automatic speech with the talk overlay mounted', () => {
     expect(engine.speaks.filter((line) => line.startsWith('150 yards.'))).toHaveLength(1);
   });
 
-  it.each([0, 30, 400, 800, 1500])('speaks once when start arrives at %s ms', async (startMs) => {
+  it.each([0, 30, 400, 800, 1500, 5000])('speaks once when start arrives at %s ms', async (startMs) => {
     engine.startMs = startMs;
     await mount(hole(1, 368));
     await wait(2200);
@@ -256,5 +259,104 @@ describe('automatic speech with the talk overlay mounted', () => {
     await update(hole(4, 193));
     await wait(900);
     expect(engine.speaks.filter((line) => line.startsWith('193 yards.'))).toHaveLength(1);
+  });
+
+  const failures = [
+    ['error before start', () => { engine.fail = 'before'; engine.startMs = 0; }],
+    ['engine throw', () => { engine.throwSpeak = true; }],
+    ['start never', () => { engine.startMs = null; }],
+    ['error after start', () => { engine.fail = 'after'; engine.startMs = 0; }],
+  ] as const;
+
+  function healthy() {
+    engine.fail = null;
+    engine.throwSpeak = false;
+    engine.startMs = 0;
+  }
+
+  it.each(failures)('lets later holes speak after %s on hole 1', async (_name, arm) => {
+    arm();
+    await mount(hole(1, 368));
+    await wait(5000);
+    const failedHole = engine.speaks.filter((line) => line.startsWith('368 yards.')).length;
+    expect(failedHole).toBeGreaterThan(0);
+    expect(failedHole).toBeLessThanOrEqual(2);
+    healthy();
+    await update(hole(2, 380));
+    await wait(1200);
+    expect(engine.speaks.filter((line) => line.startsWith('380 yards.'))).toHaveLength(1);
+    expect(playbackState().error).toBeNull();
+    await update(hole(3, 340));
+    await wait(1200);
+    expect(engine.speaks.filter((line) => line.startsWith('340 yards.'))).toHaveLength(1);
+  });
+
+  it.each(failures)('lets later holes speak after %s on hole 2', async (_name, arm) => {
+    await mount(hole(1, 368));
+    await wait(200);
+    expect(engine.speaks.filter((line) => line.startsWith('368 yards.'))).toHaveLength(1);
+    arm();
+    await update(hole(2, 380));
+    await wait(5000);
+    const failedHole = engine.speaks.filter((line) => line.startsWith('380 yards.')).length;
+    expect(failedHole).toBeGreaterThan(0);
+    expect(failedHole).toBeLessThanOrEqual(2);
+    healthy();
+    await update(hole(3, 340));
+    await wait(1200);
+    expect(engine.speaks.filter((line) => line.startsWith('340 yards.'))).toHaveLength(1);
+    expect(playbackState().error).toBeNull();
+  });
+
+  it('retries the failed line after tee change, manual entry, club change, unmute, and tap to listen', async () => {
+    engine.fail = 'before';
+    await mount(hole(1, 368));
+    await wait(5000);
+    expect(engine.speaks.filter((line) => line.startsWith('368 yards.')).length).toBeLessThanOrEqual(2);
+    expect(playbackState().error).toBe('Caddie voice could not play.');
+
+    healthy();
+    await update({ ...hole(1, 365), tee: 'blue' });
+    await wait(1200);
+    expect(engine.speaks.filter((line) => line.startsWith('365 yards.'))).toHaveLength(1);
+    expect(playbackState().error).toBeNull();
+
+    engine.fail = 'before';
+    await update({ ...hole(1, 150), tee: 'blue', source: 'Manual', club: '7 iron', clubYards: 148, aim: 'Green center' });
+    await wait(5000);
+    expect(playbackState().error).toBe('Caddie voice could not play.');
+    healthy();
+    await update({ ...hole(1, 142), tee: 'blue', source: 'Manual', club: '8 iron', clubYards: 140, aim: 'Green center' });
+    await wait(1200);
+    expect(engine.speaks.filter((line) => line.startsWith('142 yards.'))).toHaveLength(1);
+    expect(playbackState().error).toBeNull();
+
+    engine.fail = 'before';
+    await update({ ...hole(1, 142), tee: 'blue', source: 'Manual', club: '7 iron', clubYards: 148, aim: 'Green center' });
+    await wait(5000);
+    expect(playbackState().error).toBe('Caddie voice could not play.');
+    healthy();
+    const beforeUnmute = engine.speaks.filter((line) => line.startsWith('142 yards.')).length;
+    await act(async () => setCaddieMuted(true));
+    await wait(500);
+    await act(async () => setCaddieMuted(false));
+    await wait(1200);
+    expect(engine.speaks.filter((line) => line === '142 yards. 7 iron. Green center.')).toHaveLength(3);
+    expect(playbackState().error).toBeNull();
+
+    engine.fail = 'before';
+    await update(hole(2, 380));
+    await wait(5000);
+    expect(playbackState().error).toBe('Caddie voice could not play.');
+    healthy();
+    let listening: Promise<boolean> | undefined;
+    await act(async () => {
+      listening = speakCaddie('Hear my club pick.', true);
+    });
+    await wait(100);
+    await listening;
+    await wait(1200);
+    expect(engine.speaks.filter((line) => line.startsWith('380 yards.')).length).toBeGreaterThan(2);
+    expect(playbackState().error).toBeNull();
   });
 });

@@ -3,7 +3,6 @@
 export const SETTLE_MS = 2500;
 export const MOVE_YARDS = 4;
 export const MEANINGFUL_YARDS = 12;
-export const CLUB_HOLD_YARDS = 5;
 export const GPS_MAX_AGE_MS = 30_000;
 export const LOST_START_MS = 2000;
 
@@ -35,6 +34,7 @@ export interface AutoCallState {
   muted: boolean;
   attempts: number;
   failed: boolean;
+  failedKey: string | null;
   pendingAt: number | null;
 }
 
@@ -53,6 +53,7 @@ export interface AutoCallInput {
   started: boolean;
   inFlight: boolean;
   failed: boolean;
+  retry?: boolean;
 }
 
 export function emptyAutoCall(): AutoCallState {
@@ -71,6 +72,7 @@ export function emptyAutoCall(): AutoCallState {
     muted: false,
     attempts: 0,
     failed: false,
+    failedKey: null,
     pendingAt: null,
   };
 }
@@ -224,15 +226,20 @@ export function advanceAutoCall(
     return { state: next, speak: null, stop };
   }
 
-  if (next.failed || input.failed) {
-    return { state: { ...next, failed: true, pendingKey: null }, speak: null, stop };
+  const keyNow = callKey(input.hole, input.tee, yards, input.pick);
+  const unmuted = state.muted && !input.muted;
+  if (next.failed && (input.retry || unmuted || next.failedKey !== keyNow)) {
+    next = { ...next, failed: false, failedKey: null, attempts: 0, pendingKey: null, pendingAt: null };
+  }
+  if (next.failed && next.failedKey === keyNow) {
+    return { state: next, speak: null, stop };
   }
   if (next.pendingKey && !input.started) {
     if (input.inFlight) return { state: next, speak: null, stop };
     const waited = next.pendingAt == null ? 0 : input.now - next.pendingAt;
     if (waited < LOST_START_MS) return { state: next, speak: null, stop };
     if (next.attempts >= 2) {
-      return { state: { ...next, failed: true, pendingKey: null }, speak: null, stop };
+      return { state: { ...next, failed: true, failedKey: next.pendingKey, pendingKey: null }, speak: null, stop };
     }
     next = { ...next, attempts: next.attempts + 1, pendingAt: input.now };
     return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
@@ -273,6 +280,7 @@ export function advanceAutoCall(
       pendingAt: input.now,
       attempts: 1,
       failed: false,
+      failedKey: null,
       spokenYards: yards,
       spokenClub: input.pick.label,
     };
@@ -296,6 +304,7 @@ export function advanceAutoCall(
     pendingAt: input.now,
     attempts: 1,
     failed: false,
+    failedKey: null,
     spokenYards: yards,
     spokenClub: input.pick.label,
     spokeTeePlan: true,

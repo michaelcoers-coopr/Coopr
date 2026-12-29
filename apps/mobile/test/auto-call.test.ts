@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceAutoCall,
-  CLUB_HOLD_YARDS,
   emptyAutoCall,
   displayAim,
   shortCall,
@@ -129,6 +128,8 @@ describe('automatic caddie call', () => {
     expect(again.state.failed).toBe(true);
     const started = advanceAutoCall(first.state, input({ hole: 1, now: 10_800, started: true }));
     expect(started.speak).toBeNull();
+    const later = advanceAutoCall(again.state, input({ hole: 2, pick: { ...tee, yards: 388 }, screenYards: 388, now: 15_000 }));
+    expect(later.speak).toMatch(/^388 yards\./);
   });
 
   it('leads with the distance on screen, not the club stock yardage', () => {
@@ -311,7 +312,6 @@ describe('automatic caddie call', () => {
   });
 
   it('keeps jitter quiet, speaks a 5 yard club change once, and announces a slow walk', () => {
-    expect(CLUB_HOLD_YARDS).toBe(5);
     const eight = { label: '8 iron', yards: 140, aim: 'Green center', fromTee: false, metric: 'total' as const };
     const seven = { label: '7 iron', yards: 150, aim: 'Green center', fromTee: false, metric: 'total' as const };
     let state = advanceAutoCall(
