@@ -12,6 +12,12 @@ export interface ShotPick {
   yards: number;
   aim: string;
   fromTee: boolean;
+  metric?: 'carry' | 'total' | null;
+}
+
+export interface CallFacts {
+  par?: number | null;
+  atTee?: boolean | null;
 }
 
 export interface AutoCallState {
@@ -40,6 +46,8 @@ export interface AutoCallInput {
   gpsAt: number | null;
   screenYards: number | null;
   tee: string;
+  par?: number | null;
+  atTee?: boolean | null;
   now: number;
   muted: boolean;
   started: boolean;
@@ -67,18 +75,96 @@ export function emptyAutoCall(): AutoCallState {
   };
 }
 
-export function displayAim(pick: ShotPick, screenYards: number): string {
+const REACH_YARDS = 16;
+
+function storedYards(pick: ShotPick): number | null {
+  if (!Number.isFinite(pick.yards) || pick.yards <= 0) return null;
+  return Math.round(pick.yards);
+}
+
+function metricKnown(pick: ShotPick): pick is ShotPick & { metric: 'carry' | 'total' } {
+  return pick.metric === 'carry' || pick.metric === 'total';
+}
+
+function onTee(pick: ShotPick, facts?: CallFacts): boolean | null {
+  if (facts?.atTee === true || facts?.atTee === false) return facts.atTee;
+  if (pick.fromTee === true || pick.fromTee === false) return pick.fromTee;
+  return null;
+}
+
+function knownPar(facts?: CallFacts): number | null {
+  if (facts?.par == null || !Number.isFinite(facts.par)) return null;
+  return facts.par;
+}
+
+/** Gap only when the stored distance and its carry/total type are both known. */
+function honestGap(pick: ShotPick, shown: number): number | null {
+  const yards = storedYards(pick);
+  if (yards == null || !metricKnown(pick)) return null;
+  const gap = shown - yards;
+  return gap > 0 ? gap : null;
+}
+
+function shortBy(pick: ShotPick, shown: number): number | null {
+  const yards = storedYards(pick);
+  if (yards == null) return null;
+  const gap = shown - yards;
+  return gap > 0 ? gap : null;
+}
+
+type ShotKind = 'reach-short' | 'position-tee' | 'position-away' | 'neutral-short' | 'cover';
+
+function shotKind(pick: ShotPick, shown: number, facts?: CallFacts): ShotKind {
+  if (storedYards(pick) == null) return 'neutral-short';
+  const gap = shortBy(pick, shown);
+  if (gap == null) return 'cover';
+  if (gap <= REACH_YARDS) return 'reach-short';
+  const par = knownPar(facts);
+  const tee = onTee(pick, facts);
+  if (par === 3 && tee === true) return 'reach-short';
+  if ((par === 4 || par === 5) && tee === true) return 'position-tee';
+  if (tee === false) return 'position-away';
+  return 'neutral-short';
+}
+
+function shortPhrase(pick: ShotPick, shown: number): string {
+  const gap = honestGap(pick, shown);
+  if (gap == null) return 'comes up short';
+  if (pick.metric === 'carry') return 'carry comes up about ' + gap + ' short';
+  return 'comes up about ' + gap + ' short';
+}
+
+export function displayAim(pick: ShotPick, screenYards: number, facts?: CallFacts): string {
   const shown = Math.round(screenYards);
-  if (pick.yards < shown) return 'Comes up short';
-  if (shown - pick.yards > 16 || pick.aim === 'Wide fairway') return 'This shot';
+  const kind = shotKind(pick, shown, facts);
+  if (kind === 'reach-short') {
+    const gap = honestGap(pick, shown);
+    if (gap == null) return 'Comes up short';
+    return pick.metric === 'carry' ? 'Carry comes up about ' + gap + ' short' : 'Comes up about ' + gap + ' short';
+  }
+  if (kind === 'position-tee') return 'Off the tee';
+  if (kind === 'position-away') return 'Move it up';
+  if (kind === 'neutral-short') return 'This shot';
+  const yards = storedYards(pick);
+  if (yards != null && yards - shown > REACH_YARDS) return 'This shot';
+  if (pick.aim === 'Wide fairway') return 'This shot';
   return pick.aim;
 }
 
-export function shortCall(pick: ShotPick, screenYards: number): string {
+export function shortCall(pick: ShotPick, screenYards: number, facts?: CallFacts): string {
   const shown = Math.round(screenYards);
-  if (pick.yards < shown) return shown + ' yards. ' + pick.label + ' comes up short.';
-  if (shown - pick.yards > 16) return shown + ' yards. ' + pick.label + ' for this shot.';
-  return shown + ' yards. ' + pick.label + '. ' + displayAim(pick, screenYards) + '.';
+  const kind = shotKind(pick, shown, facts);
+  if (kind === 'reach-short') return shown + ' yards. ' + pick.label + ' ' + shortPhrase(pick, shown) + '.';
+  if (kind === 'position-tee') return shown + ' yards. ' + pick.label + ' off the tee.';
+  if (kind === 'position-away') return shown + ' yards. ' + pick.label + ' to move it up.';
+  if (kind === 'neutral-short') return shown + ' yards. ' + pick.label + '.';
+  const yards = storedYards(pick);
+  if (yards != null && yards - shown > REACH_YARDS) return shown + ' yards. ' + pick.label + ' for this shot.';
+  return shown + ' yards. ' + pick.label + '. ' + displayAim(pick, screenYards, facts) + '.';
+}
+
+function callFacts(input: AutoCallInput): CallFacts {
+  return { par: input.par, atTee: input.atTee ?? input.pick?.fromTee ?? null };
 }
 
 function shownYards(input: AutoCallInput): number | null {
@@ -149,7 +235,7 @@ export function advanceAutoCall(
       return { state: { ...next, failed: true, pendingKey: null }, speak: null, stop };
     }
     next = { ...next, attempts: next.attempts + 1, pendingAt: input.now };
-    return { state: next, speak: shortCall(input.pick, yards), stop };
+    return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
   }
 
   const live = gpsEligible(input);
@@ -170,9 +256,9 @@ export function advanceAutoCall(
     const key = callKey(input.hole, input.tee, yards, input.pick);
     if (next.spokenKey === key) return { state: next, speak: null, stop };
     const clubChanged = next.spokenClub != null && next.spokenClub !== input.pick.label;
-    if (clubChanged && next.spokenYards != null && Math.abs(yards - next.spokenYards) < CLUB_HOLD_YARDS) {
-      return { state: next, speak: null, stop };
-    }
+    // Jitter never settles, so it stays quiet. A settled club change speaks once,
+    // including a slow walk whose steps were only 1 or 2 yards. A 5 yard move is
+    // enough to count as that change once the fix has settled.
     if (
       !clubChanged &&
       next.spokenYards != null &&
@@ -190,7 +276,7 @@ export function advanceAutoCall(
       spokenYards: yards,
       spokenClub: input.pick.label,
     };
-    return { state: next, speak: shortCall(input.pick, yards), stop };
+    return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
   }
 
   next = { ...next, gpsLive: false, lastGpsYards: null, lastGpsAt: null, stableSince: null };
@@ -214,5 +300,5 @@ export function advanceAutoCall(
     spokenClub: input.pick.label,
     spokeTeePlan: true,
   };
-  return { state: next, speak: shortCall(input.pick, yards), stop };
+  return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
 }

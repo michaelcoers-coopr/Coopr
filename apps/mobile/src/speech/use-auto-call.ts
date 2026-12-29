@@ -12,6 +12,8 @@ export function useAutoCaddieCall(input: {
   gpsAt: number | null;
   screenYards: number | null;
   tee: string;
+  par?: number | null;
+  atTee?: boolean | null;
   active: boolean;
 }) {
   const state = useRef<AutoCallState>(emptyAutoCall());
@@ -63,6 +65,8 @@ export function useAutoCaddieCall(input: {
         gpsAt: current.gpsAt,
         screenYards: current.screenYards,
         tee: current.tee,
+        par: current.par,
+        atTee: current.atTee,
         now: Date.now(),
         muted: playbackState().muted,
         started: started.current,
@@ -100,11 +104,14 @@ export function useAutoCaddieCall(input: {
     input.pick?.yards,
     input.pick?.aim,
     input.pick?.fromTee,
+    input.pick?.metric,
     input.source,
     input.gpsYards,
     input.gpsAt,
     input.screenYards,
     input.tee,
+    input.par,
+    input.atTee,
   ]);
 
   return playback;

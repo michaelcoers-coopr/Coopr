@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceAutoCall,
+  CLUB_HOLD_YARDS,
   emptyAutoCall,
   displayAim,
   shortCall,
@@ -131,19 +132,19 @@ describe('automatic caddie call', () => {
   });
 
   it('leads with the distance on screen, not the club stock yardage', () => {
-    const driver = { label: 'Driver', yards: 180, aim: 'Wide fairway', fromTee: true };
+    const driver = { label: 'Driver', yards: 180, aim: 'Wide fairway', fromTee: true, metric: 'total' as const };
     const auburn = advanceAutoCall(
       emptyAutoCall(),
-      input({ hole: 2, pick: driver, screenYards: 380, tee: 'white' }),
+      input({ hole: 2, pick: driver, screenYards: 380, tee: 'white', par: 4, atTee: true }),
     );
-    expect(auburn.speak).toBe('380 yards. Driver comes up short.');
-    expect(auburn.speak).not.toMatch(/Green center|Wide fairway/);
+    expect(auburn.speak).toBe('380 yards. Driver off the tee.');
+    expect(auburn.speak).not.toMatch(/comes up short|Green center|Wide fairway/);
     expect(auburn.speak).not.toMatch(/^180 yards/);
     const cedars = advanceAutoCall(
       emptyAutoCall(),
-      input({ hole: 2, pick: { ...driver, aim: 'Green center' }, screenYards: 195, tee: 'white' }),
+      input({ hole: 2, pick: { ...driver, aim: 'Green center' }, screenYards: 195, tee: 'white', par: 4, atTee: true }),
     );
-    expect(cedars.speak).toBe('195 yards. Driver comes up short.');
+    expect(cedars.speak).toBe('195 yards. Driver comes up about 15 short.');
     expect(cedars.speak).not.toMatch(/Green center/);
     expect(cedars.speak).not.toMatch(/^180 yards/);
   });
@@ -215,9 +216,71 @@ describe('automatic caddie call', () => {
     const shown = 180 + gap;
     const pick = { label: 'Driver', yards: 180, aim: 'Green center', fromTee: true };
     const line = shortCall(pick, shown);
-    expect(line).toBe(shown + ' yards. Driver comes up short.');
+    if (gap <= 16) {
+      expect(line).toBe(shown + ' yards. Driver comes up short.');
+      expect(displayAim(pick, shown)).toBe('Comes up short');
+    } else {
+      expect(line).toBe(shown + ' yards. Driver.');
+      expect(line).not.toMatch(/comes up short/);
+      expect(displayAim(pick, shown)).toBe('This shot');
+    }
     expect(line).not.toMatch(/Green center|Wide fairway/);
-    expect(displayAim(pick, shown)).toBe('Comes up short');
+  });
+
+  it.each([
+    [1, '181 yards. Driver comes up about 1 short.', 'Comes up about 1 short'],
+    [5, '185 yards. Driver comes up about 5 short.', 'Comes up about 5 short'],
+    [13, '193 yards. Driver comes up about 13 short.', 'Comes up about 13 short'],
+    [15, '195 yards. Driver comes up about 15 short.', 'Comes up about 15 short'],
+    [16, '196 yards. Driver comes up about 16 short.', 'Comes up about 16 short'],
+    [17, '197 yards. Driver comes up about 17 short.', 'Comes up about 17 short'],
+    [37, '217 yards. Driver comes up about 37 short.', 'Comes up about 37 short'],
+  ] as const)('says a par 3 tee shot %s yards short with the stored gap', (gap, line, aim) => {
+    const pick = { label: 'Driver', yards: 180, aim: 'Green center', fromTee: true, metric: 'total' as const };
+    const facts = { par: 3, atTee: true };
+    expect(shortCall(pick, 180 + gap, facts)).toBe(line);
+    expect(displayAim(pick, 180 + gap, facts)).toBe(aim);
+    expect(shortCall(pick, 180 + gap, facts)).not.toMatch(/Green center|Wide fairway|off the tee|move it up/);
+  });
+
+  it('keeps a carry gap labeled as carry', () => {
+    const pick = { label: 'Driver', yards: 180, aim: 'Green center', fromTee: true, metric: 'carry' as const };
+    expect(shortCall(pick, 195, { par: 3, atTee: true })).toBe('195 yards. Driver carry comes up about 15 short.');
+    expect(displayAim(pick, 195, { par: 3, atTee: true })).toBe('Carry comes up about 15 short');
+  });
+
+  it('uses a positioning line on par 4 and par 5 tee shots', () => {
+    const driver = { label: 'Driver', yards: 180, aim: 'Wide fairway', fromTee: true, metric: 'total' as const };
+    expect(shortCall(driver, 380, { par: 4, atTee: true })).toBe('380 yards. Driver off the tee.');
+    expect(displayAim(driver, 380, { par: 4, atTee: true })).toBe('Off the tee');
+    expect(shortCall(driver, 510, { par: 5, atTee: true })).toBe('510 yards. Driver off the tee.');
+    expect(displayAim(driver, 510, { par: 5, atTee: true })).toBe('Off the tee');
+    expect(shortCall(driver, 380, { par: 4, atTee: true })).not.toMatch(/comes up short|Wide fairway|Green center/);
+  });
+
+  it('uses a positioning line on a long second shot and a reachable line on an approach', () => {
+    const wood = { label: '3 wood', yards: 190, aim: 'Wide fairway', fromTee: false, metric: 'total' as const };
+    expect(shortCall(wood, 240, { par: 4, atTee: false })).toBe('240 yards. 3 wood to move it up.');
+    expect(displayAim(wood, 240, { par: 4, atTee: false })).toBe('Move it up');
+    const approach = { label: '8 iron', yards: 140, aim: 'Green center', fromTee: false, metric: 'total' as const };
+    expect(shortCall(approach, 135, { par: 4, atTee: false })).toBe('135 yards. 8 iron. Green center.');
+    expect(displayAim(approach, 135, { par: 4, atTee: false })).toBe('Green center');
+    const reachable = { label: '7 iron', yards: 150, aim: 'Green center', fromTee: false, metric: 'total' as const };
+    expect(shortCall(reachable, 158, { par: 4, atTee: false })).toBe('158 yards. 7 iron comes up about 8 short.');
+    expect(displayAim(reachable, 158, { par: 4, atTee: false })).toBe('Comes up about 8 short');
+  });
+
+  it('does not give a shortfall number when the club distance or its type is missing', () => {
+    const missing = { label: 'Driver', yards: 0, aim: 'Green center', fromTee: true };
+    expect(shortCall(missing, 195, { par: 3, atTee: true })).toBe('195 yards. Driver.');
+    expect(shortCall(missing, 195, { par: 3, atTee: true })).not.toMatch(/\d+ short|Green center/);
+    expect(displayAim(missing, 195, { par: 3, atTee: true })).toBe('This shot');
+    const unclear = { label: 'Driver', yards: 180, aim: 'Green center', fromTee: true };
+    expect(shortCall(unclear, 195, { par: 3, atTee: true })).toBe('195 yards. Driver comes up short.');
+    expect(shortCall(unclear, 195, { par: 3, atTee: true })).not.toMatch(/about \d+/);
+    const unknown = { label: 'Driver', yards: 180, aim: 'Wide fairway', fromTee: true, metric: 'total' as const };
+    expect(shortCall(unknown, 380)).toBe('380 yards. Driver.');
+    expect(shortCall(unknown, 380)).not.toMatch(/comes up short|off the tee|Wide fairway|Green center/);
   });
 
   it('holds a club through 138 to 142 yard jitter and announces a real club change', () => {
@@ -245,6 +308,83 @@ describe('automatic caddie call', () => {
       input({ hole: 8, pick: seven, source: 'GPS', gpsYards: 150, gpsAt: 30_600, screenYards: 150, now: 30_600, started: true }),
     );
     expect(settled.speak).toContain('7 iron');
+  });
+
+  it('keeps jitter quiet, speaks a 5 yard club change once, and announces a slow walk', () => {
+    expect(CLUB_HOLD_YARDS).toBe(5);
+    const eight = { label: '8 iron', yards: 140, aim: 'Green center', fromTee: false, metric: 'total' as const };
+    const seven = { label: '7 iron', yards: 150, aim: 'Green center', fromTee: false, metric: 'total' as const };
+    let state = advanceAutoCall(
+      emptyAutoCall(),
+      input({ hole: 8, pick: eight, source: 'GPS', gpsYards: 138, gpsAt: 20_000, screenYards: 138, now: 20_000 }),
+    ).state;
+    const opened = advanceAutoCall(
+      state,
+      input({ hole: 8, pick: eight, source: 'GPS', gpsYards: 138, gpsAt: 22_600, screenYards: 138, now: 22_600, started: true }),
+    );
+    expect(opened.speak).toBe('138 yards. 8 iron. Green center.');
+    state = opened.state;
+
+    let now = 23_000;
+    for (const yards of [142, 138, 142, 138, 141, 139]) {
+      now += 400;
+      const jitter = advanceAutoCall(
+        state,
+        input({
+          hole: 8,
+          pick: yards >= 141 ? seven : eight,
+          source: 'GPS',
+          gpsYards: yards,
+          gpsAt: now,
+          screenYards: yards,
+          now,
+          started: true,
+        }),
+      );
+      expect(jitter.speak).toBeNull();
+      state = jitter.state;
+    }
+
+    const jump = advanceAutoCall(
+      state,
+      input({ hole: 8, pick: seven, source: 'GPS', gpsYards: 143, gpsAt: now + 400, screenYards: 143, now: now + 400, started: true }),
+    );
+    expect(jump.speak).toBeNull();
+    const changed = advanceAutoCall(
+      jump.state,
+      input({ hole: 8, pick: seven, source: 'GPS', gpsYards: 143, gpsAt: now + 3_000, screenYards: 143, now: now + 3_000, started: true }),
+    );
+    expect(changed.speak).toBe('143 yards. 7 iron. Green center.');
+    const again = advanceAutoCall(
+      changed.state,
+      input({ hole: 8, pick: seven, source: 'GPS', gpsYards: 143, gpsAt: now + 3_400, screenYards: 143, now: now + 3_400, started: true }),
+    );
+    expect(again.speak).toBeNull();
+
+    state = opened.state;
+    let lastSpeak = opened.speak;
+    let yards = 138;
+    now = 40_000;
+    for (const step of [2, 1, 2, 2, 1, 2, 2]) {
+      yards += step;
+      now += 400;
+      const pick = yards >= 145 ? seven : eight;
+      const walking = advanceAutoCall(
+        state,
+        input({ hole: 8, pick, source: 'GPS', gpsYards: yards, gpsAt: now, screenYards: yards, now, started: true }),
+      );
+      if (walking.speak) lastSpeak = walking.speak;
+      state = walking.state;
+    }
+    now += 2_600;
+    const arrived = advanceAutoCall(
+      state,
+      input({ hole: 8, pick: seven, source: 'GPS', gpsYards: yards, gpsAt: now, screenYards: yards, now, started: true }),
+    );
+    if (arrived.speak) lastSpeak = arrived.speak;
+    expect(lastSpeak).toContain('7 iron');
+    expect(lastSpeak).not.toContain('8 iron');
+    expect(arrived.state.spokenClub).toBe('7 iron');
   });
 
   it('asks to stop only when mute turns on, not on every muted tick', () => {

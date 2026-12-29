@@ -105,12 +105,14 @@ export function HoleShell(p: HoleShellProps) {
   const pick = p.pick;
   const playback = useAutoCaddieCall({
     hole: p.hole,
-    pick: pick ? { label: pick.label, yards: pick.yards, aim: pick.aim, fromTee: pick.fromTee } : null,
+    pick: pick ? { label: pick.label, yards: pick.yards, aim: pick.aim, fromTee: pick.fromTee, metric: pick.metric } : null,
     source: p.yardageSource,
     gpsYards: p.gps?.center ?? null,
     gpsAt: p.gpsAt ?? null,
     screenYards: p.gps?.center ?? p.yardage,
     tee: p.teeName,
+    par: p.par,
+    atTee: pick?.fromTee ?? null,
     active: true,
   });
   const scoreHole = correct ?? p.hole;
@@ -214,7 +216,7 @@ export function HoleShell(p: HoleShellProps) {
               style={{ flex: 1, minHeight: 48 }}
             >
               <Text style={s.label}>
-                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick ? displayAim(pick, p.gps?.center ?? p.yardage ?? pick.yards) : 'Your shot'}
+                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick ? displayAim(pick, p.gps?.center ?? p.yardage ?? pick.yards, { par: p.par, atTee: pick.fromTee }) : 'Your shot'}
               </Text>
               <Text testID="club-call" style={s.title}>
                 {pick?.label ?? 'Set yards'}
