@@ -89,9 +89,12 @@ describe('play GPS gaps', () => {
   it('does not treat a fix inside another hole tee or green as this hole GPS', () => {
     const hole2Tee = playHoleGeometry('auburn', 2)!.line[0]!;
     expect(glanceGreenYards(AUBURN_KEY, 1, hole2Tee)).toBeTruthy();
-    expect(playHoleGps(AUBURN_KEY, 1, hole2Tee)).toEqual({ green: null, offHole: true });
+    // Hole 2 tee is about 54 yards from the hole 1 green, so the short shot keeps GPS.
+    expect(playHoleGps(AUBURN_KEY, 1, hole2Tee).green).toBeTruthy();
 
-    mount('auburn', 1, 'white', hole2Tee);
+    const farTee = holeLine(AUBURN_KEY, 10)[0]!;
+    expect(playHoleGps(AUBURN_KEY, 1, farTee)).toEqual({ green: null, offHole: true });
+    mount('auburn', 1, 'white', farTee);
     expect(labels()).toContain(OFF_HOLE_GPS_COPY);
     expect(labels()).not.toContain('From GPS');
 

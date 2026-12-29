@@ -110,13 +110,33 @@ function insideOtherHoleTeeOrGreen(courseKey: string, hole: number, here: LatLon
 /** Play-only GPS decision shared by the native map and the green readout. */
 export const OFF_HOLE_GPS_COPY = 'GPS off this hole. Card yardage.';
 
+/**
+ * Keep live GPS beside another hole's tee or green when this green is still the short shot.
+ * 80 yards is the center distance. Every named miss in the recheck is inside it, and the
+ * farthest rejected neighbor tee or green that still passes the corridor is 79.7 yards
+ * from the green ring. The next neighbor spots sit at 80.5 and 81 yards, so 80 keeps the
+ * short shot without treating a tee well away from this green as this hole.
+ */
+export const OWN_GREEN_KEEP_GPS_YARDS = 80;
+/** Hold live GPS through 5 yards of movement after it has already been accepted near the green. */
+export const OWN_GREEN_GPS_HOLD_YARDS = 5;
+
+let gpsHold: { courseKey: string; hole: number; kept: boolean } | null = null;
+
 export function playHoleGps(courseKey: string, hole: number, here: LatLon | null): { green: GlanceGreen | null; offHole: boolean } {
-  if (!here || !Number.isFinite(here.lat) || !Number.isFinite(here.lon)) return { green: null, offHole: false };
-  const green = glanceGreenYards(courseKey, hole, here);
-  if (green && !(insideOtherHoleTeeOrGreen(courseKey, hole, here) && !insideCurrentHolePolygons(courseKey, hole, here))) {
-    return { green, offHole: false };
+  if (!here || !Number.isFinite(here.lat) || !Number.isFinite(here.lon)) {
+    gpsHold = null;
+    return { green: null, offHole: false };
   }
-  return { green: null, offHole: true };
+  const green = glanceGreenYards(courseKey, hole, here);
+  const holding = gpsHold?.courseKey === courseKey && gpsHold.hole === hole && gpsHold.kept;
+  const nearGreen = green != null && green.center <= OWN_GREEN_KEEP_GPS_YARDS + (holding ? OWN_GREEN_GPS_HOLD_YARDS : 0);
+  const besideOtherHole = insideOtherHoleTeeOrGreen(courseKey, hole, here) && !insideCurrentHolePolygons(courseKey, hole, here);
+  const decision = green && (nearGreen || !besideOtherHole)
+    ? { green, offHole: false }
+    : { green: null, offHole: true };
+  gpsHold = { courseKey, hole, kept: decision.green != null };
+  return decision;
 }
 
 /**
