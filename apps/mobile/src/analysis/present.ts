@@ -25,6 +25,7 @@ export interface AnalysisPanel {
   /** The ready fix, so a finished round can remember which leak was shown. */
   fixId: FixId | null;
   rows: AnalysisRow[];
+  dispersion?: { basis: string; detail: string }[];
 }
 
 const CONFIDENCE: Record<string, string> = {
@@ -113,18 +114,35 @@ export function presentAnalysis(analysis: Analysis): AnalysisPanel[] {
       if (item.flag === 'ok') continue;
       bag.rows.push({ label: `${item.longer} to ${item.shorter}`, detail: item.flag === 'big' ? 'GAP' : 'OVERLAP', tone: item.flag === 'big' ? 'loss' : 'neutral' });
     }
-  } else if (analysis.dispersion.status !== 'ready' && gap.status !== 'ready') {
-    bag.invitation = gap.invitation ?? analysis.dispersion.invitation;
   }
+  if (bag.confidence) bag.confidence = `Gapping · ${bag.confidence}`;
   if (bag.take) bag.take = bag.take.replace(/ Tap the gap to see what fills it\./g, '');
   if (bag.invitation) bag.invitation = bag.invitation.replace(/ Tap the gap to see what fills it\./g, '');
-  if (analysis.dispersion.status === 'ready' && analysis.dispersion.value?.clubs[0]) {
-    const club = analysis.dispersion.value.clubs[0];
-    bag.rows.push({
-      label: `${club.club} landing`,
-      detail: club.aimOffsetYds == null ? 'No aim offset yet' : `Aim ${String(Math.abs(club.aimOffsetYds))} ${club.aimOffsetYds < 0 ? 'left' : 'right'}`,
-      tone: 'neutral',
+  const d = analysis.dispersion;
+  if (d.status === 'ready' && d.value?.clubs.length) {
+    bag.dispersion = d.value.clubs.map(c => {
+      const aim = c.aimOffsetYds;
+      const bias = Math.abs(c.biasLateralYds);
+      return {
+        basis: `${c.club} · ${c.n} shots · ${c.confidence} confidence`,
+        detail: aim == null
+          ? 'No aim offset yet. The sideways bias is too small or uncertain.'
+          : `Mean miss ${bias} yd ${c.biasLateralYds < 0 ? 'left' : 'right'}. Aim ${Math.abs(aim)} ${aim < 0 ? 'left' : 'right'} (yards).`,
+      };
     });
+    for (const c of d.value.pending) bag.dispersion.push({
+      basis: `${c.club} · ${c.n} of ${c.needed} shots`, detail: 'More paired measurements needed.',
+    });
+    for (const c of d.value.withheld ?? []) bag.dispersion.push({
+      basis: `${c.club} · ${c.n} shots · insufficient variation`, detail: c.reason,
+    });
+  } else {
+    bag.dispersion = [{
+      basis: `${d.n} eligible ${d.n === 1 ? 'shot' : 'shots'} for the best club · insufficient evidence`,
+      detail: d.status === 'not_collected'
+        ? 'Dispersion is unavailable. It needs confirmed stock shots with unique IDs, a clear club match, signed carry side and intended carry. Check that saved pairs are readable.'
+        : d.invitation ?? 'No reliable two-dimensional pattern yet.',
+    }];
   }
 
   const scoring = analysis.scoringByHoleType;
