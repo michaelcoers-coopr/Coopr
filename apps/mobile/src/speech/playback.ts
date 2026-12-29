@@ -95,6 +95,12 @@ export async function speakCaddie(text: string, allowMuted = false): Promise<boo
   }
 }
 
+export function markSpeechFailed(): void {
+  speaking = false;
+  error = SPEAK_FAILED;
+  emit();
+}
+
 export function clearSpeechError(): void {
   if (!error) return;
   error = null;

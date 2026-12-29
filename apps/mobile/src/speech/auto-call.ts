@@ -3,7 +3,9 @@
 export const SETTLE_MS = 2500;
 export const MOVE_YARDS = 4;
 export const MEANINGFUL_YARDS = 12;
+export const CLUB_HOLD_YARDS = 5;
 export const GPS_MAX_AGE_MS = 30_000;
+export const LOST_START_MS = 2000;
 
 export interface ShotPick {
   label: string;
@@ -25,6 +27,9 @@ export interface AutoCallState {
   stableSince: number | null;
   gpsLive: boolean;
   muted: boolean;
+  attempts: number;
+  failed: boolean;
+  pendingAt: number | null;
 }
 
 export interface AutoCallInput {
@@ -38,6 +43,8 @@ export interface AutoCallInput {
   now: number;
   muted: boolean;
   started: boolean;
+  inFlight: boolean;
+  failed: boolean;
 }
 
 export function emptyAutoCall(): AutoCallState {
@@ -54,13 +61,24 @@ export function emptyAutoCall(): AutoCallState {
     stableSince: null,
     gpsLive: false,
     muted: false,
+    attempts: 0,
+    failed: false,
+    pendingAt: null,
   };
+}
+
+export function displayAim(pick: ShotPick, screenYards: number): string {
+  const shown = Math.round(screenYards);
+  if (pick.yards < shown) return 'Comes up short';
+  if (shown - pick.yards > 16 || pick.aim === 'Wide fairway') return 'This shot';
+  return pick.aim;
 }
 
 export function shortCall(pick: ShotPick, screenYards: number): string {
   const shown = Math.round(screenYards);
-  const club = shown - pick.yards > 16 ? pick.label + ' for this shot' : pick.label;
-  return shown + ' yards. ' + club + '. ' + pick.aim + '.';
+  if (pick.yards < shown) return shown + ' yards. ' + pick.label + ' comes up short.';
+  if (shown - pick.yards > 16) return shown + ' yards. ' + pick.label + ' for this shot.';
+  return shown + ' yards. ' + pick.label + '. ' + displayAim(pick, screenYards) + '.';
 }
 
 function shownYards(input: AutoCallInput): number | null {
@@ -90,9 +108,9 @@ function moving(state: AutoCallState, yards: number): boolean {
 function confirm(state: AutoCallState, started: boolean): AutoCallState {
   if (!state.pendingKey) return state;
   if (started) {
-    return { ...state, spokenKey: state.pendingKey, pendingKey: null };
+    return { ...state, spokenKey: state.pendingKey, pendingKey: null, pendingAt: null };
   }
-  return { ...state, pendingKey: null };
+  return state;
 }
 
 export function advanceAutoCall(
@@ -120,7 +138,17 @@ export function advanceAutoCall(
     return { state: next, speak: null, stop };
   }
 
+  if (next.failed || input.failed) {
+    return { state: { ...next, failed: true, pendingKey: null }, speak: null, stop };
+  }
   if (next.pendingKey && !input.started) {
+    if (input.inFlight) return { state: next, speak: null, stop };
+    const waited = next.pendingAt == null ? 0 : input.now - next.pendingAt;
+    if (waited < LOST_START_MS) return { state: next, speak: null, stop };
+    if (next.attempts >= 2) {
+      return { state: { ...next, failed: true, pendingKey: null }, speak: null, stop };
+    }
+    next = { ...next, attempts: next.attempts + 1, pendingAt: input.now };
     return { state: next, speak: shortCall(input.pick, yards), stop };
   }
 
@@ -142,6 +170,9 @@ export function advanceAutoCall(
     const key = callKey(input.hole, input.tee, yards, input.pick);
     if (next.spokenKey === key) return { state: next, speak: null, stop };
     const clubChanged = next.spokenClub != null && next.spokenClub !== input.pick.label;
+    if (clubChanged && next.spokenYards != null && Math.abs(yards - next.spokenYards) < CLUB_HOLD_YARDS) {
+      return { state: next, speak: null, stop };
+    }
     if (
       !clubChanged &&
       next.spokenYards != null &&
@@ -153,6 +184,9 @@ export function advanceAutoCall(
     next = {
       ...next,
       pendingKey: key,
+      pendingAt: input.now,
+      attempts: 1,
+      failed: false,
       spokenYards: yards,
       spokenClub: input.pick.label,
     };
@@ -173,6 +207,9 @@ export function advanceAutoCall(
   next = {
     ...next,
     pendingKey: key,
+    pendingAt: input.now,
+    attempts: 1,
+    failed: false,
     spokenYards: yards,
     spokenClub: input.pick.label,
     spokeTeePlan: true,

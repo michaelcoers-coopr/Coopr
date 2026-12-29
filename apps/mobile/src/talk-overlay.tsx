@@ -275,6 +275,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   };
 
   const openTalk = () => {
+    stopCaddieSpeech();
     gate.current.stopped = true;
     const openingGate = { stopped: false };
     gate.current = openingGate;
@@ -316,14 +317,13 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     talkMounted.current = true;
     gate.current.stopped = true;
     speaker.current.stop();
-    if (!firstMount) stopCaddieSpeech();
     stopEar();
     turns.current = [];
     setPendingScore(null);
     setReply(''); setTranscript(''); setDraft('');
     machine.current = { ...machine.current, phase: 'idle' };
     setPhase('idle');
-    return () => { gate.current.stopped = true; speaker.current.stop(); stopCaddieSpeech(); stopEar(); };
+    return () => { gate.current.stopped = true; speaker.current.stop(); stopEar(); };
   }, [contextKey]);
   useFocusEffect(useCallback(() => () => {
     gate.current.stopped = true; speaker.current.stop(); stopCaddieSpeech(); stopEar();

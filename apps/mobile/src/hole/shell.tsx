@@ -2,6 +2,7 @@ import { SpokenAside } from '../listen-to-pick';
 import { NoteEditor } from './note-editor';
 import { VoiceOptions } from '../speech/options';
 import { useAutoCaddieCall } from '../speech/use-auto-call';
+import { displayAim } from '../speech/auto-call';
 import { setCaddieMuted, stopCaddieSpeech } from '../speech/playback';
 import { useAutoNext } from './auto-next';
 import { ShotPlanner } from './shot-planner';
@@ -213,7 +214,7 @@ export function HoleShell(p: HoleShellProps) {
               style={{ flex: 1, minHeight: 48 }}
             >
               <Text style={s.label}>
-                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick?.aim ?? 'Your shot'}
+                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick ? displayAim(pick, p.gps?.center ?? p.yardage ?? pick.yards) : 'Your shot'}
               </Text>
               <Text testID="club-call" style={s.title}>
                 {pick?.label ?? 'Set yards'}

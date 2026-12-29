@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { advanceAutoCall, emptyAutoCall, type AutoCallState, type ShotPick } from './auto-call';
-import { playbackState, speakCaddie, speechDidStart, stopCaddieSpeech, subscribePlayback } from './playback';
+import { markSpeechFailed, playbackState, speakCaddie, speechDidStart, stopCaddieSpeech, subscribePlayback } from './playback';
 
 export function useAutoCaddieCall(input: {
   hole: number;
@@ -18,6 +18,8 @@ export function useAutoCaddieCall(input: {
   const latest = useRef(input);
   latest.current = input;
   const started = useRef(false);
+  const inFlight = useRef(false);
+  const failed = useRef(false);
   const held = useRef(false);
   const [playback, setPlayback] = useState(playbackState);
 
@@ -64,14 +66,25 @@ export function useAutoCaddieCall(input: {
         now: Date.now(),
         muted: playbackState().muted,
         started: started.current,
+        inFlight: inFlight.current,
+        failed: failed.current,
       });
       state.current = next.state;
-      if (next.stop) stopCaddieSpeech();
+      if (next.state.failed && !failed.current) {
+        failed.current = true;
+        markSpeechFailed();
+      }
+      if (next.stop) {
+        inFlight.current = false;
+        stopCaddieSpeech();
+      }
       if (next.speak) {
         started.current = false;
+        inFlight.current = true;
         void speakCaddie(next.speak).then((ok) => {
+          inFlight.current = false;
           if (speechDidStart()) started.current = true;
-          if (!ok && !speechDidStart()) started.current = false;
+          else if (!ok) started.current = false;
         });
       } else if (next.state.spokenKey) {
         started.current = true;

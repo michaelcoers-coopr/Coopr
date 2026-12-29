@@ -12,8 +12,7 @@ describe('QA hold regressions', () => {
     const effect = overlay.slice(overlay.indexOf('}, [input.hole, input.gpsYards]);'));
     const block = effect.slice(0, effect.indexOf('useFocusEffect'));
     expect(block).toContain('contextKey');
-    expect(block).toMatch(/first|mounted|seen/);
-    expect(block.indexOf('stopCaddieSpeech')).toBeGreaterThan(block.search(/first|mounted|seen/));
+    expect(block).not.toContain('stopCaddieSpeech');
   });
 
   it('stops GPS when leaving Auburn or High Cedars', () => {
