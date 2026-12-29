@@ -1,5 +1,6 @@
 import { sampleTalkReply, type TalkAction, type TalkContext, type TalkReply, type TalkToolResult } from '@coopr/engine';
-import { asksAboutClearance, asksAboutLocation, checkedAnswer, CLEARANCE_LINE, locationAnswer } from './checked-answer';
+import { askIntent, asksAboutClearance, asksAboutLocation, checkedAnswer, CLEARANCE_LINE, locationAnswer } from './checked-answer';
+import { parseAsk } from '@coopr/engine';
 import type { CourseWeather } from './auburn-weather';
 import { talkSentences } from '@coopr/engine';
 import { extractionUrl } from './extract-client';
@@ -49,16 +50,34 @@ function asksCurrentHole(transcript: string): boolean {
 /** Local checked answers take precedence over the hosted caddie. */
 export async function requestTalk(
   transcript: string, context: TalkContext, sky?: CourseWeather, pendingCrossing = false,
-): Promise<TalkReply & { crossing?: boolean }> {
-  const crossing = asksAboutClearance(transcript, pendingCrossing);
+): Promise<TalkReply & { crossing?: boolean; offerYards?: number }> {
+  const intent = askIntent(transcript, pendingCrossing);
+  const crossing = intent === 'clearance' || asksAboutClearance(transcript, pendingCrossing);
   const answer = checkedAnswer(transcript, context, sky, crossing);
   if (answer) return { crossing, mode: 'deterministic', line: answer, sentences: talkSentences(answer), tools: [], heard: false };
   if (crossing) {
     return { crossing: true, mode: 'deterministic', line: CLEARANCE_LINE, sentences: talkSentences(CLEARANCE_LINE), tools: [], heard: false };
   }
-  if (asksAboutLocation(transcript)) {
-    const line = locationAnswer(transcript);
+  if (intent === 'location' || asksAboutLocation(transcript)) {
+    const line = locationAnswer(transcript, context);
     return { mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false };
+  }
+  const spoken = await parseAsk(transcript);
+  const yards = spoken.distanceYards;
+  const current = context.decision?.rawYards;
+  const asksClubForYards = /\b(?:club|what should i|which)\b/i.test(transcript);
+  if (asksClubForYards && yards != null && current != null && Math.round(yards) !== Math.round(current)) {
+    const line = `That is your number, ${Math.round(yards)} yards. I will not reuse the previous plan. Tap Use ${Math.round(yards)} yards to set it.`;
+    return { mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false, offerYards: Math.round(yards) };
+  }
+  if (/\b(?:yards?|yds?)\b/.test(transcript) && yards == null && /\b(?:club|hit|play)\b/i.test(transcript)) {
+    const line = 'Enter that distance in How far is your target in yards?';
+    return { mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false };
+  }
+  if (pendingCrossing && intent === 'unclear' && context.decision) {
+    const club = `${context.decision.action}. ${context.decision.reason}`;
+    const line = `${club} COOPR cannot confirm the carry.`;
+    return { crossing: true, mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false };
   }
   if (asksCurrentHole(transcript)) {
     // This describes the scorecard selection, never a GPS position.

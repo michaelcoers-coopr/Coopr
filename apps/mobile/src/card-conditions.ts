@@ -11,6 +11,8 @@ export type CardConditions = {
     windMph: number;
     windFromDeg: number;
     station?: string;
+    /** Set in code from the request that produced this reading. A station field in hosted data is ignored. */
+    reading?: 'station' | 'hosted';
   };
 };
 
@@ -22,7 +24,7 @@ export function cardConditions(card: CardConditions | undefined, hole: number, t
   const feet = line?.elevationFt;
   const rules = PLAYS_LIKE_RULES;
   const weather: DistanceEvidence = {
-    source: 'weather', observedAt: sky?.observedAt, ...(sky?.station ? { provider: 'station' } : {}),
+    source: 'weather', observedAt: sky?.observedAt, ...(sky?.reading === 'station' ? { provider: 'station' } : {}),
   };
   return {
     headwindMph: sky && sky.windMph <= rules.maxWindMph && sky.windFromDeg >= 0 && sky.windFromDeg <= 360 &&

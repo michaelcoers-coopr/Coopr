@@ -84,7 +84,8 @@ it.each([
 ])('does not reuse the old plan when the spoken target is in words: %s', async (q) => {
   const reply = await requestTalk(q, ctx());
   expect(reply.line).not.toMatch(club);
-  expect(reply.line).toMatch(/enter that target distance/i);
+  expect(reply.line).toMatch(/will not reuse the previous plan/i);
+  expect(reply.offerYards).toBeGreaterThan(0);
 });
 
 it.each([
@@ -106,7 +107,7 @@ it('reads spoken yardages in words', async () => {
 
 function stationCard(ageMin: number, elevationFt: number | null, courseId: string) {
   const sky = {
-    available: true as const, observedAt: now - ageMin * 60_000, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA',
+    available: true as const, observedAt: now - ageMin * 60_000, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA', reading: 'station' as const,
   };
   const input = cardConditions({ hole: 1, bearingDeg: 0, elevationFt, sky }, 1, scope.targetId);
   const distance = calculateDistance({
@@ -166,9 +167,9 @@ it('keeps the live weather limit and refuses future, missing, wrong-hole and out
   expect(buildCaddieDecision({ scope, distance: liveDistance, metric: 'carry', profiles: [], numbers: bag }).adjustedYards).toBeNull();
 
   for (const sky of [
-    { available: true as const, observedAt: now + 1, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA' },
-    { available: true as const, observedAt: null, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA' },
-    { available: true as const, observedAt: now, temperatureF: 200, windMph: 10, windFromDeg: 0, station: 'KSEA' },
+    { available: true as const, observedAt: now + 1, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA', reading: 'station' as const },
+    { available: true as const, observedAt: null, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA', reading: 'station' as const },
+    { available: true as const, observedAt: now, temperatureF: 200, windMph: 10, windFromDeg: 0, station: 'KSEA', reading: 'station' as const },
   ]) {
     const input = cardConditions({ hole: 1, bearingDeg: 0, elevationFt: 0, sky }, 1, scope.targetId);
     const distance = calculateDistance({
@@ -183,4 +184,51 @@ it('keeps the live weather limit and refuses future, missing, wrong-hole and out
     sky: { available: true, observedAt: now, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA' },
   }, 1, scope.targetId);
   expect(wrongHole.elevationFeet).toBeNull();
+});
+
+it.each([
+  'Is it carryable?', 'Can I pipe driver over it?', 'Can I bomb it across?',
+])('warns on a clearance ask built from meaning, not a saved sentence: %s', async (q) => {
+  expect((await requestTalk(q, ctx())).line).toMatch(warn);
+});
+
+it('keeps the carry warning after a hazard question when the golfer asks to lay up', async () => {
+  const reply = await requestTalk('Should I lay up?', ctx(), undefined, true);
+  expect(reply.line).toMatch(warn);
+});
+
+it.each([
+  'Where are the bunkers?', 'How far to the pond?', 'Is the water left or right?',
+  'How far away is the creek?', 'Where is the bunker on this hole?', 'Any hazards up ahead?',
+  'How far to the front edge of the green?', 'How far is the back edge?',
+  'What is the carry to the front edge of the green?', 'How far do I need to carry it to the green?',
+  'Distance to the front of the green?',
+])('answers a location ask without a clearance warning or an invented hazard: %s', async (q) => {
+  const reply = await requestTalk(q, ctx());
+  expect(reply.line).not.toMatch(warn);
+  expect(reply.line).toMatch(/does not have|yards on the card/i);
+  expect(reply.line).not.toMatch(/\bno water\b|\bno bunker\b/i);
+});
+
+it('offers the golfer number instead of reusing the old plan', async () => {
+  for (const q of ['90 yards to the pin, what club?', 'Club for 120 yards?', 'Which club for one twenty?']) {
+    const reply = await requestTalk(q, ctx());
+    expect(reply.line).not.toMatch(club);
+    expect(reply.offerYards).toBeGreaterThan(0);
+    expect(reply.line).toMatch(/your number/i);
+  }
+});
+
+it('does not let a station field on hosted weather grant the longer limit', () => {
+  const input = cardConditions({
+    hole: 1, bearingDeg: 0, elevationFt: 0,
+    sky: { available: true, observedAt: now - 40 * 60_000, temperatureF: 75, windMph: 10, windFromDeg: 0, station: 'KSEA', reading: 'hosted' },
+  }, 1, scope.targetId);
+  expect(input.evidence.wind.provider).not.toBe('station');
+  const distance = calculateDistance({
+    ...input, rawYards: 150, now, context: 'holeCard', target: { id: scope.targetId, kind: 'hole' },
+    evidence: { ...input.evidence, raw: { source: 'card' } },
+  });
+  if ('error' in distance) throw new Error(distance.error);
+  expect(buildCaddieDecision({ scope, distance, metric: 'carry', profiles: [], numbers: bag }).adjustedYards).toBeNull();
 });

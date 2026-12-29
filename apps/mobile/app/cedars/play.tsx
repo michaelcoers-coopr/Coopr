@@ -139,6 +139,7 @@ export default function CedarsPlay() {
   const talk = useTalkCaddie({
     courseWeather: sky,
     decision: checked.decision, decisionKey: checked.key, policy: PRACTICE_POLICY,
+    onUseYards: checked.setShotYards,
     hole: holeNumber,
     par: talkHole?.par ?? null,
     atTee: true,

@@ -3,7 +3,7 @@ import { auburnCourse } from '@coopr/course';
 import type { LiveSky } from './weatherkit';
 import { extractionUrl } from './extract-client';
 
-export type CourseWeather = LiveSky | StationSky | { available: false; reason: string; setup?: 'host' | 'provider' };
+export type CourseWeather = (LiveSky & { reading?: 'hosted' }) | StationSky | { available: false; reason: string; setup?: 'host' | 'provider' };
 
 /** The caddie host when one is configured, otherwise the same origin on web. The phone never signs WeatherKit. */
 export function weatherUrl(): string | null {
@@ -44,7 +44,8 @@ async function readHosted(latitude: number, longitude: number, fetchImpl: typeof
     if (![sky.temperatureF, sky.windMph, sky.windFromDeg].every(Number.isFinite)
       || !sky.attribution || typeof sky.attribution.legalUrl !== 'string'
       || sky.attribution.legalUrl !== 'https://weatherkit.apple.com/legal-attribution.html') return { available: false, reason: 'Weather is unavailable.' };
-    return sky;
+    const { station: _ignored, ...hostedSky } = sky as LiveSky & { station?: unknown };
+    return { ...hostedSky, reading: 'hosted' as const };
   } catch {
     return { available: false, reason: 'Could not reach the weather service.' };
   } finally {

@@ -188,7 +188,8 @@ it('does not reuse a checked club when the spoken target changed', async () => {
   ]) {
     const reply = await requestTalk(q, ctx);
     expect(reply.line).not.toContain(d.action);
-    expect(reply.line).toMatch(/enter that target distance/i);
+    expect(reply.line).toMatch(/will not reuse the previous plan/i);
+    expect(reply.offerYards).toBeGreaterThan(0);
   }
   expect((await requestTalk('What club should I hit?', ctx)).line).toContain(d.action);
   expect((await requestTalk('Can I carry 200 yards?', ctx)).line).not.toMatch(/enter that target distance/i);

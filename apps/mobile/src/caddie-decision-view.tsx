@@ -267,7 +267,11 @@ export function useHoleDecision(input: {
       <PracticeCarry key={scopeKey} suggested={result.decision.clubLabel} />
     </View>
   );
-  return { ...result, editor, manual, gps: !!gps, onUseTeePlan };
+  const setShotYards = (yards: number) => {
+    if (!Number.isFinite(yards) || yards <= 0 || yards > 999) return;
+    setEntry({ scopeKey, text: String(Math.round(yards)) });
+  };
+  return { ...result, editor, manual, gps: !!gps, onUseTeePlan, setShotYards };
 }
 export function DecisionEvidence({
   decision,

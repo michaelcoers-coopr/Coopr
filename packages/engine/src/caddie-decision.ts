@@ -113,7 +113,7 @@ function stockConditions(d: DistanceResult) {
   if (!legacy && windOk && tempOk && !slopeInvalid) {
     const yards = d.rawYards + (windOk ? d.wind!.yards : 0) + (tempOk ? d.temperature!.yards : 0) + (slopeOk ? d.elevation!.yards : 0);
     if (Number.isFinite(yards) && yards > 0 && yards <= 1000) {
-      const used = [windOk ? 'wind' : null, slopeOk ? 'elevation' : null, tempOk ? 'temperature' : null].filter(Boolean);
+      const used = [windOk ? 'wind' : null, slopeOk ? 'slope' : null, tempOk ? 'temperature' : null].filter(Boolean);
       const omitted = [windOk ? null : 'Wind not included', slopeOk ? null : 'Slope not included', tempOk ? null : 'Temperature not included'].filter(Boolean);
       const age = d.weatherAgeMin != null ? ` Wind reading ${d.weatherAgeMin} min old.` : '';
       return {
@@ -124,7 +124,7 @@ function stockConditions(d: DistanceResult) {
   }
   const reasons = d.unavailableReasons;
   const timing = [reasons.wind, reasons.temperature, reasons.raw].find(reason => reason && /too old|ahead of the clock|time is missing/i.test(reason));
-  const missing = d.missing.length ? 'Check ' + d.missing.join(', ') + '.' : 'Conditions unverified.';
+  const missing = d.missing.length ? 'Check ' + d.missing.map(item => item === 'elevation' ? 'slope' : item).join(', ') + '.' : 'Conditions unverified.';
   return { adjustedYards: null, note: 'Unadjusted. ' + (timing ?? reasons.result ?? missing) };
 }
 
@@ -208,7 +208,7 @@ export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision 
   const evidence = [
     `${d.evidence.raw.source === 'manual' ? 'Manual' : 'GPS'} distance: ${Math.round(d.rawYards)} yards.`,
     adjustedYards == null
-      ? `Unadjusted: ${d.missing.join(', ') || 'conditions unavailable'}.`
+      ? `Unadjusted: ${d.missing.map(item => item === 'elevation' ? 'slope' : item).join(', ') || 'conditions unavailable'}.`
       : `Estimated ${Math.round(adjustedYards)} yards (${d.modelVersion}).`,
     ...d.limitations,
   ];

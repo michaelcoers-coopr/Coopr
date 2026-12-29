@@ -71,6 +71,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   surface?: 'overlay' | 'sheet';
   courseWeather?: CourseWeather;
   cardSnapshot?: () => { line: string | null; clubId: string | null; clubLabel: string | null };
+  onUseYards?: (yards: number) => void;
 }): {
   overlay: ReactNode;
   isOpen: boolean;
@@ -118,6 +119,9 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const [askKind, setAskKind] = useState<'typed' | 'voice' | null>(null);
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
   const [askFocus, setAskFocus] = useState(0);
+  const [offerYards, setOfferYards] = useState<number | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const answerBox = useRef({ view: 0, content: 0 });
   const [pendingScore, setPendingScore] = useState<{ key: string; hole: number; actions: TalkAction[] } | null>(null);
   const TYPE_INSTEAD = 'Voice needs the TestFlight build. Type it instead';
   // Only the previous accepted topic, scoped to this Ask session and checked decision.
@@ -129,6 +133,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     crossing.current = null;
   };
   const turns = useRef<TalkTurn[]>([]);
+  const appliedYards = useRef<number | null>(null);
   const preview = useRef(false);
   const speaker = useRef(caddieSpeaker('device'));
 
@@ -182,6 +187,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     move('think');
     setTranscript(spoken);
     setReply('');
+    setOfferYards(null);
     const snap = latest.current.cardSnapshot?.() ?? null;
     const context = buildTalkContext({
       ...latest.current,
@@ -198,6 +204,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     if (!current()) return;
     if (result.crossing) crossing.current = { key: requestKey, at: Date.now() };
     setSample(result.mode === 'sample');
+    setOfferYards(result.offerYards ?? null);
     const nextTurns: TalkTurn[] = [...turns.current, { role: 'player', text: spoken }, { role: 'caddie', text: result.line }];
     turns.current = nextTurns.slice(-6);
     const requestedActions = result.tools.flatMap((tool) => tool.action ? [tool.action] : []);
@@ -321,6 +328,15 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   }, [input.hole, input.gpsYards]);
 
   useEffect(() => {
+    const yards = appliedYards.current;
+    const decision = latest.current.decision;
+    if (yards != null) {
+      if (decision?.rawYards != null && Math.round(decision.rawYards) === yards) {
+        appliedYards.current = null;
+        setReply(`${decision.action}. ${decision.reason} Your number, ${yards} yards.`);
+      }
+      return;
+    }
     gate.current.stopped = true;
     speaker.current.stop();
     stopEar();
@@ -370,14 +386,36 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
             <Text style={styles.closeText}>{prefs.handsFree ? 'Hands-free' : 'Hold to talk'}</Text>
           </Pressable>
         </View>
-        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 20 }}>
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 20 }}
+          onLayout={(event) => {
+            answerBox.current.view = event.nativeEvent.layout.height;
+            setMoreBelow(answerBox.current.content > answerBox.current.view + 8);
+          }}
+          onContentSizeChange={(_width, height) => {
+            answerBox.current.content = height;
+            setMoreBelow(height > answerBox.current.view + 8);
+          }}>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}
         <Waveform live={live} compact />
         <Text style={styles.kicker}>{phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : 'You'}</Text>
         <Text style={styles.heard}>{transcript || voiceHint || 'Hold Ask, or type it.'}</Text>
         <Text style={styles.kicker}>Caddie</Text>
         {reply ? <YardageLine text={reply} /> : <Text style={styles.reply}> </Text>}
+        {offerYards != null && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Use ${offerYards} yards`}
+            onPress={() => {
+              const yards = offerYards;
+              setOfferYards(null);
+              appliedYards.current = yards;
+              latest.current.onUseYards?.(yards);
+              setReply(`Your number, ${yards} yards.`);
+            }}
+            style={{ minHeight: 48, justifyContent: 'center', backgroundColor: '#8AC926', borderRadius: 12, padding: 8 }}>
+            <Text style={{ color: '#0B1F3A', textAlign: 'center', fontWeight: '800' }}>{`Use ${offerYards} yards`}</Text>
+          </Pressable>
+        )}
         </ScrollView>
+        {moreBelow ? <Text style={styles.kicker}>More of the answer is below</Text> : null}
         {decision.status !== 'restricted' && decision.scope.courseId !== 'unknown' && (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[decision.clubLabel ? 'Why that club?' : 'Club pick', ...(input.courseWeather ? ['Wind check'] : []), 'My score'].map(label => (
