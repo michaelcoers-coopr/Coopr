@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GPS_DISPLAY_POLICY, subscribeGps } from '../src/gps-fix';
+import { GPS_DISPLAY_POLICY, resetGpsPermissionCache, subscribeGps } from '../src/gps-fix';
 
 const location = vi.hoisted(() => ({ permission: vi.fn(), watch: vi.fn(), remove: vi.fn() }));
 vi.mock('expo-location', () => ({
@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   vi.clearAllMocks();
+  resetGpsPermissionCache();
   location.permission.mockResolvedValue({ status: 'granted' });
   location.watch.mockResolvedValue({ remove: location.remove });
 });
@@ -92,6 +93,20 @@ describe('live GPS eligibility and lifetime', () => {
     await Promise.resolve();
     expect(location.remove).toHaveBeenCalledOnce();
   });
+});
+
+it('does not ask again after location permission is denied', async () => {
+  location.permission.mockResolvedValue({ status: 'denied' });
+  const first = subscribeGps(vi.fn());
+  await vi.dynamicImportSettled();
+  expect(location.permission).toHaveBeenCalledTimes(1);
+  expect(location.watch).not.toHaveBeenCalled();
+  first();
+  const second = subscribeGps(vi.fn());
+  await vi.dynamicImportSettled();
+  expect(location.permission).toHaveBeenCalledTimes(1);
+  expect(location.watch).not.toHaveBeenCalled();
+  second();
 });
 
 it('does not ask for permission when the screen closes before the location module resolves', async () => {

@@ -8,6 +8,7 @@ type Listener = () => void;
 let muted = false;
 let loaded = false;
 let speaking = false;
+let started = false;
 let error: string | null = null;
 let turn = 0;
 const listeners = new Set<Listener>();
@@ -51,9 +52,14 @@ export function setCaddieMuted(on: boolean): boolean {
   return muted;
 }
 
+export function speechDidStart(): boolean {
+  return started;
+}
+
 export function stopCaddieSpeech(): void {
   turn += 1;
   speaking = false;
+  started = false;
   try {
     caddieVoice().stop();
   } catch {
@@ -69,10 +75,13 @@ export async function speakCaddie(text: string, allowMuted = false): Promise<boo
   const ticket = ++turn;
   error = null;
   speaking = true;
+  started = false;
   emit();
   try {
     caddieVoice().stop();
-    await caddieVoice().speak(line);
+    await caddieVoice().speak(line, () => {
+      if (ticket === turn) started = true;
+    });
     if (ticket !== turn) return false;
     speaking = false;
     emit();

@@ -108,6 +108,8 @@ export function HoleShell(p: HoleShellProps) {
     source: p.yardageSource,
     gpsYards: p.gps?.center ?? null,
     gpsAt: p.gpsAt ?? null,
+    screenYards: p.gps?.center ?? p.yardage,
+    tee: p.teeName,
     active: true,
   });
   const scoreHole = correct ?? p.hole;

@@ -14,13 +14,17 @@ export interface ShotPick {
 
 export interface AutoCallState {
   hole: number | null;
+  tee: string | null;
   spokenKey: string | null;
+  pendingKey: string | null;
   spokenYards: number | null;
+  spokenClub: string | null;
   spokeTeePlan: boolean;
   lastGpsYards: number | null;
   lastGpsAt: number | null;
   stableSince: number | null;
   gpsLive: boolean;
+  muted: boolean;
 }
 
 export interface AutoCallInput {
@@ -29,29 +33,46 @@ export interface AutoCallInput {
   source: 'Card' | 'GPS' | 'Manual';
   gpsYards: number | null;
   gpsAt: number | null;
+  screenYards: number | null;
+  tee: string;
   now: number;
   muted: boolean;
+  started: boolean;
 }
 
 export function emptyAutoCall(): AutoCallState {
   return {
     hole: null,
+    tee: null,
     spokenKey: null,
+    pendingKey: null,
     spokenYards: null,
+    spokenClub: null,
     spokeTeePlan: false,
     lastGpsYards: null,
     lastGpsAt: null,
     stableSince: null,
     gpsLive: false,
+    muted: false,
   };
 }
 
-export function shortCall(pick: ShotPick): string {
-  return Math.round(pick.yards) + ' yards. ' + pick.label + '. ' + pick.aim + '.';
+export function shortCall(pick: ShotPick, screenYards: number): string {
+  const shown = Math.round(screenYards);
+  const club = shown - pick.yards > 16 ? pick.label + ' for this shot' : pick.label;
+  return shown + ' yards. ' + club + '. ' + pick.aim + '.';
 }
 
-function callKey(hole: number, pick: ShotPick): string {
-  return [hole, Math.round(pick.yards), pick.label, pick.aim].join('|');
+function shownYards(input: AutoCallInput): number | null {
+  if (input.screenYards != null && Number.isFinite(input.screenYards) && input.screenYards > 0) {
+    return input.screenYards;
+  }
+  if (input.pick && Number.isFinite(input.pick.yards) && input.pick.yards > 0) return input.pick.yards;
+  return null;
+}
+
+function callKey(hole: number, tee: string, screenYards: number, pick: ShotPick): string {
+  return [hole, tee, Math.round(screenYards), pick.label, pick.aim, Math.round(pick.yards)].join('|');
 }
 
 function gpsEligible(input: AutoCallInput): boolean {
@@ -66,60 +87,95 @@ function moving(state: AutoCallState, yards: number): boolean {
   return Math.abs(yards - state.lastGpsYards) >= MOVE_YARDS;
 }
 
+function confirm(state: AutoCallState, started: boolean): AutoCallState {
+  if (!state.pendingKey) return state;
+  if (started) {
+    return { ...state, spokenKey: state.pendingKey, pendingKey: null };
+  }
+  return { ...state, pendingKey: null };
+}
+
 export function advanceAutoCall(
   state: AutoCallState,
   input: AutoCallInput,
 ): { state: AutoCallState; speak: string | null; stop: boolean } {
+  const holeChanged = state.hole != null && state.hole !== input.hole;
+  const teeChanged = state.tee != null && state.tee !== input.tee;
+
   if (input.muted) {
-    return { state: { ...state, hole: input.hole }, speak: null, stop: true };
+    let next: AutoCallState = holeChanged || teeChanged
+      ? { ...emptyAutoCall(), hole: input.hole, tee: input.tee, muted: true }
+      : { ...confirm(state, input.started), hole: input.hole, tee: input.tee, muted: true };
+    if (!input.started) next = { ...next, pendingKey: null };
+    return { state: next, speak: null, stop: !state.muted || holeChanged || teeChanged };
   }
 
-  const holeChanged = state.hole !== input.hole;
-  let next: AutoCallState = holeChanged
-    ? { ...emptyAutoCall(), hole: input.hole }
-    : { ...state, hole: input.hole };
-  const stop = holeChanged;
+  let next: AutoCallState = holeChanged || teeChanged
+    ? { ...emptyAutoCall(), hole: input.hole, tee: input.tee }
+    : { ...confirm(state, input.started), hole: input.hole, tee: input.tee, muted: false };
+  const stop = holeChanged || teeChanged;
+  const yards = shownYards(input);
 
-  if (!input.pick || !Number.isFinite(input.pick.yards) || input.pick.yards <= 0) {
+  if (!input.pick || yards == null) {
     return { state: next, speak: null, stop };
+  }
+
+  if (next.pendingKey && !input.started) {
+    return { state: next, speak: shortCall(input.pick, yards), stop };
   }
 
   const live = gpsEligible(input);
   if (live && input.gpsYards != null) {
-    const yards = input.gpsYards;
-    const isMoving = moving(next, yards);
+    const gpsYards = input.gpsYards;
+    const isMoving = moving(next, gpsYards);
     const stableSince = isMoving || next.stableSince == null ? input.now : next.stableSince;
     next = {
       ...next,
       gpsLive: true,
-      lastGpsYards: yards,
+      lastGpsYards: gpsYards,
       lastGpsAt: input.now,
       stableSince: isMoving ? input.now : stableSince,
     };
     if (isMoving || input.now - (next.stableSince ?? input.now) < SETTLE_MS) {
       return { state: next, speak: null, stop };
     }
-    const key = callKey(input.hole, input.pick);
+    const key = callKey(input.hole, input.tee, yards, input.pick);
     if (next.spokenKey === key) return { state: next, speak: null, stop };
+    const clubChanged = next.spokenClub != null && next.spokenClub !== input.pick.label;
     if (
+      !clubChanged &&
       next.spokenYards != null &&
-      Math.abs(input.pick.yards - next.spokenYards) < MEANINGFUL_YARDS &&
+      Math.abs(yards - next.spokenYards) < MEANINGFUL_YARDS &&
       next.spokenKey != null
     ) {
       return { state: next, speak: null, stop };
     }
-    next = { ...next, spokenKey: key, spokenYards: input.pick.yards };
-    return { state: next, speak: shortCall(input.pick), stop };
+    next = {
+      ...next,
+      pendingKey: key,
+      spokenYards: yards,
+      spokenClub: input.pick.label,
+    };
+    return { state: next, speak: shortCall(input.pick, yards), stop };
   }
 
   next = { ...next, gpsLive: false, lastGpsYards: null, lastGpsAt: null, stableSince: null };
 
-  // No eligible GPS. Tee plan only, and only before a live position was used.
-  if (next.spokeTeePlan || next.spokenKey) return { state: next, speak: null, stop };
-  if (input.source === 'Manual') return { state: next, speak: null, stop };
-  if (!input.pick.fromTee && input.source !== 'Card') return { state: next, speak: null, stop };
+  // No eligible GPS. Card and manual distances are on screen. Do not invent a GPS position.
+  if (input.source === 'GPS') return { state: next, speak: null, stop };
+  if (input.source !== 'Card' && input.source !== 'Manual') return { state: next, speak: null, stop };
 
-  const key = callKey(input.hole, input.pick);
-  next = { ...next, spokenKey: key, spokenYards: input.pick.yards, spokeTeePlan: true };
-  return { state: next, speak: shortCall(input.pick), stop };
+  const key = callKey(input.hole, input.tee, yards, input.pick);
+  if (next.spokenKey === key) return { state: next, speak: null, stop };
+  if (next.spokenKey && next.spokenClub === input.pick.label && next.tee === input.tee && next.spokenYards === Math.round(yards) && Math.round(input.pick.yards) === Number(next.spokenKey.split('|')[5])) {
+    return { state: next, speak: null, stop };
+  }
+  next = {
+    ...next,
+    pendingKey: key,
+    spokenYards: yards,
+    spokenClub: input.pick.label,
+    spokeTeePlan: true,
+  };
+  return { state: next, speak: shortCall(input.pick, yards), stop };
 }

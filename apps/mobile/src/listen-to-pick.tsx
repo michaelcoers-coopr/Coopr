@@ -31,11 +31,10 @@ export function ListenToPick({ decision }: { decision: CaddieDecision }) {
       setPlaying(false);
       return;
     }
-    if (playbackState().muted) return;
     const ticket = ++turn.current;
     setPlaying(true);
     setFailed(false);
-    const ok = await speakCaddie(text);
+    const ok = await speakCaddie(text, true);
     if (ticket === turn.current) {
       setPlaying(false);
       setFailed(!ok);

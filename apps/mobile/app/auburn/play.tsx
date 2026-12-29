@@ -165,6 +165,7 @@ export default function AuburnPlay() {
       setConfirmExit(false);
       return;
     }
+    enable(false);
     router.replace('/?home=1');
   };
 

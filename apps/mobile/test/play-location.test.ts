@@ -109,6 +109,16 @@ it('stops on navigation away even if Home leaves Full Tools mounted', async () =
   expect(location.player).toBeNull();
 });
 
+it('stops location updates when the round turns GPS off', async () => {
+  await act(async () => {
+    tree = create(render());
+  });
+  expect(mobile.watches).toHaveLength(1);
+  await act(async () => tree.update(render(1, 'practice', false)));
+  expect(mobile.watches[0]!.stop).toHaveBeenCalledOnce();
+  expect(location.player).toBeNull();
+});
+
 it('never starts in the background, before opting in or after opting out', async () => {
   mobile.state = 'background';
   await act(async () => {

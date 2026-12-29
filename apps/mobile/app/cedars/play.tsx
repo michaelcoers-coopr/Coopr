@@ -193,6 +193,7 @@ export default function CedarsPlay() {
       setConfirmExit(false);
       return;
     }
+    enable(false);
     router.replace('/?home=1');
   };
   const finish = async () => {

@@ -51,5 +51,12 @@ it('lets a voice preview speak while the round is muted', async () => {
   const playback = await import('../src/speech/playback');
   playback.setCaddieMuted(true);
   expect(await playback.speakCaddie('Preview.', true)).toBe(true);
-  expect(speak).toHaveBeenCalledWith('Preview.');
+  expect(speak.mock.calls[0]?.[0]).toBe('Preview.');
+});
+
+it('lets Hear my club pick speak while muted', async () => {
+  const playback = await import('../src/speech/playback');
+  playback.setCaddieMuted(true);
+  expect(await playback.speakCaddie('Hear my club pick.', true)).toBe(true);
+  expect(speak.mock.calls[0]?.[0]).toBe('Hear my club pick.');
 });

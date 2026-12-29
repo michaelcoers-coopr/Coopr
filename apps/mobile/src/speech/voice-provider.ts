@@ -1,22 +1,26 @@
 /** Playback callers use this. A later clip pack can replace the phone voice here. */
 export interface CaddieVoiceProvider {
   readonly kind: 'device' | 'clips';
-  speak(text: string): Promise<void>;
+  speak(text: string, onStart?: () => void): Promise<void>;
   stop(): void;
 }
 
 export function deviceVoiceProvider(): CaddieVoiceProvider {
-  let speaker: { speak(text: string): Promise<void>; stop(): void } | null = null;
+  let speaker: { speak(text: string, onStart?: () => void): Promise<void>; stop(): void } | null = null;
   const load = async () => {
     const { caddieSpeaker } = await import('./tts');
-    speaker ??= caddieSpeaker('device');
+    const base = caddieSpeaker('device');
+    speaker ??= {
+      speak: (text, onStart) => base.speak(text, onStart),
+      stop: () => base.stop(),
+    };
     return speaker;
   };
   return {
     kind: 'device',
-    async speak(text) {
+    async speak(text, onStart) {
       const voice = await load();
-      await voice.speak(text);
+      await voice.speak(text, onStart);
     },
     stop() {
       if (speaker) speaker.stop();

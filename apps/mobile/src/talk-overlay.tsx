@@ -310,10 +310,13 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input.hole, input.gpsYards]);
 
+  const talkMounted = useRef(false);
   useEffect(() => {
+    const firstMount = !talkMounted.current;
+    talkMounted.current = true;
     gate.current.stopped = true;
     speaker.current.stop();
-    stopCaddieSpeech();
+    if (!firstMount) stopCaddieSpeech();
     stopEar();
     turns.current = [];
     setPendingScore(null);
