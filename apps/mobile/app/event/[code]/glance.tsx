@@ -44,7 +44,7 @@ export default function CartGlanceScreen() {
         holes: null,
         currentHole: null,
         outbox: localEventScores(code, groupId, undefined, event.format === 'stroke'
-          ? event.rows.find(r => r.groupId === groupId)?.playerId ?? undefined : undefined),
+          ? event.rows.find(r => r.groupId === groupId)?.playerId ?? undefined : undefined, event.resetVersion),
       })
     : null;
   const courseKey = courseKeyForName(event?.courseName);

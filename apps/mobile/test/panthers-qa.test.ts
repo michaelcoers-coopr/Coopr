@@ -136,6 +136,7 @@ describe('Panthers QA', () => {
     const player = group?.players[0];
     if (!group || !player) throw new Error('group');
     const posted = events.applyScore(made.event.code, { organizer: made.organizerToken, guest: null }, {
+      resetVersion: 0,
       groupId: group.id,
       playerId: player.id,
       hole: 1,
@@ -300,6 +301,7 @@ describe('Panthers QA', () => {
     if (!first || !player) throw new Error('team');
     for (let hole = 1; hole <= 18; hole += 1) {
       const posted = events.applyScore(made.event.code, { organizer: made.organizerToken, guest: null }, {
+        resetVersion: 0,
         groupId: first.id,
         playerId: player.id,
         hole,

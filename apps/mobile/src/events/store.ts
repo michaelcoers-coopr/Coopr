@@ -8,7 +8,7 @@ function secretOk(header: string | null, expected: string) {
 import { buildDemoEvent } from './demo';
 import { inspectLogo } from './logos';
 import { courseByKey } from './courses';
-import { decideMulligan, mulliganLimit } from './mulligans';
+import { decideMulligan, mulliganLimit, usesFor } from './mulligans';
 import { parseRosterCsv, publicPlayerName, teamNameProblem } from './teams-csv';
 import { nextOpenStart, shotgunStarts } from './starts';
 import { holeStrokes, leaderboard } from './scoring';
@@ -24,6 +24,7 @@ import {
   HOLE_COUNT,
   HOLE_SLOTS,
   LOGO_MAX_COUNT,
+  validResetVersion,
   isLogoSlot,
   type CreateEventInput,
   type EventFormat,
@@ -43,11 +44,16 @@ export interface StoreOptions {
   onChange?: (events: StoredEvent[]) => void;
 }
 
-export type StoreFailure = { ok: false; status: 400 | 401 | 403 | 404 | 409; error: string };
+export type StoreFailure = { resetRequired?: boolean; ok: false; status: 400 | 401 | 403 | 404 | 409; error: string };
 
 export type ApplyResult =
-  | { ok: true; duplicate: boolean; stale: boolean; score: HoleScore | null }
-  | StoreFailure;
+  | { ok: true; duplicate: boolean; stale: boolean; scorerId: string | null; score: HoleScore | null }
+  | (StoreFailure & { scoreConflict?: 'identity' | 'locked' });
+
+type MulliganOwner = { scorerId: string; groupId: string; playerId: string };
+type MulliganResult =
+  | ({ ok: true; duplicate: boolean; used: number; cap: number } & MulliganOwner)
+  | (StoreFailure & { refusal?: MulliganOwner });
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -114,6 +120,11 @@ function isRole(value: unknown): value is GuestRole {
   return value === 'scorer' || value === 'viewer';
 }
 
+const wrongRound = {
+  ok: false, status: 409, resetRequired: true,
+  error: 'Event reset or missing round version. Refresh the card and review before entering new scores or mulligans.',
+} as const;
+
 export function createEventStore(options: StoreOptions = {}) {
   const now = options.now ?? (() => new Date().toISOString());
   const rng = options.rng ?? defaultRng;
@@ -160,6 +171,7 @@ export function createEventStore(options: StoreOptions = {}) {
 
   const toPublic = (event: StoredEvent): PublicEvent => ({
     code: event.code,
+    resetVersion: event.resetVersion,
     name: event.name,
     charityName: event.charityName,
     charityDetail: event.charityDetail,
@@ -228,8 +240,9 @@ export function createEventStore(options: StoreOptions = {}) {
 
   return {
     load(saved: StoredEvent[]) {
+      const loaded = saved.map(event => hydrate(clone(event)));
       events.clear();
-      for (const event of saved) events.set(event.code, hydrate(clone(event)));
+      for (const event of loaded) events.set(event.code, event);
     },
     snapshot(): StoredEvent[] {
       return clone([...events.values()]);
@@ -238,6 +251,7 @@ export function createEventStore(options: StoreOptions = {}) {
       const existing = events.get(DEMO_CODE);
       if (existing && existing.seedVersion >= DEMO_SEED_VERSION) return toPublic(existing);
       const demo = buildDemoEvent();
+      if (existing) demo.resetVersion = existing.resetVersion + 1;
       events.set(demo.code, demo);
       persist();
       return toPublic(demo);
@@ -256,6 +270,11 @@ export function createEventStore(options: StoreOptions = {}) {
       }
       if (/\bpanthers\b/i.test(name) && ((input.mulliganMax != null && input.mulliganMax !== 4) || (input.mulliganScope && input.mulliganScope !== 'team'))) {
         return { ok: false, status: 400, error: 'Panthers allows four mulligans per team.' };
+      }
+      const max = input.mulliganMax === undefined ? 4 : input.mulliganMax;
+      if (!validMulliganMax(max)) return { ok: false, status: 400, error: 'Enter a whole mulligan limit from 0 to 20.' };
+      if (input.mulliganScope !== undefined && input.mulliganScope !== 'team' && input.mulliganScope !== 'player') {
+        return { ok: false, status: 400, error: 'Mulligans are counted per player or per team.' };
       }
       const groups = [];
       const starts = shotgunStarts(input.groups.length);
@@ -286,6 +305,7 @@ export function createEventStore(options: StoreOptions = {}) {
       const accent = cleanAccent(input.accent ?? PANTHERS_ACCENT);
       const stamp = now();
       const event: StoredEvent = {
+        resetVersion: 0,
         id: id(),
         code: freshCode(),
         name,
@@ -304,7 +324,7 @@ export function createEventStore(options: StoreOptions = {}) {
         includesCart: false,
         mulliganPriceLabel: '',
         mulliganScope: input.mulliganScope === 'player' ? 'player' : 'team',
-        mulliganMax: mulliganCount(input.mulliganMax),
+        mulliganMax: max,
         accent: accent === 'bad' ? PANTHERS_ACCENT : accent,
         tiebreak: 'back-nine',
         contests: { closestToPin: [], longestDrive: [] },
@@ -418,8 +438,8 @@ export function createEventStore(options: StoreOptions = {}) {
         event.mulliganScope = patch.mulliganScope;
       }
       if (patch.mulliganMax !== undefined) {
-        const max = Number(patch.mulliganMax);
-        if (!Number.isInteger(max) || max < 0 || max > 20) return { ok: false, status: 400, error: 'The mulligan limit is a whole number.' };
+        const max = patch.mulliganMax;
+        if (!validMulliganMax(max)) return { ok: false, status: 400, error: 'Enter a whole mulligan limit from 0 to 20.' };
         event.mulliganMax = max;
       }
       if (patch.checkIn !== undefined) {
@@ -553,12 +573,13 @@ export function createEventStore(options: StoreOptions = {}) {
       put(event);
       return { ok: true, token: watchToken, role: 'viewer', groupId: group.id, playerId: watcherId, name, eventName: event.name, format: event.format, scorerName: group.players.find((item) => item.role === 'scorer')?.name ?? 'the scorer' };
     },
-    lockHole(code: string, header: string | null, body: { groupId?: unknown; playerId?: unknown; hole?: unknown; locked?: unknown }): { ok: true } | StoreFailure {
+    lockHole(code: string, header: string | null, body: { resetVersion?: unknown; groupId?: unknown; playerId?: unknown; hole?: unknown; locked?: unknown }): { ok: true } | StoreFailure {
       const event = events.get(code.trim().toUpperCase());
       if (!event) return { ok: false, status: 404, error: 'No event with that code.' };
+      if (body.resetVersion !== event.resetVersion) return wrongRound;
       if (!organizerOk(event, header)) return { ok: false, status: 401, error: 'This phone cannot edit the event.' };
-      const hole = Number(body.hole);
-      if (!Number.isInteger(hole) || hole < 1 || hole > HOLE_COUNT) return { ok: false, status: 400, error: 'Pick a hole from 1 to 18.' };
+      const hole = body.hole;
+      if (typeof hole !== 'number' || !Number.isInteger(hole) || hole < 1 || hole > HOLE_COUNT) return { ok: false, status: 400, error: 'Pick a hole from 1 to 18.' };
       const group = event.groups.find((item) => item.id === body.groupId);
       if (!group) return { ok: false, status: 400, error: 'Pick a group.' };
       const playerId = event.format === 'stroke' ? (typeof body.playerId === 'string' ? body.playerId : null) : null;
@@ -571,6 +592,7 @@ export function createEventStore(options: StoreOptions = {}) {
       return { ok: true };
     },
     applyScore(code: string, actor: { organizer: string | null; guest: string | null }, body: {
+      resetVersion?: unknown;
       groupId?: unknown;
       playerId?: unknown;
       hole?: unknown;
@@ -580,25 +602,23 @@ export function createEventStore(options: StoreOptions = {}) {
     }): ApplyResult {
       const event = events.get(code.trim().toUpperCase());
       if (!event) return { ok: false, status: 404, error: 'No event with that code.' };
-      const hole = Number(body.hole);
-      const clientSeq = Number(body.clientSeq);
+      if (body.resetVersion !== event.resetVersion) return wrongRound;
+      const hole = body.hole;
+      const clientSeq = body.clientSeq;
       const key = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
-      if (!Number.isInteger(hole) || hole < 1 || hole > HOLE_COUNT) return { ok: false, status: 400, error: 'Pick a hole from 1 to 18.' };
-      if (!Number.isInteger(clientSeq) || clientSeq < 1) return { ok: false, status: 400, error: 'The score needs a sequence.' };
-      if (key.length < 8 || key.length > 80) return { ok: false, status: 400, error: 'The score needs an idempotency key.' };
-      const strokes = body.strokes == null ? null : Number(body.strokes);
-      if (strokes != null && (!Number.isInteger(strokes) || strokes < 1 || strokes > 25)) {
+      if (typeof hole !== 'number' || !Number.isInteger(hole) || hole < 1 || hole > HOLE_COUNT) return { ok: false, status: 400, error: 'Pick a hole from 1 to 18.' };
+      if (typeof clientSeq !== 'number' || !Number.isSafeInteger(clientSeq) || clientSeq < 1) return { ok: false, status: 400, error: 'The score needs a sequence.' };
+      if (key !== body.idempotencyKey || key.length < 8 || key.length > 80) return { ok: false, status: 400, error: 'The score needs an idempotency key.' };
+      // Only an explicit null clears a score. Never coerce an incomplete write.
+      const strokes = body.strokes;
+      if (strokes !== null && (typeof strokes !== 'number' || !Number.isInteger(strokes) || strokes < 1 || strokes > 25)) {
         return { ok: false, status: 400, error: 'Enter a score from 1 to 25.' };
-      }
-      if (event.seenKeys.includes(key)) {
-        const groupId = typeof body.groupId === 'string' ? body.groupId : '';
-        const playerId = typeof body.playerId === 'string' ? body.playerId : null;
-        return { ok: true, duplicate: true, stale: false, score: currentScore(event, groupId, playerId, hole) };
       }
       const group = event.groups.find((item) => item.id === body.groupId);
       if (!group || typeof body.groupId !== 'string') return { ok: false, status: 400, error: 'Pick a group.' };
       const player = group.players.find((item) => item.id === body.playerId);
       if (!player || typeof body.playerId !== 'string') return { ok: false, status: 400, error: 'Pick a player.' };
+      let scorerId: string | null = null;
       let source: ScoreSource = 'guest';
       if (organizerOk(event, actor.organizer)) {
         source = 'organizer';
@@ -608,18 +628,27 @@ export function createEventStore(options: StoreOptions = {}) {
         if (guest.watcher || !guest.player || guest.player.role !== 'scorer' || guest.group.id !== group.id) {
           return { ok: false, status: 403, error: 'Only the scorer for this group can post.' };
         }
+        scorerId = guest.player.id;
+      }
+      const identity = JSON.stringify([group.id, player.id, scorerId, hole, strokes, clientSeq]);
+      if (event.seenKeys.includes(key)) {
+        const prior = event.scoreReceipts?.find(item => item.key === key);
+        // Legacy keys alone cannot prove the actor or the original payload.
+        if (prior?.identity !== identity) return { ok: false, status: 409, scoreConflict: 'identity', error: 'Score identity conflict. Review the board.' };
+        return { ok: true, duplicate: true, stale: prior.stale, scorerId, score: currentScore(event, group.id, player.id, hole) };
       }
       const cardPlayer = event.format === 'scramble' ? null : player.id;
       const locked = event.locks.some((lock) => lock.groupId === group.id && lock.hole === hole && lock.playerId === cardPlayer);
-      if (locked && source !== 'organizer') return { ok: false, status: 409, error: 'Held. The organizer locked this hole.' };
+      if (locked && source !== 'organizer') return { ok: false, status: 409, scoreConflict: 'locked', error: 'Held. The organizer locked this hole.' };
       const existing = event.scores.filter((score) => sameCard(event, score, group.id, player.id, hole));
       const winner = existing.length === 0 ? null : existing.reduce((best, item) => (item.clientSeq >= best.clientSeq ? item : best));
       const older = winner != null && winner.clientSeq > clientSeq;
       const sameMoment = winner != null && winner.clientSeq === clientSeq && source !== 'organizer';
       if (winner && (older || sameMoment)) {
         event.seenKeys.push(key);
+        (event.scoreReceipts ??= []).push({ key, identity, stale: true });
         put(event);
-        return { ok: true, duplicate: false, stale: true, score: winner };
+        return { ok: true, duplicate: false, stale: true, scorerId, score: winner };
       }
       const score: HoleScore = {
         id: id(),
@@ -635,8 +664,9 @@ export function createEventStore(options: StoreOptions = {}) {
       event.scores = event.scores.filter((item) => !sameCard(event, item, group.id, player.id, hole));
       event.scores.push(score);
       event.seenKeys.push(key);
+      (event.scoreReceipts ??= []).push({ key, identity, stale: false });
       put(event);
-      return { ok: true, duplicate: false, stale: false, score };
+      return { ok: true, duplicate: false, stale: false, scorerId, score };
     },
     claimTeam(code: string, guest: string | null, teamName: unknown): { ok: true; event: PublicEvent } | StoreFailure {
       const event = events.get(code.trim().toUpperCase());
@@ -652,42 +682,66 @@ export function createEventStore(options: StoreOptions = {}) {
       put(event);
       return { ok: true, event: toPublic(event) };
     },
-    useMulligan(code: string, guest: string | null, body: { hole?: unknown; idempotencyKey?: unknown; playerId?: unknown }): { ok: true; duplicate: boolean; used: number; cap: number } | StoreFailure {
+    useMulligan(code: string, guest: string | null, body: { resetVersion?: unknown; hole?: unknown; idempotencyKey?: unknown; playerId?: unknown }): MulliganResult {
       const event = events.get(code.trim().toUpperCase());
       if (!event) return { ok: false, status: 404, error: 'No event with that code.' };
+      if (body.resetVersion !== event.resetVersion) return wrongRound;
       const actor = findGuest(event, guest);
       if (!actor || actor.watcher || !actor.player) return { ok: false, status: 401, error: 'Join the team before counting a mulligan.' };
       if (actor.player.role !== 'scorer') return { ok: false, status: 403, error: 'The scorer counts mulligans.' };
-      const requested = typeof body.playerId === 'string'
-        ? actor.group.players.find((player) => player.id === body.playerId) ?? null
-        : actor.player;
-      if (!requested) return { ok: false, status: 400, error: 'That player is not on this team.' };
-      const hole = Number(body.hole);
+      const hole = body.hole;
       const key = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
-      if (!Number.isInteger(hole) || hole < 1 || hole > HOLE_COUNT) return { ok: false, status: 400, error: 'Pick a hole from 1 to 18.' };
-      if (key.length < 8 || key.length > 80) return { ok: false, status: 400, error: 'The mulligan needs an idempotency key.' };
-      const decision = decideMulligan({
-        uses: event.mulligans,
-        groupId: actor.group.id,
-        playerId: requested.id,
-        scope: event.mulliganScope,
-        max: event.mulliganMax,
-        idempotencyKey: key,
-      });
-      if (!decision.ok) return { ok: false, status: 409, error: decision.error };
-      if (!decision.duplicate) {
-        event.mulligans.push({ id: id(), groupId: actor.group.id, playerId: requested.id, hole, idempotencyKey: key });
-        put(event);
+      if (typeof hole !== 'number' || !Number.isInteger(hole) || hole < 1 || hole > HOLE_COUNT) return { ok: false, status: 400, error: 'Pick a hole from 1 to 18.' };
+      if (key !== body.idempotencyKey || key.length < 8 || key.length > 80) return { ok: false, status: 400, error: 'The mulligan needs an idempotency key.' };
+      const conflict = { ok: false, status: 409, error: 'Mulligan identity conflict.' } as const;
+      const prior = event.mulligans.find(item => item.idempotencyKey === key);
+      if (prior && prior.groupId !== actor.group.id) return conflict;
+      // Omission means self. An explicit target must identify a roster member.
+      const requested = body.playerId === undefined
+        ? actor.player
+        : actor.group.players.find(player => typeof body.playerId === 'string' && player.id === body.playerId);
+      if (!requested) return { ok: false, status: 400, error: 'That player is not on this team.' };
+      const owner = { scorerId: actor.player.id, groupId: actor.group.id, playerId: requested.id };
+      const identity = JSON.stringify([owner.scorerId, owner.groupId, owner.playerId, hole]);
+      if (prior) {
+        if (prior.hole !== hole || prior.groupId !== owner.groupId || prior.playerId !== owner.playerId
+          || prior.scorerId !== owner.scorerId || !prior.counted) return conflict;
+        return { ok: true, duplicate: true, ...owner, ...prior.counted };
       }
-      const used = event.mulligans.filter((item) => item.groupId === actor.group.id).length;
-      return { ok: true, duplicate: decision.duplicate, used, cap: mulliganLimit(event.mulliganScope, event.mulliganMax, actor.group.players.length) };
+      const refusal = event.refusedUses?.find(item => item.key === key);
+      if (refusal) {
+        if (refusal.identity !== identity) return conflict;
+        return { ok: false, status: 409, error: refusal.error, refusal: owner };
+      }
+      const decision = decideMulligan({
+        uses: event.mulligans, ...owner, scope: event.mulliganScope, max: event.mulliganMax, idempotencyKey: key,
+      });
+      // A delayed refusal is definitive only if every concurrent retry sees it too.
+      if (!decision.ok) {
+        (event.refusedUses ??= []).push({ key, identity, error: decision.error });
+        put(event);
+        return { ok: false, status: 409, error: decision.error, refusal: owner };
+      }
+      // Freeze the same allowance that authorized this use. A team total can
+      // exceed today's aggregate limit after a switch to per-player rules.
+      const counted = {
+        used: usesFor(event.mulligans, owner.groupId, event.mulliganScope === 'player' ? owner.playerId : undefined).length + 1,
+        cap: event.mulliganMax,
+      };
+      event.mulligans.push({ id: id(), ...owner, counted, hole, idempotencyKey: key });
+      put(event);
+      return { ok: true, duplicate: false, ...owner, ...counted };
     },
-    clearScores(code: string, header: string | null): { ok: true; event: PublicEvent } | StoreFailure {
+    clearScores(code: string, header: string | null, expected: unknown): { ok: true; event: PublicEvent } | StoreFailure {
       const event = events.get(code.trim().toUpperCase());
       if (!event) return { ok: false, status: 404, error: 'No event with that code.' };
       if (!organizerOk(event, header)) return { ok: false, status: 401, error: 'This phone cannot edit the event.' };
+      if (expected !== event.resetVersion || !validResetVersion(event.resetVersion + 1)) return wrongRound;
+      event.resetVersion += 1;
       event.scores = [];
       event.seenKeys = [];
+      event.scoreReceipts = [];
+      event.refusedUses = [];
       event.mulligans = [];
       event.locks = [];
       put(event);
@@ -700,7 +754,11 @@ export function createEventStore(options: StoreOptions = {}) {
       if (typeof csv !== 'string') return { ok: false, status: 400, error: 'Paste the team file.' };
       const parsed = parseRosterCsv(csv);
       if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
-      if (event.scores.length > 0) return { ok: false, status: 409, error: 'Import the teams before any scores are posted. Add a team to keep the scores.' };
+      // CSV replacement allocates new IDs, even when all display names match.
+      if (event.scores.length || event.seenKeys.length || event.scoreReceipts?.length ||
+          event.mulligans.length || event.refusedUses?.length || event.locks.length) {
+        return { ok: false, status: 409, error: 'Scores, mulligan activity or hole locks depend on this roster. Use Add a team.' };
+      }
       if (parsed.teams.length > GROUP_MAX) return { ok: false, status: 400, error: 'That file has too many teams.' };
       const starts = shotgunStarts(parsed.teams.length);
       event.groups = parsed.teams.map((team, teamIndex) => groupFromCsv(team, [], id, starts[teamIndex] ?? null));
@@ -821,10 +879,8 @@ function startList(event: StoredEvent, value: unknown): { groupId: string; hole:
   return starts;
 }
 
-function mulliganCount(value: unknown): number {
-  const max = Number(value);
-  if (!Number.isInteger(max) || max < 1) return 4;
-  return Math.min(20, max);
+function validMulliganMax(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 20;
 }
 
 function holeList(value: unknown): number[] | null {
@@ -868,8 +924,12 @@ function mulliganTotals(event: StoredEvent): PublicMulligan[] {
 }
 
 function hydrate(event: StoredEvent): StoredEvent {
+  // Only older documents lack this field. Never coerce a damaged version to zero.
+  const resetVersion = event.resetVersion === undefined ? 0 : event.resetVersion;
+  if (!validResetVersion(resetVersion)) throw new Error('Invalid event reset version');
   return {
     ...event,
+    resetVersion,
     courseAddress: event.courseAddress ?? '',
     charityDetail: event.charityDetail ?? '',
     startTime: event.startTime ?? '',
