@@ -130,6 +130,17 @@ function Panel({ panel, display }: { panel: AnalysisPanel; display: string }) {
           </Text>
         </View>
       ))}
+      {panel.dispersion?.length ? (
+        <View>
+          <Text style={styles.action}>Dispersion</Text>
+          {panel.dispersion.map(({ basis, detail }) => (
+            <View key={basis}>
+              <Text style={styles.body}>{basis}</Text>
+              <Text style={styles.action}>{detail}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {facts ? (
         <Pressable
           accessibilityRole="button"

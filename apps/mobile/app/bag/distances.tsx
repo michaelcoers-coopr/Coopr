@@ -16,6 +16,7 @@ function Distances() {
   const [unit, setUnit] = useState<'yd' | 'm'>();
   const [club, setClub] = useState('');
   const [values, setValues] = useState('');
+  const [distinct, setDistinct] = useState(false);
   const [stock, setStock] = useState(false);
   const [message, setMessage] = useState('');
   const [saved, setSaved] = useState(0);
@@ -33,10 +34,11 @@ function Distances() {
     [source, unit, history],
   );
   const plan = useMemo(
-    () => reviewSimulator(result?.shots ?? [], store.clubs, store.shots),
-    [result, store.clubs, store.shots],
+    () => reviewSimulator(result?.shots ?? [], store.clubs, store.shots, distinct),
+    [result, store.clubs, store.shots, distinct],
   );
   const reset = () => {
+    setDistinct(false);
     setStock(false);
     setSaved(0);
     setMessage('');
@@ -87,6 +89,7 @@ function Distances() {
       result?.shots ?? [],
       stock,
       history ? 'history' : mode === 'manual' ? 'manual' : 'csv',
+      distinct,
     );
     if (!n) {
       setMessage('Check the preview and try again.');
@@ -98,6 +101,7 @@ function Distances() {
     setCsv('');
     setValues('');
     setMessage('');
+    setDistinct(false);
     setStock(false);
   };
   return (
@@ -202,7 +206,7 @@ function Distances() {
               key={u}
               onPress={() => {
                 setUnit(u);
-                setStock(false);
+                reset();
               }}
             >
               <Text style={s.label}>{u === 'yd' ? 'Yards' : 'Meters'}</Text>
@@ -225,7 +229,15 @@ function Distances() {
           {result.warnings.map((w) => (
             <Body key={w}>{w}</Body>
           ))}
-          {!!plan.duplicate && <Body>{plan.duplicate} matching readings already on this device excluded.</Body>}
+          {!!plan.duplicate && (
+            <Body>{plan.duplicate} possible {plan.duplicate === 1 ? 'repeat' : 'repeats'} excluded.{plan.ambiguous ? ` ${plan.ambiguous} ${plan.ambiguous === 1 ? 'has' : 'have'} ambiguous measurements or shot numbers.` : ''} Separate any new swings before confirming them.</Body>
+          )}
+          {(!!plan.duplicate || distinct) && (
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: distinct }}
+              style={[s.option, distinct && s.selected]} onPress={() => { setDistinct(!distinct); setStock(false); }}>
+              <Text style={s.label}>{distinct ? '✓ ' : ''}All matching rows are separate new swings. Include them.</Text>
+            </Pressable>
+          )}
           {plan.groups.map(({ club: c, carries, totalOnly, added }) => (
             <View key={c.id} style={s.group}>
               <Text style={s.label}>

@@ -39,6 +39,7 @@ export type LandingResult = 'fairway' | 'left' | 'right' | 'short' | 'rough' | '
 export type { SavedMark };
 
 export interface LocalShot {
+  carryLanding?: ImportedSimShot['carryLanding'];
   id: string;
   clubId: string;
   clubLabel: string;
@@ -167,7 +168,7 @@ interface LocalStore {
   shots: LocalShot[];
   addShot: (shot: Omit<LocalShot, 'id' | 'origin' | 'sourceApp' | 'capturedOn'> & Partial<Pick<LocalShot, 'origin' | 'sourceApp' | 'capturedOn'>>) => void;
   recordCarry: (name: string, carry: number) => string | null;
-  saveSimulator: (rows: ImportedSimShot[], stock: boolean, source: 'history' | 'manual' | 'csv') => number;
+  saveSimulator: (rows: ImportedSimShot[], stock: boolean, source: 'history' | 'manual' | 'csv', confirmDistinct?: boolean) => number;
   reportedAverages: ReportedAverage[];
   photoScorecards: PhotoScorecard[];
   keptPhotos: KeptPhoto[];
@@ -601,9 +602,10 @@ export function LocalStoreProvider({ children, fallback = null, loadError }: { c
         }
         return null;
       },
-      saveSimulator: (rows, stock, source) => {
+      saveSimulator: (rows, stock, source, confirmDistinct = false) => {
         if (process.env.EXPO_PUBLIC_FOUNDER_TOOLS !== '1') return 0;
-        const review = reviewSimulator(rows, clubs, shots);
+        const inputs = source === 'csv' ? rows : rows.map(({ carryLanding, ...distance }) => distance);
+        const review = reviewSimulator(inputs, clubs, shots, confirmDistinct);
         if (review.error || !review.shots.length) return 0;
         setShots(current => [...current, ...review.shots.map(s => ({
           ...s, swingMode: stock ? 'stock' : source === 'history' ? 'starter' : 'unknown',

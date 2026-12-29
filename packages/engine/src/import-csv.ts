@@ -1,6 +1,26 @@
 import type { DistanceMetric } from '@coopr/domain';
 
+/** Paired first-landing measurement. Positive side is right of the intended line. */
+export interface CarryLanding {
+  sideYds: number;
+  intendedCarryYds: number;
+}
+
+/** CSV and restored v1 records use the same bounds. Never coerce blanks to zero. */
+export function carryLandingOf(carry: number | null, value: unknown): CarryLanding | undefined {
+  if (carry == null || !Number.isFinite(carry) || carry <= 0 || carry > 500 ||
+      !value || typeof value !== 'object' || Array.isArray(value)) return;
+  const { sideYds, intendedCarryYds } = value as Partial<CarryLanding>;
+  if (typeof sideYds !== 'number' || !Number.isFinite(sideYds) || Math.abs(sideYds) > 150 ||
+      typeof intendedCarryYds !== 'number' || !Number.isFinite(intendedCarryYds) ||
+      intendedCarryYds <= 0 || intendedCarryYds > 500) return;
+  return { sideYds, intendedCarryYds };
+}
+
 export interface ImportedSimShot {
+  /** A positive Shot ordinal distinguishes equal measurements within this table only. */
+  shotNumber?: number;
+  carryLanding?: CarryLanding;
   clubLabel: string;
   carry: number | null;
   total: number | null;
@@ -38,11 +58,14 @@ function headerUnit(raw: string): 'yd' | 'm' | null {
   return null;
 }
 
-function parseRows(text: string, delimiter = ','): { rows: string[][]; quoted: boolean } {
+function parseRows(text: string, delimiter = ',') {
   const rows: string[][] = [];
   let cell = '';
   let row: string[] = [];
+  // Keep malformed quotes local to their field. Never join numeric fragments.
   let quoted = false;
+  let closed = false;
+  const malformed = new Set<string[]>();
   const source = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index];
@@ -53,15 +76,30 @@ function parseRows(text: string, delimiter = ','): { rows: string[][]; quoted: b
       continue;
     }
     if (char === '"') {
-      quoted = !quoted;
+      if (quoted) {
+        quoted = false;
+        closed = true;
+      } else if (!closed && cell === '') {
+        quoted = true;
+      } else {
+        malformed.add(row);
+        cell += char;
+      }
       continue;
     }
+    if (closed && char !== delimiter && char !== '\n') {
+      malformed.add(row);
+      cell += '"';
+      closed = false;
+    }
     if (!quoted && char === delimiter) {
+      closed = false;
       row.push(cell);
       cell = '';
       continue;
     }
     if (!quoted && char === '\n') {
+      closed = false;
       row.push(cell);
       if (row.some((item) => item.trim() !== '')) rows.push(row);
       row = [];
@@ -72,7 +110,7 @@ function parseRows(text: string, delimiter = ','): { rows: string[][]; quoted: b
   }
   row.push(cell);
   if (row.some((item) => item.trim() !== '')) rows.push(row);
-  return { rows, quoted };
+  return { rows, quoted, malformed };
 }
 
 function toYards(raw: string, unit: 'yd' | 'm' | null): number | null {
@@ -195,6 +233,38 @@ function distance(raw: string, unit: Unit | undefined): number | null {
   return yards != null && yards > 0 && yards <= 500 ? yards : NaN;
 }
 
+// Opt-in columns only. Generic Side/Offline may include roll or use a different sign.
+// Unlike the distance preview, this path requires explicit units on every axis.
+function landingReader(header: string[], names: string[], unitsRow: string[] | undefined, carry: number) {
+  const side = names.indexOf('carry side');
+  const target = names.indexOf('intended carry');
+  if (carry < 0 || side < 0 || target < 0 || names.some(name => SIDE_HEADERS.has(name)) ||
+      names.filter(name => CLUB_HEADERS.has(name)).length !== 1 ||
+      names.filter(name => name === 'carry side').length !== 1 ||
+      names.filter(name => name === 'intended carry').length !== 1) return;
+  function explicitUnit(i: number, prefix: RegExp) {
+    const label = header[i]?.trim();
+    if (!label || !prefix.test(label)) return;
+    const suffix = label.replace(prefix, '').trim();
+    const below = unitsRow?.[i]?.trim() ?? '';
+    const parse = (s: string) => /^(?:[a-z]+|\[[a-z]+\]|\([a-z]+\))$/i.test(s) ? unitOf(s) : undefined;
+    const a = parse(suffix), b = parse(below);
+    if ((suffix && !a) || (below && !b) || (a && b && a !== b)) return;
+    return a ?? b;
+  }
+  const lateralUnit = explicitUnit(side, /^carry side \(\+right\)/i);
+  const targetUnit = explicitUnit(target, /^intended carry\b/i);
+  if (!lateralUnit || !targetUnit || !explicitUnit(carry, /^carry(?: distance)?\b/i)) return;
+  return (row: string[], c: number | null) => {
+    const raw = row[side]!;
+    if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(raw)) return;
+    return carryLandingOf(c, {
+      sideYds: toYards(raw.replace(',', '.'), lateralUnit),
+      intendedCarryYds: distance(row[target]!, targetUnit),
+    });
+  };
+}
+
 const SUMMARY = /\b(avg|average|mean|median|std|stdev|standard deviation|consistency|summary|subtotal|totals?)\b|^(min|max|minimum|maximum)$/i;
 
 /** Local review only. Explicit units always override the user's fallback for unlabeled columns. */
@@ -211,9 +281,10 @@ export function previewTrackManCsv(text: string, fallbackUnit?: Unit): TrackManP
   if (start < 0) return fail('Choose a shot table with Club and Carry or Total. A scorecard alone has no club distances.');
   const headerLine = lines[start]!;
   const delimiter = headerLine.includes('\t') ? '\t' : headerLine.includes(';') ? ';' : ',';
-  const { rows, quoted } = parseRows(lines.slice(start).join('\n'), delimiter);
+  const { rows, quoted, malformed } = parseRows(lines.slice(start).join('\n'), delimiter);
   if (quoted) return fail('An unfinished quoted field was found. Export the table again.');
   const header = rows.shift() ?? [];
+  if (malformed.has(header)) return fail('Invalid quoting in the header. Check the column names and units.');
   const names = header.map(columnName);
   const club = [...CLUB_HEADERS].map(name => names.indexOf(name)).find(index => index >= 0) ?? -1;
   const carry = names.findIndex(name => CARRY_HEADERS.has(name));
@@ -225,8 +296,17 @@ export function previewTrackManCsv(text: string, fallbackUnit?: Unit): TrackManP
   }
   const columns = [carry, total].filter(i => i >= 0);
   const first = rows[0] ?? [];
-  const unitsRow = columns.some(i => unitOf(first[i] ?? '') || /^(ft|feet|cm|km)$/i.test(first[i]?.trim() ?? ''))
-    ? rows.shift() : undefined;
+  const optional = names.flatMap((name, i) => ['carry side', 'intended carry'].includes(name) ? [i] : []);
+  // A units line may describe only the two optional axes. Never eat a shot with
+  // a real distance just because an optional cell looks like a unit.
+  const unitToken = (v: string) => !!unitOf(v) || /^(ft|feet|cm|km)$/i.test(v.trim());
+  const unitsLine = (r: string[]) => columns.some(i => unitToken(r[i] ?? '')) ||
+    (!columns.some(i => r[i]?.trim()) && optional.some(i => unitToken(r[i] ?? '') ||
+      (!r[club]?.trim() && !!r[i]?.trim() && !/^[+-]?\d/.test(r[i]!.trim()))));
+  const unitsRow = unitsLine(first) ? rows.shift() : undefined;
+  if (unitsRow && (malformed.has(unitsRow) || unitsRow.length > header.length))
+    return fail('Invalid units row. Check quoting and column alignment.');
+  if (rows.some(unitsLine)) return fail('Conflicting unit rows. Use one units row directly below the header.');
   if (rows.some(row => columns.some(i => {
     const name = columnName(row[i] ?? '');
     return CARRY_HEADERS.has(name) || TOTAL_HEADERS.has(name);
@@ -234,9 +314,12 @@ export function previewTrackManCsv(text: string, fallbackUnit?: Unit): TrackManP
   const units = new Map<number, Unit>();
   for (const i of columns) {
     const suffix = header[i]!.match(/(?:\[[^\]]*\]|\([^)]*\)|\b(?:yds?|yards?|m|meters?|metres?))\s*$/i)?.[0];
+    if (suffix && headerUnit(header[i]!.slice(0, header[i]!.lastIndexOf(suffix)))) {
+      return fail('Multiple distance units on one column. Keep one unit per distance.');
+    }
     const fromHeader = unitOf(suffix ?? '');
     const below = unitsRow?.[i]?.trim();
-    const fromRow = unitOf(below ?? '');
+    const fromRow = !below || /^(?:[a-z]+|\[[a-z]+\]|\([a-z]+\))$/i.test(below) ? unitOf(below ?? '') : undefined;
     if ((suffix && !fromHeader) || (below && !fromRow) || (fromHeader && fromRow && fromHeader !== fromRow)) {
       return fail('Conflicting or unsupported distance units. Use yards or meters.');
     }
@@ -248,7 +331,10 @@ export function previewTrackManCsv(text: string, fallbackUnit?: Unit): TrackManP
   if ([...units.values()].includes('m')) result.warnings.push('Meters converted to yards.');
   if (side >= 0) result.warnings.push('Positive Side is read as right. Check this matches your export.');
   const sideUnit = unitOf(unitsRow?.[side] ?? '') ?? headerUnit(header[side] ?? '') ?? fallbackUnit ?? 'yd';
+  const landing = landingReader(header, names, unitsRow, carry);
+  const shotIndex = names.indexOf('shot');
   const seen = new Set<string>();
+  let withheld = 0;
   for (const raw of rows) {
     const row = raw.map(cell => cell.trim());
     const label = row[club] ?? '';
@@ -270,8 +356,18 @@ export function previewTrackManCsv(text: string, fallbackUnit?: Unit): TrackManP
     const offset = toYards(row[side]?.replace(',', '.') ?? '', sideUnit) ?? NaN;
     const miss = !Number.isFinite(offset) || Math.abs(offset) <= 2 || Math.abs(offset) > 150
       ? 'none' : offset > 0 ? 'right' : 'left';
-    result.shots.push(simShot(label, c, t, miss));
+    const shot = simShot(label, c, t, miss);
+    const ordinal = row[shotIndex] ?? '';
+    if (shotIndex >= 0 && names.lastIndexOf('shot') === shotIndex && /^\d+$/.test(ordinal)
+        && Number.isSafeInteger(+ordinal) && +ordinal > 0) shot.shotNumber = +ordinal;
+    const pair = malformed.has(raw) ? undefined : landing?.(row, c);
+    if (!pair && optional.length) withheld++;
+    if (pair) shot.carryLanding = pair;
+    result.shots.push(shot);
   }
+  if (withheld) result.warnings.push(
+    `${withheld} distance ${withheld === 1 ? 'row' : 'rows'} kept without dispersion. Missing or invalid measurements, quotes or units. Check Carry, Carry Side (+right) and Intended Carry in yd or m.`,
+  );
   if (result.skipped) result.warnings.push(`Skipped ${result.skipped} rows including ${result.duplicates} exact duplicates.`);
   return result.shots.length ? result : fail('No valid individual shots. Check club names and distances (up to 500 yards).');
 }

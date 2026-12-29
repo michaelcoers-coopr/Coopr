@@ -1,6 +1,15 @@
+import { projectRound, recoverCommittedRound, SHADOW_KEY, type LandingStore } from './landing-storage';
 import { parseRoundSave, ROUND_KEY, type RoundSave } from './round-save';
 import { webStore } from './web-storage';
 import { safeSavedRead, safeSavedWrite } from './safe-saved-read';
+
+function landing(store: Storage): LandingStore {
+  const key = (batch: string) => 'coopr.landing.v1.' + batch;
+  return {
+    get: batch => store.getItem(key(batch)),
+    put: (batch, json) => store.setItem(key(batch), json),
+  };
+}
 
 let readFailed = false;
 export function roundReadFailed(): boolean { return readFailed; }
@@ -9,11 +18,21 @@ export function hasWebStorage(): boolean {
   return webStore() != null;
 }
 
+function load(store: Storage) {
+  return recoverCommittedRound(
+    store.getItem(ROUND_KEY),
+    store.getItem(SHADOW_KEY),
+    landing(store),
+    raw => store.setItem(ROUND_KEY, raw),
+    raw => store.setItem(SHADOW_KEY, raw),
+  );
+}
+
 export function readRoundSync(): RoundSave | null {
   const store = webStore();
   try {
     if (!store) throw new Error('Storage is unavailable.');
-    const saved = safeSavedRead(store.getItem(ROUND_KEY), parseRoundSave);
+    const saved = load(store).save;
     readFailed = false;
     return saved;
   } catch {
@@ -29,10 +48,15 @@ export async function readRound(): Promise<RoundSave | null> {
 export async function writeRound(save: RoundSave): Promise<boolean> {
   const store = webStore();
   if (!store || readFailed) return false;
-  try { safeSavedRead(store.getItem(ROUND_KEY), parseRoundSave); }
+  let previous;
+  try { previous = load(store).primary; }
   catch { readFailed = true; return false; }
   try {
-    store.setItem(ROUND_KEY, safeSavedWrite(save, parseRoundSave));
+    const json = safeSavedWrite(save, parseRoundSave);
+    const projected = projectRound(json, previous, landing(store));
+    // Shadow first. A crash after this still recovers on the next read.
+    store.setItem(SHADOW_KEY, projected);
+    store.setItem(ROUND_KEY, projected);
     return true;
   } catch {
     // The caller must keep the round open when a required write fails.
