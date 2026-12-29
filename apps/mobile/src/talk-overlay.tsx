@@ -120,6 +120,14 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const [askFocus, setAskFocus] = useState(0);
   const [pendingScore, setPendingScore] = useState<{ key: string; hole: number; actions: TalkAction[] } | null>(null);
   const TYPE_INSTEAD = 'Voice needs the TestFlight build. Type it instead';
+  // Only the previous accepted topic, scoped to this Ask session and checked decision.
+  const crossing = useRef<{ key: string; at: number } | null>(null);
+  const overlayOpen = useRef(false);
+  const askSession = useRef(0);
+  const endAskSession = () => {
+    askSession.current += 1;
+    crossing.current = null;
+  };
   const turns = useRef<TalkTurn[]>([]);
   const preview = useRef(false);
   const speaker = useRef(caddieSpeaker('device'));
@@ -182,8 +190,13 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
       selectedClubLabel: snap?.clubLabel ?? latest.current.selectedClubLabel,
       cardLine: snap?.line ?? null,
     });
-    const result = await requestTalk(spoken, context, latest.current.courseWeather);
+    const prior = crossing.current;
+    crossing.current = null;
+    const age = prior ? Date.now() - prior.at : -1;
+    const pending = prior?.key === requestKey && age >= 0 && age < 60_000;
+    const result = await requestTalk(spoken, context, latest.current.courseWeather, pending);
     if (!current()) return;
+    if (result.crossing) crossing.current = { key: requestKey, at: Date.now() };
     setSample(result.mode === 'sample');
     const nextTurns: TalkTurn[] = [...turns.current, { role: 'player', text: spoken }, { role: 'caddie', text: result.line }];
     turns.current = nextTurns.slice(-6);
@@ -259,6 +272,8 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   };
 
   const closeTalk = () => {
+    overlayOpen.current = false;
+    endAskSession();
     move('close');
     gate.current.stopped = true;
     speaker.current.stop();
@@ -272,6 +287,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     const openingGate = { stopped: false };
     gate.current = openingGate;
     const openingKey = currentKey.current;
+    overlayOpen.current = true;
     setOpen(true);
     setReply('');
     setVoiceHint(null);
@@ -294,6 +310,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     const sim = readTalkPreview(webStore());
     if (!sim) return;
     preview.current = true;
+    overlayOpen.current = true;
     setOpen(true);
     setTranscript(sim);
     setTyped(true);
@@ -307,6 +324,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     gate.current.stopped = true;
     speaker.current.stop();
     stopEar();
+    endAskSession();
     turns.current = [];
     setPendingScore(null);
     setReply(''); setTranscript(''); setDraft('');
@@ -316,11 +334,15 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   }, [contextKey]);
   useFocusEffect(useCallback(() => () => {
     gate.current.stopped = true; speaker.current.stop(); stopEar();
+    overlayOpen.current = false;
+    endAskSession();
     turns.current = []; setReply(''); setPendingScore(null); setOpen(false);
   }, []));
 
   const insets = useSafeAreaInsets();
   const live = phase === 'listening' || phase === 'speaking';
+  const session = askSession.current;
+  const key = currentKey.current;
   const overlay = input.surface === 'sheet' || !open ? null : (
     <Modal transparent animationType="none" onRequestClose={closeTalk}>
     <View style={styles.bleed} accessibilityViewIsModal>
@@ -377,6 +399,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
               style={styles.input}
               accessibilityLabel="Typed ask"
               onSubmitEditing={() => {
+                if (!overlayOpen.current || askSession.current !== session || currentKey.current !== key) return;
                 const text = draft;
                 setDraft('');
                 void ask(text, 'typed');
@@ -386,6 +409,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
               accessibilityRole="button"
               accessibilityLabel="Send question"
               onPress={() => {
+                if (!overlayOpen.current || askSession.current !== session || currentKey.current !== key) return;
                 const text = draft;
                 setDraft('');
                 void ask(text, 'typed');

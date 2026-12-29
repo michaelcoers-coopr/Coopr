@@ -1,5 +1,5 @@
 import { sampleTalkReply, type TalkAction, type TalkContext, type TalkReply, type TalkToolResult } from '@coopr/engine';
-import { checkedAnswer } from './checked-answer';
+import { asksAboutClearance, checkedAnswer, CLEARANCE_LINE } from './checked-answer';
 import type { CourseWeather } from './auburn-weather';
 import { talkSentences } from '@coopr/engine';
 import { extractionUrl } from './extract-client';
@@ -47,9 +47,15 @@ function asksCurrentHole(transcript: string): boolean {
 }
 
 /** Local checked answers take precedence over the hosted caddie. */
-export async function requestTalk(transcript: string, context: TalkContext, sky?: CourseWeather): Promise<TalkReply> {
-  const answer = checkedAnswer(transcript, context, sky);
-  if (answer) return { mode: 'deterministic', line: answer, sentences: talkSentences(answer), tools: [], heard: false };
+export async function requestTalk(
+  transcript: string, context: TalkContext, sky?: CourseWeather, pendingCrossing = false,
+): Promise<TalkReply & { crossing?: boolean }> {
+  const crossing = asksAboutClearance(transcript, pendingCrossing);
+  const answer = checkedAnswer(transcript, context, sky, crossing);
+  if (answer) return { crossing, mode: 'deterministic', line: answer, sentences: talkSentences(answer), tools: [], heard: false };
+  if (crossing) {
+    return { crossing: true, mode: 'deterministic', line: CLEARANCE_LINE, sentences: talkSentences(CLEARANCE_LINE), tools: [], heard: false };
+  }
   if (asksCurrentHole(transcript)) {
     // This describes the scorecard selection, never a GPS position.
     const scope = context.decision?.scope;
@@ -58,6 +64,14 @@ export async function requestTalk(transcript: string, context: TalkContext, sky?
       && scope.hole === hole && Number.isInteger(hole) && hole >= 1 && hole <= 18;
     const line = known ? `Your round is on hole ${hole}.` : 'Open a round to see your current hole.';
     return { mode: 'deterministic', line, sentences: [line], tools: [], heard: false };
+  }
+  const scope = context.decision?.scope;
+  const scoped = !!(scope?.courseId && scope.courseId !== 'unknown' && scope.roundId
+    && scope.hole === context.hole && Number.isInteger(context.hole) && context.hole >= 1 && context.hole <= 18);
+  // A mismatched or incomplete checked card cannot be reused as club advice.
+  if (context.decision && !scoped) {
+    const line = 'Set your shot distance in COOPR Caddie. Use the yards from your ball to the spot you want to land it.';
+    return { mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false };
   }
   // The checked card is authoritative. Language cannot replace its decision or restrictions.
   if (context.decision) {

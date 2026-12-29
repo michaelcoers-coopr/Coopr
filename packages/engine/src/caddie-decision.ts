@@ -47,6 +47,7 @@ export interface CaddieDecision {
   adjustedYards: number | null;
   aim: string | null;
   pick?: ReturnType<typeof stockCall>;
+  teePlan?: TeePlan;
   sampleCount: number;
   observedBand: { p20: number; p50: number; p80: number; metric: DistanceMetric } | null;
   evidence: string[];
@@ -99,6 +100,29 @@ export function independentlyMeasuredCount(profile: DistanceProfile): number {
 export const FORCED_CARRY_MINIMUM = 14;
 export const FORCED_CARRY_MARGIN_YARDS = 5;
 
+function stockConditions(d: DistanceResult) {
+  const yards = d.playsLikeYards;
+  // Stay within stockCall's range and require explicit, target-specific evidence.
+  if (
+    yards != null && Number.isFinite(yards) && yards > 0 && yards <= 1000 &&
+    !d.missing.length && d.wind && d.temperature && d.elevation &&
+    d.evidence.elevation.targetId === d.target.id &&
+    d.evidence.elevation.source === 'terrain' &&
+    d.evidence.wind.source === 'weather' &&
+    d.evidence.temperature.source === 'weather' &&
+    !Object.values(d.evidence).some(e => e.source === 'legacy')
+  ) {
+    return {
+      adjustedYards: yards,
+      note: `Estimated ${Math.round(yards)} yd with wind, elevation and temperature. Check hazards separately.`,
+    };
+  }
+  const reasons = d.unavailableReasons;
+  const timing = [reasons.wind, reasons.temperature].find(reason => reason?.startsWith('Observation'));
+  const missing = d.missing.length ? 'Check ' + d.missing.join(', ') + '.' : 'Conditions unverified.';
+  return { adjustedYards: null, note: 'Unadjusted. ' + (timing ?? reasons.result ?? missing) };
+}
+
 /** One deterministic decision, reused by UI and language surfaces. No network or clock. */
 export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision {
   const d = input.distance;
@@ -119,6 +143,8 @@ export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision 
     observedBand: null,
     evidence: [],
   };
+  if (d?.evidence.raw.source === 'gps' && d.unavailableReasons.raw)
+    return { ...empty, action: 'Check GPS distance', reason: d.unavailableReasons.raw };
   if (
     rawValid &&
     d &&
@@ -133,14 +159,18 @@ export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision 
       ((d.target.kind === 'manual' && d.evidence.raw.source === 'manual') ||
         (d.target.kind === 'green' && d.evidence.raw.source === 'gps' && input.gpsTargetVerified));
     if (card || shot) {
-      const pick = stockCall(
+      const { adjustedYards, note } = stockConditions(d);
+      const stock = stockCall(
         input.numbers.filter((n) => !input.candidateClubIds || input.candidateClubIds.includes(n.clubId)),
-        d.rawYards,
+        adjustedYards ?? d.rawYards,
         card,
       );
-      if (pick)
+      if (stock) {
+        // The gap to an adjusted target is not a prediction of remaining ground yards.
+        const pick = { ...stock, reason: adjustedYards == null ? stock.reason + ' ' + note : note };
         return {
           ...empty,
+          adjustedYards,
           pick,
           status: 'preliminary',
           clubId: pick.clubId,
@@ -154,6 +184,7 @@ export function buildCaddieDecision(input: CaddieDecisionInput): CaddieDecision 
             'Check any carry over trouble separately.',
           ],
         };
+      }
     }
   }
   if (
@@ -342,10 +373,55 @@ export function planningCarry(
   if (!p || Math.abs(p.stockYards - yards) > 15) return null;
   const count = independentlyMeasuredCount(p);
   return {
+    clubId: p.clubId,
     label: p.clubLabel,
     environment: p.environment,
     count,
     carry: p.stockYards,
+    swingUnverified: p.swingMode === 'starter',
     band: count >= 5 && p.swingMode !== 'starter' ? { low: p.p20, carry: p.stockYards, high: p.p80 } : null,
+  };
+}
+
+// Only the two measured choices and modeled leave travel beyond the planner.
+type PlanningCarry = NonNullable<ReturnType<typeof planningCarry>>;
+export interface TeePlan {
+  first: PlanningCarry;
+  second: PlanningCarry;
+  leave: number;
+  tentative: boolean;
+}
+
+export function withTeePlan(card: CaddieDecision, teePlan: TeePlan): CaddieDecision {
+  if (!card.rawYards || !card.scope.targetId.endsWith(':card') || card.status === 'restricted') return card;
+  const { first, second, leave, tentative } = teePlan;
+  const aim = tentative ? 'Tentative lay-up estimate' : 'Lay-up estimate';
+  const readings = (p: PlanningCarry) =>
+    p.count + (p.count === 1 ? ' shot' : ' shots') +
+    (p.swingUnverified ? ', swing type unverified' : '');
+  const basis = 'measured carry (' + readings(first) + ')';
+  const detail = [
+    'About ' + leave + ' yd left to center.',
+    second.label + ' carries ' + Math.round(second.carry) + ' yd (' + readings(second) + ').',
+    'Based on ' + first.environment + ' readings. Check hazards and the lie before each shot.',
+  ].join(' ');
+  return {
+    ...card,
+    id: card.id + '-layup',
+    teePlan,
+    status: 'preliminary',
+    clubId: first.clubId,
+    clubLabel: first.label,
+    aim,
+    action: 'Tee plan · ' + first.label + ' · ' + aim,
+    reason: Math.round(first.carry) + ' yd ' + basis + '. ' + detail,
+    pick: {
+      clubId: first.clubId, label: first.label, yards: Math.round(first.carry),
+      metric: 'carry', source: 'measured', fromTee: true, basis, aim, reason: detail,
+    },
+    sampleCount: first.count,
+    observedBand: null,
+    adjustedYards: null,
+    evidence: ['Modeled tee to center. Distance match only.'],
   };
 }

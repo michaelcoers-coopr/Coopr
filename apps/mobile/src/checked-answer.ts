@@ -24,27 +24,149 @@ function wind(sky?: CourseWeather) {
   return `${place} reported ${condition} ${minutes < 1 ? 'just now' : minutes === 1 ? 'a minute ago' : minutes + ' minutes ago'}. Check the flag at your target.`;
 }
 
+function normalizeQuestion(text: string) {
+  return text.trim().toLowerCase().replace(/’/g, "'").replace(/[.?!]+$/, '').trim().replace(/\s+/g, ' ');
+}
+
+const NUMBER_WORDS: Record<string, string> = {
+  one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
+  ten: '10', eleven: '11', twelve: '12',
+};
+
+function expandClubNumbers(text: string) {
+  const small: Record<string, number> = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+    seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+    sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  };
+  return text
+    .replace(/\b(?:one|two|three|four|five|six|seven|eight|nine)?\s*hundred(?:\s+and)?(?:\s+(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety))?(?:\s+(?:one|two|three|four|five|six|seven|eight|nine))?\b/g, (phrase) => {
+      const parts = phrase.replace(/\band\b/g, ' ').trim().split(/\s+/);
+      let total = 0;
+      for (const part of parts) {
+        if (part === 'hundred') total = (total || 1) * 100;
+        else total += small[part] ?? 0;
+      }
+      return String(total);
+    })
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, (word) => NUMBER_WORDS[word] ?? word);
+}
+
+const OBSTACLE =
+  /\b(?:water(?! bottle)|ponds?|lakes?|creeks?|streams?|rivers?|canals?|ditch(?:es)?|ravines?|gull(?:y|ies)|marsh(?:es)?|swamps?|swales?|arroyos?|wash(?:es)?|bunkers?|sand(?! wedge)|traps?|hazards?|penalty areas?|trees?|ridges?|fences?|trouble|obstacles?|waste areas?|(?:front |far |other |opposite )?(?:edge|side|bank|lip)|(?:the )?gap|drink|splash)\b/;
+const CROSSING =
+  /\b(?:clears?|clearance|cross(?:es|ing)?|across|over|beyond|fly|flies|flying|carry|carries|carrying|reach(?:es|ing)?|get(?:s|ting)? (?:me |us |it )?(?:over|across|past|there)|make(?:s|ing)? it|stay dry|get(?:ting)? wet|in play|avoid|worry|risk|land(?:s|ing)?|end up|be in|put me in|splash|short of)\b/;
+const RECOVERY_LIE =
+  /\b(?:from|out of) (?:a |the |this |that )?(?:fairway |greenside )?(?:bunker|sand|trap)\b|\b(?:play|playing|shot|club).{0,24}\b(?:in|from) (?:a |the )?(?:fairway |greenside )?(?:bunker|sand|trap)\b/;
+const TIME_WINDOW =
+  /\b(?:over|across|during|in|for)\s+(?:the\s+)?(?:last|past|previous|next)?\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|several|a|an)?\s*(?:shots?|rounds?|holes?|days?|weeks?|months?|years?|weekends?|seasons?|summers?|winters?|springs?|falls?|autumns?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|mornings?|afternoons?|evenings?|sessions?|practices?)\b|\b(?:yesterday|today|tonight|weekend|season|summer|winter|spring|autumn|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/;
+const HISTORY =
+  /\b(?:average|median|typical|usually|normally|best|farther|further|history|numbers|evidence|performance|yesterday|weekend|season|summer)\b/;
+const NAMED_CROSSING =
+  /\b(?:carry|carries|carrying|fly|flies|flying|clear|clears|cross|across)\s+(?:the|that|this|a|those|these)\s+(?!green\b|fairway\b|plan\b|ball\b|shot\b|club\b|numbers?\b|evidence\b|yards?\b)/;
+
+export const CLEARANCE_LINE =
+  "I can't confirm clearance. I don't know whether a hazard is in play. Check the landing area and measure from your ball to the far edge of any hazard.";
+
+function ordinaryQuestion(q: string) {
+  if (/^(?:i )?(?:hit it in|found) the hazard$/.test(q)) return true;
+  if (/\b(?:sky|weather|wind|skies) (?:be |is )?clear$/.test(q)) return true;
+  if (/\b(?:go|going) over (?:my |the )?(?:plan|score|yardage|distance|selection|settings|numbers|evidence|history|performance|practice|swings?|rounds?|shots?|last)\b/.test(q)) return true;
+  if (/\bclear my tee plan\b/.test(q)) return true;
+  if ((HISTORY.test(q) || TIME_WINDOW.test(q)) && /\b(?:carry|carries|average|median|typical|how far|how many)\b/.test(q) && !OBSTACLE.test(q))
+    return true;
+  if (/\b(?:how far|how many yards|how much carry|is my carry|does my carry|measured or estimated|include roll)\b/.test(q)
+    && !OBSTACLE.test(q) && !/\b(?:need|required|to clear|clear it|to carry it)\b/.test(q))
+    return true;
+  if (/\bcarry(?: it)? (?:more than |less than |about |at least |up to |around |another |over )?(?:\d|one hundred|two hundred|three hundred)/.test(q) && !OBSTACLE.test(q))
+    return true;
+  if (/\b(?:hit it over|go over|goes over) (?:\d|one hundred|two hundred|three hundred)/.test(q) && !OBSTACLE.test(q))
+    return true;
+  if (/\b(?:enough club for the green|hybrid in play|safe club off the tee)\b/.test(q)) return true;
+  if (RECOVERY_LIE.test(q) && !CROSSING.test(q.replace(RECOVERY_LIE, ' ')) && !NAMED_CROSSING.test(q)
+    && !/\b(?:water|ponds?|lakes?|creeks?|streams?|canals?|ditch(?:es)?|hazards?|clear|carry|fly|in play)\b/.test(q.replace(/\b(?:bunker|sand|trap)s?\b/g, ' ')))
+    return true;
+  return false;
+}
+
+// A club's measured carry cannot locate an obstacle relative to the ball.
+export function asksAboutClearance(question: string, pending = false): boolean {
+  const q = normalizeQuestion(question).replace(/[,;:]\s*/g, ' ').trim();
+  if (!q || ordinaryQuestion(q)) return false;
+
+  const obstacle = OBSTACLE.test(q);
+  const crossing = CROSSING.test(q) || NAMED_CROSSING.test(q);
+  // An explicit crossing stays ahead of a bunker or sand lie.
+  if (obstacle && crossing) return true;
+  if (NAMED_CROSSING.test(q)) return true;
+  if (obstacle && /\b(?:ahead|left|right|in play|reachable|within reach|put me in|be in|land)\b/.test(q)) return true;
+  if (obstacle && !RECOVERY_LIE.test(q) && !/\b(?:bunker shots?|rules?|penalty strokes?)\b/.test(q)) return true;
+
+  if (/\b(?:clearance|forced carry|make the carry|stay dry|get(?:ting)? wet|carry anything|anything .*to carry|enough carry to cross)\b/.test(q))
+    return true;
+  if (/\b(?:does it clear|will (?:it|this|that) clear|can i carry it|will i carry it|do i clear it|clear (?:it|that|this))\b/.test(q))
+    return true;
+  if (/\b(?:get(?:s|ting)? (?:me |us |it )?(?:across|over)|make it over|long enough to get over|enough (?:club|distance) to clear)\b/.test(q))
+    return true;
+  if (/\b(?:is|are|am|will|would)\b.*\bsafe(?: shot| enough)?(?: to .+| here| from here)?$/.test(q) || /^safe to hit$/.test(q) || /^is it safe$/.test(q))
+    return true;
+  if (/\b(?:is (?:this|that|it)|have|there) enough(?: carry| club)?$/.test(q)) return true;
+  if (/\b(?:enough|need|required|have to|must|how far to)\b.*\b(?:carry|clear) (?:it|that|this|them)\b/.test(q)) return true;
+  if (/\b(?:can|could|will|would|does|do|should)\b.*\bcarry (?:it|that|this|them)\b/.test(q)) return true;
+  if (/^(?:can|could|will|would|does|do|should)\b.*\b(?:i|we|it|this|that|shot|ball|club|driver|hybrid|iron|wood) carry$/.test(q))
+    return true;
+  if (/\b(?:other side|landing area safe|landing zone|without going in)\b/.test(q)) return true;
+
+  if (pending && crossingFollowUp(q)) return true;
+  return false;
+}
+
+// Only a continuing crossing topic gives these short questions an obstacle.
+function crossingFollowUp(q: string): boolean {
+  const follow = expandClubNumbers(q)
+    .replace(/^(?:and |but |also )?(?:what about |how about |with |(?:what )?if i (?:hit|use|play) )?/, '')
+    .replace(/\s+(?:from here|from the tee|into the wind|with a headwind|into a headwind|instead)$/g, '')
+    .trim();
+  if (/^(?:how many yards|how much(?: carry)?|how far)(?: (?:do (?:i|we) need|is required|to carry))?$/.test(follow)) return true;
+  if (/^(?:into the wind|with a headwind|into a headwind|a headwind|headwind|from here|from the tee|which club|what club should i hit|why)$/.test(follow)) return true;
+  if (/\b(?:headwind|tailwind|into the wind)\b/.test(follow) && follow.split(' ').length <= 6) return true;
+  const option = follow
+    .replace(/^(?:is|will|would|could|can|should) /, '')
+    .replace(/^(?:a |my |the )/, '')
+    .replace(/ (?:be )?(?:long enough|enough|work|do it|do the trick|make it|get (?:me |us )?there|instead|safe)$/, '');
+  if (/^(?:driver|hybrid|wedge|putter|\d+\s*[-\s]?\s*(?:iron|wood)|(?:iron|wood)|that|it|this|\d+(?: yards?)?)$/.test(option))
+    return true;
+  if (/^(?:can|could|will|would|should) (?:i|we|it|that|this) (?:reach it|get (?:me )?there|make it|go for it)$/.test(follow))
+    return true;
+  return /^(?:is (?:that|it|this) in play|by .+ yards?|how much to carry|how much do i need|how far|how many yards)$/.test(follow)
+    || /^(?:would|will|could|can|should) .+\b(?:do it|do the trick|be enough|get (?:me |us )?there|make it|work)\b/.test(follow);
+}
+
 // Only answer a whole question. Never reinterpret a command or choose a different club.
-export function checkedAnswer(text: string, context: TalkContext, sky?: CourseWeather): string | null {
+export function checkedAnswer(
+  text: string, context: TalkContext, sky?: CourseWeather, crossing = asksAboutClearance(text),
+): string | null {
   const d = context.decision;
-  if (
-    !d ||
-    d.scope.hole !== context.hole ||
-    !d.scope.roundId ||
-    !d.scope.courseId ||
-    d.scope.courseId === 'unknown' ||
-    !Number.isInteger(context.hole) ||
-    context.hole < 1 ||
-    context.hole > 18
-  )
-    return null;
-  const q = text
-    .trim()
-    .toLowerCase()
-    .replace(/[’]/g, "'")
-    .replace(/[.?!]+$/, '')
-    .trim()
-    .replace(/\s+/g, ' ');
+  const q = normalizeQuestion(text);
+  const scoped = !!(
+    d &&
+    d.scope.hole === context.hole &&
+    d.scope.roundId &&
+    d.scope.courseId &&
+    d.scope.courseId !== 'unknown' &&
+    Number.isInteger(context.hole) &&
+    context.hole >= 1 &&
+    context.hole <= 18
+  );
+  if (crossing) {
+    // Invalid or missing scope still cannot answer a crossing with club advice.
+    if (scoped && d?.teePlan && /^will (?:i|we) (?:clear|carry)\b/.test(q)) {
+      return CLEARANCE_LINE + ' ' + d.action + '. ' + d.reason;
+    }
+    return CLEARANCE_LINE;
+  }
+  if (!scoped) return null;
   if (
     /^(?:wind|wind check|how(?:'s| is) the wind|what(?:'s| is) the wind(?: doing| like)?|which way is the wind blowing)$/.test(
       q,
@@ -60,13 +182,6 @@ export function checkedAnswer(text: string, context: TalkContext, sky?: CourseWe
     return score != null && Number.isInteger(score) && score > 0
       ? `You have ${score} ${score === 1 ? 'stroke' : 'strokes'} on hole ${context.hole}.`
       : `You haven't entered a score for hole ${context.hole} yet.`;
-  }
-  if (
-    /^(?:can (?:i|we) (?:carry|clear)|will (?:it|this|that) (?:carry|clear)|is (?:this|that) (?:safe|enough))(?: .*)?$/.test(
-      q,
-    )
-  ) {
-    return "I can't confirm clearance. Measure the far edge from your ball and check the landing area.";
   }
   const why =
     /^(?:why(?: that club| this club| that pick)?|how confident are you|what(?:'s| is) my range|how far do i carry it)$/.test(
