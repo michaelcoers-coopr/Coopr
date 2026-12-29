@@ -1,7 +1,7 @@
 import {CourseDrawing} from '../../src/hole/course-drawing';
 import {HoleFlyoverMap} from '../../src/hole-flyover-map';
 import {usePlayLocation} from '../../src/use-play-location';
-import {glanceGreenYards} from '../../src/events/green';
+import {playHoleGps} from '../../src/events/green';
 import {courseKeyForName} from '../../src/courses/pick';
 import {readDevice,writePlayerSettings} from '../../src/device-store';
 import {windLabel} from '../../src/station-weather';
@@ -94,7 +94,8 @@ export default function AuburnPlay() {
 
   const [gpsOn, enable]=useState(false);
   const location=usePlayLocation(holeNumber,'practice',gpsOn&&!done);
-  const green=glanceGreenYards(courseKeyForName('Auburn')!,holeNumber,location.player);
+  const gpsFix=playHoleGps(courseKeyForName('Auburn')!,holeNumber,location.player);
+  const green=gpsFix.green;
   useEffect(()=>{
     const settings=readDevice().settings;
     writePlayerSettings({lastCourse:'auburn',tees:{...settings.tees,['auburn']:tee}});
@@ -219,9 +220,9 @@ export default function AuburnPlay() {
       <HoleShell
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
-        background={Platform.OS!=='web'? <HoleFlyoverMap course='auburn' hole={hole.hole} tee={tee} player={checked.gps ? location.player : null}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
+        background={Platform.OS!=='web'? <HoleFlyoverMap course='auburn' hole={hole.hole} tee={tee} player={checked.manual ? null : location.player}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
         roundId={roundId.current} handicap={strokeIndexFor(hole,tee)}
-        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null} gpsOffHole={gpsFix.offHole && !checked.manual}
         pick={checked.decision.pick}
         courseName="Auburn"
         hole={hole.hole}

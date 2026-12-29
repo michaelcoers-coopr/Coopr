@@ -14,14 +14,13 @@ import {
   hazardCallouts,
   lineLengthYards,
   mapTypeForPlatform,
-  distanceToLineYards,
   originForHole,
   playCamera,
   teeViewCamera,
   yardageArcs,
   type MapCamera,
 } from './hole-flyover-geo';
-import { ON_HOLE_CORRIDOR_YARDS } from './events/green';
+import { OFF_HOLE_GPS_COPY } from './events/green';
 
 export type { HoleMapProps } from './hole-map-props';
 
@@ -74,9 +73,8 @@ export function HoleMap(props: HoleMapProps) {
   const bearing = props.orient?.bearing ?? shotBearing(props.line);
   const holeYards = props.playView?.modeledCardYards ?? lineLengthYards(props.line);
   const unmapped = props.playView?.modeledCardYards === null;
-  // Play routes only use a fix the current hole green readout would accept.
+  // Play routes only use a fix the shared hole GPS decision accepted.
   const gps = tee && pin && props.player && originForHole(props.player, tee, pin) === props.player
-    && (!props.playView || distanceToLineYards(props.player, props.line) <= ON_HOLE_CORRIDOR_YARDS)
     ? props.player : null;
   const origin = gps ?? (unmapped ? null : tee);
   const arcBearing = gps && pin ? shotBearing([gps, pin]) : bearing;
@@ -335,7 +333,7 @@ export function HoleMap(props: HoleMapProps) {
       {props.playView && (
         <View pointerEvents="none" style={styles.origin}>
           <Text style={styles.originLabel}>
-            {gps ? 'From GPS · estimated' : unmapped ? 'Tee unmapped · overview' : 'From estimated tee'}
+            {gps ? 'From GPS · estimated' : props.gpsOffHole ? OFF_HOLE_GPS_COPY : unmapped ? 'Tee unmapped · overview' : 'From estimated tee'}
           </Text>
         </View>
       )}
@@ -402,8 +400,8 @@ const styles = StyleSheet.create({
   bleed: { borderRadius: 0, borderWidth: 0 },
   fill: { flex: 1 },
   map: { flex: 1 },
-  origin: { position: 'absolute', bottom: 6, alignSelf: 'center', backgroundColor: '#06101C', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  originLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  origin: { position: 'absolute', bottom: 6, left: 8, right: 8, alignItems: 'center' },
+  originLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', backgroundColor: '#06101C', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden', textAlign: 'center' },
   controls: {
     position: 'absolute',
     top: 10,

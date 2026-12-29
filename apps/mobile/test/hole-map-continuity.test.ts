@@ -391,10 +391,10 @@ describe.each(['ios', 'android'])('native map continuity on %s', os => {
     expect(glanceGreenYards(AUBURN_KEY, 1, offLine)).toBeNull();
     expect(glanceGreenYards(AUBURN_KEY, 1, hole8Tee)).toBeNull();
     update('auburn', 1, 'white', offLine);
-    expect(JSON.stringify(tree.toJSON())).toContain('From estimated tee');
+    expect(JSON.stringify(tree.toJSON())).toContain('GPS off this hole. Card yardage.');
     expect(JSON.stringify(tree.toJSON())).not.toContain('From GPS');
     update('auburn', 1, 'white', hole8Tee);
-    expect(JSON.stringify(tree.toJSON())).toContain('From estimated tee');
+    expect(JSON.stringify(tree.toJSON())).toContain('GPS off this hole. Card yardage.');
     expect(JSON.stringify(tree.toJSON())).not.toContain('From GPS');
     const onHole = destinationPoint(hole1.line[0]!, hole1.bearing, 40);
     expect(glanceGreenYards(AUBURN_KEY, 1, onHole)).toBeTruthy();
@@ -407,8 +407,9 @@ describe('play screens pass only accepted GPS into the native map', () => {
   it('gates Auburn and High Cedars player props on the same GPS decision as the green readout', () => {
     for (const file of ['auburn/play.tsx', 'cedars/play.tsx']) {
       const source = readFileSync(join(here, '../app', file), 'utf8');
-      expect(source).toContain('player={checked.gps ? location.player : null}');
+      expect(source).toContain('player={checked.manual ? null : location.player}');
       expect(source).toContain('gps={checked.gps?green:null}');
+      expect(source).toContain('playHoleGps(');
     }
   });
 });

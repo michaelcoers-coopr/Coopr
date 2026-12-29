@@ -1,5 +1,15 @@
-import type { LatLon } from '@coopr/domain';
-import { closestPointOnSegment, distanceYards, greenYardsFrom, holeOverlay } from '@coopr/engine';
+import type { LatLon, MapFeature } from '@coopr/domain';
+import {
+  associateHoleGeometry,
+  closestPointOnSegment,
+  distanceToRingYards,
+  distanceYards,
+  greenYardsFrom,
+  holeOverlay,
+  METERS_PER_YARD,
+  pointInOrOnRing,
+  TEE_MATCH_METERS,
+} from '@coopr/engine';
 import { loadPlayCourse } from '../courses/pick';
 
 export interface GlanceGreen {
@@ -47,6 +57,66 @@ function distanceToLine(here: LatLon, line: readonly LatLon[]): number | null {
     best = Math.min(best, distanceYards(here, on));
   }
   return best;
+}
+
+function featureNearStart(feature: MapFeature, start: LatLon): boolean {
+  if (feature.rings.some((ring) => ring.length >= 3 && pointInOrOnRing(start, ring))) return true;
+  return feature.rings.some((ring) => {
+    const yards = distanceToRingYards(start, ring);
+    return yards != null && yards * METERS_PER_YARD <= TEE_MATCH_METERS;
+  });
+}
+
+function insideFeature(feature: MapFeature | null | undefined, here: LatLon): boolean {
+  return !!feature && feature.rings.some((ring) => ring.length >= 3 && pointInOrOnRing(here, ring));
+}
+
+const holeShapeCache = new Map<string, { tees: MapFeature[]; green: MapFeature | null; polygons: MapFeature[] }>();
+
+function holeShapes(courseKey: string, hole: number): { tees: MapFeature[]; green: MapFeature | null; polygons: MapFeature[] } {
+  const key = `${courseKey}:${hole}`;
+  const cached = holeShapeCache.get(key);
+  if (cached) return cached;
+  const pilot = loadPlayCourse(courseKey);
+  const geometry = associateHoleGeometry(pilot.features, pilot.record.scorecard).find((item) => item.holeNumber === hole);
+  const start = geometry?.line[0];
+  const tees = start
+    ? pilot.features.filter((feature) => feature.kind === 'tee' && featureNearStart(feature, start))
+    : [];
+  const overlay = holeOverlay(pilot.features, pilot.record.scorecard, hole);
+  const green = geometry?.green ?? null;
+  const shapes = {
+    tees,
+    green,
+    polygons: [...tees, ...(green ? [green] : []), ...overlay.fairways, ...overlay.bunkers, ...overlay.hazards],
+  };
+  holeShapeCache.set(key, shapes);
+  return shapes;
+}
+
+function insideCurrentHolePolygons(courseKey: string, hole: number, here: LatLon): boolean {
+  return holeShapes(courseKey, hole).polygons.some((feature) => insideFeature(feature, here));
+}
+
+function insideOtherHoleTeeOrGreen(courseKey: string, hole: number, here: LatLon): boolean {
+  for (let other = 1; other <= 18; other += 1) {
+    if (other === hole) continue;
+    const { tees, green } = holeShapes(courseKey, other);
+    if (tees.some((tee) => insideFeature(tee, here)) || insideFeature(green, here)) return true;
+  }
+  return false;
+}
+
+/** Play-only GPS decision shared by the native map and the green readout. */
+export const OFF_HOLE_GPS_COPY = 'GPS off this hole. Card yardage.';
+
+export function playHoleGps(courseKey: string, hole: number, here: LatLon | null): { green: GlanceGreen | null; offHole: boolean } {
+  if (!here || !Number.isFinite(here.lat) || !Number.isFinite(here.lon)) return { green: null, offHole: false };
+  const green = glanceGreenYards(courseKey, hole, here);
+  if (green && !(insideOtherHoleTeeOrGreen(courseKey, hole, here) && !insideCurrentHolePolygons(courseKey, hole, here))) {
+    return { green, offHole: false };
+  }
+  return { green: null, offHole: true };
 }
 
 /**

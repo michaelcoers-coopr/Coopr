@@ -83,6 +83,8 @@ export interface HoleMapProps {
   ellipseScale?: number;
   /** Live player position. Yardage arcs and hazard pills measure from here when set. */
   player?: LatLon | null;
+  /** True when a usable fix was rejected because it is not on this hole. */
+  gpsOffHole?: boolean;
   /** Bag driver carry in yards. Drawn only when the bag actually has a carry. */
   driverCarryYards?: number | null;
   /** False when hole features were not independently verified. */

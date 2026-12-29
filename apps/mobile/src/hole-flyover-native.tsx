@@ -7,7 +7,7 @@ import { playHoleGeometry } from './hole-geometry';
 import { driverCarryFromBag } from './hole-flyover-geo';
 import { useNumbers } from './golf';
 import { CourseDrawing } from './hole/course-drawing';
-import { glanceGreenYards } from './events/green';
+import { playHoleGps } from './events/green';
 import { AUBURN_KEY, HIGH_CEDARS_KEY } from './events/types';
 
 export function NativeHoleFlyover({
@@ -24,7 +24,8 @@ export function NativeHoleFlyover({
   const geometry = useMemo(() => playHoleGeometry(course, hole, tee), [course, hole, tee]);
   const { active } = useNumbers();
   const courseKey = course === 'auburn' ? AUBURN_KEY : HIGH_CEDARS_KEY;
-  const acceptedPlayer = player && glanceGreenYards(courseKey, hole, player) ? player : null;
+  const decision = playHoleGps(courseKey, hole, player);
+  const acceptedPlayer = decision.green ? player : null;
   if (!geometry) return <CourseDrawing course={course} hole={hole} tee={tee} />;
   return (
     <View style={styles.fill}>
@@ -44,6 +45,7 @@ export function NativeHoleFlyover({
         bleed
         orient={{ bearing: geometry.bearing, origin: geometry.line[0]! }}
         player={acceptedPlayer}
+        gpsOffHole={decision.offHole}
         driverCarryYards={driverCarryFromBag(active)}
         featuresVerified={geometry.featuresVerified}
         hazardRings={geometry.bunkerHazards}

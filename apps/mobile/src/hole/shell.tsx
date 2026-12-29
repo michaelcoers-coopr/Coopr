@@ -48,6 +48,8 @@ export interface HoleShellProps {
   gps?: import('../events/green').GlanceGreen | null;
   gpsOn?: boolean;
   toggleGps?: () => void;
+  /** A usable GPS fix was rejected because it is not on this hole. */
+  gpsOffHole?: boolean;
   onAsk?: () => void;
   onPrevious?: () => void;
   onTee?: () => void;
@@ -72,6 +74,7 @@ function buzz(kind: 'score' | 'undo' | 'next') {
 }
 
 import { Action, TonePicker, s, navy, lime, paper } from '../clubhouse';
+import { OFF_HOLE_GPS_COPY } from '../events/green';
 import { useBanter } from './use-banter';
 import { StatusBar } from 'expo-status-bar';
 import { KeyboardAvoidingView } from 'react-native';
@@ -103,7 +106,9 @@ export function HoleShell(p: HoleShellProps) {
   const row = p.scorecard?.rows.find((r) => r.number === scoreHole);
   const par = row?.par ?? p.par;
   const source =
-    p.yardageSource === 'Card' ? 'Card yardage' : p.yardageSource === 'GPS' ? 'GPS · estimated' : 'Your shot';
+    p.gpsOffHole && p.yardageSource === 'Card'
+      ? OFF_HOLE_GPS_COPY
+      : p.yardageSource === 'Card' ? 'Card yardage' : p.yardageSource === 'GPS' ? 'GPS · estimated' : 'Your shot';
   useEffect(() => {
     close();
     show(false);
@@ -177,7 +182,7 @@ export function HoleShell(p: HoleShellProps) {
         )}
         <View style={[s.row, { justifyContent: 'space-between' }]}>
           <Text style={s.body}>{p.teeName} tees</Text>
-          <Text style={s.body}>{source} · yd</Text>
+          <Text style={s.body}>{p.gpsOffHole && p.yardageSource === 'Card' ? source : source + ' · yd'}</Text>
         </View>
       </View>
       <View
