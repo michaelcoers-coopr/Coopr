@@ -1,6 +1,8 @@
 import { SpokenAside } from '../listen-to-pick';
 import { NoteEditor } from './note-editor';
 import { VoiceOptions } from '../speech/options';
+import { useAutoCaddieCall } from '../speech/use-auto-call';
+import { setCaddieMuted, stopCaddieSpeech } from '../speech/playback';
 import { useAutoNext } from './auto-next';
 import { ShotPlanner } from './shot-planner';
 import type { CourseKey } from '@coopr/course';
@@ -46,6 +48,7 @@ export interface HoleShellProps {
   handicap?: number | null;
   pick?: import('@coopr/engine').CaddieDecision['pick'];
   gps?: import('../events/green').GlanceGreen | null;
+  gpsAt?: number | null;
   gpsOn?: boolean;
   toggleGps?: () => void;
   onAsk?: () => void;
@@ -99,6 +102,14 @@ export function HoleShell(p: HoleShellProps) {
     fn();
   };
   const pick = p.pick;
+  const playback = useAutoCaddieCall({
+    hole: p.hole,
+    pick: pick ? { label: pick.label, yards: pick.yards, aim: pick.aim, fromTee: pick.fromTee } : null,
+    source: p.yardageSource,
+    gpsYards: p.gps?.center ?? null,
+    gpsAt: p.gpsAt ?? null,
+    active: true,
+  });
   const scoreHole = correct ?? p.hole;
   const row = p.scorecard?.rows.find((r) => r.number === scoreHole);
   const par = row?.par ?? p.par;
@@ -208,6 +219,21 @@ export function HoleShell(p: HoleShellProps) {
             </Pressable>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={playback.muted ? 'Unmute caddie' : 'Mute caddie'}
+              accessibilityState={{ selected: playback.muted }}
+              onPress={() => setCaddieMuted(!playback.muted)}
+              style={{
+                paddingHorizontal: 11,
+                minHeight: 48,
+                justifyContent: 'center',
+                borderRadius: 14,
+                backgroundColor: navy,
+              }}
+            >
+              <Text style={s.label}>{playback.muted ? 'Muted' : playback.speaking ? 'Speaking' : 'Mute'}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel="More"
               onPress={() => set('more')}
               style={{
@@ -236,6 +262,11 @@ export function HoleShell(p: HoleShellProps) {
                 {banter.line}
               </Text>
             )}
+            {!!playback.error && (
+              <Text accessibilityRole="alert" style={s.body}>
+                {playback.error}
+              </Text>
+            )}
           </Pressable>
         </View>
         <View testID="dock" style={[s.row, { gap: 4 }]}>
@@ -258,7 +289,10 @@ export function HoleShell(p: HoleShellProps) {
             false,
             p.nextLabel,
           )}
-          {dock('Exit', p.onExit)}
+          {dock('Exit', () => {
+            stopCaddieSpeech();
+            p.onExit();
+          })}
         </View>
       </View>
       {panel === 'notes' && p.plannerCourse ? (

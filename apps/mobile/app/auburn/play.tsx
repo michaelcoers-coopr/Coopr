@@ -92,7 +92,7 @@ export default function AuburnPlay() {
     saveAuburnOpen({ id: roundId.current, hole: holeNumber, tee, strokes });
   }, [ready, done, holeNumber, tee, strokes]);
 
-  const [gpsOn, enable]=useState(false);
+  const [gpsOn, enable]=useState(true);
   const location=usePlayLocation(holeNumber,'practice',gpsOn&&!done);
   const green=glanceGreenYards(courseKeyForName('Auburn')!,holeNumber,location.player);
   useEffect(()=>{
@@ -221,7 +221,7 @@ export default function AuburnPlay() {
         onRetrySave={() => { retryDeviceSave(); }}
         background={Platform.OS!=='web'? <HoleFlyoverMap course='auburn' hole={hole.hole} tee={tee} player={location.player}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
         roundId={roundId.current} handicap={strokeIndexFor(hole,tee)}
-        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null} gpsAt={checked.gps?location.gpsObservedAt:null}
         pick={checked.decision.pick}
         courseName="Auburn"
         hole={hole.hole}

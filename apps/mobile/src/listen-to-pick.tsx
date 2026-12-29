@@ -3,13 +3,13 @@ import { Pressable, Text } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { type CaddieDecision } from '@coopr/engine';
 import { clubCall } from './club-call';
-import type { CaddieSpeaker } from './speech/tts';
+import { playbackState, speakCaddie, stopCaddieSpeech } from './speech/playback';
 
 export const SpokenAside = createContext('');
 
 export function ListenToPick({ decision }: { decision: CaddieDecision }) {
   const [playing, setPlaying] = useState(false);
-  const voice = useRef<CaddieSpeaker | null>(null);
+  const [failed, setFailed] = useState(false);
   const turn = useRef(0);
   const aside = useContext(SpokenAside);
   const advice = clubCall(decision);
@@ -18,30 +18,27 @@ export function ListenToPick({ decision }: { decision: CaddieDecision }) {
     useCallback(() => {
       setPlaying(false);
       return () => {
-        voice.current?.stop();
+        stopCaddieSpeech();
         turn.current++;
       };
-    }, [decision.id, voice, line]),
+    }, [decision.id, line]),
   );
   if (!line) return null;
   async function play(text: string) {
     if (playing) {
       turn.current++;
-      voice.current?.stop();
+      stopCaddieSpeech();
       setPlaying(false);
       return;
     }
+    if (playbackState().muted) return;
     const ticket = ++turn.current;
     setPlaying(true);
-    try {
-      const { deviceSpeaker } = await import('./speech/tts');
-      if (turn.current !== ticket) return;
-      voice.current ??= deviceSpeaker();
-      await voice.current.speak(text);
-    } catch {
-      // The visual decision is still available if device speech is unavailable.
-    } finally {
-      if (ticket === turn.current) setPlaying(false);
+    setFailed(false);
+    const ok = await speakCaddie(text);
+    if (ticket === turn.current) {
+      setPlaying(false);
+      setFailed(!ok);
     }
   }
   return (
@@ -59,6 +56,7 @@ export function ListenToPick({ decision }: { decision: CaddieDecision }) {
       <Text style={{ color: '#C3F65A', fontWeight: '800', fontSize: 17 }}>
         {playing ? 'Stop voice' : 'Hear my club pick'}
       </Text>
+      {failed ? <Text style={{ color: '#FFFFFF', marginTop: 6 }}>Caddie voice could not play.</Text> : null}
     </Pressable>
   );
 }

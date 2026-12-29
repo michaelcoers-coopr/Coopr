@@ -121,7 +121,7 @@ export default function CedarsPlay() {
     if (open && (plan.save || plan.strokeIndexes.length > 0 || plan.setHole != null)) adoptRef.current(open);
   }, [ready, done, holeNumber, tee, strokes]);
 
-  const [gpsOn, enable]=useState(false);
+  const [gpsOn, enable]=useState(true);
   const location=usePlayLocation(holeNumber,'practice',gpsOn&&!done);
   const green=glanceGreenYards(courseKeyForName('High Cedars')!,holeNumber,location.player);
   useEffect(()=>{
@@ -254,7 +254,7 @@ export default function CedarsPlay() {
         onRetrySave={() => { if (finishFailed) void finish(); else retryDeviceSave(); }}
         background={Platform.OS!=='web'? <HoleFlyoverMap course='high-cedars' hole={hole.hole} tee={tee} player={location.player}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='high-cedars' hole={hole.hole} kind={persistedView(viewChoice('high-cedars',hole.hole),picked)} label={`Hole ${hole.hole} at High Cedars`}/>:<CourseDrawing course='high-cedars' hole={hole.hole} tee={tee}/>}
         roundId={roundId.current} handicap={highCedarsStrokeIndex(hole,tee)}
-        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null} gpsAt={checked.gps?location.gpsObservedAt:null}
         pick={checked.decision.pick}
         courseName="High Cedars"
         hole={hole.hole}

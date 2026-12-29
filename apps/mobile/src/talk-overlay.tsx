@@ -21,6 +21,7 @@ import { BlurView } from 'expo-blur';
 import { tick } from './haptics';
 import { deviceSpeechAvailable, listenForSpeech, type HeardSpeech } from './speech/recognize';
 import { caddieSpeaker, speakSentences } from './speech/tts';
+import { playbackState, stopCaddieSpeech } from './speech/playback';
 import { readTalkPreview } from './talk-preview';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from './talk-client';
 import { webStore } from './web-storage';
@@ -154,6 +155,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     if (next.stopSpeech) {
       gate.current.stopped = true;
       speaker.current.stop();
+      stopCaddieSpeech();
     }
     return next;
   };
@@ -166,6 +168,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     stopEar();
     gate.current.stopped = true;
     speaker.current.stop();
+    stopCaddieSpeech();
     const requestGate = { stopped: false };
     gate.current = requestGate;
     const requestKey = currentKey.current;
@@ -197,7 +200,9 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     apply(actions.filter(action => action.tool !== 'log_score'));
     const sentences = unsupported ? [unsupported] : scores.length ? [`Confirm the score for hole ${context.hole} before it is saved.`] : result.sentences;
     move('speak');
-    const saying = speakSentences(speaker.current, sentences, requestGate);
+    const saying = playbackState().muted
+      ? Promise.resolve()
+      : speakSentences(speaker.current, sentences, requestGate);
     let shown = '';
     for (const sentence of sentences) {
       if (!current()) break;
@@ -226,6 +231,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     stopEar();
     gate.current.stopped = true;
     speaker.current.stop();
+    stopCaddieSpeech();
     const listeningGate = { stopped: false };
     gate.current = listeningGate;
     const session = earSession.current;
@@ -262,6 +268,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     move('close');
     gate.current.stopped = true;
     speaker.current.stop();
+    stopCaddieSpeech();
     stopEar();
     setOpen(false);
     setPendingScore(null);
@@ -306,16 +313,17 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   useEffect(() => {
     gate.current.stopped = true;
     speaker.current.stop();
+    stopCaddieSpeech();
     stopEar();
     turns.current = [];
     setPendingScore(null);
     setReply(''); setTranscript(''); setDraft('');
     machine.current = { ...machine.current, phase: 'idle' };
     setPhase('idle');
-    return () => { gate.current.stopped = true; speaker.current.stop(); stopEar(); };
+    return () => { gate.current.stopped = true; speaker.current.stop(); stopCaddieSpeech(); stopEar(); };
   }, [contextKey]);
   useFocusEffect(useCallback(() => () => {
-    gate.current.stopped = true; speaker.current.stop(); stopEar();
+    gate.current.stopped = true; speaker.current.stop(); stopCaddieSpeech(); stopEar();
     turns.current = []; setReply(''); setPendingScore(null); setOpen(false);
   }, []));
 

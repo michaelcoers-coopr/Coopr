@@ -1,0 +1,93 @@
+import { muteStore } from './mute-store';
+import { caddieVoice } from './voice-provider';
+
+export const SPEAK_FAILED = 'Caddie voice could not play.';
+
+type Listener = () => void;
+
+let muted = false;
+let loaded = false;
+let speaking = false;
+let error: string | null = null;
+let turn = 0;
+const listeners = new Set<Listener>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function loadMute() {
+  if (loaded) return muted;
+  loaded = true;
+  try {
+    muted = muteStore.read() === '1';
+  } catch {
+    muted = false;
+  }
+  return muted;
+}
+
+export function subscribePlayback(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function playbackState() {
+  return { muted: loadMute(), speaking, error };
+}
+
+export function setCaddieMuted(on: boolean): boolean {
+  loadMute();
+  muted = on;
+  try {
+    muteStore.write(on ? '1' : '0');
+  } catch {
+    /* Mute still applies for this session. */
+  }
+  if (on) stopCaddieSpeech();
+  else emit();
+  return muted;
+}
+
+export function stopCaddieSpeech(): void {
+  turn += 1;
+  speaking = false;
+  try {
+    caddieVoice().stop();
+  } catch {
+    /* The hole can continue without speech. */
+  }
+  emit();
+}
+
+export async function speakCaddie(text: string, allowMuted = false): Promise<boolean> {
+  const line = text.trim();
+  if (!line) return false;
+  if (!allowMuted && loadMute()) return false;
+  const ticket = ++turn;
+  error = null;
+  speaking = true;
+  emit();
+  try {
+    caddieVoice().stop();
+    await caddieVoice().speak(line);
+    if (ticket !== turn) return false;
+    speaking = false;
+    emit();
+    return true;
+  } catch {
+    if (ticket !== turn) return false;
+    speaking = false;
+    error = SPEAK_FAILED;
+    emit();
+    return false;
+  }
+}
+
+export function clearSpeechError(): void {
+  if (!error) return;
+  error = null;
+  emit();
+}
