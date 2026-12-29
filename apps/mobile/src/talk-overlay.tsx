@@ -370,7 +370,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
             <Text style={styles.closeText}>{prefs.handsFree ? 'Hands-free' : 'Hold to talk'}</Text>
           </Pressable>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 20 }}>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}
         <Waveform live={live} compact />
         <Text style={styles.kicker}>{phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : 'You'}</Text>

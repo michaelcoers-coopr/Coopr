@@ -57,17 +57,29 @@ export interface DistanceResult extends PlaysLikeResult {
   target: DistanceTarget;
   evidence: Record<'raw' | 'wind' | 'elevation' | 'temperature', DistanceEvidence>;
   unavailableReasons: Partial<Record<'raw' | 'wind' | 'elevation' | 'temperature' | 'result', string>>;
+  /** Whole minutes since a station reading, when that reading is in use. */
+  weatherAgeMin: number | null;
   /** Legacy adapters carry no observation/target proof and cannot grant stronger advice. */
   limitations: string[];
 }
 export const DISTANCE_FRESHNESS_MS = { gps: 30_000, weather: 15 * 60_000 } as const;
+/** Airport station readings arrive about hourly. Live sources keep the shorter weather limit. */
+export const STATION_WEATHER_FRESHNESS_MS = 60 * 60_000;
 
 function unavailable(e: DistanceEvidence, target: DistanceTarget, now: number | undefined): string | null {
-  if (e.targetId != null && e.targetId !== target.id) return 'Input belongs to a different target.';
-  const maxAge = e.source === 'gps' || e.source === 'weather' ? DISTANCE_FRESHNESS_MS[e.source] : null;
+  if (e.targetId != null && e.targetId !== target.id) return 'That reading is for a different target.';
+  const station = e.source === 'weather' && e.provider === 'station';
+  const maxAge = e.source === 'gps' ? DISTANCE_FRESHNESS_MS.gps
+    : e.source === 'weather' ? (station ? STATION_WEATHER_FRESHNESS_MS : DISTANCE_FRESHNESS_MS.weather)
+    : null;
   if (maxAge != null) {
-    if (now == null || !Number.isFinite(now) || e.observedAt == null || !Number.isFinite(e.observedAt)) return 'Observation time is unknown.';
-    if (e.observedAt > now || now - e.observedAt >= maxAge) return 'Observation is stale or dated in the future.';
+    if (now == null || !Number.isFinite(now) || e.observedAt == null || !Number.isFinite(e.observedAt))
+      return e.source === 'gps' ? 'GPS reading time is missing.' : 'Weather reading time is missing.';
+    if (e.observedAt > now)
+      return e.source === 'gps' ? 'GPS reading time is ahead of the clock.' : 'Weather reading time is ahead of the clock.';
+    const age = now - e.observedAt;
+    if (station ? age > maxAge : age >= maxAge)
+      return e.source === 'gps' ? 'GPS reading is too old to use.' : 'Weather reading is too old to use.';
   }
   return null;
 }
@@ -93,11 +105,14 @@ export function calculateDistance(input: DistanceInput): DistanceResult | { erro
   }
   if (evidence.elevation.source !== 'legacy'
     && (!evidence.elevation.targetId || target.kind === 'unknown' || !target.id.trim())) {
-    unavailableReasons.elevation = 'Target-specific elevation has not been established.';
+    unavailableReasons.elevation = 'Slope is not mapped for this target.';
   }
   if (unavailableReasons.raw) missing.push('distance');
   const known = (key: 'wind' | 'elevation' | 'temperature', value: number | null): value is number => {
-    if (value == null || !Number.isFinite(value)) unavailableReasons[key] = 'Input is unknown or invalid.';
+    if (value == null || !Number.isFinite(value))
+      unavailableReasons[key] = key === 'elevation'
+        ? (value == null ? 'Slope is not mapped for this target.' : 'Slope reading is out of range.')
+        : 'A condition reading is missing.';
     if (unavailableReasons[key]) { missing.push(key); return false; }
     return true;
   };
@@ -123,12 +138,16 @@ export function calculateDistance(input: DistanceInput): DistanceResult | { erro
   if (playsLikeYards != null && playsLikeYards <= 0) {
     playsLikeYards = null;
     missing.push('result');
-    unavailableReasons.result = 'Adjustments are outside a usable positive-distance result.';
+    unavailableReasons.result = 'The adjusted distance is not usable.';
   }
   const limitations = ['Estimated heuristic; not calibrated for shot type, pressure or player baseline.'];
   if (Object.values(evidence).some(e => e.source === 'legacy')) limitations.push('Legacy input provenance and observation time are unverified.');
   if (input.context === 'holeCard') limitations.push('Hole-card overview, not current-ball position or measured carry.');
-  return { modelVersion: DISTANCE_MODEL_VERSION, context: input.context, target, evidence, rawYards: input.rawYards, playsLikeYards, wind, elevation, temperature, missing, unavailableReasons, limitations };
+  const observedAt = evidence.wind.observedAt ?? evidence.temperature.observedAt;
+  const weatherAgeMin = evidence.wind.provider === 'station' && input.now != null && observedAt != null && Number.isFinite(observedAt)
+    ? Math.max(0, Math.floor((input.now - observedAt) / 60000))
+    : null;
+  return { modelVersion: DISTANCE_MODEL_VERSION, context: input.context, target, evidence, rawYards: input.rawYards, playsLikeYards, wind, elevation, temperature, missing, unavailableReasons, weatherAgeMin, limitations };
 }
 
 /** Shared whole-yard display boundary; never feed this rounded value back into math. */

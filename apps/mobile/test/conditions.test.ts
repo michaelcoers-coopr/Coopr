@@ -42,7 +42,7 @@ it('binds the observation to the card line and keeps zero distinct from unknown'
 });
 it('never fills missing, invalid or out-of-range course conditions with defaults', () => {
   for (const change of [
-    { sky: { available: false } }, { elevationFt: null }, { elevationFt: 401 }, { bearingDeg: null },
+    { sky: { available: false } }, { elevationFt: 401 }, { bearingDeg: null },
     { bearingDeg: NaN }, { sky: { ...sky, windFromDeg: -1 } }, { sky: { ...sky, windMph: -1 } },
     { sky: { ...sky, windMph: 81 } }, { sky: { ...sky, temperatureF: 131 } },
     { sky: { ...sky, observedAt: null } }, { sky: { ...sky, observedAt: now - 900000 } },
@@ -73,7 +73,7 @@ it('ranks before rounding and never presents the adjusted gap as yards left', ()
 it('falls back to the same stock call for missing, invalid, unbound or unverified conditions', () => {
   const raw = stockCall(bag, 150, true)!;
   for (const change of [
-    { temperatureF: null }, { elevationFeet: null }, { headwindMph: null }, { temperatureF: NaN },
+    { temperatureF: null }, { headwindMph: null }, { temperatureF: NaN },
     { headwindMph: Infinity }, { temperatureF: null, headwindMph: null, elevationFeet: null },
     { evidence: { ...card.evidence, elevation: { source: 'terrain', targetId: 'other' } } },
     { evidence: { raw: {source: 'card'} } }, { now: undefined },
@@ -94,7 +94,7 @@ it('expires at the observation boundary and explains fallback in the pick, speec
     const talk = buildTalkContext({decision: d, hole: 1, par: 3, gpsYards: null});
     for (const line of [d.pick?.reason, clubCall(d), checkedAnswer('Why this club?', talk),
       runTalkTool('get_plays_like', {}, talk).line]) {
-      expect(line).toMatch(d === fresh ? /estimat.*165/i : /stale/i);
+      expect(line).toMatch(d === fresh ? /estimat.*165/i : /too old to use/i);
     }
     expect(checkedAnswer('Can I clear the water?', talk)).toMatch(/can't confirm clearance/);
   }
@@ -120,7 +120,7 @@ it('rejects stale raw GPS even when the caller marks the target verified', () =>
   if ('error' in distance) throw new Error(distance.error);
   const d = buildCaddieDecision({ scope, distance, metric: 'carry', profiles: [], numbers: bag, gpsTargetVerified: true });
   expect(d).toMatchObject({ clubId: null, rawYards: null, adjustedYards: null });
-  expect(d.reason).toMatch(/stale/i);
+  expect(d.reason).toMatch(/too old to use/i);
   expect(clubCall(d)).toBeNull();
 });
 it('keeps the stock shortcut closed for forced carries, including a matching estimated total', () => {

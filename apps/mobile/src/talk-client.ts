@@ -1,5 +1,5 @@
 import { sampleTalkReply, type TalkAction, type TalkContext, type TalkReply, type TalkToolResult } from '@coopr/engine';
-import { asksAboutClearance, checkedAnswer, CLEARANCE_LINE } from './checked-answer';
+import { asksAboutClearance, asksAboutLocation, checkedAnswer, CLEARANCE_LINE, locationAnswer } from './checked-answer';
 import type { CourseWeather } from './auburn-weather';
 import { talkSentences } from '@coopr/engine';
 import { extractionUrl } from './extract-client';
@@ -55,6 +55,10 @@ export async function requestTalk(
   if (answer) return { crossing, mode: 'deterministic', line: answer, sentences: talkSentences(answer), tools: [], heard: false };
   if (crossing) {
     return { crossing: true, mode: 'deterministic', line: CLEARANCE_LINE, sentences: talkSentences(CLEARANCE_LINE), tools: [], heard: false };
+  }
+  if (asksAboutLocation(transcript)) {
+    const line = locationAnswer(transcript);
+    return { mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false };
   }
   if (asksCurrentHole(transcript)) {
     // This describes the scorecard selection, never a GPS position.

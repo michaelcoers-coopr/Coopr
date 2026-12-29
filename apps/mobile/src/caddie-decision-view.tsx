@@ -38,8 +38,9 @@ export function useDecision(
     const wind = input.distanceInput?.evidence?.wind;
     const temperature = input.distanceInput?.evidence?.temperature;
     if (raw?.source === 'gps' && raw.observedAt != null) deadlines.push(raw.observedAt + 30_000);
-    if (wind?.observedAt != null) deadlines.push(wind.observedAt + 15 * 60_000);
-    if (temperature?.observedAt != null) deadlines.push(temperature.observedAt + 15 * 60_000);
+    const weatherLimit = wind?.provider === 'station' || temperature?.provider === 'station' ? 60 * 60_000 : 15 * 60_000;
+    if (wind?.observedAt != null) deadlines.push(wind.observedAt + weatherLimit);
+    if (temperature?.observedAt != null) deadlines.push(temperature.observedAt + weatherLimit);
     const next = deadlines.filter((time) => time > now).sort((a, b) => a - b)[0];
     if (next == null) return;
     const timer = setTimeout(() => setNow(Date.now()), Math.max(0, next - now));
@@ -183,8 +184,8 @@ export function useHoleDecision(input: {
   const deadlines = useRef<number[]>([]);
   deadlines.current = [
     gps && typeof gps === 'object' ? gps.time + 30_000 : null,
-    conditions.evidence.wind.observedAt != null ? conditions.evidence.wind.observedAt + 15 * 60_000 : null,
-    conditions.evidence.temperature.observedAt != null ? conditions.evidence.temperature.observedAt + 15 * 60_000 : null,
+    conditions.evidence.wind.observedAt != null ? conditions.evidence.wind.observedAt + (conditions.evidence.wind.provider === 'station' ? 60 * 60_000 : 15 * 60_000) : null,
+    conditions.evidence.temperature.observedAt != null ? conditions.evidence.temperature.observedAt + (conditions.evidence.temperature.provider === 'station' ? 60 * 60_000 : 15 * 60_000) : null,
   ].filter((time): time is number => time != null);
   const currentDecision = () => {
     const now = Date.now();

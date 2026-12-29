@@ -101,24 +101,29 @@ export const FORCED_CARRY_MINIMUM = 14;
 export const FORCED_CARRY_MARGIN_YARDS = 5;
 
 function stockConditions(d: DistanceResult) {
-  const yards = d.playsLikeYards;
-  // Stay within stockCall's range and require explicit, target-specific evidence.
-  if (
-    yards != null && Number.isFinite(yards) && yards > 0 && yards <= 1000 &&
-    !d.missing.length && d.wind && d.temperature && d.elevation &&
-    d.evidence.elevation.targetId === d.target.id &&
-    d.evidence.elevation.source === 'terrain' &&
-    d.evidence.wind.source === 'weather' &&
-    d.evidence.temperature.source === 'weather' &&
-    !Object.values(d.evidence).some(e => e.source === 'legacy')
-  ) {
-    return {
-      adjustedYards: yards,
-      note: `Estimated ${Math.round(yards)} yd with wind, elevation and temperature. Check hazards separately.`,
-    };
+  const weatherOk = (term: DistanceResult['wind'], evidence: DistanceResult['evidence']['wind']) =>
+    !!term && evidence.source === 'weather' && !d.unavailableReasons[evidence === d.evidence.wind ? 'wind' : 'temperature'];
+  const windOk = !!d.wind && d.evidence.wind.source === 'weather' && !d.unavailableReasons.wind;
+  const tempOk = !!d.temperature && d.evidence.temperature.source === 'weather' && !d.unavailableReasons.temperature;
+  const slopeOk = !!d.elevation && d.evidence.elevation.source === 'terrain'
+    && d.evidence.elevation.targetId === d.target.id && !d.unavailableReasons.elevation;
+  const legacy = Object.values(d.evidence).some(e => e.source === 'legacy');
+  const slopeInvalid = d.unavailableReasons.elevation === 'Slope reading is out of range.'
+    || d.unavailableReasons.elevation === 'That reading is for a different target.';
+  if (!legacy && windOk && tempOk && !slopeInvalid) {
+    const yards = d.rawYards + (windOk ? d.wind!.yards : 0) + (tempOk ? d.temperature!.yards : 0) + (slopeOk ? d.elevation!.yards : 0);
+    if (Number.isFinite(yards) && yards > 0 && yards <= 1000) {
+      const used = [windOk ? 'wind' : null, slopeOk ? 'elevation' : null, tempOk ? 'temperature' : null].filter(Boolean);
+      const omitted = [windOk ? null : 'Wind not included', slopeOk ? null : 'Slope not included', tempOk ? null : 'Temperature not included'].filter(Boolean);
+      const age = d.weatherAgeMin != null ? ` Wind reading ${d.weatherAgeMin} min old.` : '';
+      return {
+        adjustedYards: yards,
+        note: `Estimated ${Math.round(yards)} yd with ${used.join(', ')}.${omitted.length ? ' ' + omitted.join('. ') + '.' : ''}${age} Check hazards separately.`,
+      };
+    }
   }
   const reasons = d.unavailableReasons;
-  const timing = [reasons.wind, reasons.temperature].find(reason => reason?.startsWith('Observation'));
+  const timing = [reasons.wind, reasons.temperature, reasons.raw].find(reason => reason && /too old|ahead of the clock|time is missing/i.test(reason));
   const missing = d.missing.length ? 'Check ' + d.missing.join(', ') + '.' : 'Conditions unverified.';
   return { adjustedYards: null, note: 'Unadjusted. ' + (timing ?? reasons.result ?? missing) };
 }

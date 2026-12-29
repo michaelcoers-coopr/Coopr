@@ -69,7 +69,23 @@ const NAMED_CROSSING =
 export const CLEARANCE_LINE =
   "I can't confirm clearance. I don't know whether a hazard is in play. Check the landing area and measure from your ball to the far edge of any hazard.";
 
+export function asksAboutLocation(question: string): boolean {
+  const q = normalizeQuestion(question).replace(/[,;:]\s*/g, ' ').trim();
+  if (/\b(?:clear|carry|fly|across|over|safe|enough)\b/.test(q)) return false;
+  return /^(?:how far to the (?:front|back) edge|how far to the (?:right|left) side of the green|where is the water|how far is the bunker|is there water on this hole)$/.test(q);
+}
+
+export function locationAnswer(question: string): string {
+  const q = normalizeQuestion(question);
+  if (/\b(?:front edge|back edge|right side|left side|green)\b/.test(q))
+    return 'COOPR does not have a verified distance to that edge of the green.';
+  if (/\b(?:water|pond|lake|creek)\b/.test(q))
+    return 'COOPR does not have a verified water location for this hole. That does not mean water is absent.';
+  return 'COOPR does not have a verified hazard location for this hole. That does not mean the hazard is absent.';
+}
+
 function ordinaryQuestion(q: string) {
+  if (asksAboutLocation(q)) return true;
   if (/^(?:i )?(?:hit it in|found) the hazard$/.test(q)) return true;
   if (/\b(?:sky|weather|wind|skies) (?:be |is )?clear$/.test(q)) return true;
   if (/\b(?:go|going) over (?:my |the )?(?:plan|score|yardage|distance|selection|settings|numbers|evidence|history|performance|practice|swings?|rounds?|shots?|last)\b/.test(q)) return true;
@@ -107,7 +123,7 @@ export function asksAboutClearance(question: string, pending = false): boolean {
     return true;
   if (/\b(?:does it clear|will (?:it|this|that) clear|can i carry it|will i carry it|do i clear it|clear (?:it|that|this))\b/.test(q))
     return true;
-  if (/\b(?:get(?:s|ting)? (?:me |us |it )?(?:across|over)|make it over|long enough to get over|enough (?:club|distance) to clear)\b/.test(q))
+  if (/\b(?:get(?:s|ting)? (?:me |us |it )?(?:across|over)|make it (?:over|across)|fly(?: it)? across|go(?:es)? across|long enough to get over|enough (?:club|distance) to clear|too far to carry)\b/.test(q))
     return true;
   if (/\b(?:is|are|am|will|would)\b.*\bsafe(?: shot| enough)?(?: to .+| here| from here)?$/.test(q) || /^safe to hit$/.test(q) || /^is it safe$/.test(q))
     return true;
@@ -139,6 +155,7 @@ function crossingFollowUp(q: string): boolean {
     return true;
   if (/^(?:can|could|will|would|should) (?:i|we|it|that|this) (?:reach it|get (?:me )?there|make it|go for it)$/.test(follow))
     return true;
+  if (/\b(?:bomb|send|rip|smash|flush)\b/.test(follow)) return true;
   return /^(?:is (?:that|it|this) in play|by .+ yards?|how much to carry|how much do i need|how far|how many yards)$/.test(follow)
     || /^(?:would|will|could|can|should) .+\b(?:do it|do the trick|be enough|get (?:me |us )?there|make it|work)\b/.test(follow);
 }
@@ -159,6 +176,7 @@ export function checkedAnswer(
     context.hole >= 1 &&
     context.hole <= 18
   );
+  if (asksAboutLocation(text)) return locationAnswer(text);
   if (crossing) {
     // Invalid or missing scope still cannot answer a crossing with club advice.
     if (scoped && d?.teePlan && /^will (?:i|we) (?:clear|carry)\b/.test(q)) {

@@ -177,8 +177,33 @@ function readCommand(text: string): AskCommand | null {
   return null;
 }
 
+const YARD_WORD: Record<string, number> = {
+  ...WORD_NUMBERS,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+function expandSpokenYards(text: string): string {
+  const clubs = text
+    .replace(/\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s*[-\s]?(?:wood|iron|hybrid|wedge)\b/g, ' ')
+    .replace(/\b(?:\d{2}|fifty(?:[-\s]four)?|sixty|seventy)\s*(?:degree|deg)\b/g, ' ');
+  return clubs.replace(
+    /\b(?:a\s+)?(?:(one|two|three|four|five|six|seven|eight|nine)\s+)?hundred(?:\s+and)?(?:\s+(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety))?(?:\s+(one|two|three|four|five|six|seven|eight|nine))?\b|\b(one|two)\s+(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b|\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s](one|two|three|four|five|six|seven|eight|nine))?\b|\b(ninety|eighty|seventy|sixty|fifty|forty|thirty|twenty|nineteen|eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|eleven|ten)\b(?=\s+(?:yards?|yds?|yd|out|to the (?:pin|hole|green)))/g,
+    (phrase, hundreds, tens, ones, lead, rest, ten, unit, lone) => {
+      if (hundreds || phrase.includes('hundred')) {
+        const total = (YARD_WORD[hundreds ?? ''] ?? 1) * 100 + (YARD_WORD[tens ?? ''] ?? 0) + (YARD_WORD[ones ?? ''] ?? 0);
+        return String(total);
+      }
+      if (lead && rest) return String((YARD_WORD[lead] ?? 0) * 100 + (YARD_WORD[rest] ?? 0));
+      if (ten) return String((YARD_WORD[ten] ?? 0) + (YARD_WORD[unit ?? ''] ?? 0));
+      if (lone) return String(YARD_WORD[lone] ?? lone);
+      return phrase;
+    },
+  );
+}
+
 function readDistance(text: string): number | null {
-  const stripped = text
+  const stripped = expandSpokenYards(text)
     .replace(new RegExp(`\\b(?:i made|made|scored|i shot|shot|i had|had|carded|put me down for|score is|score of)\\s+(?:an?\\s+)?(?:${NUMBER_WORD}|\\d{1,2})\\b`, 'g'), ' ')
     .replace(new RegExp(`\\b(?:zero|no|${NUMBER_WORD}|\\d{1,2})\\s+putts?\\b`, 'g'), ' ');
   const patterns = [

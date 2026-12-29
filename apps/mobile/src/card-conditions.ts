@@ -10,6 +10,7 @@ export type CardConditions = {
     temperatureF: number;
     windMph: number;
     windFromDeg: number;
+    station?: string;
   };
 };
 
@@ -20,7 +21,9 @@ export function cardConditions(card: CardConditions | undefined, hole: number, t
   const bearing = line?.bearingDeg;
   const feet = line?.elevationFt;
   const rules = PLAYS_LIKE_RULES;
-  const weather: DistanceEvidence = { source: 'weather', observedAt: sky?.observedAt };
+  const weather: DistanceEvidence = {
+    source: 'weather', observedAt: sky?.observedAt, ...(sky?.station ? { provider: 'station' } : {}),
+  };
   return {
     headwindMph: sky && sky.windMph <= rules.maxWindMph && sky.windFromDeg >= 0 && sky.windFromDeg <= 360 &&
       bearing != null && bearing >= 0 && bearing <= 360
@@ -29,7 +32,7 @@ export function cardConditions(card: CardConditions | undefined, hole: number, t
     temperatureF: sky && Number.isFinite(sky.temperatureF) &&
       sky.temperatureF >= rules.minTemperatureF && sky.temperatureF <= rules.maxTemperatureF
       ? sky.temperatureF : null,
-    elevationFeet: feet != null && Number.isFinite(feet) && Math.abs(feet) <= rules.maxElevationFeet ? feet : null,
+    elevationFeet: feet == null ? null : Number.isFinite(feet) && Math.abs(feet) <= rules.maxElevationFeet ? feet : NaN,
     evidence: {
       wind: { ...weather, targetId },
       temperature: weather,
