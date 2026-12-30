@@ -293,16 +293,9 @@ export function advanceAutoCall(
     if (next.spokenKey === key || (next.outcomeKey === key && startedOutcome(next.outcome))) {
       return { state: next, speak: null, stop };
     }
-    const clubChanged = next.spokenClub != null && next.spokenClub !== input.pick.label;
-    // Jitter never settles, so it stays quiet. A settled club change speaks once,
-    // including a slow walk whose steps were only 1 or 2 yards. A 5 yard move is
-    // enough to count as that change once the fix has settled.
-    if (
-      !clubChanged &&
-      next.spokenYards != null &&
-      Math.abs(yards - next.spokenYards) < MEANINGFUL_YARDS &&
-      next.spokenKey != null
-    ) {
+    // One automatic line per hole. GPS movement, including a walk onto the next
+    // tee before Next, never speaks a second line. The card can still update.
+    if (next.spokenKey != null) {
       return { state: next, speak: null, stop };
     }
     next = {

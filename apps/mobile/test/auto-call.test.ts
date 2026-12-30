@@ -74,12 +74,35 @@ describe('automatic caddie call', () => {
       jumped.state,
       input({ hole: 4, pick: approach, source: 'GPS', gpsYards: 148, gpsAt: 25_600, now: 25_600 }),
     );
-    expect(settled.speak).toBe('148 yards. 7 iron. Green center.');
+    expect(settled.speak).toBeNull();
     const same = advanceAutoCall(
       settled.state,
       input({ hole: 4, pick: approach, source: 'GPS', gpsYards: 147, gpsAt: 28_200, now: 28_200 }),
     );
     expect(same.speak).toBeNull();
+  });
+
+  it('speaks the settled GPS call once when the hole opens on GPS', () => {
+    const moving = advanceAutoCall(
+      emptyAutoCall(),
+      input({ hole: 4, pick: approach, source: 'GPS', gpsYards: 160, gpsAt: 20_000, screenYards: 160, now: 20_000 }),
+    );
+    expect(moving.speak).toBeNull();
+    const jumped = advanceAutoCall(
+      moving.state,
+      input({ hole: 4, pick: approach, source: 'GPS', gpsYards: 148, gpsAt: 22_600, screenYards: 148, now: 22_600 }),
+    );
+    expect(jumped.speak).toBeNull();
+    const settled = advanceAutoCall(
+      jumped.state,
+      input({ hole: 4, pick: approach, source: 'GPS', gpsYards: 148, gpsAt: 25_200, screenYards: 148, now: 25_200 }),
+    );
+    expect(settled.speak).toBe('148 yards. 7 iron. Green center.');
+    const again = advanceAutoCall(
+      settled.state,
+      input({ hole: 4, pick: approach, source: 'GPS', gpsYards: 147, gpsAt: 27_800, screenYards: 147, now: 27_800, started: true }),
+    );
+    expect(again.speak).toBeNull();
   });
 
   it('does not speak a stale or missing GPS fix, and does not fall back to an old tee plan', () => {
@@ -320,7 +343,7 @@ describe('automatic caddie call', () => {
       moved.state,
       input({ hole: 8, pick: seven, source: 'GPS', gpsYards: 150, gpsAt: 30_600, screenYards: 150, now: 30_600, started: true }),
     );
-    expect(settled.speak).toContain('7 iron');
+    expect(settled.speak).toBeNull();
   });
 
   it('keeps jitter quiet, speaks a 5 yard club change once, and announces a slow walk', () => {
@@ -366,7 +389,7 @@ describe('automatic caddie call', () => {
       jump.state,
       input({ hole: 8, pick: seven, source: 'GPS', gpsYards: 143, gpsAt: now + 3_000, screenYards: 143, now: now + 3_000, started: true }),
     );
-    expect(changed.speak).toBe('143 yards. 7 iron. Green center.');
+    expect(changed.speak).toBeNull();
     const again = advanceAutoCall(
       changed.state,
       input({ hole: 8, pick: seven, source: 'GPS', gpsYards: 143, gpsAt: now + 3_400, screenYards: 143, now: now + 3_400, started: true }),
@@ -385,7 +408,7 @@ describe('automatic caddie call', () => {
         state,
         input({ hole: 8, pick, source: 'GPS', gpsYards: yards, gpsAt: now, screenYards: yards, now, started: true }),
       );
-      if (walking.speak) lastSpeak = walking.speak;
+      expect(walking.speak).toBeNull();
       state = walking.state;
     }
     now += 2_600;
@@ -393,10 +416,9 @@ describe('automatic caddie call', () => {
       state,
       input({ hole: 8, pick: seven, source: 'GPS', gpsYards: yards, gpsAt: now, screenYards: yards, now, started: true }),
     );
-    if (arrived.speak) lastSpeak = arrived.speak;
-    expect(lastSpeak).toContain('7 iron');
-    expect(lastSpeak).not.toContain('8 iron');
-    expect(arrived.state.spokenClub).toBe('7 iron');
+    expect(arrived.speak).toBeNull();
+    expect(lastSpeak).toContain('8 iron');
+    expect(arrived.state.spokenClub).toBe('8 iron');
   });
 
   it('asks to stop only when mute turns on, not on every muted tick', () => {
