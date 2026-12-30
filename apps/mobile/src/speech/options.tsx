@@ -3,6 +3,13 @@ import { View, Text, Pressable } from 'react-native';
 import * as Speech from 'expo-speech';
 import { deviceSpeaker, localEnglish, speechOptions, setSpeechOptions, saveSpeechOptions } from './tts';
 
+function rankVoice(voice: Speech.Voice) {
+  const label = (voice.identifier + ' ' + voice.name).toLowerCase();
+  if (/premium/.test(label)) return 3;
+  if (/natural|enhanced/.test(label) || voice.quality === 'Enhanced') return 2;
+  return 1;
+}
+
 export function VoiceOptions() {
   const [expanded, open] = useState(false);
   const [voices, list] = useState<Speech.Voice[]>([]);
@@ -31,7 +38,11 @@ export function VoiceOptions() {
     const sample = speaker.current;
     void Speech.getAvailableVoicesAsync()
       .then((values) => {
-        if (active) list(values.filter(localEnglish));
+        if (active) {
+          const local = values.filter(localEnglish);
+          local.sort((a, b) => rankVoice(b) - rankVoice(a) || a.name.localeCompare(b.name));
+          list(local);
+        }
       })
       .catch(() => {});
     return () => {
@@ -72,6 +83,7 @@ export function VoiceOptions() {
         <>
           <Text style={{ color: 'white' }}>
             {voices[i]?.name ?? 'Automatic'} · {voices[i]?.language ?? 'Best available English voice'}
+            {voices[i] ? ' · ' + (rankVoice(voices[i]!) >= 3 ? 'Premium' : rankVoice(voices[i]!) >= 2 ? 'Enhanced' : 'Standard') : ''}
           </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {['Next voice', playing ? 'Stop' : 'Listen'].map((label, k) => (
@@ -131,7 +143,7 @@ export function VoiceOptions() {
             ))}
           </View>
           <Text accessibilityLiveRegion="polite" style={{ color: 'white' }}>
-            {notice || 'Try an installed voice. Save to keep it next time, or reset to automatic.'}
+            {notice || 'Best installed voices are listed first. Preview one, then save it. Reset returns to automatic.'}
           </Text>
         </>
       )}

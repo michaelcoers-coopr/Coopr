@@ -51,8 +51,23 @@ it('falls back once if a downloaded voice disappears', async () => {
   expect(speak).toHaveBeenCalledTimes(2);
   expect(speak.mock.calls[1]?.[1]?.voice).toBeUndefined();
   speak.mock.calls[1]?.[1]?.onError?.(new Error('unavailable'));
-  await done;
+  await expect(done).rejects.toThrow(/could not play|unavailable|speech/i);
   expect(speak).toHaveBeenCalledTimes(2);
+});
+
+it('rejects a real speech error and resolves a deliberate stop', async () => {
+  const speaker = caddieSpeaker();
+  const failed = speaker.speak('Broken.');
+  await vi.advanceTimersByTimeAsync(0);
+  speak.mock.calls[0]?.[1]?.onStart?.();
+  speak.mock.calls[0]?.[1]?.onError?.(new Error('engine'));
+  await expect(failed).rejects.toThrow();
+  const stopped = speaker.speak('Stop me.');
+  await vi.advanceTimersByTimeAsync(0);
+  speak.mock.calls.at(-1)?.[1]?.onStart?.();
+  speaker.stop();
+  speak.mock.calls.at(-1)?.[1]?.onStopped?.();
+  await expect(stopped).resolves.toBeUndefined();
 });
 
 it('stays silent on a stopped gate and during interrupted discovery', async () => {
@@ -73,7 +88,7 @@ it('bounds a stalled lookup and never restarts a sentence that already began', a
   expect(speak.mock.calls[0]?.[1]?.voice).toBeUndefined();
   speak.mock.calls[0]?.[1]?.onStart?.();
   speak.mock.calls[0]?.[1]?.onError?.(new Error('interrupted'));
-  await done;
+  await expect(done).rejects.toThrow(/interrupted|could not play/);
   expect(speak).toHaveBeenCalledTimes(1);
 });
 
