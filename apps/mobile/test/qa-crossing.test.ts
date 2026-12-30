@@ -13,6 +13,9 @@ const speak = vi.fn(), sentences = vi.fn(), stop = vi.fn();
 vi.mock('../src/speech/tts', () => ({
   deviceSpeaker: () => ({ speak, stop }), caddieSpeaker: () => ({ speak, stop }), speakSentences: (...args: unknown[]) => sentences(...args),
 }));
+vi.mock('../src/speech/voice-provider', () => ({
+  caddieVoice: () => ({ kind: 'device', speak, stop }),
+}));
 vi.mock('../src/speech/recognize', () => ({ deviceSpeechAvailable: async () => false }));
 vi.mock('../src/talk-prefs', () => ({ useTalkPrefs: () => ({ handsFree: false }) }));
 vi.mock('../src/haptics', () => ({ tick: vi.fn() }));

@@ -408,7 +408,7 @@ describe('play screens pass only accepted GPS into the native map', () => {
     for (const file of ['auburn/play.tsx', 'cedars/play.tsx']) {
       const source = readFileSync(join(here, '../app', file), 'utf8');
       expect(source).toContain('player={checked.manual ? null : location.player}');
-      expect(source).toContain('gps={checked.gps?green:null}');
+      expect(source).toContain('gps={checked.gps && checked.decision.rawYards != null ? green : null}');
       expect(source).toContain('playHoleGps(');
     }
   });
