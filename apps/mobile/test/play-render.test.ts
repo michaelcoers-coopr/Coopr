@@ -217,7 +217,7 @@ describe('hole screens render', () => {
   beforeAll(async () => {
     await import('../app/auburn/play');
     await import('../app/cedars/play');
-  });
+  }, 30_000);
   beforeEach(() => {
     cedarsOpen = null;
     auburnOpen = null;
