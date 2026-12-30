@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { usePanelLifetime } from './panel-lifetime';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   Modal,
@@ -33,7 +34,14 @@ const lime = '#C3F65A',
 const zero = { x: 0, y: 0 },
   initial = { ...zero, z: 1 };
 const clamp = (x: number, b: number) => Math.max(-b, Math.min(x, b));
-type Props = { course: CourseKey; hole: number; tee: string; visible: boolean; close: (label: string) => void };
+type Props = {
+  course: CourseKey;
+  hole: number;
+  tee: string;
+  visible: boolean;
+  close: () => void;
+  onUseTeePlan?: (plan: import('@coopr/engine').TeePlan) => void;
+};
 export function ShotPlanner(props: Props) {
   const m = useMemo(() => shotMap(props.course, props.hole, props.tee), [props.course, props.hole, props.tee]);
   return m ? <Board {...props} m={m} /> : null;
@@ -61,13 +69,20 @@ function Button({
     </Pressable>
   );
 }
-function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap }) {
+function Board({ m, course, hole, tee, visible, close, onUseTeePlan }: Props & { m: ShotMap }) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight, fontScale } = useWindowDimensions();
   const compact = windowHeight < 525 || fontScale > 1.15;
   const [target, set] = useState(m.shot);
   const [list, show] = useState(false);
   const [compare, setCompare] = useState(false);
+  const menu = usePanelLifetime(compare);
+  const dismissMenu = () => {
+    if (menu.finish()) setCompare(false);
+  };
+  const applyPlan = useCallback((pair: import('@coopr/engine').TeePlan) => {
+    if (menu.finish()) onUseTeePlan?.(pair);
+  }, [menu, onUseTeePlan]);
   const [focus, highlight] = useState<number | null>(null);
   const [size, resize] = useState({ width: 320, height: 400 });
   const [cam, move] = useState(initial);
@@ -105,7 +120,7 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
     left = target ? Math.round(yardsBetween(target, m.center)) : null;
   const done = () => {
     show(false);
-    close(target ? '~' + from + ' → ' + left + ' yd' : '');
+    close();
   };
   const change = (old: typeof cam, zoom: number, p: XY, q: XY) => {
     const z = Math.min(8, Math.max(1, zoom));
@@ -163,9 +178,15 @@ function Board({ m, course, hole, tee, visible, close }: Props & { m: ShotMap })
   if (!plan.allowed) return null;
   if (compare && from != null)
     return (
-      <Modal visible onRequestClose={() => setCompare(false)}>
+      <Modal visible onRequestClose={dismissMenu}>
         <View style={[s.root, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 8) }]}>
-          <CarryMenu plan={plan} yards={from} onSelect={choose} onClose={() => setCompare(false)} />
+          <CarryMenu
+            onUseTeePlan={onUseTeePlan && applyPlan}
+            plan={plan}
+            yards={from}
+            onSelect={(point) => { if (menu.finish()) choose(point); }}
+            onClose={dismissMenu}
+          />
         </View>
       </Modal>
     );

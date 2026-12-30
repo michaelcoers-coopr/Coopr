@@ -100,14 +100,15 @@ describe('combined Build 14 candidate', () => {
     expect(shortCall(shot, decision.rawYards!, { par: 3, atTee: true })).toBe(spoken.speak);
 
     const shell = read('../src/hole/shell.tsx');
-    expect(shell).toContain('const cardYards = p.gps != null ? p.gps.center : p.yardage');
+    expect(shell).toContain('p.playsLike != null && Number.isFinite(p.playsLike)');
     expect(shell).toContain('screenYards: cardYards');
     expect(shell).toContain('{pick?.label ?? \'Set yards\'}');
     for (const file of ['../app/auburn/play.tsx', '../app/cedars/play.tsx']) {
       const play = read(file);
       expect(play).toContain('pick={checked.decision.pick}');
       expect(play).toContain('yardage={checked.decision.rawYards}');
-      expect(play).toContain('gps={checked.gps?green:null}');
+      expect(play).toContain('playsLike={checked.decision.adjustedYards}');
+      expect(play).toContain('gps={checked.gps && checked.decision.rawYards != null ? green : null}');
     }
   });
 
@@ -330,5 +331,161 @@ describe('combined Build 14 candidate', () => {
     expect(served.status).toBe(200);
     const board = await served.json() as { event?: { code?: string } };
     expect(board.event?.code).toBe(made.event.code);
+  });
+
+  it('speaks the adjusted card club and yards, not the raw card yards', () => {
+    const rawYards = 150;
+    const distance = calculateDistance({
+      context: 'holeCard',
+      rawYards,
+      now: 2_000_000,
+      headwindMph: 10,
+      temperatureF: 75,
+      elevationFeet: 0,
+      target: { id: 'adjust-card', kind: 'hole' },
+      evidence: {
+        raw: { source: 'card' },
+        wind: { source: 'weather', observedAt: 2_000_000, targetId: 'adjust-card' },
+        temperature: { source: 'weather', observedAt: 2_000_000 },
+        elevation: { source: 'terrain', targetId: 'adjust-card' },
+      },
+    });
+    if ('error' in distance) throw new Error(distance.error);
+    const bag = [140, 150, 165].map((yards) => ({
+      clubId: String(yards),
+      label: 'Club ' + yards,
+      yards,
+      source: 'entered' as const,
+      metric: 'carry' as const,
+    }));
+    const decision = buildCaddieDecision({
+      scope: { roundId: 'r', courseId: 'auburn', hole: 1, tee: 'white', targetId: 'adjust-card', profileRevision: '1' },
+      distance,
+      metric: 'carry',
+      profiles: [],
+      numbers: bag,
+    });
+    expect(decision.rawYards).toBe(150);
+    expect(decision.adjustedYards).toBe(165);
+    expect(decision.pick?.label).toBe('Club 165');
+    const shot: ShotPick = {
+      label: decision.pick!.label,
+      yards: decision.pick!.yards,
+      aim: decision.pick!.aim,
+      fromTee: decision.pick!.fromTee,
+      metric: decision.pick!.metric,
+    };
+    const spoken = advanceAutoCall(
+      emptyAutoCall(),
+      input({ hole: 1, pick: shot, screenYards: decision.adjustedYards, par: 4, atTee: true }),
+    );
+    expect(spoken.speak).toContain('165 yards');
+    expect(spoken.speak).toContain('Club 165');
+    expect(spoken.speak).not.toMatch(/^150 yards/);
+    expect(decision.pick?.reason).toContain('Estimated 165 yd');
+  });
+
+  it('does not speak again when weather changes the club after the hole line', () => {
+    const first = advanceAutoCall(
+      emptyAutoCall(),
+      input({
+        hole: 2,
+        pick: { label: 'Club 150', yards: 150, aim: 'Green center', fromTee: true },
+        screenYards: 150,
+      }),
+    );
+    expect(first.speak).toMatch(/^150 yards\. Club 150/);
+    const weathered = advanceAutoCall(
+      first.state,
+      input({
+        hole: 2,
+        pick: { label: 'Club 165', yards: 165, aim: 'Green center', fromTee: true },
+        screenYards: 165,
+        now: 10_400,
+        started: true,
+      }),
+    );
+    expect(weathered.speak).toBeNull();
+  });
+
+  it('speaks the card immediately while weather is still loading', () => {
+    const loading = advanceAutoCall(
+      emptyAutoCall(),
+      input({
+        hole: 3,
+        pick: { label: 'Club 150', yards: 150, aim: 'Green center', fromTee: true },
+        screenYards: 150,
+      }),
+    );
+    expect(loading.speak).toMatch(/^150 yards\. Club 150/);
+  });
+
+  it('keeps the reach reason and the conditions note together', () => {
+    const rawYards = 195;
+    const distance = calculateDistance({
+      context: 'holeCard',
+      rawYards,
+      now: 2_000_000,
+      headwindMph: 0,
+      temperatureF: 75,
+      elevationFeet: 0,
+      target: { id: 'reach-card', kind: 'hole' },
+      evidence: {
+        raw: { source: 'card' },
+        wind: { source: 'weather', observedAt: 2_000_000, targetId: 'reach-card' },
+        temperature: { source: 'weather', observedAt: 2_000_000 },
+        elevation: { source: 'terrain', targetId: 'reach-card' },
+      },
+    });
+    if ('error' in distance) throw new Error(distance.error);
+    const decision = buildCaddieDecision({
+      scope: { roundId: 'r', courseId: 'high-cedars', hole: 2, tee: 'white', targetId: 'reach-card', profileRevision: '1' },
+      distance,
+      metric: 'total',
+      profiles: [],
+      numbers,
+    });
+    expect(decision.adjustedYards).toBe(195);
+    expect(decision.pick?.label).toBe('Driver');
+    expect(decision.pick?.reason).toContain('Gets you there, about 15 yd long. Ease off a little.');
+    expect(decision.pick?.reason).toMatch(/Estimated 195 yd/);
+    const shell = read('../src/hole/shell.tsx');
+    expect(shell).toContain("pick?.reason ?? 'Add a distance in Bag.'");
+    expect(shell).not.toMatch(/pick\?\.reason[\s\S]{0,80}numberOfLines/);
+  });
+
+  it('adds the Ask hazard sentence to plans and keeps it off the hole card and automatic line', async () => {
+    const { requestTalk, PLAN_HAZARD_NOTE } = await import('../src/talk-client');
+    const { buildTalkContext } = await import('@coopr/engine');
+    const yards = auburnCourse.holes[0]!.yards.white;
+    const decision = buildCaddieDecision({
+      scope: { roundId: 'r', courseId: 'auburn', hole: 1, tee: 'white', targetId: 'auburn-1', profileRevision: '1' },
+      distance: cardDistance(yards, 'auburn-1'),
+      metric: 'total',
+      profiles: [],
+      numbers,
+    });
+    const context = buildTalkContext({ decision, hole: 1, par: 4, gpsYards: null });
+    const ask = await requestTalk('What club should I hit?', context);
+    const covered =
+      ask.line.includes(PLAN_HAZARD_NOTE) ||
+      /can't confirm clearance/i.test(ask.line) ||
+      ask.line.includes('Check hazards separately');
+    expect(covered).toBe(true);
+    const spoken = shortCall(
+      {
+        label: decision.pick!.label,
+        yards: decision.pick!.yards,
+        aim: decision.pick!.aim,
+        fromTee: true,
+        metric: decision.pick!.metric,
+      },
+      yards,
+      { par: 4, atTee: true },
+    );
+    expect(spoken).not.toContain(PLAN_HAZARD_NOTE);
+    expect(spoken).not.toContain('Check hazards separately');
+    expect(read('../src/hole/shell.tsx')).not.toContain(PLAN_HAZARD_NOTE);
+    expect(read('../src/speech/auto-call.ts')).not.toContain(PLAN_HAZARD_NOTE);
   });
 });

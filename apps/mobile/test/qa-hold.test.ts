@@ -11,6 +11,7 @@ describe('QA hold regressions', () => {
     const overlay = read('../src/talk-overlay.tsx');
     const effect = overlay.slice(overlay.indexOf('}, [input.hole, input.gpsYards]);'));
     const block = effect.slice(0, effect.indexOf('useFocusEffect'));
+    expect(block).toContain('resetKey');
     expect(block).toContain('contextKey');
     expect(block).not.toContain('stopCaddieSpeech');
   });

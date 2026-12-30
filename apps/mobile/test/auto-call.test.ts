@@ -213,7 +213,7 @@ describe('automatic caddie call', () => {
         started: true,
       }),
     );
-    expect(club.speak).toContain('3 wood');
+    expect(club.speak).toBeNull();
   });
 
   it('refreshes the tee call after a bag distance change', () => {
@@ -232,7 +232,7 @@ describe('automatic caddie call', () => {
         started: true,
       }),
     );
-    expect(bag.speak).toContain('3 wood');
+    expect(bag.speak).toBeNull();
   });
 
   it('speaks the new hole once after mute, hole change, and unmute, and does not repeat an already spoken shot', () => {

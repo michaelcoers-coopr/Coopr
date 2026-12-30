@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { adviceMode } from '@coopr/engine';
 import { type ShotMap, type XY } from '@coopr/course';
@@ -83,13 +83,21 @@ export function CarryMenu({
   plan,
   yards,
   onSelect,
+  onUseTeePlan,
   onClose,
 }: {
   plan: Plan;
   yards: number;
   onSelect: (p: XY) => void;
+  onUseTeePlan?: (plan: import('@coopr/engine').TeePlan) => void;
   onClose: () => void;
 }) {
+  // Map, preview and dismissal unmount this menu without changing the card.
+  const current = useRef<typeof onUseTeePlan>(undefined);
+  useLayoutEffect(() => {
+    current.current = onUseTeePlan;
+    return () => { current.current = undefined; };
+  }, [onUseTeePlan]);
   if (!plan.allowed) return null;
   const { pair } = plan;
   const rows = [...plan.options].sort(
@@ -108,11 +116,23 @@ export function CarryMenu({
       <ScrollView contentContainerStyle={s.results}>
         {pair && <Pressable accessibilityRole="button" style={[s.card, { borderColor: '#B7E871' }]}
           onPress={() => onSelect(pair.first.target)}>
-          <Text style={s.yard}>{pair.tentative ? 'Tentative layup' : 'Layup for your next club'}</Text>
+          <Text style={s.yard}>{pair.tentative ? 'Tentative lay-up estimate' : 'Estimated lay-up for your next club'}</Text>
           <Text style={s.strong}>{pair.first.pick.label} · {Math.round(pair.first.pick.carry)} yd → {pair.first.leave} yd left</Text>
           <Text style={s.note}>{pair.second.label} · {Math.round(pair.second.carry)} yd carry · {targetFit(pair.second.carry, pair.first.leave)}</Text>
           <Text style={s.detail}>{pair.first.pick.environment} · {pair.first.pick.count} and {pair.second.count} readings. Distance match only. Check both lines and the lie.</Text>
         </Pressable>}
+        {pair && onUseTeePlan && (
+          <Pressable accessibilityRole="button" style={s.card}
+            onPress={() => {
+              if (current.current !== onUseTeePlan) return;
+              current.current = undefined;
+              onUseTeePlan({
+                first: pair.first.pick, second: pair.second, leave: pair.first.leave, tentative: pair.tentative,
+              });
+            }}>
+            <Text style={s.strong}>Use as estimated tee plan</Text>
+          </Pressable>
+        )}
         <Text style={s.strong}>Current tee target · {yards} yd</Text>
         <Text style={s.note}>
           Tap a club to aim along the hole at your median carry. Options are sorted by distance from your current

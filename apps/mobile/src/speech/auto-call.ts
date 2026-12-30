@@ -323,6 +323,11 @@ export function advanceAutoCall(
   if (next.spokenKey === key || (next.outcomeKey === key && startedOutcome(next.outcome))) {
     return { state: next, speak: null, stop };
   }
+  // Weather or a bag edit can change the card after the hole line. The card
+  // updates. The automatic line does not speak again on this hole and tee.
+  if (next.spokenKey != null && input.source === 'Card') {
+    return { state: next, speak: null, stop };
+  }
   if (next.spokenKey && next.spokenClub === input.pick.label && next.tee === input.tee && next.spokenYards === Math.round(yards) && Math.round(input.pick.yards) === Number(next.spokenKey.split('|')[5])) {
     return { state: next, speak: null, stop };
   }

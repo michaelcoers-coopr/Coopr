@@ -72,6 +72,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   surface?: 'overlay' | 'sheet';
   courseWeather?: CourseWeather;
   cardSnapshot?: () => { line: string | null; clubId: string | null; clubLabel: string | null };
+  onUseYards?: (yards: number) => void;
 }): {
   overlay: ReactNode;
   isOpen: boolean;
@@ -100,6 +101,14 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const contextKey = JSON.stringify([input.decisionKey ?? input.decision, policy, input.hole,
     input.gpsYards, input.frontYards, input.backYards, input.headwindMph, input.elevationFeet,
     input.temperatureF, input.courseWeather, input.profiles, input.candidateClubIds, input.selectedClubId, input.selectedClubLabel]);
+  const resetKey = JSON.stringify([
+    policy, input.hole, input.decision?.scope.roundId, input.decision?.scope.courseId, input.decision?.scope.tee,
+    input.decision?.scope.targetId, input.decision?.rawYards, input.decision?.scope.profileRevision,
+    input.decision?.sampleCount, input.decision?.teePlan ?? null,
+    input.gpsYards, input.profiles, input.candidateClubIds, input.selectedClubId,
+  ]);
+  const answerMark = useRef({ club: input.decision?.clubId ?? null, yards: input.decision?.adjustedYards ?? input.decision?.rawYards ?? null });
+  const seenReset = useRef(resetKey);
   const currentKey = useRef(contextKey);
   currentKey.current = contextKey;
   const latest = useRef(input);
@@ -119,9 +128,25 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const [askKind, setAskKind] = useState<'typed' | 'voice' | null>(null);
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
   const [askFocus, setAskFocus] = useState(0);
+  const [offerYards, setOfferYards] = useState<number | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const answerBox = useRef({ view: 0, content: 0, y: 0 });
+  const syncMoreBelow = () => {
+    const box = answerBox.current;
+    setMoreBelow(box.content > box.view + 8 && box.y + box.view < box.content - 8);
+  };
   const [pendingScore, setPendingScore] = useState<{ key: string; hole: number; actions: TalkAction[] } | null>(null);
   const TYPE_INSTEAD = 'Voice needs the TestFlight build. Type it instead';
+  // Only the previous accepted topic, scoped to this Ask session and checked decision.
+  const crossing = useRef<{ key: string; at: number } | null>(null);
+  const overlayOpen = useRef(false);
+  const askSession = useRef(0);
+  const endAskSession = () => {
+    askSession.current += 1;
+    crossing.current = null;
+  };
   const turns = useRef<TalkTurn[]>([]);
+  const appliedYards = useRef<number | null>(null);
   const preview = useRef(false);
   const speaker = useRef(caddieSpeaker('device'));
 
@@ -177,6 +202,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     move('think');
     setTranscript(spoken);
     setReply('');
+    setOfferYards(null);
     const snap = latest.current.cardSnapshot?.() ?? null;
     const context = buildTalkContext({
       ...latest.current,
@@ -185,9 +211,15 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
       selectedClubLabel: snap?.clubLabel ?? latest.current.selectedClubLabel,
       cardLine: snap?.line ?? null,
     });
-    const result = await requestTalk(spoken, context, latest.current.courseWeather);
+    const prior = crossing.current;
+    crossing.current = null;
+    const age = prior ? Date.now() - prior.at : -1;
+    const pending = prior?.key === requestKey && age >= 0 && age < 60_000;
+    const result = await requestTalk(spoken, context, latest.current.courseWeather, pending);
     if (!current()) return;
+    if (result.crossing) crossing.current = { key: requestKey, at: Date.now() };
     setSample(result.mode === 'sample');
+    setOfferYards(result.offerYards ?? null);
     const nextTurns: TalkTurn[] = [...turns.current, { role: 'player', text: spoken }, { role: 'caddie', text: result.line }];
     turns.current = nextTurns.slice(-6);
     const requestedActions = result.tools.flatMap((tool) => tool.action ? [tool.action] : []);
@@ -265,6 +297,8 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   };
 
   const closeTalk = () => {
+    overlayOpen.current = false;
+    endAskSession();
     move('close');
     gate.current.stopped = true;
     speaker.current.stop();
@@ -280,8 +314,12 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     const openingGate = { stopped: false };
     gate.current = openingGate;
     const openingKey = currentKey.current;
+    overlayOpen.current = true;
     setOpen(true);
     setReply('');
+    setTranscript('');
+    setDraft('');
+    setOfferYards(null);
     setVoiceHint(null);
     void tick();
     void deviceSpeechAvailable().then((ready) => {
@@ -302,6 +340,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     const sim = readTalkPreview(webStore());
     if (!sim) return;
     preview.current = true;
+    overlayOpen.current = true;
     setOpen(true);
     setTranscript(sim);
     setTyped(true);
@@ -311,27 +350,56 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input.hole, input.gpsYards]);
 
-  const talkMounted = useRef(false);
   useEffect(() => {
-    const firstMount = !talkMounted.current;
-    talkMounted.current = true;
+    const yards = appliedYards.current;
+    const decision = latest.current.decision;
+    if (yards != null) {
+      if (decision?.rawYards != null && Math.round(decision.rawYards) === yards) {
+        appliedYards.current = null;
+        setReply(`${decision.action}. ${decision.reason} Your number, ${yards} yards.`);
+      }
+      return;
+    }
     gate.current.stopped = true;
     speaker.current.stop();
     stopEar();
+    endAskSession();
     turns.current = [];
     setPendingScore(null);
     setReply(''); setTranscript(''); setDraft('');
+    setOfferYards(null);
     machine.current = { ...machine.current, phase: 'idle' };
     setPhase('idle');
     return () => { gate.current.stopped = true; speaker.current.stop(); stopEar(); };
-  }, [contextKey]);
+  }, [resetKey]);
+  useEffect(() => {
+    if (seenReset.current !== resetKey) {
+      seenReset.current = resetKey;
+      answerMark.current = { club: latest.current.decision?.clubId ?? null, yards: latest.current.decision?.adjustedYards ?? latest.current.decision?.rawYards ?? null };
+      return;
+    }
+    if (!reply) {
+      answerMark.current = { club: latest.current.decision?.clubId ?? null, yards: latest.current.decision?.adjustedYards ?? latest.current.decision?.rawYards ?? null };
+      return;
+    }
+    const club = latest.current.decision?.clubId ?? null;
+    const yards = latest.current.decision?.adjustedYards ?? latest.current.decision?.rawYards ?? null;
+    if (answerMark.current.club === club && answerMark.current.yards === yards) return;
+    answerMark.current = { club, yards };
+    if (!reply.includes('from before the weather update'))
+      setReply(reply + ' This answer is from before the weather update.');
+  }, [contextKey, reply]);
   useFocusEffect(useCallback(() => () => {
     gate.current.stopped = true; speaker.current.stop(); stopCaddieSpeech(); stopEar();
+    overlayOpen.current = false;
+    endAskSession();
     turns.current = []; setReply(''); setPendingScore(null); setOpen(false);
   }, []));
 
   const insets = useSafeAreaInsets();
   const live = phase === 'listening' || phase === 'speaking';
+  const session = askSession.current;
+  const key = currentKey.current;
   const overlay = input.surface === 'sheet' || !open ? null : (
     <Modal transparent animationType="none" onRequestClose={closeTalk}>
     <View style={styles.bleed} accessibilityViewIsModal>
@@ -359,7 +427,23 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
             <Text style={styles.closeText}>{prefs.handsFree ? 'Hands-free' : 'Hold to talk'}</Text>
           </Pressable>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 20 }}
+          onLayout={(event) => {
+            answerBox.current.view = event.nativeEvent.layout.height;
+            syncMoreBelow();
+          }}
+          onContentSizeChange={(_width, height) => {
+            answerBox.current.content = height;
+            syncMoreBelow();
+          }}
+          onScroll={(event) => {
+            const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+            answerBox.current.y = contentOffset.y;
+            answerBox.current.content = contentSize.height;
+            answerBox.current.view = layoutMeasurement.height;
+            syncMoreBelow();
+          }}
+          scrollEventThrottle={16}>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}
         <Waveform live={live} compact />
         <Text style={styles.kicker}>{phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : 'You'}</Text>
@@ -367,6 +451,20 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
         <Text style={styles.kicker}>Caddie</Text>
         {reply ? <YardageLine text={reply} /> : <Text style={styles.reply}> </Text>}
         </ScrollView>
+        {offerYards != null && (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Use ${offerYards} yards`}
+            onPress={() => {
+              const yards = offerYards;
+              setOfferYards(null);
+              appliedYards.current = yards;
+              latest.current.onUseYards?.(yards);
+              setReply(`Your number, ${yards} yards.`);
+            }}
+            style={{ minHeight: 48, justifyContent: 'center', backgroundColor: '#8AC926', borderRadius: 12, padding: 8 }}>
+            <Text style={{ color: '#0B1F3A', textAlign: 'center', fontWeight: '800' }}>{`Use ${offerYards} yards`}</Text>
+          </Pressable>
+        )}
+        {moreBelow ? <Text style={styles.kicker}>More of the answer is below</Text> : null}
         {decision.status !== 'restricted' && decision.scope.courseId !== 'unknown' && (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[decision.clubLabel ? 'Why that club?' : 'Club pick', ...(input.courseWeather ? ['Wind check'] : []), 'My score'].map(label => (
@@ -388,6 +486,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
               style={styles.input}
               accessibilityLabel="Typed ask"
               onSubmitEditing={() => {
+                if (!overlayOpen.current || askSession.current !== session || currentKey.current !== key) return;
                 const text = draft;
                 setDraft('');
                 void ask(text, 'typed');
@@ -397,6 +496,7 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
               accessibilityRole="button"
               accessibilityLabel="Send question"
               onPress={() => {
+                if (!overlayOpen.current || askSession.current !== session || currentKey.current !== key) return;
                 const text = draft;
                 setDraft('');
                 void ask(text, 'typed');

@@ -7,7 +7,8 @@ import { setCaddieMuted, stopCaddieSpeech } from '../speech/playback';
 import { useAutoNext } from './auto-next';
 import { ShotPlanner } from './shot-planner';
 import type { CourseKey } from '@coopr/course';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePanelLifetime, WhyIsOpen } from './panel-lifetime';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +20,7 @@ export type YardageSource = 'Card' | 'GPS' | 'Manual';
 export interface HoleShellProps {
   background: ReactNode;
   plannerCourse?: CourseKey;
+  onUseTeePlan?: (plan: import('@coopr/engine').TeePlan) => void;
   pauseAdvance?: boolean;
   /** View selector. Omitted when the hole has only one plate. */
   overlay?: ReactNode | ((top: number) => ReactNode);
@@ -90,8 +92,7 @@ export function HoleShell(p: HoleShellProps) {
   const edge = useSafeAreaInsets();
   const [panel, set] = useState<Panel>(null),
     [plan, show] = useState(false);
-  const [target, aim] = useState(''),
-    [correct, select] = useState<number | null>(null);
+  const [correct, select] = useState<number | null>(null);
   const banter = useBanter(p.plannerCourse ?? '', p.roundId ?? '', p.hole, p.scorecard);
   const auto = useAutoNext(
     p.plannerCourse,
@@ -100,15 +101,29 @@ export function HoleShell(p: HoleShellProps) {
     !!(panel || p.pauseAdvance || plan || p.saveFailed),
     p.onNext,
   );
-  const close = () => set(null);
+  const why = usePanelLifetime(panel === 'pick');
+  const close = () => {
+    if (panel === 'pick' && !why.finish()) return;
+    set(null);
+  };
+  const commitPlan = p.onUseTeePlan;
+  const applyPlan = useCallback((pair: import('@coopr/engine').TeePlan) => {
+    commitPlan?.(pair);
+    show(false);
+  }, [commitPlan]);
   const go = (fn: () => void) => {
     close();
     fn();
   };
   const pick = p.pick;
-  // One shot yardage for the card and the automatic line. GPS center when the
-  // card is showing GPS, otherwise the same yardage the card prints.
-  const cardYards = p.gps != null ? p.gps.center : p.yardage;
+  // One shot yardage for the card and the automatic line. GPS keeps the live
+  // center. A card or manual shot uses the adjusted yards when conditions apply.
+  const cardYards =
+    p.gps != null
+      ? p.gps.center
+      : p.playsLike != null && Number.isFinite(p.playsLike)
+        ? p.playsLike
+        : p.yardage;
   const playback = useAutoCaddieCall({
     hole: p.hole,
     pick: pick ? { label: pick.label, yards: pick.yards, aim: pick.aim, fromTee: pick.fromTee, metric: pick.metric } : null,
@@ -129,11 +144,10 @@ export function HoleShell(p: HoleShellProps) {
       ? OFF_HOLE_GPS_COPY
       : p.yardageSource === 'Card' ? 'Card yardage' : p.yardageSource === 'GPS' ? 'GPS · estimated' : 'Your shot';
   useEffect(() => {
-    close();
+    set(null);
     show(false);
-    aim('');
     select(null);
-  }, [p.hole, p.teeName]);
+  }, [p.plannerCourse, p.roundId, p.hole, p.teeName]);
   const score = (n: number | null) => {
     if (n !== row?.strokes) buzz('score');
     p.onScore(n, scoreHole);
@@ -188,7 +202,7 @@ export function HoleShell(p: HoleShellProps) {
           </View>
           {!p.gps && (
             <Text testID="yardage" style={[s.title, { color: lime, fontSize: small ? 42 : 50, lineHeight: 54 }]}>
-              {p.yardage ?? '—'}
+              {cardYards == null ? '—' : Math.round(cardYards)}
             </Text>
           )}
         </Pressable>
@@ -224,7 +238,7 @@ export function HoleShell(p: HoleShellProps) {
               style={{ flex: 1, minHeight: 48 }}
             >
               <Text style={s.label}>
-                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick ? displayAim(pick, cardYards ?? pick.yards, { par: p.par, atTee: pick.fromTee }) : 'Your shot'}
+                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick ? (pick.aim === 'Tentative lay-up estimate' || pick.aim === 'Lay-up estimate' ? pick.aim : displayAim(pick, cardYards ?? pick.yards, { par: p.par, atTee: pick.fromTee })) : 'Your shot'}
               </Text>
               <Text testID="club-call" style={s.title}>
                 {pick?.label ?? 'Set yards'}
@@ -269,7 +283,7 @@ export function HoleShell(p: HoleShellProps) {
             <Text testID="confidence" style={s.body}>
               {pick ? pick.yards + ' yd · ' + pick.basis : p.caddieLine}
             </Text>
-            <Text style={s.body}>{pick?.reason ?? 'Add a distance in Bag.'}</Text>
+            <Text style={[s.body, { flexShrink: 1 }]}>{pick?.reason ?? 'Add a distance in Bag.'}</Text>
             {!!banter.line && pick && (
               <Text testID="banter" style={[s.body, { color: '#D7F79C' }]}>
                 {banter.line}
@@ -426,7 +440,6 @@ export function HoleShell(p: HoleShellProps) {
                   {panel === 'more' && (
                     <>
                       {p.plannerCourse && <Action title="Plan shot" bright onPress={() => go(() => show(true))} />}
-                      {!!target && <Text style={s.body}>Tee plan · {target}</Text>}
                       {p.onTee && <Action title={'Change tee · ' + p.teeName} onPress={() => go(p.onTee!)} />}
                       <Action title="Holes and scores" onPress={() => set('holes')} />
                       {p.toggleGps && (
@@ -462,7 +475,9 @@ export function HoleShell(p: HoleShellProps) {
                     <>
                       <Text style={s.label}>{p.caddieLine}</Text>
                       <Text style={s.body}>{p.caddieReason}</Text>
-                      <SpokenAside.Provider value={banter.line}>{p.strategy}</SpokenAside.Provider>
+                      <WhyIsOpen.Provider value={why.current}>
+                        <SpokenAside.Provider value={banter.line}>{p.strategy}</SpokenAside.Provider>
+                      </WhyIsOpen.Provider>
                       <Action title="Edit my bag" onPress={() => go(() => router.push('/bag'))} />
                       {p.plannerCourse && (
                         <>
@@ -505,10 +520,8 @@ export function HoleShell(p: HoleShellProps) {
           course={p.plannerCourse}
           hole={p.hole}
           tee={p.teeName}
-          close={(label) => {
-            aim(label);
-            show(false);
-          }}
+          onUseTeePlan={commitPlan && applyPlan}
+          close={() => show(false)}
         />
       )}
     </View>
