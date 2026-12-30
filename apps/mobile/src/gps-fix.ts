@@ -21,6 +21,12 @@ export function readStoredFix(): LatLon | 'tee' | 'approach' | 'green' | null {
 /** Provisional display eligibility, not survey accuracy or hazard-clearance assurance. */
 export const GPS_DISPLAY_POLICY = { maxAgeMs: 30_000, maxAccuracyMeters: 25, futureToleranceMs: 1_000 } as const;
 
+let locationDenied = false;
+
+export function resetGpsPermissionCache() {
+  locationDenied = false;
+}
+
 /** Only fresh device observations may enter live play. Desk presets are never live GPS. */
 export function subscribeGps(onFix: (fix: LatLon | null) => void, onObservation?: (observedAt: number | null) => void): () => void {
   let stopped = false;
@@ -36,8 +42,13 @@ export function subscribeGps(onFix: (fix: LatLon | null) => void, onObservation?
     try {
       const Location = await import('expo-location');
       if (stopped) return;
+      if (locationDenied) {
+        if (!stopped) onFix(null);
+        return;
+      }
       const permission = await Location.requestForegroundPermissionsAsync();
       if (stopped || permission.status !== 'granted') {
+        if (permission.status !== 'granted') locationDenied = true;
         if (!stopped) onFix(null);
         return;
       }

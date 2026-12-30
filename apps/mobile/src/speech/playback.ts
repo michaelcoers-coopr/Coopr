@@ -1,0 +1,134 @@
+import { muteStore } from './mute-store';
+import { caddieVoice } from './voice-provider';
+
+export const SPEAK_FAILED = 'Caddie voice could not play.';
+
+type Listener = () => void;
+
+export type SpeakOutcome = 'finished' | 'cancelled' | 'failed';
+
+let muted = false;
+let loaded = false;
+let speaking = false;
+let started = false;
+let golferSpeaking = false;
+let golferStarted = false;
+let error: string | null = null;
+let turn = 0;
+const listeners = new Set<Listener>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function loadMute() {
+  if (loaded) return muted;
+  loaded = true;
+  try {
+    muted = muteStore.read() === '1';
+  } catch {
+    muted = false;
+  }
+  return muted;
+}
+
+export function subscribePlayback(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function playbackState() {
+  return { muted: loadMute(), speaking, error };
+}
+
+export function setCaddieMuted(on: boolean): boolean {
+  loadMute();
+  muted = on;
+  try {
+    muteStore.write(on ? '1' : '0');
+  } catch {
+    /* Mute still applies for this session. */
+  }
+  if (on) stopCaddieSpeech();
+  else emit();
+  return muted;
+}
+
+export function speechDidStart(): boolean {
+  return started;
+}
+
+export function golferLinePlaying(): boolean {
+  return golferSpeaking;
+}
+
+export function golferLineStarted(): boolean {
+  return golferStarted;
+}
+
+export function stopCaddieSpeech(): void {
+  turn += 1;
+  speaking = false;
+  started = false;
+  golferSpeaking = false;
+  golferStarted = false;
+  try {
+    caddieVoice().stop();
+  } catch {
+    /* The hole can continue without speech. */
+  }
+  emit();
+}
+
+export async function speakCaddie(text: string, allowMuted = false): Promise<boolean> {
+  return (await speakCaddieOutcome(text, allowMuted)) === 'finished';
+}
+
+export async function speakCaddieOutcome(text: string, allowMuted = false): Promise<SpeakOutcome> {
+  const line = text.trim();
+  if (!line) return 'failed';
+  if (!allowMuted && loadMute()) return 'cancelled';
+  const ticket = ++turn;
+  speaking = true;
+  started = false;
+  golferSpeaking = allowMuted;
+  golferStarted = false;
+  emit();
+  try {
+    caddieVoice().stop();
+    await caddieVoice().speak(line, () => {
+      if (ticket !== turn) return;
+      started = true;
+      if (allowMuted) golferStarted = true;
+      error = null;
+      emit();
+    });
+    if (ticket !== turn) return 'cancelled';
+    speaking = false;
+    golferSpeaking = false;
+    if (started) error = null;
+    emit();
+    return 'finished';
+  } catch {
+    if (ticket !== turn) return 'cancelled';
+    speaking = false;
+    golferSpeaking = false;
+    error = SPEAK_FAILED;
+    emit();
+    return 'failed';
+  }
+}
+
+export function markSpeechFailed(): void {
+  speaking = false;
+  error = SPEAK_FAILED;
+  emit();
+}
+
+export function clearSpeechError(): void {
+  if (!error) return;
+  error = null;
+  emit();
+}
