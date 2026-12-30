@@ -286,8 +286,8 @@ export function advanceAutoCall(
         stop: false,
       };
     }
-    if (!inWindow || input.scored || input.gpsOffHole || leftTee) {
-      next = { ...next, corrected: next.corrected || !inWindow || !!input.scored || !!input.gpsOffHole || leftTee };
+    if (!inWindow || input.scored || leftTee) {
+      next = { ...next, corrected: true };
     }
   }
 
