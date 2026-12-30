@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createRef, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LatLon } from '@coopr/domain';
@@ -20,6 +20,7 @@ import {
   yardageArcs,
   type MapCamera,
 } from './hole-flyover-geo';
+import { OFF_HOLE_GPS_COPY } from './events/green';
 
 export type { HoleMapProps } from './hole-map-props';
 
@@ -40,7 +41,11 @@ function toNative(camera: MapCamera) {
 const MARK_NAME = { front: 'Front', center: 'Center', back: 'Back' } as const;
 
 export function HoleMap(props: HoleMapProps) {
-  const mapRef = useRef<MapView | null>(null);
+  const viewId = props.playView?.id;
+  // A detached map loses its own ref, even if the same hole is mounted again.
+  const mapRef = useMemo(() => createRef<MapView>(), [viewId]);
+  const [readyRef, setReadyRef] = useState<typeof mapRef | null>(null);
+  const ready = readyRef === mapRef;
   const flyoverTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flying = useRef(false);
   const [flash, setFlash] = useState<'front' | 'center' | 'back' | null>(null);
@@ -53,19 +58,27 @@ export function HoleMap(props: HoleMapProps) {
     flyoverTimers.current = [];
   };
 
-  useEffect(
+  // initialCamera is mount-only. Reset the native view, not the user's 2D/3D preference.
+  // Cancel pending steps before they can move the replacement view.
+  useLayoutEffect(
     () => () => {
       if (flashTimer.current) clearTimeout(flashTimer.current);
       clearFlyover();
     },
-    [],
+    [viewId],
   );
 
   const tee = props.line[0] ?? null;
   const pin = props.line.length > 1 ? props.line[props.line.length - 1]! : null;
   const bearing = props.orient?.bearing ?? shotBearing(props.line);
-  const holeYards = lineLengthYards(props.line);
-  const origin = tee && pin ? originForHole(props.player, tee, pin) : (props.player ?? tee);
+  const holeYards = props.playView?.modeledCardYards ?? lineLengthYards(props.line);
+  const unmapped = props.playView?.modeledCardYards === null;
+  // Play routes only use a fix the shared hole GPS decision accepted.
+  const gps = tee && pin && props.player && originForHole(props.player, tee, pin) === props.player
+    ? props.player : null;
+  const origin = gps ?? (unmapped ? null : tee);
+  const arcBearing = gps && pin ? shotBearing([gps, pin]) : bearing;
+  const arcLimit = gps && pin ? distanceYards(gps, pin) : holeYards;
   const hazardRings = useMemo(
     () =>
       props.hazardRings ?? [
@@ -84,26 +97,28 @@ export function HoleMap(props: HoleMapProps) {
   );
   const arcs = useMemo(
     () =>
-      origin && bearing != null
+      origin && arcBearing != null
         ? yardageArcs({
             origin,
-            bearing,
-            holeYards,
+            bearing: arcBearing,
+            holeYards: arcLimit,
             driverCarryYards: props.driverCarryYards,
           })
         : [],
-    [origin, bearing, holeYards, props.driverCarryYards],
+    [origin, arcBearing, arcLimit, props.driverCarryYards],
   );
   const callouts = useMemo(
     () =>
       origin
         ? hazardCallouts({
             from: origin,
+            green: props.playView ? pin : null,
             rings: hazardRings,
-            featuresVerified: props.featuresVerified === true,
+            // Neither phone fixes nor modeled tee positions establish safe clearance.
+            featuresVerified: !props.playView && props.featuresVerified === true,
           })
         : [],
-    [origin, hazardRings, props.featuresVerified],
+    [origin, pin, hazardRings, props.featuresVerified, viewId],
   );
 
   const cameras = useMemo(() => {
@@ -120,30 +135,18 @@ export function HoleMap(props: HoleMapProps) {
     mapRef.current?.animateCamera(toNative(camera), { duration: durationMs });
   };
 
-  const haltCamera = () => {
-    const map = mapRef.current;
-    if (!map) return;
-    void map
-      .getCamera()
-      .then((camera) => {
-        map.setCamera(camera);
-        map.animateCamera(camera, { duration: 0 });
-      })
-      .catch(() => undefined);
-  };
-
+  // Let the native gesture own the camera. Replaying an async snapshot can undo a pan.
   const cancelFlyover = () => {
-    if (!flying.current) return;
-    clearFlyover();
-    haltCamera();
+    if (mapRef.current && flying.current) clearFlyover();
   };
 
   const startFlyover = () => {
-    if (!cameras) return;
+    if (!ready || !mapRef.current || !cameras) return;
     clearFlyover();
     flying.current = true;
     const [start, ...rest] = cameras.flyover;
-    if (start) moveCamera(start.camera, 0);
+    // react-native-maps treats a zero animation duration as its default duration.
+    if (start) mapRef.current?.setCamera(toNative(start.camera));
     let elapsed = 0;
     rest.forEach((step, index) => {
       flyoverTimers.current.push(
@@ -184,13 +187,16 @@ export function HoleMap(props: HoleMapProps) {
   return (
     <View style={[styles.frame, bleed && styles.bleed, props.height != null ? { height: props.height } : styles.fill]}>
       <MapView
+        key={viewId}
         ref={mapRef}
+        onMapReady={() => { if (mapRef.current) setReadyRef(mapRef); }}
         style={styles.map}
         mapType={mapTypeForPlatform(Platform.OS)}
         {...(initial ? { initialCamera: initial } : { initialRegion: region })}
         rotateEnabled
         pitchEnabled
         onPress={(event) => {
+          if (!mapRef.current) return;
           cancelFlyover();
           props.onTap({ lat: event.nativeEvent.coordinate.latitude, lon: event.nativeEvent.coordinate.longitude });
         }}
@@ -253,7 +259,7 @@ export function HoleMap(props: HoleMapProps) {
         ))}
         {callouts.map((callout, index) => (
           <Marker
-            key={`hazard-${callout.kind}-${index}`}
+            key={`hazard-${callout.kind}-${index}-${callout.label}`}
             coordinate={{ latitude: callout.at.lat, longitude: callout.at.lon }}
             anchor={{ x: 0.5, y: 1 }}
             tracksViewChanges={false}
@@ -324,13 +330,22 @@ export function HoleMap(props: HoleMapProps) {
         {props.dispersionLine.length > 1 ? <Polyline coordinates={coords(props.dispersionLine)} strokeColor={colors.white} strokeWidth={4} /> : null}
         {props.measure.length > 1 ? <Polyline coordinates={coords(props.measure)} strokeColor={colors.red} strokeWidth={3} /> : null}
       </MapView>
+      {props.playView && (
+        <View pointerEvents="none" style={styles.origin}>
+          <Text style={styles.originLabel}>
+            {gps ? 'From GPS · estimated' : props.gpsOffHole ? OFF_HOLE_GPS_COPY : unmapped ? 'Tee unmapped · overview' : 'From estimated tee'}
+          </Text>
+        </View>
+      )}
       {showControls ? (
         <View pointerEvents="box-none" style={styles.controls}>
           <Pressable
             accessibilityRole="button"
+            disabled={!ready}
             accessibilityLabel={angled ? 'Switch to 2D overhead' : 'Switch to 3D angled view'}
             onPress={() => {
-              cancelFlyover();
+              if (!ready || !mapRef.current) return;
+              clearFlyover();
               const next = !angled;
               setAngled(next);
               if (cameras) moveCamera(next ? cameras.play : cameras.flat, 350);
@@ -341,18 +356,21 @@ export function HoleMap(props: HoleMapProps) {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Tee View"
+            disabled={!ready}
+            accessibilityLabel={unmapped ? 'Map start' : 'Tee View'}
             onPress={() => {
-              cancelFlyover();
+              if (!ready || !mapRef.current) return;
+              clearFlyover();
               setAngled(true);
               if (cameras) moveCamera(cameras.tee, 450);
             }}
             style={styles.pill}
           >
-            <Text style={styles.pillText}>Tee View</Text>
+            <Text style={styles.pillText}>{unmapped ? 'Map start' : 'Tee View'}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            disabled={!ready}
             accessibilityLabel="Flyover"
             onPress={startFlyover}
             style={styles.pill}
@@ -382,6 +400,8 @@ const styles = StyleSheet.create({
   bleed: { borderRadius: 0, borderWidth: 0 },
   fill: { flex: 1 },
   map: { flex: 1 },
+  origin: { position: 'absolute', bottom: 6, left: 8, right: 8, alignItems: 'center' },
+  originLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', backgroundColor: '#06101C', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden', textAlign: 'center' },
   controls: {
     position: 'absolute',
     top: 10,

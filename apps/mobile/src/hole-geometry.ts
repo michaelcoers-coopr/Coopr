@@ -1,5 +1,5 @@
 import type { LatLon, MapFeature } from '@coopr/domain';
-import { loadAuburnPilot, loadHighCedarsPilot, type CourseKey } from '@coopr/course';
+import { loadAuburnPilot, loadHighCedarsPilot, modeledTeeRoute, type CourseKey } from '@coopr/course';
 import { holeOverlay, shotBearing } from '@coopr/engine';
 import { holeHonesty, hazardBasisForKind } from './hole-honesty';
 import { centroidBelongsToHole, hazardPastGreen, holeHeading, lineLengthYards, ringAlongHole } from './hole-flyover-geo';
@@ -13,6 +13,7 @@ export interface PlayHoleGeometry {
   bunkerHazards: { kind: 'bunker' | 'hazard'; ring: LatLon[]; basis: 'card' | 'osm' | 'estimated' | null }[];
   bearing: number;
   holeYards: number;
+  modeledCardYards: number | null;
   featuresVerified: boolean;
 }
 
@@ -25,7 +26,7 @@ function pilotFor(course: CourseKey) {
 }
 
 /** Lat/lon hole shapes from the open pilot. Nearby bunker polygons stay even when they miss the hole line. */
-export function playHoleGeometry(course: CourseKey, holeNumber: number): PlayHoleGeometry | null {
+export function playHoleGeometry(course: CourseKey, holeNumber: number, selectedTee?: string): PlayHoleGeometry | null {
   const pilot = pilotFor(course);
   const overlay = holeOverlay(pilot.features, pilot.record.scorecard, holeNumber);
   if (overlay.line.length < 2) return null;
@@ -45,12 +46,15 @@ export function playHoleGeometry(course: CourseKey, holeNumber: number): PlayHol
     pilot.features.filter((feature) => feature.kind === kind && feature.rings.some((ring) => belongs(ring)));
   const bunkerFeatures = along('bunker');
   const hazardFeatures = along('hazard');
-  const bearing = holeHeading(overlay.line, shotBearing(overlay.line));
+  // Keep hole ownership on the original routes. Moving tees must never reassign bunkers.
+  const modeled = selectedTee ? modeledTeeRoute(course, holeNumber, selectedTee) : null;
+  const line = modeled?.line ?? [...overlay.line];
+  const bearing = holeHeading(line, shotBearing(line));
   if (bearing == null) return null;
   const bunkerRings = bunkerFeatures.flatMap(ringsOf).filter((ring) => belongs(ring));
   const hazardRings = hazardFeatures.flatMap(ringsOf).filter((ring) => belongs(ring));
   return {
-    line: [...overlay.line],
+    line,
     fairways: overlay.fairways.flatMap(ringsOf),
     green: overlay.green ? ringsOf(overlay.green) : [],
     bunkers: bunkerRings,
@@ -68,7 +72,8 @@ export function playHoleGeometry(course: CourseKey, holeNumber: number): PlayHol
       })),
     ],
     bearing,
-    holeYards: lineLengthYards(overlay.line),
+    holeYards: lineLengthYards(line),
+    modeledCardYards: modeled?.card ?? null,
     featuresVerified: honesty.featuresVerified,
   };
 }
