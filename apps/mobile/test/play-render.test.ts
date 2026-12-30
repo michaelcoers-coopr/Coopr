@@ -1,7 +1,7 @@
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 import { createElement, useEffect, useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 const state = { settings: {} };
@@ -214,6 +214,10 @@ async function mount(component: () => unknown): Promise<ReactTestRenderer> {
 }
 
 describe('hole screens render', () => {
+  beforeAll(async () => {
+    await import('../app/auburn/play');
+    await import('../app/cedars/play');
+  });
   beforeEach(() => {
     cedarsOpen = null;
     auburnOpen = null;
