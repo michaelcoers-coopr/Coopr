@@ -98,7 +98,8 @@ const HAZARD_WORDS = [
 ];
 const CARRY_WORDS = ['carry', 'carryable', 'clear', 'clearance', 'across', 'cross', 'fly', 'reach', 'over', 'past'];
 const MISHEARD: Record<string, string> = {
-  watter: 'water', waiter: 'water', wader: 'water', pawnd: 'pond', pounded: 'pond',
+  watter: 'water', waiter: 'water', wader: 'water', wadder: 'water', watah: 'water',
+  pawnd: 'pond', pounded: 'pond', crick: 'creek',
   cary: 'carry', carrie: 'carry', kerry: 'carry', layup: 'lay up',
 };
 const PROTECTED = new Set([
@@ -108,12 +109,40 @@ const PROTECTED = new Set([
   'play', 'shot', 'ball', 'the', 'and', 'for', 'with', 'short', 'lay', 'up', 'should', 'would',
   'can', 'could', 'will', 'is', 'my', 'i', 'a', 'to', 'of', 'on', 'in', 'it', 'that', 'this',
   'gapwedge', 'sandwedge',
-  // Real words one edit away from a hazard or carry word. Leave them unchanged.
-  'and', 'back', 'band', 'cap', 'cash', 'clean', 'clip', 'cover', 'crops', 'dash', 'each', 'east',
-  'fake', 'flip', 'free', 'fully', 'gross', 'hand', 'hash', 'hip', 'land', 'last', 'late', 'later',
-  'lie', 'like', 'make', 'map', 'part', 'pass', 'pitch', 'post', 'rank', 'react', 'rip', 'said',
-  'send', 'slip', 'stale', 'stamp', 'stand', 'swap', 'take', 'tap', 'tip', 'true', 'was', 'wrap',
-  'much', 'average', 'weekend', 'season', 'summer', 'headwind', 'rounds', 'shots',
+  'much', 'average', 'weekend', 'season', 'summer', 'headwind', 'rounds', 'shots', 'later',
+  // English words one edit away from a hazard or carry word. Leave them unchanged.
+  'aitch', 'anal', 'and', 'ash', 'awash', 'back', 'bake', 'balk', 'ban', 'banal', 'banc', 'band',
+  'bane', 'bang', 'bani', 'banka', 'banker', 'banks', 'bant', 'bap', 'bark', 'barry', 'bash', 'bask',
+  'bast', 'beach', 'bitch', 'blake', 'blank', 'blear', 'blip', 'bond', 'bonk', 'breach', 'bree', 'brink',
+  'bully', 'bunk', 'cabal', 'cake', 'camry', 'cana', 'canad', 'cantal', 'cap', 'carey', 'carly', 'carnal',
+  'carny', 'carr', 'cash', 'cast', 'cater', 'cheek', 'clean', 'cleat', 'cleek', 'clip', 'coss', 'cover',
+  'crap', 'crass', 'creak', 'cree', 'creed', 'creel', 'creep', 'cress', 'crosse', 'cully', 'curry', 'dank',
+  'dap', 'dash', 'dater', 'dink', 'dip', 'diver', 'dover', 'drank', 'dree', 'drin', 'driver', 'dross',
+  'drunk', 'dully', 'dunker', 'dutch', 'each', 'east', 'eater', 'ely', 'ever', 'fake', 'fash', 'fast',
+  'fay', 'fey', 'fitch', 'fla', 'flake', 'flay', 'fld', 'fley', 'flip', 'flo', 'flt', 'flu',
+  'fond', 'frap', 'free', 'fry', 'fully', 'fwy', 'gab', 'gad', 'gag', 'gal', 'gam', 'gamp',
+  'gan', 'gand', 'gao', 'gape', 'gar', 'garry', 'gas', 'gash', 'gasp', 'gat', 'gawp', 'gay',
+  'gaz', 'gdp', 'giver', 'gnp', 'golly', 'gond', 'gop', 'gpa', 'gree', 'greek', 'gross', 'gull',
+  'gyp', 'hake', 'hand', 'hank', 'hap', 'harry', 'harsh', 'hash', 'hast', 'hater', 'hip', 'hitch',
+  'hond', 'hover', 'hunker', 'itch', 'jake', 'jap', 'jarry', 'junker', 'kip', 'labe', 'lace', 'lade',
+  'lakh', 'laky', 'lame', 'land', 'lane', 'lank', 'lap', 'larry', 'lase', 'lash', 'last', 'late',
+  'latke', 'laue', 'lave', 'laze', 'leach', 'lear', 'lib', 'lid', 'lie', 'lii', 'like', 'limp',
+  'lin', 'liq', 'lir', 'lisp', 'lit', 'liver', 'lix', 'liz', 'lond', 'lop', 'lover', 'luke',
+  'lully', 'make', 'map', 'march', 'marish', 'marry', 'mars', 'marsha', 'marshy', 'mash', 'mast', 'mazard',
+  'mitch', 'mover', 'nap', 'nash', 'nip', 'oast', 'oder', 'oven', 'overt', 'oyer', 'pabst', 'pact',
+  'pant', 'pap', 'parry', 'part', 'pase', 'pash', 'pass', 'pasta', 'paste', 'pasto', 'pasty', 'pat',
+  'payt', 'peach', 'pend', 'pest', 'pip', 'pitch', 'plash', 'ply', 'pod', 'pone', 'pong', 'pons',
+  'pony', 'pood', 'post', 'pound', 'preach', 'prink', 'psst', 'pst', 'racine', 'rake', 'rand', 'rank',
+  'rap', 'rapine', 'rash', 'rater', 'ravin', 'raving', 'react', 'reek', 'reich', 'retch', 'ricer', 'rider',
+  'rink', 'rip', 'riser', 'rive', 'rivera', 'rivers', 'rivet', 'roach', 'ross', 'rover', 'sad', 'said',
+  'sake', 'sale', 'san', 'sana', 'sandy', 'sane', 'sang', 'sank', 'sans', 'sap', 'sard', 'sash',
+  'scale', 'scamp', 'scream', 'send', 'shale', 'sind', 'sip', 'slake', 'slash', 'slip', 'sly', 'splashy',
+  'splosh', 'stale', 'stamp', 'stand', 'steam', 'strap', 'streak', 'streamy', 'sully', 'swage', 'swam', 'swami',
+  'swampy', 'swap', 'swash', 'synd', 'take', 'tank', 'tap', 'tarp', 'tarry', 'tater', 'teach', 'tee',
+  'thee', 'three', 'tip', 'titch', 'trad', 'tram', 'tramp', 'tran', 'tray', 'treen', 'trek', 'tres',
+  'tret', 'trey', 'trip', 'troubled', 'true', 'tver', 'twee', 'tyree', 'vast', 'vip', 'wafer', 'wager',
+  'wake', 'wale', 'walsh', 'walter', 'wand', 'wank', 'was', 'washy', 'wasp', 'wast', 'waster', 'waters',
+  'watery', 'waver', 'wish', 'witch', 'wrap', 'yank', 'yap', 'yip', 'zap', 'zip',
 ]);
 
 function editDistance(a: string, b: string) {
@@ -159,9 +188,20 @@ function unrecognizedClearance(q: string) {
     'green', 'fairway', 'rough', 'tee', 'pin', 'hole', 'driver', 'hybrid', 'iron', 'wood', 'putter',
     'ball', 'shot', 'club', 'wind', 'score',
   ]);
-  const slot = q.match(/\b(?:the|a|my)\s+([a-z]{4,})\s+(?:in play|carryable)\b/) ?? q.match(/\b(?:carry|clear|fly)\s+(?:the|a)\s+([a-z]{4,})\b/);
+  const slot = q.match(/\b(?:the|a|my)\s+([a-z]{3,})\s+(?:in play|carryable|reachable)\b/)
+    ?? q.match(/\b(?:short of|before)\s+(?:the|a)\s+([a-z]{3,})\b/)
+    ?? q.match(/\b(?:carry|clear|fly)\s+(?:the|a)\s+([a-z]{3,})\b/);
   const word = slot?.[1];
   return !!word && !known.has(word) && !MISHEARD[word];
+}
+
+function completeClubQuestion(q: string) {
+  if (HAZARD.test(q) || IMPLIED_HAZARD.test(q)) return false;
+  if (/\b(?:which club|what club|club from here|club should i (?:hit|play|use))\b/.test(q)) return true;
+  if (/^(?:can|could) (?:i|we) (?:hit|use|play)\b/.test(q)) return true;
+  if (/^what about my wedge$/.test(q)) return true;
+  if (/^is it into the wind$/.test(q)) return true;
+  return false;
 }
 
 function pureLocation(q: string) {
@@ -213,6 +253,9 @@ export function askIntent(question: string, pending = false): AskIntentKind {
   if (/^(?:can|could|will|would) (?:i|we|that|this) (?:make it|get (?:us |me )?there)$/.test(q))
     return pending ? 'clearance' : 'club';
   if (/\b(?:distance|yardage).{0,24}\b(?:green|pin|center)\b/.test(q) || /\byardage is the green\b/.test(q)) return 'location';
+  if (/^(?:\d{2,3}|(?:thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s](?:one|two|three|four|five|six|seven|eight|nine))?)\s*(?:yards?|yds?)?$/.test(q))
+    return 'club';
+  if (pending && completeClubQuestion(q)) return 'club';
   if (ordinaryQuestion(q) || /\bdistance to the green\b/.test(q)) return 'club';
   if (legacyClearance(q, pending)) return 'clearance';
   if (/\b(?:carryable|pipe|bomb|fly|carry|past|cross)\b/.test(q) && /\b(?:over|across|past|it|that|this)\b/.test(q)) return 'clearance';

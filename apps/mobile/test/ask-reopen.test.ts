@@ -23,7 +23,7 @@ vi.mock('expo-haptics', () => ({}));
 vi.mock('expo-status-bar', () => ({ StatusBar: 'Status' }));
 vi.mock('react-native', () => ({
   StyleSheet: { create: (x: unknown) => x }, Platform: { OS: 'ios' },
-  useWindowDimensions: () => ({ width: 390, height: 800, fontScale: 1 }),
+  useWindowDimensions: () => ({ width: 320, height: 700, fontScale: 1 }),
   View: 'View', Text: 'Text', Pressable: 'Pressable', Modal: 'Modal', TextInput: 'Input',
   KeyboardAvoidingView: 'Keyboard', ScrollView: 'Scroll',
 }));
@@ -98,6 +98,14 @@ it('clears the old question, answer and yardage offer when Ask is reopened', asy
   expect(talk.transcript).toBe('');
   expect(talk.reply).toBe('');
   expect(view.root.findAllByProps({ accessibilityLabel: 'Use 90 yards' })).toEqual([]);
+});
+
+it('shows the longer plan reply on a 320 point Ask sheet', async () => {
+  act(() => { view = create(h(Screen)); });
+  await act(async () => { talk.open(); });
+  await act(async () => { void talk.ask('What club should I hit?', 'typed'); await vi.advanceTimersByTimeAsync(2000); });
+  expect(talk.reply).toMatch(/I haven't checked for water or bunkers\.|Check hazards separately\./);
+  expect(view.root.findByType('Scroll' as never)).toBeTruthy();
 });
 
 it('hides the more-below note once the answer is scrolled to the bottom', async () => {

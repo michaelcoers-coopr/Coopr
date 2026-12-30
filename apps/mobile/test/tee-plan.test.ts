@@ -124,12 +124,13 @@ it('applies only on explicit choice and uses one estimate on the card, Why, devi
   await act(async () => { press('Ask COOPR'); });
   vi.useFakeTimers();
   await act(async () => { press('Why that club?'); await vi.advanceTimersByTimeAsync(800); });
-  expect(talk.reply).toBe(line);
-  expect(sentences.mock.calls[0]![1].join(' ')).toBe(line);
+  const asked = line + " I haven't checked for water or bunkers.";
+  expect(talk.reply).toBe(asked);
+  expect(sentences.mock.calls[0]![1].join(' ')).toBe(asked);
   const ctx = buildTalkContext({ decision: d, hole: 1, par: 4, gpsYards: null });
   expect(ctx.gpsYards).toBeNull();
-  expect((await requestTalk('What does this play like?', ctx)).line).toBe(line);
-  expect((await requestTalk('Club pick', ctx)).line).toBe(line);
+  expect((await requestTalk('What does this play like?', ctx)).line).toBe(asked);
+  expect((await requestTalk('Club pick', ctx)).line).toBe(asked);
   expect((await requestTalk('Can I clear the water?', ctx)).line).toContain("can't confirm clearance");
 });
 it.each([{ hole: 2 }, { courseId: 'high-cedars' as const }, { tee: 'blue' }, { roundId: 'new' },

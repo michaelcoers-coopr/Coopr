@@ -47,8 +47,30 @@ function asksCurrentHole(transcript: string): boolean {
     || /^(?:current hole|hole number)$/.test(text);
 }
 
+export const PLAN_HAZARD_NOTE = "I haven't checked for water or bunkers.";
+
+function withPlanNote(
+  reply: TalkReply & { crossing?: boolean; offerYards?: number },
+  context: TalkContext,
+): TalkReply & { crossing?: boolean; offerYards?: number } {
+  const line = reply.line;
+  if (!line || /can't confirm clearance|Check hazards separately|haven't checked for water or bunkers/i.test(line)) return reply;
+  const decision = context.decision;
+  const plan = !!(decision?.action && decision.reason && line.includes(decision.action) && line.includes(decision.reason)
+    && decision.action !== 'Set your shot distance');
+  if (!plan) return reply;
+  const next = `${line.replace(/\s*$/, '')} ${PLAN_HAZARD_NOTE}`;
+  return { ...reply, line: next, sentences: talkSentences(next) };
+}
+
 /** Local checked answers take precedence over the hosted caddie. */
 export async function requestTalk(
+  transcript: string, context: TalkContext, sky?: CourseWeather, pendingCrossing = false,
+): Promise<TalkReply & { crossing?: boolean; offerYards?: number }> {
+  return withPlanNote(await answerTalk(transcript, context, sky, pendingCrossing), context);
+}
+
+async function answerTalk(
   transcript: string, context: TalkContext, sky?: CourseWeather, pendingCrossing = false,
 ): Promise<TalkReply & { crossing?: boolean; offerYards?: number }> {
   const intent = askIntent(transcript, pendingCrossing);
@@ -70,7 +92,9 @@ export async function requestTalk(
   const ambiguous = new Set([...found, ...spokenYards].filter(value => value >= 20 && value <= 500)).size > 1;
   const current = context.decision?.rawYards;
   const asksClubForYards = /\b(?:club|what should i|which)\b/i.test(transcript);
-  if (!ambiguous && asksClubForYards && yards != null && current != null && Math.round(yards) !== Math.round(current)) {
+  const bareYards = /^(?:\d{2,3}|(?:thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s](?:one|two|three|four|five|six|seven|eight|nine))?)\s*(?:yards?|yds?)?$/i
+    .test(transcript.trim().replace(/[.?!]+$/, ''));
+  if (!ambiguous && (asksClubForYards || bareYards) && yards != null && current != null && Math.round(yards) !== Math.round(current)) {
     const line = `That is your number, ${Math.round(yards)} yards. I will not reuse the previous plan. Tap Use ${Math.round(yards)} yards to set it.`;
     return { mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false, offerYards: Math.round(yards) };
   }

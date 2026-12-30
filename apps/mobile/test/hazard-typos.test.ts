@@ -85,6 +85,9 @@ it.each([
   'Is my hybrid in play?',
   'How far to the green?',
   'Wind check',
+  'I wish I had a longer club',
+  'which club for this trip',
+  'what club down the lane',
 ])('keeps an ordinary question ordinary: %s', async (q) => {
   expect((await requestTalk(q, ctx())).line).not.toMatch(warn);
 });
