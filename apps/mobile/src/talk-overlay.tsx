@@ -129,7 +129,11 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const [askFocus, setAskFocus] = useState(0);
   const [offerYards, setOfferYards] = useState<number | null>(null);
   const [moreBelow, setMoreBelow] = useState(false);
-  const answerBox = useRef({ view: 0, content: 0 });
+  const answerBox = useRef({ view: 0, content: 0, y: 0 });
+  const syncMoreBelow = () => {
+    const box = answerBox.current;
+    setMoreBelow(box.content > box.view + 8 && box.y + box.view < box.content - 8);
+  };
   const [pendingScore, setPendingScore] = useState<{ key: string; hole: number; actions: TalkAction[] } | null>(null);
   const TYPE_INSTEAD = 'Voice needs the TestFlight build. Type it instead';
   // Only the previous accepted topic, scoped to this Ask session and checked decision.
@@ -305,6 +309,9 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     overlayOpen.current = true;
     setOpen(true);
     setReply('');
+    setTranscript('');
+    setDraft('');
+    setOfferYards(null);
     setVoiceHint(null);
     void tick();
     void deviceSpeechAvailable().then((ready) => {
@@ -415,15 +422,18 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 20 }}
           onLayout={(event) => {
             answerBox.current.view = event.nativeEvent.layout.height;
-            setMoreBelow(answerBox.current.content > answerBox.current.view + 8);
+            syncMoreBelow();
           }}
           onContentSizeChange={(_width, height) => {
             answerBox.current.content = height;
-            setMoreBelow(height > answerBox.current.view + 8);
+            syncMoreBelow();
           }}
           onScroll={(event) => {
             const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-            setMoreBelow(contentOffset.y + layoutMeasurement.height < contentSize.height - 8);
+            answerBox.current.y = contentOffset.y;
+            answerBox.current.content = contentSize.height;
+            answerBox.current.view = layoutMeasurement.height;
+            syncMoreBelow();
           }}
           scrollEventThrottle={16}>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}

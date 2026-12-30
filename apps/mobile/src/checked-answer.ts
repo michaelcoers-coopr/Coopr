@@ -91,11 +91,84 @@ const PRIOR_CLEARANCE = new Set([
 
 export type AskIntentKind = 'clearance' | 'location' | 'club' | 'unclear';
 
+const HAZARD_WORDS = [
+  'water', 'pond', 'lake', 'creek', 'stream', 'river', 'canal', 'ditch', 'ravine', 'gully', 'marsh',
+  'swamp', 'swale', 'wash', 'bunker', 'sand', 'trap', 'hazard', 'tree', 'trouble', 'obstacle',
+  'bank', 'lip', 'gap', 'splash', 'drink',
+];
+const CARRY_WORDS = ['carry', 'carryable', 'clear', 'clearance', 'across', 'cross', 'fly', 'reach', 'over', 'past'];
+const MISHEARD: Record<string, string> = {
+  watter: 'water', waiter: 'water', wader: 'water', pawnd: 'pond', pounded: 'pond',
+  cary: 'carry', carrie: 'carry', kerry: 'carry', layup: 'lay up',
+};
+const PROTECTED = new Set([
+  'what', 'which', 'club', 'from', 'here', 'there', 'green', 'fairway', 'rough', 'tee', 'pin', 'hole',
+  'driver', 'hybrid', 'iron', 'wood', 'wedge', 'putter', 'three', 'seven', 'fifty', 'four', 'degree',
+  'wind', 'score', 'yards', 'yard', 'distance', 'center', 'middle', 'front', 'back', 'left', 'right',
+  'play', 'shot', 'ball', 'the', 'and', 'for', 'with', 'short', 'lay', 'up', 'should', 'would',
+  'can', 'could', 'will', 'is', 'my', 'i', 'a', 'to', 'of', 'on', 'in', 'it', 'that', 'this',
+  'gapwedge', 'sandwedge',
+  // Real words one edit away from a hazard or carry word. Leave them unchanged.
+  'and', 'back', 'band', 'cap', 'cash', 'clean', 'clip', 'cover', 'crops', 'dash', 'each', 'east',
+  'fake', 'flip', 'free', 'fully', 'gross', 'hand', 'hash', 'hip', 'land', 'last', 'late', 'later',
+  'lie', 'like', 'make', 'map', 'part', 'pass', 'pitch', 'post', 'rank', 'react', 'rip', 'said',
+  'send', 'slip', 'stale', 'stamp', 'stand', 'swap', 'take', 'tap', 'tip', 'true', 'was', 'wrap',
+  'much', 'average', 'weekend', 'season', 'summer', 'headwind', 'rounds', 'shots',
+]);
+
+function editDistance(a: string, b: string) {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) rows[0]![j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      rows[i]![j] = Math.min(rows[i - 1]![j]! + 1, rows[i]![j - 1]! + 1, rows[i - 1]![j - 1]! + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        rows[i]![j] = Math.min(rows[i]![j]!, rows[i - 2]![j - 2]! + 1);
+    }
+  }
+  return rows[a.length]![b.length]!;
+}
+
+function nearest(word: string, choices: string[]) {
+  let best: string | null = null;
+  let score = 2;
+  for (const choice of choices) {
+    if (Math.abs(choice.length - word.length) > 1) continue;
+    const distance = editDistance(word, choice);
+    if (distance < score) { score = distance; best = choice; }
+  }
+  return score <= 1 ? best : null;
+}
+
+/** Correct small typos and common mishearings before the exact rules run. */
+export function tolerateQuestion(question: string) {
+  const text = question.toLowerCase().replace(/\bgap\s+wedge\b/g, 'gapwedge').replace(/\bsand\s+wedge\b/g, 'sandwedge');
+  return text.replace(/[a-z]+/g, (word) => {
+    if (MISHEARD[word]) return MISHEARD[word]!;
+    if (PROTECTED.has(word) || word.length < 3) return word;
+    if (HAZARD_WORDS.includes(word) || CARRY_WORDS.includes(word) || HAZARD_WORDS.includes(word.replace(/s$/, '')) || CARRY_WORDS.includes(word.replace(/s$/, '')))
+      return word;
+    return nearest(word, HAZARD_WORDS) ?? nearest(word, CARRY_WORDS) ?? word;
+  }).replace(/\bgapwedge\b/g, 'gap wedge').replace(/\bsandwedge\b/g, 'sand wedge');
+}
+
+function unrecognizedClearance(q: string) {
+  const known = new Set([
+    ...HAZARD_WORDS, ...CARRY_WORDS, 'layup', 'gap', 'wedge', 'hazards', 'ponds', 'bunkers',
+    'green', 'fairway', 'rough', 'tee', 'pin', 'hole', 'driver', 'hybrid', 'iron', 'wood', 'putter',
+    'ball', 'shot', 'club', 'wind', 'score',
+  ]);
+  const slot = q.match(/\b(?:the|a|my)\s+([a-z]{4,})\s+(?:in play|carryable)\b/) ?? q.match(/\b(?:carry|clear|fly)\s+(?:the|a)\s+([a-z]{4,})\b/);
+  const word = slot?.[1];
+  return !!word && !known.has(word) && !MISHEARD[word];
+}
+
 function pureLocation(q: string) {
   const hazard = HAZARD.test(q) && !IMPLIED_HAZARD.test(q);
-  const edge = GREEN_EDGE.test(q) || /\b(?:middle of the green|distance to the pin|where does the green end)\b/.test(q);
-  if (!LOCATION_ASK.test(q) && !/\b(?:distance|yardage) to the\b/.test(q) && !(/\bcarry\b/.test(q) && /\b(?:green|pin|edge)\b/.test(q))) return false;
-  if (/\b(?:over|across|past|clear|in play|splash|reach|lay up|layup)\b/.test(q)) return false;
+  const edge = GREEN_EDGE.test(q) || /\b(?:middle of the green|center of the green|distance to the pin|where does the green end|yardage is the green)\b/.test(q);
+  if (!LOCATION_ASK.test(q) && !/\b(?:distance|yardage) to the\b/.test(q) && !/\bon the (?:left|right)\b/.test(q) && !/\byardage is the green\b/.test(q) && !(/\bcarry\b/.test(q) && /\b(?:green|pin|edge)\b/.test(q))) return false;
+  if (/\b(?:over|across|past|clear|in play|splash|reach|lay up|layup|worry)\b/.test(q)) return false;
   if (/\bcarry\b/.test(q) && !/\b(?:green|pin|edge)\b/.test(q)) return false;
   return hazard || edge || (/\bcarry\b/.test(q) && /\b(?:green|pin|edge)\b/.test(q));
 }
@@ -130,20 +203,25 @@ function legacyClearance(question: string, pending = false): boolean {
 }
 
 export function askIntent(question: string, pending = false): AskIntentKind {
-  const q = normalizeQuestion(question).replace(/[,;:]\s*/g, ' ').trim();
+  const q = tolerateQuestion(normalizeQuestion(question).replace(/[,;:]\s*/g, ' ').trim());
   if (!q) return 'club';
+  if (/\bgap wedge\b/.test(q) && !/\bcarry the gap\b/.test(q) && !HAZARD.test(q.replace(/\bgap wedge\b/g, ' ')))
+    return pending && crossingFollowUp(q) ? 'clearance' : 'club';
   if (pureLocation(q) || PRIOR_CLEARANCE.has(q) && LOCATION_ASK.test(q) && !/\b(?:clear|carry|across|over|splash)\b/.test(q))
     return PRIOR_CLEARANCE.has(q) ? 'clearance' : 'location';
   if (PRIOR_CLEARANCE.has(q)) return 'clearance';
   if (/^(?:can|could|will|would) (?:i|we|that|this) (?:make it|get (?:us |me )?there)$/.test(q))
     return pending ? 'clearance' : 'club';
+  if (/\b(?:distance|yardage).{0,24}\b(?:green|pin|center)\b/.test(q) || /\byardage is the green\b/.test(q)) return 'location';
   if (ordinaryQuestion(q) || /\bdistance to the green\b/.test(q)) return 'club';
   if (legacyClearance(q, pending)) return 'clearance';
   if (/\b(?:carryable|pipe|bomb|fly|carry|past|cross)\b/.test(q) && /\b(?:over|across|past|it|that|this)\b/.test(q)) return 'clearance';
-  if ((HAZARD.test(q) || IMPLIED_HAZARD.test(q)) && !RECOVERY_LIE.test(q)) return 'clearance';
+  if ((HAZARD.test(q) || IMPLIED_HAZARD.test(q)) && !RECOVERY_LIE.test(q) && !/\bgap wedge\b/.test(q)) return 'clearance';
+  if (unrecognizedClearance(q)) return 'clearance';
   if (pending && /\b(?:lay(?:ing)? up|layup)\b/.test(q)) return 'clearance';
   if (pending && (crossingFollowUp(q) || /\b(?:bomb|send|rip|pipe|smash|flush|juice)\b/.test(q))) return 'clearance';
-  if (pending && !/\b(?:wind|score|hole|history|average|median)\b/.test(q)) return 'clearance';
+  if (pending && /^(?:can|could|will|would|what about|and|how much|is \d)/.test(q) && !/\b(?:club from here|distance|yardage|green|yards)\b/.test(q))
+    return 'clearance';
   return 'club';
 }
 
@@ -152,8 +230,8 @@ export function asksAboutLocation(question: string): boolean {
 }
 
 export function locationAnswer(question: string, context?: TalkContext): string {
-  const q = normalizeQuestion(question);
-  const green = GREEN_EDGE.test(q) || /\b(?:green|pin)\b/.test(q) || CARRY_TO_GREEN.test(q);
+  const q = tolerateQuestion(normalizeQuestion(question));
+  const green = GREEN_EDGE.test(q) || /\b(?:green|pin)\b/.test(q) || CARRY_TO_GREEN.test(q) || /\bcenter of the green\b/.test(q);
   if (green) {
     const front = context?.frontYards;
     const back = context?.backYards;
@@ -162,7 +240,7 @@ export function locationAnswer(question: string, context?: TalkContext): string 
       return `${Math.round(front)} yards to the front of the green.`;
     if (/\b(?:back|end)\b/.test(q) && back != null && Number.isFinite(back))
       return `${Math.round(back)} yards to the back of the green.`;
-    if (/\b(?:front|back|edge|side|start|end|middle)\b/.test(q) || CARRY_TO_GREEN.test(q))
+    if (/\b(?:front|back|edge|side|start|end|middle|center)\b/.test(q) || CARRY_TO_GREEN.test(q))
       return 'COOPR does not have a verified distance to that spot on the green.';
     if (card != null) return `${Math.round(card)} yards on the card.`;
     return 'COOPR does not have a verified distance to the green.';

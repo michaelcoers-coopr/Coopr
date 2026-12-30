@@ -64,8 +64,10 @@ export async function requestTalk(
   }
   const spoken = await parseAsk(transcript);
   const yards = spoken.distanceYards;
+  const spokenBits = transcript.toLowerCase().split(/\bor\b|,/).map(part => part.trim()).filter(Boolean);
+  const spokenYards = (await Promise.all(spokenBits.map(part => parseAsk(part)))).map(part => part.distanceYards).filter((value): value is number => value != null);
   const found = [...transcript.toLowerCase().matchAll(/\b(\d{2,3})\b/g)].map(match => Number(match[1]));
-  const ambiguous = new Set(found.filter(value => value >= 20 && value <= 500)).size > 1;
+  const ambiguous = new Set([...found, ...spokenYards].filter(value => value >= 20 && value <= 500)).size > 1;
   const current = context.decision?.rawYards;
   const asksClubForYards = /\b(?:club|what should i|which)\b/i.test(transcript);
   if (!ambiguous && asksClubForYards && yards != null && current != null && Math.round(yards) !== Math.round(current)) {

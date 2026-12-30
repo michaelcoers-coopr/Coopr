@@ -188,7 +188,7 @@ const TEENS = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eig
 const TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
 
 function spokenValue(words: string): number | null {
-  const parts = words.replace(/\band\b/g, ' ').trim().split(/\s+/).filter(part => part && part !== 'a');
+  const parts = words.replace(/\band\b/g, ' ').replace(/-/g, ' ').trim().split(/\s+/).filter(part => part && part !== 'a');
   if (!parts.length) return null;
   if ((parts[0] === 'one' || parts[0] === 'two') && parts.length >= 2 && parts[1] !== 'hundred') {
     const head = parts[0] === 'two' ? 200 : 100;
