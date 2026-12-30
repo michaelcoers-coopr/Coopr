@@ -291,8 +291,9 @@ export function advanceAutoCall(
   }
 
   if (input.gpsOn && next.spokenKey == null) {
-    if (next.waitStartedAt == null) next = { ...next, waitStartedAt: input.now };
-    const waited = input.now - next.waitStartedAt;
+    const waitStartedAt = next.waitStartedAt ?? input.now;
+    if (next.waitStartedAt == null) next = { ...next, waitStartedAt };
+    const waited = input.now - waitStartedAt;
     const usable = !input.gpsOffHole && gpsEligible(input);
     if (!input.gpsOffHole && !usable && waited < GPS_WAIT_MS) {
       return { state: next, speak: null, stop };
