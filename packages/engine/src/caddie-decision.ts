@@ -124,7 +124,9 @@ function stockConditions(d: DistanceResult) {
   }
   const reasons = d.unavailableReasons;
   const timing = [reasons.wind, reasons.temperature, reasons.raw].find(reason => reason && /too old|ahead of the clock|time is missing/i.test(reason));
-  const missing = d.missing.length ? 'Check ' + d.missing.map(item => item === 'elevation' ? 'slope' : item).join(', ') + '.' : 'Conditions unverified.';
+  const missing = d.missing.length
+    ? d.missing.map(item => item === 'elevation' ? 'Slope not included' : 'Check ' + item).join('. ') + '.'
+    : 'Conditions unverified.';
   return { adjustedYards: null, note: 'Unadjusted. ' + (timing ?? reasons.result ?? missing) };
 }
 

@@ -100,6 +100,14 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
   const contextKey = JSON.stringify([input.decisionKey ?? input.decision, policy, input.hole,
     input.gpsYards, input.frontYards, input.backYards, input.headwindMph, input.elevationFeet,
     input.temperatureF, input.courseWeather, input.profiles, input.candidateClubIds, input.selectedClubId, input.selectedClubLabel]);
+  const resetKey = JSON.stringify([
+    policy, input.hole, input.decision?.scope.roundId, input.decision?.scope.courseId, input.decision?.scope.tee,
+    input.decision?.scope.targetId, input.decision?.rawYards, input.decision?.scope.profileRevision,
+    input.decision?.sampleCount, input.decision?.teePlan ?? null,
+    input.gpsYards, input.profiles, input.candidateClubIds, input.selectedClubId,
+  ]);
+  const answerMark = useRef({ club: input.decision?.clubId ?? null, yards: input.decision?.adjustedYards ?? input.decision?.rawYards ?? null });
+  const seenReset = useRef(resetKey);
   const currentKey = useRef(contextKey);
   currentKey.current = contextKey;
   const latest = useRef(input);
@@ -344,10 +352,28 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
     turns.current = [];
     setPendingScore(null);
     setReply(''); setTranscript(''); setDraft('');
+    setOfferYards(null);
     machine.current = { ...machine.current, phase: 'idle' };
     setPhase('idle');
     return () => { gate.current.stopped = true; speaker.current.stop(); stopEar(); };
-  }, [contextKey]);
+  }, [resetKey]);
+  useEffect(() => {
+    if (seenReset.current !== resetKey) {
+      seenReset.current = resetKey;
+      answerMark.current = { club: latest.current.decision?.clubId ?? null, yards: latest.current.decision?.adjustedYards ?? latest.current.decision?.rawYards ?? null };
+      return;
+    }
+    if (!reply) {
+      answerMark.current = { club: latest.current.decision?.clubId ?? null, yards: latest.current.decision?.adjustedYards ?? latest.current.decision?.rawYards ?? null };
+      return;
+    }
+    const club = latest.current.decision?.clubId ?? null;
+    const yards = latest.current.decision?.adjustedYards ?? latest.current.decision?.rawYards ?? null;
+    if (answerMark.current.club === club && answerMark.current.yards === yards) return;
+    answerMark.current = { club, yards };
+    if (!reply.includes('from before the weather update'))
+      setReply(reply + ' This answer is from before the weather update.');
+  }, [contextKey, reply]);
   useFocusEffect(useCallback(() => () => {
     gate.current.stopped = true; speaker.current.stop(); stopEar();
     overlayOpen.current = false;
@@ -394,13 +420,19 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
           onContentSizeChange={(_width, height) => {
             answerBox.current.content = height;
             setMoreBelow(height > answerBox.current.view + 8);
-          }}>
+          }}
+          onScroll={(event) => {
+            const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+            setMoreBelow(contentOffset.y + layoutMeasurement.height < contentSize.height - 8);
+          }}
+          scrollEventThrottle={16}>
         {sample ? <Text style={styles.sample}>{SAMPLE_ANSWER_LABEL}</Text> : null}
         <Waveform live={live} compact />
         <Text style={styles.kicker}>{phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : 'You'}</Text>
         <Text style={styles.heard}>{transcript || voiceHint || 'Hold Ask, or type it.'}</Text>
         <Text style={styles.kicker}>Caddie</Text>
         {reply ? <YardageLine text={reply} /> : <Text style={styles.reply}> </Text>}
+        </ScrollView>
         {offerYards != null && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Use ${offerYards} yards`}
             onPress={() => {
@@ -414,7 +446,6 @@ export function useTalkCaddie(input: TalkContextInput & TalkHandlers & {
             <Text style={{ color: '#0B1F3A', textAlign: 'center', fontWeight: '800' }}>{`Use ${offerYards} yards`}</Text>
           </Pressable>
         )}
-        </ScrollView>
         {moreBelow ? <Text style={styles.kicker}>More of the answer is below</Text> : null}
         {decision.status !== 'restricted' && decision.scope.courseId !== 'unknown' && (
           <View style={{ flexDirection: 'row', gap: 6 }}>

@@ -70,11 +70,13 @@ export const CLEARANCE_LINE =
   "I can't confirm clearance. I don't know whether a hazard is in play. Check the landing area and measure from your ball to the far edge of any hazard.";
 
 const HAZARD =
-  /\b(?:water(?! bottle)|ponds?|lakes?|creeks?|streams?|rivers?|canals?|ditch(?:es)?|ravines?|gull(?:y|ies)|marsh(?:es)?|swamps?|swales?|washes|wash|bunkers?|sand(?! wedge)|traps?|hazards?|penalty areas?|trees?|trouble|obstacles?|waste areas?)\b/;
+  /\b(?:water(?! bottle)|ponds?|lakes?|creeks?|streams?|rivers?|canals?|ditch(?:es)?|ravines?|gull(?:y|ies)|marsh(?:es)?|swamps?|swales?|washes|wash|bunkers?|sand(?! wedge)|traps?|hazards?|penalty areas?|trees?|trouble|obstacles?|waste areas?|banks?|lips?|gaps?|splash|drink)\b/;
+const IMPLIED_HAZARD =
+  /\b(?:banks?|lips?|gaps?|far side|other side|far bank|splash|drink)\b/;
 const GREEN_EDGE =
-  /\b(?:front|back|left|right) (?:edge|side)(?: of the green)?\b|\b(?:edge|side) of the green\b|\bfront of the green\b|\bback of the green\b|\bwhere does the green start\b/;
+  /\b(?:front|back|left|right) (?:edge|side)(?: of the green)?\b|\b(?:edge|side) of the green\b|\bfront of the green\b|\bback of the green\b|\bmiddle of the green\b|\bwhere does the green (?:start|end)\b|\b(?:distance|yardage) to the (?:pin|green|back of the green)\b/;
 const LOCATION_ASK =
-  /\b(?:where(?:'s| is| are)?|how far|how many yards|distance to|is there|are there|which side|any hazards?|any water|left or right)\b/;
+  /\b(?:where(?:'s| is| are| does)?|how far|how many yards|distance to|yardage to|is there|are there|which side|any hazards?|any water|left or right)\b/;
 const CROSSING_MEANING =
   /\b(?:over|across|past|clear|clears|clearance|carryable|carry|carries|carrying|fly|flies|cross|get(?:s)? (?:me |us |it )?(?:over|across|past|there)|make it|stay dry|getting wet|in play|short of|reach(?:es)?)\b/;
 const ABILITY = /\b(?:can|could|will|would|should|do|does|am|is|are|have)\b/;
@@ -89,25 +91,59 @@ const PRIOR_CLEARANCE = new Set([
 
 export type AskIntentKind = 'clearance' | 'location' | 'club' | 'unclear';
 
+function pureLocation(q: string) {
+  const hazard = HAZARD.test(q) && !IMPLIED_HAZARD.test(q);
+  const edge = GREEN_EDGE.test(q) || /\b(?:middle of the green|distance to the pin|where does the green end)\b/.test(q);
+  if (!LOCATION_ASK.test(q) && !/\b(?:distance|yardage) to the\b/.test(q) && !(/\bcarry\b/.test(q) && /\b(?:green|pin|edge)\b/.test(q))) return false;
+  if (/\b(?:over|across|past|clear|in play|splash|reach|lay up|layup)\b/.test(q)) return false;
+  if (/\bcarry\b/.test(q) && !/\b(?:green|pin|edge)\b/.test(q)) return false;
+  return hazard || edge || (/\bcarry\b/.test(q) && /\b(?:green|pin|edge)\b/.test(q));
+}
+
+/** Old clearance rules stay as a floor. Location questions are handled before this floor. */
+function legacyClearance(question: string, pending = false): boolean {
+  const q = normalizeQuestion(question).replace(/[,;:]\s*/g, ' ').trim();
+  if (!q || ordinaryQuestion(q) || pureLocation(q)) return false;
+  const obstacle = OBSTACLE.test(q) || IMPLIED_HAZARD.test(q);
+  const crossing = CROSSING.test(q) || NAMED_CROSSING.test(q);
+  if (obstacle && crossing) return true;
+  if (NAMED_CROSSING.test(q)) return true;
+  if (obstacle && /\b(?:ahead|left|right|in play|reachable|within reach|put me in|be in|land|range|splash)\b/.test(q)) return true;
+  if (obstacle && !RECOVERY_LIE.test(q) && !/\b(?:bunker shots?|rules?|penalty strokes?)\b/.test(q)) return true;
+  if (/\b(?:clearance|forced carry|make the carry|stay dry|get(?:ting)? wet|carry anything|anything .*to carry|enough carry to cross|avoid a splash|out of the drink)\b/.test(q))
+    return true;
+  if (/\b(?:does it clear|will (?:it|this|that) clear|can i carry it|will i carry it|do i clear it|clear (?:it|that|this))\b/.test(q))
+    return true;
+  if (/\b(?:get(?:s|ting)? (?:me |us |it )?(?:across|over)|make it (?:over|across)|fly(?: it)? across|go(?:es)? across|long enough to get over|enough (?:club|distance) to clear|too far to carry)\b/.test(q))
+    return true;
+  if (/\b(?:is|are|am|will|would)\b.*\bsafe(?: shot| enough)?(?: to .+| here| from here)?$/.test(q) || /^safe to hit$/.test(q) || /^is it safe$/.test(q))
+    return true;
+  if (/\b(?:is (?:this|that|it)|have|there) enough(?: carry| club)?$/.test(q)) return true;
+  if (/\b(?:enough|need|required|have to|must|how far to|how much)\b.*\b(?:carry|clear)\b/.test(q) && /\b(?:it|that|this|them|splash|drink|hazard)\b/.test(q))
+    return true;
+  if (/\b(?:can|could|will|would|does|do|should)\b.*\bcarry (?:it|that|this|them)\b/.test(q)) return true;
+  if (/^(?:can|could|will|would|does|do|should)\b.*\b(?:i|we|it|this|that|shot|ball|club|driver|hybrid|iron|wood) carry$/.test(q))
+    return true;
+  if (/\b(?:other side|landing area safe|landing zone|without going in)\b/.test(q)) return true;
+  if (pending && crossingFollowUp(q)) return true;
+  return false;
+}
+
 export function askIntent(question: string, pending = false): AskIntentKind {
   const q = normalizeQuestion(question).replace(/[,;:]\s*/g, ' ').trim();
   if (!q) return 'club';
+  if (pureLocation(q) || PRIOR_CLEARANCE.has(q) && LOCATION_ASK.test(q) && !/\b(?:clear|carry|across|over|splash)\b/.test(q))
+    return PRIOR_CLEARANCE.has(q) ? 'clearance' : 'location';
   if (PRIOR_CLEARANCE.has(q)) return 'clearance';
-  const hazard = HAZARD.test(q);
-  const edge = GREEN_EDGE.test(q);
-  const locationAsk = LOCATION_ASK.test(q);
-  const crossing = CROSSING_MEANING.test(q) && !CARRY_TO_GREEN.test(q);
-  if (locationAsk && (hazard || edge) && !/\b(?:over|across|past|clear|carry|in play)\b/.test(q)) return 'location';
-  if (CARRY_TO_GREEN.test(q) && !hazard) return 'location';
+  if (/^(?:can|could|will|would) (?:i|we|that|this) (?:make it|get (?:us |me )?there)$/.test(q))
+    return pending ? 'clearance' : 'club';
   if (ordinaryQuestion(q) || /\bdistance to the green\b/.test(q)) return 'club';
-  if (/\bwind\b/.test(q) && /\bfairway\b/.test(q) && !hazard) return 'club';
-  if (/\breach(?:es|ing)?\b/.test(q) && !hazard && !pending) return 'club';
-  if (/\b(?:carryable|wet|dry)\b/.test(q) || (crossing && (hazard || /\b(?:it|that|this)\b/.test(q) || /\b(?:over|across|past|cross|beyond)\b/.test(q)))) return 'clearance';
-  if (hazard && /\b(?:in play|ahead|reachable|put me in|be in|reach|short of|worry)\b/.test(q) && !/\bup ahead\b/.test(q)) return 'clearance';
-  if (pending && /\b(?:lay up|layup)\b/.test(q)) return 'clearance';
+  if (legacyClearance(q, pending)) return 'clearance';
+  if (/\b(?:carryable|pipe|bomb|fly|carry|past|cross)\b/.test(q) && /\b(?:over|across|past|it|that|this)\b/.test(q)) return 'clearance';
+  if ((HAZARD.test(q) || IMPLIED_HAZARD.test(q)) && !RECOVERY_LIE.test(q)) return 'clearance';
+  if (pending && /\b(?:lay(?:ing)? up|layup)\b/.test(q)) return 'clearance';
   if (pending && (crossingFollowUp(q) || /\b(?:bomb|send|rip|pipe|smash|flush|juice)\b/.test(q))) return 'clearance';
-  if (/\b(?:am i safe|is it safe|is this safe|is that safe|shot safe|landing area safe|land safely)\b/.test(q) || (/\bsafe(?:ly)?\b/.test(q) && hazard)) return 'clearance';
-  if (pending && !/\b(?:wind|score|hole|history|average|median)\b/.test(q)) return 'unclear';
+  if (pending && !/\b(?:wind|score|hole|history|average|median)\b/.test(q)) return 'clearance';
   return 'club';
 }
 
@@ -117,17 +153,17 @@ export function asksAboutLocation(question: string): boolean {
 
 export function locationAnswer(question: string, context?: TalkContext): string {
   const q = normalizeQuestion(question);
-  const green = GREEN_EDGE.test(q) || /\bgreen\b/.test(q) || CARRY_TO_GREEN.test(q);
+  const green = GREEN_EDGE.test(q) || /\b(?:green|pin)\b/.test(q) || CARRY_TO_GREEN.test(q);
   if (green) {
     const front = context?.frontYards;
     const back = context?.backYards;
     const card = context?.decision?.rawYards;
     if (/\bfront\b/.test(q) && front != null && Number.isFinite(front))
       return `${Math.round(front)} yards to the front of the green.`;
-    if (/\bback\b/.test(q) && back != null && Number.isFinite(back))
+    if (/\b(?:back|end)\b/.test(q) && back != null && Number.isFinite(back))
       return `${Math.round(back)} yards to the back of the green.`;
-    if (/\b(?:front|back|edge|side|start)\b/.test(q) || CARRY_TO_GREEN.test(q) || /\bback of the green\b/.test(q))
-      return 'COOPR does not have a verified distance to that edge of the green.';
+    if (/\b(?:front|back|edge|side|start|end|middle)\b/.test(q) || CARRY_TO_GREEN.test(q))
+      return 'COOPR does not have a verified distance to that spot on the green.';
     if (card != null) return `${Math.round(card)} yards on the card.`;
     return 'COOPR does not have a verified distance to the green.';
   }

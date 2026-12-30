@@ -64,9 +64,11 @@ export async function requestTalk(
   }
   const spoken = await parseAsk(transcript);
   const yards = spoken.distanceYards;
+  const found = [...transcript.toLowerCase().matchAll(/\b(\d{2,3})\b/g)].map(match => Number(match[1]));
+  const ambiguous = new Set(found.filter(value => value >= 20 && value <= 500)).size > 1;
   const current = context.decision?.rawYards;
   const asksClubForYards = /\b(?:club|what should i|which)\b/i.test(transcript);
-  if (asksClubForYards && yards != null && current != null && Math.round(yards) !== Math.round(current)) {
+  if (!ambiguous && asksClubForYards && yards != null && current != null && Math.round(yards) !== Math.round(current)) {
     const line = `That is your number, ${Math.round(yards)} yards. I will not reuse the previous plan. Tap Use ${Math.round(yards)} yards to set it.`;
     return { mode: 'deterministic', line, sentences: talkSentences(line), tools: [], heard: false, offerYards: Math.round(yards) };
   }
