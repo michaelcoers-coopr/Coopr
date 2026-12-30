@@ -110,6 +110,8 @@ export interface HoleLock {
 }
 
 export interface MulliganUse {
+  scorerId?: string;
+  counted?: { used: number; cap: number };
   id: string;
   groupId: string;
   playerId: string;
@@ -141,6 +143,7 @@ export interface Contests {
 }
 
 export interface StoredEvent {
+  resetVersion: number;
   id: string;
   code: string;
   name: string;
@@ -185,6 +188,8 @@ export interface StoredEvent {
   mulligans: MulliganUse[];
   surveys: SurveyResponse[];
   seenKeys: string[];
+  scoreReceipts?: { key: string; identity: string; stale: boolean }[];
+  refusedUses?: { key: string; identity: string; error: string }[];
   locks: HoleLock[];
   seedVersion: number;
   organizerToken: string;
@@ -235,6 +240,7 @@ export interface PublicMulligan {
 }
 
 export interface PublicEvent {
+  resetVersion: number;
   code: string;
   name: string;
   charityName: string;
@@ -325,4 +331,8 @@ export function isLogoSlot(value: unknown): value is LogoSlot {
     || value === 'prize-partner'
     || value === 'leaderboard'
     || value === 'recap';
+}
+
+export function validResetVersion(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }

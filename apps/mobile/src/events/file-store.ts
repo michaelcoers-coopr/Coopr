@@ -1,31 +1,42 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, rmdirSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEventStore, type EventStore } from './store';
 import type { StoredEvent } from './types';
 
-/**
- * JSON file for local expo and CI. A rename keeps one save from tearing the file.
- * Two hosts writing this file can still drop a score. Set DATABASE_URL for a real
- * event so each score is a compare-and-swap. See docs/CHARITY_EVENTS.md.
- */
+/** Local only. Serialize compare + rename across handles and processes.
+ * A crash can leave the lock directory behind. Fail closed until inspected. */
 export function openFileEventStore(file: string): EventStore {
+  const read = () => existsSync(file) ? readFileSync(file, 'utf8') : null;
+  let original = read();
+  function restore() {
+    const saved = original === null ? [] : JSON.parse(original).events as StoredEvent[];
+    if (!Array.isArray(saved)) throw new Error('Invalid event file');
+    store.load(saved);
+  }
   const store = createEventStore({
     onChange(events) {
-      mkdirSync(dirname(file), { recursive: true });
-      const temp = `${file}.${process.pid}.tmp`;
-      writeFileSync(temp, JSON.stringify({ events }));
-      renameSync(temp, file);
+      const lock = file + '.lock';
+      try {
+        mkdirSync(dirname(file), { recursive: true });
+        mkdirSync(lock);
+        try {
+          if (read() !== original) throw new Error('Event file changed');
+          const temp = file + '.' + process.pid + '.tmp';
+          const next = JSON.stringify({ events });
+          writeFileSync(temp, next);
+          renameSync(temp, file);
+          original = next;
+        } finally {
+          rmdirSync(lock);
+        }
+      } catch (error) {
+        restore();
+        throw error;
+      }
     },
   });
-  if (existsSync(file)) {
-    try {
-      const parsed = JSON.parse(readFileSync(file, 'utf8')) as { events?: StoredEvent[] };
-      if (Array.isArray(parsed.events)) store.load(parsed.events);
-    } catch {
-      // A torn file should not take the board down. The next save rewrites it.
-    }
-  }
+  restore();
   return store;
 }
 
@@ -36,12 +47,8 @@ function defaultFile(): string {
   return join(here, '..', '..', '.data', 'charity-events.json');
 }
 
-let singleton: EventStore | null = null;
-
 export function eventStore(): EventStore {
-  if (!singleton) {
-    singleton = openFileEventStore(defaultFile());
-    singleton.ensureDemo();
-  }
-  return singleton;
+  const store = openFileEventStore(defaultFile());
+  store.ensureDemo();
+  return store;
 }

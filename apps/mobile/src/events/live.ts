@@ -44,10 +44,11 @@ export async function serveLiveEvent(request: Request): Promise<Response> {
   const denied = eventAccess(request);
   if (denied) return denied;
   const url = databaseUrl();
-  if (!url) return serveEvent(request, eventStore());
+
   const body = await request.text();
   if (body.length > MAX_BODY) return eventError(request, 413, "Request too large.");
   try {
+    if (!url) return await serveEvent(replay(request, body), eventStore());
     const adapter = await postgresAdapter(url);
     return await commitOnAdapter(adapter, (store) => {
       if (new URL(request.url).pathname.includes('/events/SAMPLE')) store.ensureDemo();

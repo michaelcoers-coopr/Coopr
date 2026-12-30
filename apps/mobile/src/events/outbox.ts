@@ -1,7 +1,8 @@
-export type OutboxStatus = 'pending' | 'conflict' | 'rejected';
+export type OutboxStatus = 'reset' | 'pending' | 'conflict' | 'rejected';
 
 export interface OutboxEntry {
   idempotencyKey: string;
+  resetVersion?: number; // Missing on legacy entries. Never upgrade a queued tap.
   eventCode: string;
   groupId: string;
   playerId: string;
@@ -15,6 +16,7 @@ export interface OutboxEntry {
 
 export interface SendResult {
   status: number;
+  resetRequired?: boolean;
   error?: string;
 }
 
@@ -24,7 +26,12 @@ export interface SendResult {
  */
 export function enqueueScore(entries: OutboxEntry[], next: OutboxEntry): OutboxEntry[] {
   const rest = entries.filter((entry) => !(
-    entry.eventCode === next.eventCode
+    entry.status !== 'reset'
+    && entry.resetVersion === next.resetVersion
+    && (entry.resetVersion === undefined
+      ? (entry.scorerId ?? entry.playerId) === (next.scorerId ?? next.playerId)
+      : !!entry.scorerId && entry.scorerId === next.scorerId)
+    && entry.eventCode === next.eventCode
     && entry.groupId === next.groupId
     && entry.playerId === next.playerId
     && entry.hole === next.hole
@@ -53,7 +60,7 @@ export async function flushOutbox(entries: OutboxEntry[], send: (entry: OutboxEn
       continue;
     }
     if (result.status === 409) {
-      kept.push({ ...entry, status: 'conflict', error: result.error ?? 'Held. The organizer locked this hole.' });
+      kept.push({ ...entry, status: result.resetRequired ? 'reset' : 'conflict', error: result.error ?? 'Held. The organizer locked this hole.' });
       continue;
     }
     if (result.status === 401 || result.status === 403) {
