@@ -36,7 +36,11 @@ export interface AutoCallState {
   failed: boolean;
   failedKey: string | null;
   pendingAt: number | null;
+  outcomeKey: string | null;
+  outcome: LineOutcome | null;
 }
+
+export type LineOutcome = 'finished' | 'cancelled-after-start' | 'cancelled-before-start' | 'failed-before-start';
 
 export interface AutoCallInput {
   hole: number;
@@ -54,6 +58,8 @@ export interface AutoCallInput {
   inFlight: boolean;
   failed: boolean;
   retry?: boolean;
+  outcome?: LineOutcome | null;
+  outcomeKey?: string | null;
 }
 
 export function emptyAutoCall(): AutoCallState {
@@ -74,7 +80,13 @@ export function emptyAutoCall(): AutoCallState {
     failed: false,
     failedKey: null,
     pendingAt: null,
+    outcomeKey: null,
+    outcome: null,
   };
+}
+
+function startedOutcome(outcome: LineOutcome | null): boolean {
+  return outcome === 'finished' || outcome === 'cancelled-after-start';
 }
 
 const REACH_YARDS = 16;
@@ -227,22 +239,39 @@ export function advanceAutoCall(
   }
 
   const keyNow = callKey(input.hole, input.tee, yards, input.pick);
-  const unmuted = state.muted && !input.muted;
-  if (next.failed && (input.retry || unmuted || next.failedKey !== keyNow)) {
-    next = { ...next, failed: false, failedKey: null, attempts: 0, pendingKey: null, pendingAt: null };
+  if (input.outcome && input.outcomeKey === keyNow) {
+    next = { ...next, outcome: input.outcome, outcomeKey: input.outcomeKey };
+    if (startedOutcome(input.outcome)) {
+      next = { ...next, spokenKey: input.outcomeKey, pendingKey: null, pendingAt: null, failed: false, failedKey: null };
+    } else if (input.outcome === 'cancelled-before-start') {
+      next = { ...next, pendingKey: null, pendingAt: null, failed: false, failedKey: null };
+    } else if (input.outcome === 'failed-before-start') {
+      next = { ...next, pendingKey: input.outcomeKey, failed: false };
+    }
   }
-  if (next.failed && next.failedKey === keyNow) {
+  const unmuted = state.muted && !input.muted;
+  if (next.outcomeKey === keyNow && startedOutcome(next.outcome)) {
+    return { state: { ...next, spokenKey: keyNow, pendingKey: null }, speak: null, stop };
+  }
+  if ((unmuted || input.retry) && next.outcomeKey === keyNow && !startedOutcome(next.outcome)) {
+    next = { ...next, failed: false, failedKey: null, attempts: 0, outcome: null, pendingKey: null, pendingAt: null };
+  }
+  if (next.outcomeKey === keyNow && next.outcome === 'cancelled-before-start' && !unmuted && !input.retry) {
     return { state: next, speak: null, stop };
+  }
+  if (next.failed && next.failedKey === keyNow && !unmuted && !input.retry) {
+    return { state: next, speak: null, stop };
+  }
+  if (next.outcomeKey === keyNow && next.outcome === 'failed-before-start' && next.attempts < 2 && !input.inFlight) {
+    next = { ...next, attempts: next.attempts + 1, pendingKey: keyNow, pendingAt: input.now, outcome: null };
+    return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
+  }
+  if (next.outcomeKey === keyNow && next.outcome === 'failed-before-start' && next.attempts >= 2) {
+    return { state: { ...next, failed: true, failedKey: keyNow, pendingKey: null }, speak: null, stop };
   }
   if (next.pendingKey && !input.started) {
     if (input.inFlight) return { state: next, speak: null, stop };
-    const waited = next.pendingAt == null ? 0 : input.now - next.pendingAt;
-    if (waited < LOST_START_MS) return { state: next, speak: null, stop };
-    if (next.attempts >= 2) {
-      return { state: { ...next, failed: true, failedKey: next.pendingKey, pendingKey: null }, speak: null, stop };
-    }
-    next = { ...next, attempts: next.attempts + 1, pendingAt: input.now };
-    return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
+    return { state: next, speak: null, stop };
   }
 
   const live = gpsEligible(input);
@@ -261,7 +290,9 @@ export function advanceAutoCall(
       return { state: next, speak: null, stop };
     }
     const key = callKey(input.hole, input.tee, yards, input.pick);
-    if (next.spokenKey === key) return { state: next, speak: null, stop };
+    if (next.spokenKey === key || (next.outcomeKey === key && startedOutcome(next.outcome))) {
+      return { state: next, speak: null, stop };
+    }
     const clubChanged = next.spokenClub != null && next.spokenClub !== input.pick.label;
     // Jitter never settles, so it stays quiet. A settled club change speaks once,
     // including a slow walk whose steps were only 1 or 2 yards. A 5 yard move is
@@ -281,6 +312,8 @@ export function advanceAutoCall(
       attempts: 1,
       failed: false,
       failedKey: null,
+      outcome: null,
+      outcomeKey: null,
       spokenYards: yards,
       spokenClub: input.pick.label,
     };
@@ -294,7 +327,9 @@ export function advanceAutoCall(
   if (input.source !== 'Card' && input.source !== 'Manual') return { state: next, speak: null, stop };
 
   const key = callKey(input.hole, input.tee, yards, input.pick);
-  if (next.spokenKey === key) return { state: next, speak: null, stop };
+  if (next.spokenKey === key || (next.outcomeKey === key && startedOutcome(next.outcome))) {
+    return { state: next, speak: null, stop };
+  }
   if (next.spokenKey && next.spokenClub === input.pick.label && next.tee === input.tee && next.spokenYards === Math.round(yards) && Math.round(input.pick.yards) === Number(next.spokenKey.split('|')[5])) {
     return { state: next, speak: null, stop };
   }
@@ -305,6 +340,8 @@ export function advanceAutoCall(
     attempts: 1,
     failed: false,
     failedKey: null,
+    outcome: null,
+    outcomeKey: null,
     spokenYards: yards,
     spokenClub: input.pick.label,
     spokeTeePlan: true,

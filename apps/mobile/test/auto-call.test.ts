@@ -116,14 +116,26 @@ describe('automatic caddie call', () => {
     expect(missing.speak).toBeNull();
   });
 
-  it('retries a line that was cancelled before it started, and does not repeat one that started', () => {
+  it('retries a line that failed before it started, and does not repeat a cancel or a line that started', () => {
     const first = advanceAutoCall(emptyAutoCall(), input({ hole: 1 }));
     expect(first.speak).toBeTruthy();
+    const key = first.state.pendingKey;
     const waiting = advanceAutoCall(first.state, input({ hole: 1, now: 10_400, started: false, inFlight: true }));
     expect(waiting.speak).toBeNull();
-    const lost = advanceAutoCall(waiting.state, input({ hole: 1, now: 12_500, started: false, inFlight: false }));
-    expect(lost.speak).toBe(first.speak);
-    const again = advanceAutoCall(lost.state, input({ hole: 1, now: 14_600, started: false, inFlight: false }));
+    const cancelled = advanceAutoCall(
+      waiting.state,
+      input({ hole: 1, now: 10_800, started: false, inFlight: false, outcome: 'cancelled-before-start', outcomeKey: key }),
+    );
+    expect(cancelled.speak).toBeNull();
+    const failed = advanceAutoCall(
+      first.state,
+      input({ hole: 1, now: 12_500, started: false, inFlight: false, outcome: 'failed-before-start', outcomeKey: key }),
+    );
+    expect(failed.speak).toBe(first.speak);
+    const again = advanceAutoCall(
+      failed.state,
+      input({ hole: 1, now: 14_600, started: false, inFlight: false, outcome: 'failed-before-start', outcomeKey: key }),
+    );
     expect(again.speak).toBeNull();
     expect(again.state.failed).toBe(true);
     const started = advanceAutoCall(first.state, input({ hole: 1, now: 10_800, started: true }));

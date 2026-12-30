@@ -8,6 +8,7 @@ import { PRACTICE_POLICY } from '@coopr/engine';
 const engine = vi.hoisted(() => ({
   speaks: [] as string[],
   startMs: 0 as number | null,
+  lineMs: 20,
   fail: null as null | 'before' | 'after',
   throwSpeak: false,
   pending: [] as Array<{ text: string; opts: { onStart?: () => void; onDone?: () => void; onError?: (error: Error) => void; onStopped?: () => void } }>,
@@ -27,7 +28,7 @@ vi.mock('expo-speech', () => ({
     setTimeout(() => {
       opts.onStart?.();
       if (engine.fail === 'after') opts.onError?.(new Error('engine'));
-      else setTimeout(() => opts.onDone?.(), 20);
+      else setTimeout(() => opts.onDone?.(), engine.lineMs);
     }, engine.startMs);
   },
   stop: async () => {
@@ -150,6 +151,7 @@ beforeEach(() => {
   engine.speaks = [];
   engine.pending = [];
   engine.startMs = 0;
+  engine.lineMs = 20;
   engine.fail = null;
   engine.throwSpeak = false;
   talkApi = null;
@@ -212,6 +214,43 @@ describe('automatic speech with the talk overlay mounted', () => {
     await update(hole(3, 340));
     await wait(5000);
     expect(engine.speaks.length).toBeLessThanOrEqual(2);
+  });
+
+  it.each([100, 400, 900, 1600])('does not replay a playing hole line when Ask opens at %s ms', async (openAt) => {
+    engine.startMs = 0;
+    engine.lineMs = 4000;
+    await mount(hole(1, 368));
+    await wait(openAt);
+    await act(async () => {
+      talkApi!.open();
+    });
+    await wait(2500);
+    expect(engine.speaks.filter((line) => line.startsWith('368 yards.'))).toHaveLength(1);
+  });
+
+  it('does not repeat hole 2 after mute, reload, and unmute with an 800 ms start', async () => {
+    const memory = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        memory.set(key, value);
+      },
+    });
+    engine.startMs = 800;
+    engine.lineMs = 4000;
+    await mount(hole(1, 368));
+    await wait(200);
+    await act(async () => setCaddieMuted(true));
+    await wait(50);
+    await act(async () => tree!.unmount());
+    tree = null;
+    await mount(hole(1, 368));
+    await wait(50);
+    await act(async () => setCaddieMuted(false));
+    await wait(2000);
+    await update(hole(2, 380));
+    await wait(4000);
+    expect(engine.speaks.filter((line) => line.startsWith('380 yards.')).length).toBe(1);
   });
 
   it('lets Ask take over an automatic line and does not replay that line after', async () => {
@@ -356,7 +395,100 @@ describe('automatic speech with the talk overlay mounted', () => {
     await wait(100);
     await listening;
     await wait(1200);
-    expect(engine.speaks.filter((line) => line.startsWith('380 yards.')).length).toBeGreaterThan(2);
+    expect(engine.speaks.filter((line) => line === 'Hear my club pick.')).toHaveLength(1);
+    expect(engine.speaks.filter((line) => line.startsWith('380 yards.'))).toHaveLength(2);
     expect(playbackState().error).toBeNull();
   });
+
+  const actions = [
+    'ask',
+    'mute',
+    'unmute',
+    'next',
+    'reload',
+    'listen',
+    'club',
+    'tee',
+    'manual',
+    'leave',
+    'background',
+    'fail-before',
+    'fail-throw',
+    'fail-never',
+    'fail-after',
+  ] as const;
+
+  it.each([0, 30, 800, 2000, 5000])('keeps each hole to its own line across action pairs at %s ms', async (startMs) => {
+    engine.startMs = startMs;
+    engine.lineMs = 4000;
+    const pairs = actions.flatMap((first, index) => actions.slice(index + 1).map((second) => [first, second] as const));
+    for (const [first, second] of pairs) {
+      if (tree) await act(async () => tree!.unmount());
+      tree = null;
+      stopCaddieSpeech();
+      setCaddieMuted(false);
+      engine.speaks = [];
+      engine.fail = null;
+      engine.throwSpeak = false;
+      engine.startMs = startMs;
+      await mount(hole(1, 368));
+      await wait(Math.min(startMs, 800) + 50);
+      const apply = async (action: (typeof actions)[number]) => {
+        if (!tree || !talkApi) await mount(hole(1, 368));
+        if (action === 'ask') await act(async () => talkApi!.open());
+        if (action === 'mute') await act(async () => setCaddieMuted(true));
+        if (action === 'unmute') await act(async () => setCaddieMuted(false));
+        if (action === 'next') await update(hole(2, 380));
+        if (action === 'reload') {
+          await act(async () => tree!.unmount());
+          tree = null;
+          engine.speaks = [];
+          await mount(hole(1, 368));
+        }
+        if (action === 'listen') {
+          let playing: Promise<boolean> | undefined;
+          await act(async () => {
+            playing = speakCaddie('Hear my club pick.', true);
+          });
+          await wait((engine.startMs ?? 0) + engine.lineMs + 100);
+          if (engine.startMs == null) stopCaddieSpeech();
+          await playing;
+        }
+        if (action === 'club') await update({ ...hole(1, 368), club: '3 wood', clubYards: 190 });
+        if (action === 'tee') await update({ ...hole(1, 365), tee: 'blue' });
+        if (action === 'manual') await update({ ...hole(1, 150), source: 'Manual', club: '7 iron', clubYards: 148, aim: 'Green center' });
+        if (action === 'leave') {
+          await act(async () => tree!.unmount());
+          tree = null;
+          engine.speaks = [];
+          await mount(hole(1, 368));
+        }
+        if (action === 'background') {
+          (AppState as { currentState: string }).currentState = 'background';
+          await act(async () => {
+            for (const listener of (AppState as { listeners: Set<(state: string) => void> }).listeners) listener('background');
+          });
+          (AppState as { currentState: string }).currentState = 'active';
+          await act(async () => {
+            for (const listener of (AppState as { listeners: Set<(state: string) => void> }).listeners) listener('active');
+          });
+        }
+        if (action === 'fail-before') engine.fail = 'before';
+        if (action === 'fail-throw') engine.throwSpeak = true;
+        if (action === 'fail-never') engine.startMs = null;
+        if (action === 'fail-after') engine.fail = 'after';
+        await wait(action.startsWith('fail') ? 2200 : 450);
+      };
+      await apply(first);
+      await apply(second);
+      await wait(900);
+      const counts = new Map<string, number>();
+      for (const line of engine.speaks.filter((item) => item.includes(' yards.'))) {
+        counts.set(line, (counts.get(line) ?? 0) + 1);
+      }
+      for (const [line, count] of counts) {
+        expect(count, `${first} then ${second} at ${startMs}: ${engine.speaks.join(' | ')}`).toBeLessThanOrEqual(line.startsWith('380 yards.') ? 1 : 2);
+      }
+    }
+  }, 60000);
 });

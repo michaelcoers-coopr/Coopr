@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { advanceAutoCall, emptyAutoCall, type AutoCallState, type ShotPick } from './auto-call';
+import { advanceAutoCall, emptyAutoCall, type AutoCallState, type LineOutcome, type ShotPick } from './auto-call';
 import {
   clearSpeechError,
+  golferLinePlaying,
+  golferLineStarted,
   markSpeechFailed,
   playbackState,
-  speakCaddie,
+  speakCaddieOutcome,
   speechDidStart,
   stopCaddieSpeech,
   subscribePlayback,
@@ -29,9 +31,12 @@ export function useAutoCaddieCall(input: {
   latest.current = input;
   const started = useRef(false);
   const inFlight = useRef(false);
-  const failed = useRef(false);
-  const retry = useRef(false);
+  const attempt = useRef(0);
+  const attemptKey = useRef<string | null>(null);
+  const outcome = useRef<LineOutcome | null>(null);
+  const outcomeKey = useRef<string | null>(null);
   const wasMuted = useRef(false);
+  const handledListen = useRef(false);
   const held = useRef(false);
   const [playback, setPlayback] = useState(playbackState);
 
@@ -68,9 +73,15 @@ export function useAutoCaddieCall(input: {
       const current = latest.current;
       if (inFlight.current && speechDidStart()) started.current = true;
       const muted = playbackState().muted;
-      if (wasMuted.current && !muted) retry.current = true;
       wasMuted.current = muted;
-      if (failed.current && speechDidStart() && !inFlight.current) retry.current = true;
+      if (!golferLineStarted()) handledListen.current = false;
+      const listenAgain = golferLineStarted() && !handledListen.current;
+      if (listenAgain) handledListen.current = true;
+      if (listenAgain && attemptKey.current) {
+        outcome.current = 'cancelled-after-start';
+        outcomeKey.current = attemptKey.current;
+        started.current = true;
+      }
       const next = advanceAutoCall(state.current, {
         hole: current.hole,
         pick: current.pick,
@@ -84,30 +95,43 @@ export function useAutoCaddieCall(input: {
         now: Date.now(),
         muted,
         started: started.current,
-        inFlight: inFlight.current,
-        failed: failed.current,
-        retry: retry.current,
+        inFlight: inFlight.current || golferLinePlaying(),
+        failed: state.current.failed,
+        retry: listenAgain,
+        outcome: outcome.current,
+        outcomeKey: outcomeKey.current,
       });
-      retry.current = false;
       state.current = next.state;
-      failed.current = next.state.failed;
       if (next.state.failed) markSpeechFailed();
       if (next.stop) {
         inFlight.current = false;
         stopCaddieSpeech();
       }
-      if (next.speak) {
+      if (next.speak && !golferLinePlaying()) {
+        const id = ++attempt.current;
+        const key = next.state.pendingKey;
+        attemptKey.current = key;
+        outcome.current = null;
+        outcomeKey.current = null;
         started.current = false;
         inFlight.current = true;
-        void speakCaddie(next.speak).then((ok) => {
+        void speakCaddieOutcome(next.speak).then((result) => {
+          if (id !== attempt.current) return;
           inFlight.current = false;
-          if (speechDidStart()) {
+          const didStart = started.current || speechDidStart();
+          if (result === 'finished' || didStart) {
+            outcome.current = result === 'finished' ? 'finished' : 'cancelled-after-start';
             started.current = true;
             clearSpeechError();
-          } else if (!ok) started.current = false;
+          } else if (result === 'cancelled') {
+            outcome.current = 'cancelled-before-start';
+            started.current = false;
+          } else {
+            outcome.current = 'failed-before-start';
+            started.current = false;
+          }
+          outcomeKey.current = key;
         });
-      } else if (next.state.spokenKey && !next.state.pendingKey) {
-        started.current = true;
       }
     };
     tick();

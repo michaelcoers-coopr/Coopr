@@ -5,10 +5,14 @@ export const SPEAK_FAILED = 'Caddie voice could not play.';
 
 type Listener = () => void;
 
+export type SpeakOutcome = 'finished' | 'cancelled' | 'failed';
+
 let muted = false;
 let loaded = false;
 let speaking = false;
 let started = false;
+let golferSpeaking = false;
+let golferStarted = false;
 let error: string | null = null;
 let turn = 0;
 const listeners = new Set<Listener>();
@@ -56,10 +60,20 @@ export function speechDidStart(): boolean {
   return started;
 }
 
+export function golferLinePlaying(): boolean {
+  return golferSpeaking;
+}
+
+export function golferLineStarted(): boolean {
+  return golferStarted;
+}
+
 export function stopCaddieSpeech(): void {
   turn += 1;
   speaking = false;
   started = false;
+  golferSpeaking = false;
+  golferStarted = false;
   try {
     caddieVoice().stop();
   } catch {
@@ -69,32 +83,41 @@ export function stopCaddieSpeech(): void {
 }
 
 export async function speakCaddie(text: string, allowMuted = false): Promise<boolean> {
+  return (await speakCaddieOutcome(text, allowMuted)) === 'finished';
+}
+
+export async function speakCaddieOutcome(text: string, allowMuted = false): Promise<SpeakOutcome> {
   const line = text.trim();
-  if (!line) return false;
-  if (!allowMuted && loadMute()) return false;
+  if (!line) return 'failed';
+  if (!allowMuted && loadMute()) return 'cancelled';
   const ticket = ++turn;
   speaking = true;
   started = false;
+  golferSpeaking = allowMuted;
+  golferStarted = false;
   emit();
   try {
     caddieVoice().stop();
     await caddieVoice().speak(line, () => {
       if (ticket !== turn) return;
       started = true;
+      if (allowMuted) golferStarted = true;
       error = null;
       emit();
     });
-    if (ticket !== turn) return false;
+    if (ticket !== turn) return 'cancelled';
     speaking = false;
+    golferSpeaking = false;
     if (started) error = null;
     emit();
-    return true;
+    return 'finished';
   } catch {
-    if (ticket !== turn) return false;
+    if (ticket !== turn) return 'cancelled';
     speaking = false;
+    golferSpeaking = false;
     error = SPEAK_FAILED;
     emit();
-    return false;
+    return 'failed';
   }
 }
 
