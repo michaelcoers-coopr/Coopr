@@ -386,7 +386,7 @@ describe('combined Build 14 candidate', () => {
     expect(decision.pick?.reason).toContain('Estimated 165 yd');
   });
 
-  it('does not speak again when weather changes the club after the hole line', () => {
+  it('corrects once when late weather changes the club, and stays quiet when only the number changes', () => {
     const first = advanceAutoCall(
       emptyAutoCall(),
       input({
@@ -406,7 +406,29 @@ describe('combined Build 14 candidate', () => {
         started: true,
       }),
     );
-    expect(weathered.speak).toBeNull();
+    expect(weathered.speak).toBe('Weather has you at 165. Club 165.');
+    const again = advanceAutoCall(
+      weathered.state,
+      input({
+        hole: 2,
+        pick: { label: 'Club 165', yards: 165, aim: 'Green center', fromTee: true },
+        screenYards: 165,
+        now: 10_800,
+        started: true,
+      }),
+    );
+    expect(again.speak).toBeNull();
+    const yardsOnly = advanceAutoCall(
+      first.state,
+      input({
+        hole: 2,
+        pick: { label: 'Club 150', yards: 150, aim: 'Green center', fromTee: true },
+        screenYards: 158,
+        now: 10_400,
+        started: true,
+      }),
+    );
+    expect(yardsOnly.speak).toBeNull();
   });
 
   it('speaks the card immediately while weather is still loading', () => {
@@ -579,5 +601,66 @@ describe('combined Build 14 candidate', () => {
       }),
     );
     expect(later.speak).toBeNull();
+  });
+
+  it('corrects a late GPS club change once, and holds that correction for mute, Ask, score, next tee, and tap to listen', () => {
+    const card: ShotPick = { label: '5 iron', yards: 150, aim: 'Green center', fromTee: true, metric: 'total' };
+    const gpsClub: ShotPick = { label: '8 iron', yards: 125, aim: 'Green center', fromTee: false, metric: 'total' };
+    const opened = advanceAutoCall(
+      emptyAutoCall(),
+      input({ hole: 8, pick: card, source: 'Card', gpsOn: true, screenYards: 151, now: 10_000, par: 3, atTee: true }),
+    );
+    expect(opened.speak).toBeNull();
+    const timedOut = advanceAutoCall(
+      opened.state,
+      input({ hole: 8, pick: card, source: 'Card', gpsOn: true, screenYards: 151, now: 12_100, par: 3, atTee: true }),
+    );
+    expect(timedOut.speak).toMatch(/^151 yards\. 5 iron/);
+    const late = {
+      hole: 8,
+      pick: gpsClub,
+      source: 'GPS' as const,
+      gpsOn: true,
+      gpsYards: 126,
+      gpsAt: 14_000,
+      screenYards: 126,
+      now: 14_000,
+      started: true,
+      par: 3,
+      atTee: false,
+    };
+    const corrected = advanceAutoCall(timedOut.state, input(late));
+    expect(corrected.speak).toBe('GPS has you at 126. 8 iron.');
+    expect(advanceAutoCall(corrected.state, input({ ...late, now: 14_400, gpsAt: 14_400 })).speak).toBeNull();
+
+    const yardsOnly = advanceAutoCall(
+      timedOut.state,
+      input({ ...late, pick: card, gpsYards: 148, screenYards: 148 }),
+    );
+    expect(yardsOnly.speak).toBeNull();
+
+    expect(advanceAutoCall(timedOut.state, input({ ...late, muted: true })).speak).toBeNull();
+    const askHeld = advanceAutoCall(timedOut.state, input({ ...late, askOpen: true }));
+    expect(askHeld.speak).toBeNull();
+    expect(advanceAutoCall(askHeld.state, input({ ...late, now: 14_800, gpsAt: 14_800 })).speak).toBe('GPS has you at 126. 8 iron.');
+    expect(advanceAutoCall(timedOut.state, input({ ...late, scored: true })).speak).toBeNull();
+    expect(advanceAutoCall(timedOut.state, input({ ...late, gpsOffHole: true, source: 'Card', gpsYards: null })).speak).toBeNull();
+    expect(advanceAutoCall(timedOut.state, input({ ...late, listening: true })).speak).toBeNull();
+    const afterListen = advanceAutoCall(
+      advanceAutoCall(timedOut.state, input({ ...late, listening: true })).state,
+      input({ ...late, now: 14_800, gpsAt: 14_800 }),
+    );
+    expect(afterListen.speak).toBe('GPS has you at 126. 8 iron.');
+
+    const nextTee = advanceAutoCall(
+      timedOut.state,
+      input({ ...late, pick: { label: 'LW', yards: 54, aim: 'Green center', fromTee: false }, gpsYards: 54, screenYards: 54 }),
+    );
+    expect(nextTee.speak).toBeNull();
+    const afterNext = advanceAutoCall(
+      timedOut.state,
+      input({ hole: 9, pick: card, source: 'Card', gpsOn: true, screenYards: 151, now: 14_000, par: 4, atTee: true }),
+    );
+    expect(afterNext.speak ?? '').not.toMatch(/GPS has you/);
   });
 });

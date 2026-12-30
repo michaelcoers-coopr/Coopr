@@ -237,6 +237,7 @@ export default function AuburnPlay() {
         yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
+        askOpen={talk.phase !== 'idle' || talk.isOpen}
 
         weatherLabel={sky.available ? weatherLabel+'F · '+windLabel(sky) : ''}
         onWeather={onWeather}

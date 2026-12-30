@@ -6,6 +6,12 @@ export const MEANINGFUL_YARDS = 12;
 export const GPS_MAX_AGE_MS = 30_000;
 export const LOST_START_MS = 2000;
 export const GPS_WAIT_MS = 2000;
+export const CORRECT_MS = 20_000;
+
+export function correctionLine(yards: number, club: string, kind: 'gps' | 'weather'): string {
+  const shown = Math.round(yards);
+  return (kind === 'gps' ? 'GPS has you at ' : 'Weather has you at ') + shown + '. ' + club + '.';
+}
 
 /** One shot yardage for the card and the automatic line. */
 export function cardShotYards(input: {
@@ -51,6 +57,9 @@ export interface AutoCallState {
   outcomeKey: string | null;
   outcome: LineOutcome | null;
   waitStartedAt: number | null;
+  spokenAt: number | null;
+  spokeGps: boolean;
+  corrected: boolean;
 }
 
 export type LineOutcome = 'finished' | 'cancelled-after-start' | 'cancelled-before-start' | 'failed-before-start';
@@ -75,6 +84,9 @@ export interface AutoCallInput {
   outcomeKey?: string | null;
   gpsOn?: boolean;
   gpsOffHole?: boolean;
+  askOpen?: boolean;
+  scored?: boolean;
+  listening?: boolean;
 }
 
 export function emptyAutoCall(): AutoCallState {
@@ -98,6 +110,9 @@ export function emptyAutoCall(): AutoCallState {
     outcomeKey: null,
     outcome: null,
     waitStartedAt: null,
+    spokenAt: null,
+    spokeGps: false,
+    corrected: false,
   };
 }
 
@@ -253,6 +268,28 @@ export function advanceAutoCall(
   if (!input.pick || yards == null) {
     return { state: next, speak: null, stop };
   }
+  if (next.waitStartedAt == null) next = { ...next, waitStartedAt: input.now };
+
+  if (next.spokenKey != null && !next.corrected) {
+    const opened = next.waitStartedAt ?? next.spokenAt ?? input.now;
+    const inWindow = input.now - opened <= CORRECT_MS;
+    const clubChanged = next.spokenClub != null && input.pick.label !== next.spokenClub;
+    const leftTee = next.spokenYards != null && yards < next.spokenYards * 0.5;
+    const gpsLate = !!input.gpsOn && !next.spokeGps && !input.gpsOffHole && gpsEligible(input);
+    const weatherLate = input.source === 'Card' && !gpsEligible(input) && next.spokenYards != null && Math.round(yards) !== next.spokenYards;
+    const blocked = !!input.askOpen || !!input.scored || !!input.listening || input.inFlight || !!input.gpsOffHole || leftTee;
+    if (inWindow && clubChanged && (gpsLate || weatherLate) && !blocked) {
+      next = { ...next, corrected: true, pendingKey: 'correct|' + input.hole, pendingAt: input.now };
+      return {
+        state: next,
+        speak: correctionLine(yards, input.pick.label, gpsLate ? 'gps' : 'weather'),
+        stop: false,
+      };
+    }
+    if (!inWindow || input.scored || input.gpsOffHole || leftTee) {
+      next = { ...next, corrected: next.corrected || !inWindow || !!input.scored || !!input.gpsOffHole || leftTee };
+    }
+  }
 
   const keyNow = callKey(input.hole, input.tee, yards, input.pick);
   if (input.outcome && input.outcomeKey === keyNow) {
@@ -323,6 +360,8 @@ export function advanceAutoCall(
         outcomeKey: null,
         spokenYards: yards,
         spokenClub: input.pick.label,
+        spokenAt: input.now,
+        spokeGps: true,
       };
       return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
     }
@@ -363,6 +402,8 @@ export function advanceAutoCall(
       outcomeKey: null,
       spokenYards: yards,
       spokenClub: input.pick.label,
+      spokenAt: input.now,
+      spokeGps: true,
     };
     return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
   }
@@ -397,6 +438,8 @@ export function advanceAutoCall(
     spokenYards: yards,
     spokenClub: input.pick.label,
     spokeTeePlan: true,
+    spokenAt: input.now,
+    spokeGps: false,
   };
   return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
 }

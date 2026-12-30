@@ -56,6 +56,7 @@ export interface HoleShellProps {
   toggleGps?: () => void;
   /** A usable GPS fix was rejected because it is not on this hole. */
   gpsOffHole?: boolean;
+  askOpen?: boolean;
   onAsk?: () => void;
   onPrevious?: () => void;
   onTee?: () => void;
@@ -131,6 +132,8 @@ export function HoleShell(p: HoleShellProps) {
     gpsAt: p.gpsAt ?? null,
     gpsOn: p.gpsOn,
     gpsOffHole: p.gpsOffHole,
+    askOpen: p.askOpen,
+    scored: p.strokes != null,
     screenYards: cardYards,
     tee: p.teeName,
     par: p.par,

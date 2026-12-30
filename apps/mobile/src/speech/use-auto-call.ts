@@ -22,6 +22,8 @@ export function useAutoCaddieCall(input: {
   gpsAt: number | null;
   gpsOn?: boolean;
   gpsOffHole?: boolean;
+  askOpen?: boolean;
+  scored?: boolean;
   screenYards: number | null;
   tee: string;
   par?: number | null;
@@ -92,6 +94,9 @@ export function useAutoCaddieCall(input: {
         gpsAt: current.gpsAt,
         gpsOn: current.gpsOn,
         gpsOffHole: current.gpsOffHole,
+        askOpen: current.askOpen,
+        scored: current.scored,
+        listening: golferLinePlaying(),
         screenYards: current.screenYards,
         tee: current.tee,
         par: current.par,
@@ -154,6 +159,8 @@ export function useAutoCaddieCall(input: {
     input.gpsAt,
     input.gpsOn,
     input.gpsOffHole,
+    input.askOpen,
+    input.scored,
     input.screenYards,
     input.tee,
     input.par,
