@@ -177,8 +177,67 @@ function readCommand(text: string): AskCommand | null {
   return null;
 }
 
+const YARD_WORD: Record<string, number> = {
+  ...WORD_NUMBERS,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+const ONES = 'one|two|three|four|five|six|seven|eight|nine';
+const TEENS = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen';
+const TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
+
+function spokenValue(words: string): number | null {
+  const parts = words.replace(/\band\b/g, ' ').replace(/-/g, ' ').trim().split(/\s+/).filter(part => part && part !== 'a');
+  if (!parts.length) return null;
+  if ((parts[0] === 'one' || parts[0] === 'two') && parts.length >= 2 && parts[1] !== 'hundred') {
+    const head = parts[0] === 'two' ? 200 : 100;
+    const rest = spokenValue(parts.slice(1).join(' '));
+    if (parts[1] === 'oh' || parts[1] === 'o') {
+      const ones = YARD_WORD[parts[2] ?? ''];
+      return parts.length === 3 && ones != null && ones < 10 ? head + ones : null;
+    }
+    if (rest != null && rest < 100) return head + rest;
+  }
+  if (parts.includes('hundred') && (parts.includes('oh') || parts.includes('o'))) {
+    const hundred = parts[0] === 'two' ? 200 : 100;
+    const ones = YARD_WORD[parts.at(-1) ?? ''];
+    return ones != null && ones < 10 ? hundred + ones : null;
+  }
+  let total = 0;
+  let current = 0;
+  for (const part of parts) {
+    if (part === 'hundred') {
+      current = (current || 1) * 100;
+      total += current;
+      current = 0;
+      continue;
+    }
+    if (part === 'oh' || part === 'o' || part === 'zero') return null;
+    const value = YARD_WORD[part];
+    if (value == null) return null;
+    current += value;
+  }
+  const yards = total + current;
+  return yards > 0 ? yards : null;
+}
+
+function expandSpokenYards(text: string): string {
+  const clubs = text
+    .replace(/\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s*[-\s]?(?:wood|iron|hybrid|wedge)\b/g, ' ')
+    .replace(/\b(?:\d{2}|fifty(?:[-\s]four)?|sixty|seventy)\s*(?:degree|deg)\b/g, ' ');
+  const number = `(?:${ONES}|${TEENS}|${TENS}|hundred|oh|o|zero|a|and)`;
+  return clubs.replace(new RegExp(`\\b${number}(?:[\\s-]+${number})*\\b`, 'g'), (phrase) => {
+    if (!/\b(?:hundred|oh|o|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b/.test(phrase)
+      && !new RegExp(`\\b(?:${ONES}|${TENS})\\s+(?:${ONES}|${TEENS}|${TENS})\\b`).test(phrase))
+      return phrase;
+    const value = spokenValue(phrase);
+    return value == null ? phrase : String(value);
+  });
+}
+
 function readDistance(text: string): number | null {
-  const stripped = text
+  const stripped = expandSpokenYards(text)
     .replace(new RegExp(`\\b(?:i made|made|scored|i shot|shot|i had|had|carded|put me down for|score is|score of)\\s+(?:an?\\s+)?(?:${NUMBER_WORD}|\\d{1,2})\\b`, 'g'), ' ')
     .replace(new RegExp(`\\b(?:zero|no|${NUMBER_WORD}|\\d{1,2})\\s+putts?\\b`, 'g'), ' ');
   const patterns = [

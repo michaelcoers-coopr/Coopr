@@ -246,7 +246,7 @@ export function buildTalkContext(input: TalkContextInput): TalkContext {
     cardLine: input.cardLine?.trim() ? input.cardLine.trim() : null,
   };
   if (decision) {
-    context.gpsYards = decision ? decision.rawYards : context.gpsYards;
+    context.gpsYards = decision.teePlan ? null : decision.rawYards;
     context.frontYards = null; context.backYards = null;
     context.playsLikeYards = decision?.adjustedYards ?? null;
     context.windYards = null; context.elevationYards = null; context.temperatureYards = null;
@@ -348,7 +348,9 @@ export function runTalkTool(name: string, args: unknown, context: TalkContext): 
   const record = typeof args === 'object' && args != null ? (args as Record<string, unknown>) : {};
   if (context.decision && (name === 'get_plays_like' || name === 'recommend_club' || name === 'set_club')) {
     const d = context.decision;
-    const line = name === 'get_plays_like' ? playsLikeLine(context, d?.adjustedYards ?? null, d?.rawYards ?? null)
+    const line = name === 'get_plays_like' && d.pick && d.rawYards != null && !d.teePlan
+      ? `${d.pick.fromTee ? 'Card' : 'Shot'} ${Math.round(d.rawYards)} yards. ${d.pick.reason}`
+      : name === 'get_plays_like' && !d.teePlan ? playsLikeLine(context, d?.adjustedYards ?? null, d?.rawYards ?? null)
       : d ? `${d.action}. ${d.reason}` : 'Set your shot distance.';
     return { name, ok: true, action: null, line, data: {
       clubId: d?.clubId ?? null, clubLabel: d?.clubLabel ?? null,
@@ -561,6 +563,16 @@ export async function sampleTalkReply(context: TalkContext, transcript: string):
   }
   if (context.decision) {
     const d = context.decision;
+    const spokenYards = intent.distanceYards;
+    const namesDifferentTarget = spokenYards != null && d.rawYards != null
+      && Math.round(spokenYards) !== Math.round(d.rawYards)
+      && !/\b(?:average|median|typical|usually|normally|history|how far|carry(?: it)? \d|hit it over \d|go(?:es)? over \d|enough)\b/i.test(spoken)
+      && (/\b(?:which club|what club|should i (?:hit|play|use)|what would you hit)\b/i.test(spoken)
+        || /\b(?:different target|another target|new target)\b/i.test(spoken));
+    if (namesDifferentTarget) {
+      const line = 'Enter that target distance before I call a club. I will not reuse the previous plan.';
+      return { mode: 'deterministic', line, sentences: talkSentences(line), tools, heard: false };
+    }
     const line = intent.question === 'distance' && context.gpsYards != null
       ? `${Math.round(context.gpsYards)} yards${d?.scope.targetId.includes('card') ? ' on the card' : ''}.`
       : intent.question === 'plays_like' ? say(runTalkTool('get_plays_like', {}, context))

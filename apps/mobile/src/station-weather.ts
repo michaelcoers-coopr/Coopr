@@ -5,6 +5,7 @@ type Station = 'KSEA' | 'KPLU';
 export type StationSky = Omit<LiveSky, 'attribution'> & {
   observedAt: number;
   station: Station;
+  reading: 'station';
   attribution: { name: 'NWS'; legalUrl: string };
 };
 export function nearbyStation(lat: number, lon: number): Station | null {
@@ -53,6 +54,7 @@ export function observation(payload: unknown, id: Station, now: number): Station
   return {
     available: true,
     station: id,
+    reading: 'station' as const,
     observedAt,
     temperatureF: temp * 1.8 + 32,
     windMph: speed * 0.621371,

@@ -102,11 +102,13 @@ export default function AuburnPlay() {
   const talkHole = auburnCourse.holes[holeNumber - 1];
   const { sky, weatherLabel, onWeather } = useCourseWeather(!done ? auburnCourse : null);
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
+    cardConditions: talkHole && { hole: talkHole.hole, bearingDeg: talkHole.bearingDeg, elevationFt: talkHole.elevationFt, sky },
     gps:green&&location.gpsObservedAt?{yards:green.center,time:location.gpsObservedAt}:null,
     cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: PRACTICE_POLICY });
   const talk = useTalkCaddie({
     courseWeather: sky,
     decision: checked.decision, decisionKey: checked.key, policy: PRACTICE_POLICY,
+    onUseYards: checked.setShotYards,
     hole: holeNumber,
     par: talkHole?.par ?? null,
     atTee: true,
@@ -221,8 +223,9 @@ export default function AuburnPlay() {
         onRetrySave={() => { retryDeviceSave(); }}
         background={Platform.OS!=='web'? <HoleFlyoverMap course='auburn' hole={hole.hole} tee={tee} player={location.player}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
         roundId={roundId.current} handicap={strokeIndexFor(hole,tee)}
-        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps && checked.decision.rawYards != null ? green : null}
         pick={checked.decision.pick}
+        onUseTeePlan={checked.onUseTeePlan}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}

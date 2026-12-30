@@ -4,7 +4,8 @@ import { VoiceOptions } from '../speech/options';
 import { useAutoNext } from './auto-next';
 import { ShotPlanner } from './shot-planner';
 import type { CourseKey } from '@coopr/course';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePanelLifetime, WhyIsOpen } from './panel-lifetime';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +17,7 @@ export type YardageSource = 'Card' | 'GPS' | 'Manual';
 export interface HoleShellProps {
   background: ReactNode;
   plannerCourse?: CourseKey;
+  onUseTeePlan?: (plan: import('@coopr/engine').TeePlan) => void;
   pauseAdvance?: boolean;
   /** View selector. Omitted when the hole has only one plate. */
   overlay?: ReactNode | ((top: number) => ReactNode);
@@ -83,8 +85,7 @@ export function HoleShell(p: HoleShellProps) {
   const edge = useSafeAreaInsets();
   const [panel, set] = useState<Panel>(null),
     [plan, show] = useState(false);
-  const [target, aim] = useState(''),
-    [correct, select] = useState<number | null>(null);
+  const [correct, select] = useState<number | null>(null);
   const banter = useBanter(p.plannerCourse ?? '', p.roundId ?? '', p.hole, p.scorecard);
   const auto = useAutoNext(
     p.plannerCourse,
@@ -93,7 +94,16 @@ export function HoleShell(p: HoleShellProps) {
     !!(panel || p.pauseAdvance || plan || p.saveFailed),
     p.onNext,
   );
-  const close = () => set(null);
+  const why = usePanelLifetime(panel === 'pick');
+  const close = () => {
+    if (panel === 'pick' && !why.finish()) return;
+    set(null);
+  };
+  const commitPlan = p.onUseTeePlan;
+  const applyPlan = useCallback((pair: import('@coopr/engine').TeePlan) => {
+    commitPlan?.(pair);
+    show(false);
+  }, [commitPlan]);
   const go = (fn: () => void) => {
     close();
     fn();
@@ -105,11 +115,10 @@ export function HoleShell(p: HoleShellProps) {
   const source =
     p.yardageSource === 'Card' ? 'Card yardage' : p.yardageSource === 'GPS' ? 'GPS · estimated' : 'Your shot';
   useEffect(() => {
-    close();
+    set(null);
     show(false);
-    aim('');
     select(null);
-  }, [p.hole, p.teeName]);
+  }, [p.plannerCourse, p.roundId, p.hole, p.teeName]);
   const score = (n: number | null) => {
     if (n !== row?.strokes) buzz('score');
     p.onScore(n, scoreHole);
@@ -379,7 +388,6 @@ export function HoleShell(p: HoleShellProps) {
                   {panel === 'more' && (
                     <>
                       {p.plannerCourse && <Action title="Plan shot" bright onPress={() => go(() => show(true))} />}
-                      {!!target && <Text style={s.body}>Tee plan · {target}</Text>}
                       {p.onTee && <Action title={'Change tee · ' + p.teeName} onPress={() => go(p.onTee!)} />}
                       <Action title="Holes and scores" onPress={() => set('holes')} />
                       {p.toggleGps && (
@@ -415,7 +423,9 @@ export function HoleShell(p: HoleShellProps) {
                     <>
                       <Text style={s.label}>{p.caddieLine}</Text>
                       <Text style={s.body}>{p.caddieReason}</Text>
-                      <SpokenAside.Provider value={banter.line}>{p.strategy}</SpokenAside.Provider>
+                      <WhyIsOpen.Provider value={why.current}>
+                        <SpokenAside.Provider value={banter.line}>{p.strategy}</SpokenAside.Provider>
+                      </WhyIsOpen.Provider>
                       <Action title="Edit my bag" onPress={() => go(() => router.push('/bag'))} />
                       {p.plannerCourse && (
                         <>
@@ -458,10 +468,8 @@ export function HoleShell(p: HoleShellProps) {
           course={p.plannerCourse}
           hole={p.hole}
           tee={p.teeName}
-          close={(label) => {
-            aim(label);
-            show(false);
-          }}
+          onUseTeePlan={commitPlan && applyPlan}
+          close={() => show(false)}
         />
       )}
     </View>
