@@ -34,7 +34,7 @@ export default function AnalysisScreen() {
   const display = useDisplayFace();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { founderTools, holes, putts, penalties, shots } = useLocalStore();
+  const { founderTools, holes, putts, penalties, shots, landingNotice } = useLocalStore();
   const [page, setPage] = useState(0);
   const [sampleOn, setSampleOn] = useState(false);
   const sample = founderTools ? sampleBundle() : null;
@@ -78,6 +78,7 @@ export default function AnalysisScreen() {
           </Pressable>
         ) : null}
       </View>
+      {landingNotice ? <Text style={[styles.body, { paddingHorizontal: 16 }]}>{landingNotice}</Text> : null}
       <ScrollView
         horizontal
         pagingEnabled
@@ -130,6 +131,17 @@ function Panel({ panel, display }: { panel: AnalysisPanel; display: string }) {
           </Text>
         </View>
       ))}
+      {panel.dispersion?.length ? (
+        <View>
+          <Text style={styles.action}>Dispersion</Text>
+          {panel.dispersion.map(({ basis, detail }) => (
+            <View key={basis}>
+              <Text style={styles.body}>{basis}</Text>
+              <Text style={styles.action}>{detail}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {facts ? (
         <Pressable
           accessibilityRole="button"
