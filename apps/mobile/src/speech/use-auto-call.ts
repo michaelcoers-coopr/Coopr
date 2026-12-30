@@ -20,6 +20,8 @@ export function useAutoCaddieCall(input: {
   source: 'Card' | 'GPS' | 'Manual';
   gpsYards: number | null;
   gpsAt: number | null;
+  gpsOn?: boolean;
+  gpsOffHole?: boolean;
   screenYards: number | null;
   tee: string;
   par?: number | null;
@@ -88,6 +90,8 @@ export function useAutoCaddieCall(input: {
         source: current.source,
         gpsYards: current.gpsYards,
         gpsAt: current.gpsAt,
+        gpsOn: current.gpsOn,
+        gpsOffHole: current.gpsOffHole,
         screenYards: current.screenYards,
         tee: current.tee,
         par: current.par,
@@ -148,6 +152,8 @@ export function useAutoCaddieCall(input: {
     input.source,
     input.gpsYards,
     input.gpsAt,
+    input.gpsOn,
+    input.gpsOffHole,
     input.screenYards,
     input.tee,
     input.par,

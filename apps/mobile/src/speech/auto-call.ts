@@ -5,6 +5,18 @@ export const MOVE_YARDS = 4;
 export const MEANINGFUL_YARDS = 12;
 export const GPS_MAX_AGE_MS = 30_000;
 export const LOST_START_MS = 2000;
+export const GPS_WAIT_MS = 2000;
+
+/** One shot yardage for the card and the automatic line. */
+export function cardShotYards(input: {
+  gpsCenter?: number | null;
+  playsLike?: number | null;
+  yardage?: number | null;
+}): number | null {
+  if (input.gpsCenter != null && Number.isFinite(input.gpsCenter)) return input.gpsCenter;
+  if (input.playsLike != null && Number.isFinite(input.playsLike)) return input.playsLike;
+  return input.yardage ?? null;
+}
 
 export interface ShotPick {
   label: string;
@@ -38,6 +50,7 @@ export interface AutoCallState {
   pendingAt: number | null;
   outcomeKey: string | null;
   outcome: LineOutcome | null;
+  waitStartedAt: number | null;
 }
 
 export type LineOutcome = 'finished' | 'cancelled-after-start' | 'cancelled-before-start' | 'failed-before-start';
@@ -60,6 +73,8 @@ export interface AutoCallInput {
   retry?: boolean;
   outcome?: LineOutcome | null;
   outcomeKey?: string | null;
+  gpsOn?: boolean;
+  gpsOffHole?: boolean;
 }
 
 export function emptyAutoCall(): AutoCallState {
@@ -82,6 +97,7 @@ export function emptyAutoCall(): AutoCallState {
     pendingAt: null,
     outcomeKey: null,
     outcome: null,
+    waitStartedAt: null,
   };
 }
 
@@ -272,6 +288,43 @@ export function advanceAutoCall(
   if (next.pendingKey && !input.started) {
     if (input.inFlight) return { state: next, speak: null, stop };
     return { state: next, speak: null, stop };
+  }
+
+  if (input.gpsOn && next.spokenKey == null) {
+    if (next.waitStartedAt == null) next = { ...next, waitStartedAt: input.now };
+    const waited = input.now - next.waitStartedAt;
+    const usable = !input.gpsOffHole && gpsEligible(input);
+    if (!input.gpsOffHole && !usable && waited < GPS_WAIT_MS) {
+      return { state: next, speak: null, stop };
+    }
+    if (usable && input.gpsYards != null) {
+      const gpsYards = input.gpsYards;
+      const isMoving = moving(next, gpsYards);
+      next = {
+        ...next,
+        gpsLive: true,
+        lastGpsYards: gpsYards,
+        lastGpsAt: input.now,
+        stableSince: isMoving || next.stableSince == null ? input.now : next.stableSince,
+      };
+      if (isMoving && waited < GPS_WAIT_MS) {
+        return { state: next, speak: null, stop };
+      }
+      const key = callKey(input.hole, input.tee, yards, input.pick);
+      next = {
+        ...next,
+        pendingKey: key,
+        pendingAt: input.now,
+        attempts: 1,
+        failed: false,
+        failedKey: null,
+        outcome: null,
+        outcomeKey: null,
+        spokenYards: yards,
+        spokenClub: input.pick.label,
+      };
+      return { state: next, speak: shortCall(input.pick, yards, callFacts(input)), stop };
+    }
   }
 
   const live = gpsEligible(input);

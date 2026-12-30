@@ -17,7 +17,7 @@ import { holeLine } from '../src/events/green';
 import { parseSnapshot } from '../src/device/snapshot';
 import { parseRoundSave } from '../src/round-save';
 import { readRoundSync, writeRound } from '../src/round-save-io';
-import { advanceAutoCall, emptyAutoCall, shortCall, type AutoCallInput, type ShotPick } from '../src/speech/auto-call';
+import { advanceAutoCall, cardShotYards, emptyAutoCall, shortCall, type AutoCallInput, type ShotPick } from '../src/speech/auto-call';
 import { createEventStore } from '../src/events/store';
 import { serveEvent } from '../src/events/serve';
 import * as client from '../src/events/client';
@@ -100,8 +100,9 @@ describe('combined Build 14 candidate', () => {
     expect(shortCall(shot, decision.rawYards!, { par: 3, atTee: true })).toBe(spoken.speak);
 
     const shell = read('../src/hole/shell.tsx');
-    expect(shell).toContain('p.playsLike != null && Number.isFinite(p.playsLike)');
+    expect(shell).toContain('cardShotYards(');
     expect(shell).toContain('screenYards: cardYards');
+    expect(shell).toContain('gpsOn: p.gpsOn');
     expect(shell).toContain('{pick?.label ?? \'Set yards\'}');
     for (const file of ['../app/auburn/play.tsx', '../app/cedars/play.tsx']) {
       const play = read(file);
@@ -487,5 +488,96 @@ describe('combined Build 14 candidate', () => {
     expect(spoken).not.toContain('Check hazards separately');
     expect(read('../src/hole/shell.tsx')).not.toContain(PLAN_HAZARD_NOTE);
     expect(read('../src/speech/auto-call.ts')).not.toContain(PLAN_HAZARD_NOTE);
+  });
+
+  it('speaks the same yardage and club the card is showing', () => {
+    const cases = [
+      { name: 'GPS on', gpsOn: true, source: 'GPS' as const, gpsCenter: 384, playsLike: null, yardage: 432, club: 'Driver', pickYards: 210 },
+      { name: 'GPS off', gpsOn: false, source: 'Card' as const, gpsCenter: null, playsLike: null, yardage: 432, club: 'Driver', pickYards: 210 },
+      { name: 'GPS late', gpsOn: true, source: 'Card' as const, gpsCenter: null, playsLike: null, yardage: 432, club: 'Driver', pickYards: 210, late: true },
+      { name: 'GPS off this hole', gpsOn: true, gpsOffHole: true, source: 'Card' as const, gpsCenter: null, playsLike: null, yardage: 432, club: 'Driver', pickYards: 210 },
+      { name: 'weather late', gpsOn: false, source: 'Card' as const, gpsCenter: null, playsLike: 147, yardage: 151, club: '6 iron', pickYards: 145 },
+      { name: 'weather missing', gpsOn: false, source: 'Card' as const, gpsCenter: null, playsLike: null, yardage: 151, club: '5 iron', pickYards: 150 },
+    ];
+    for (const sample of cases) {
+      const shown = cardShotYards({ gpsCenter: sample.gpsCenter, playsLike: sample.playsLike, yardage: sample.yardage });
+      expect(shown, sample.name).toBe(sample.gpsCenter ?? sample.playsLike ?? sample.yardage);
+      const pick: ShotPick = { label: sample.club, yards: sample.pickYards, aim: 'Green center', fromTee: true, metric: 'total' };
+      let state = emptyAutoCall();
+      let spoken: string | null = null;
+      if (sample.gpsOn && sample.source === 'Card' && !sample.gpsOffHole) {
+        const waiting = advanceAutoCall(state, input({
+          hole: 2, pick, source: 'Card', gpsOn: true, screenYards: sample.yardage, now: 10_000,
+        }));
+        expect(waiting.speak, sample.name).toBeNull();
+        state = waiting.state;
+      }
+      const at = sample.late ? 12_100 : 10_400;
+      const call = advanceAutoCall(state, input({
+        hole: 2,
+        pick,
+        source: sample.source,
+        gpsOn: sample.gpsOn,
+        gpsOffHole: sample.gpsOffHole,
+        gpsYards: sample.gpsCenter,
+        gpsAt: sample.gpsCenter != null ? at : null,
+        screenYards: shown,
+        now: at,
+        par: 4,
+        atTee: true,
+      }));
+      spoken = call.speak;
+      expect(spoken, sample.name).toBe(shortCall(pick, shown!, { par: 4, atTee: true }));
+      expect(spoken, sample.name).toContain(String(Math.round(shown!)));
+      expect(spoken, sample.name).toContain(sample.club);
+      const again = advanceAutoCall(call.state, input({
+        hole: 2, pick, source: sample.source, gpsOn: sample.gpsOn, screenYards: shown, now: at + 400, started: true,
+      }));
+      expect(again.speak, sample.name).toBeNull();
+    }
+  });
+
+  it('waits for GPS on this hole, then speaks the GPS card once', () => {
+    const cardPick: ShotPick = { label: 'Driver', yards: 210, aim: 'Wide fairway', fromTee: true, metric: 'total' };
+    const gpsPick: ShotPick = { label: 'Driver', yards: 210, aim: 'Wide fairway', fromTee: true, metric: 'total' };
+    const waiting = advanceAutoCall(
+      emptyAutoCall(),
+      input({ hole: 2, pick: cardPick, source: 'Card', gpsOn: true, screenYards: 432, now: 10_000, par: 4, atTee: true }),
+    );
+    expect(waiting.speak).toBeNull();
+    const gps = advanceAutoCall(
+      waiting.state,
+      input({
+        hole: 2,
+        pick: gpsPick,
+        source: 'GPS',
+        gpsOn: true,
+        gpsYards: 384,
+        gpsAt: 10_090,
+        screenYards: cardShotYards({ gpsCenter: 384, yardage: 432 }),
+        now: 10_090,
+        par: 4,
+        atTee: true,
+      }),
+    );
+    expect(gps.speak).toBe('384 yards. Driver off the tee.');
+    expect(gps.speak).not.toContain('432');
+    const later = advanceAutoCall(
+      gps.state,
+      input({
+        hole: 2,
+        pick: gpsPick,
+        source: 'GPS',
+        gpsOn: true,
+        gpsYards: 380,
+        gpsAt: 10_500,
+        screenYards: 380,
+        now: 10_500,
+        started: true,
+        par: 4,
+        atTee: true,
+      }),
+    );
+    expect(later.speak).toBeNull();
   });
 });

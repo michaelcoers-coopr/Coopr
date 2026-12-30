@@ -2,7 +2,7 @@ import { SpokenAside } from '../listen-to-pick';
 import { NoteEditor } from './note-editor';
 import { VoiceOptions } from '../speech/options';
 import { useAutoCaddieCall } from '../speech/use-auto-call';
-import { displayAim } from '../speech/auto-call';
+import { cardShotYards, displayAim } from '../speech/auto-call';
 import { setCaddieMuted, stopCaddieSpeech } from '../speech/playback';
 import { useAutoNext } from './auto-next';
 import { ShotPlanner } from './shot-planner';
@@ -118,18 +118,19 @@ export function HoleShell(p: HoleShellProps) {
   const pick = p.pick;
   // One shot yardage for the card and the automatic line. GPS keeps the live
   // center. A card or manual shot uses the adjusted yards when conditions apply.
-  const cardYards =
-    p.gps != null
-      ? p.gps.center
-      : p.playsLike != null && Number.isFinite(p.playsLike)
-        ? p.playsLike
-        : p.yardage;
+  const cardYards = cardShotYards({
+    gpsCenter: p.gps?.center ?? null,
+    playsLike: p.playsLike,
+    yardage: p.yardage,
+  });
   const playback = useAutoCaddieCall({
     hole: p.hole,
     pick: pick ? { label: pick.label, yards: pick.yards, aim: pick.aim, fromTee: pick.fromTee, metric: pick.metric } : null,
     source: p.yardageSource,
     gpsYards: p.gps?.center ?? null,
     gpsAt: p.gpsAt ?? null,
+    gpsOn: p.gpsOn,
+    gpsOffHole: p.gpsOffHole,
     screenYards: cardYards,
     tee: p.teeName,
     par: p.par,
