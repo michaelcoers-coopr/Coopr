@@ -114,6 +114,10 @@ export function bagNumbers(
 export const STOCK_SHORT_ALLOWANCE_YARDS = 3;
 /** A club more than 15 yards past the target is too long to prefer for reach. */
 export const STOCK_LONG_ALLOWANCE_YARDS = 15;
+/** Keep the -3 and +15 limits inclusive when subtraction leaves a tiny remainder. */
+const STOCK_GAP_TOLERANCE_YARDS = 1e-9;
+/** Past this many yards, say how far long and to ease off a little. */
+const STOCK_EASE_OFF_YARDS = 5;
 
 function usableClub(number: BagNumber) {
   return Number.isFinite(number.yards) && number.yards > 0;
@@ -125,7 +129,10 @@ function stockGap(clubYards: number, targetYards: number) {
 
 function clubReaches(clubYards: number, targetYards: number) {
   const gap = stockGap(clubYards, targetYards);
-  return gap >= -STOCK_SHORT_ALLOWANCE_YARDS && gap <= STOCK_LONG_ALLOWANCE_YARDS;
+  return (
+    gap >= -STOCK_SHORT_ALLOWANCE_YARDS - STOCK_GAP_TOLERANCE_YARDS &&
+    gap <= STOCK_LONG_ALLOWANCE_YARDS + STOCK_GAP_TOLERANCE_YARDS
+  );
 }
 
 function compareStock(a: BagNumber, b: BagNumber, yards: number) {
@@ -160,14 +167,19 @@ export function stockCall(numbers: readonly BagNumber[], yards: number, fromTee:
   const closestAbs = Math.min(...usable.map((n) => Math.abs(n.yards - yards)));
   const isClosest = Math.abs(best.yards - yards) === closestAbs;
   const shortBy = yards - best.yards;
+  const pastBy = best.yards - yards;
+  const roundedShort = Math.round(shortBy);
+  const roundedPast = Math.round(pastBy);
   const reason = long
     ? 'About ' + Math.round(shortBy) + ' yd left on line.'
-    : shortBy > 0
-      ? 'About ' + Math.round(shortBy) + ' yd short.'
+    : roundedShort > 0
+      ? 'About ' + roundedShort + ' yd short.'
       : short
         ? 'Take some off.'
         : isClosest
           ? 'Closest to your yardage.'
-          : 'Gets you there.';
+          : pastBy > STOCK_EASE_OFF_YARDS
+            ? 'Gets you there, about ' + roundedPast + ' yd long. Ease off a little.'
+            : 'Gets you there.';
   return { ...best, aim, basis, reason, fromTee };
 }

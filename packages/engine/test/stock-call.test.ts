@@ -134,8 +134,12 @@ describe('ordinary club pick', () => {
 
   it('says Closest only when that is true, Gets you there when clubbing up, and how far a short club is', () => {
     expect(stockCall(starterNumbers, 168, true)?.reason).toBe('Closest to your yardage.');
-    expect(stockCall(starterNumbers, 151, true)?.reason).toBe('Gets you there.');
-    expect(stockCall(starterNumbers, 195, true)?.reason).toBe('Gets you there.');
+    expect(stockCall(starterNumbers, 151, true)?.reason).toBe(
+      'Gets you there, about 9 yd long. Ease off a little.',
+    );
+    expect(stockCall(starterNumbers, 195, true)?.reason).toBe(
+      'Gets you there, about 15 yd long. Ease off a little.',
+    );
     expect(stockCall(starterNumbers, 148, true)?.reason).toBe('About 3 yd short.');
     expect(stockCall(starterNumbers, 380, true)?.reason).toBe('About 170 yd left on line.');
     expect(stockCall(starterNumbers, 151, true)?.reason).not.toMatch(/Closest to your yardage/);
@@ -144,6 +148,38 @@ describe('ordinary club pick', () => {
     expect(stockCall(starterNumbers, 380, true)?.aim).toBe('Wide fairway');
     expect(stockCall(starterNumbers, 20, false)?.aim).toBe('Soft shot');
     expect(stockCall(starterNumbers, 151, true)?.basis).toBe('estimated total');
+  });
+
+  it('says how far past only when the club is more than 5 yards long', () => {
+    const clubUp = [club('Short', 146), club('Five', 155), club('Six', 156)];
+    expect(stockCall([club('Short', 146), club('Five', 155)], 150, false)?.reason).toBe('Gets you there.');
+    expect(stockCall(clubUp, 150, false)?.label).toBe('Five');
+    expect(stockCall([club('Short', 146), club('Six', 156)], 150, false)?.reason).toBe(
+      'Gets you there, about 6 yd long. Ease off a little.',
+    );
+    const spoken =
+      'Driver, 210 yards estimated total. Green center. ' + stockCall(starterNumbers, 195, true)!.reason;
+    expect(spoken).toBe(
+      'Driver, 210 yards estimated total. Green center. Gets you there, about 15 yd long. Ease off a little.',
+    );
+    expect(stockCall(starterNumbers, 380, true)?.reason).toBe('About 170 yd left on line.');
+    expect(stockCall(starterNumbers, 380, true)?.reason).not.toMatch(/Gets you there/);
+    expect(stockCall(starterNumbers, 355, true)?.reason).not.toMatch(/Gets you there/);
+  });
+
+  it('keeps the -3 and +15 limits inclusive despite subtraction noise', () => {
+    expect(128.05 - 113.05).toBeGreaterThan(15);
+    expect(125.05 - 128.05).toBeLessThan(-3);
+    expect(stockCall([club('Short', 110), club('Limit', 128.05)], 113.05, false)?.label).toBe('Limit');
+    expect(stockCall([club('Limit', 125.05), club('Long', 140)], 128.05, false)?.label).toBe('Limit');
+    expect(stockCall([club('Short', 110), club('Over', 128.15)], 113.05, false)?.label).toBe('Short');
+    expect(stockCall([club('Under', 124.95), club('Long', 140)], 128.05, false)?.label).toBe('Long');
+  });
+
+  it('never prints 0 yards short and treats a rounded-zero miss as on the number', () => {
+    expect(stockCall([club('7 iron', 145)], 145.4, false)?.reason).toBe('Closest to your yardage.');
+    expect(stockCall([club('7 iron', 145)], 145.4, false)?.reason).not.toMatch(/0 yd short/);
+    expect(stockCall(starterNumbers, 145.4, false)?.reason).not.toMatch(/About 0 yd short/);
   });
 });
 
