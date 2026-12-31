@@ -43,8 +43,10 @@ describe('install tokens and paid route guards', () => {
     }), { COOPR_INSTALL_SECRET: INSTALL_SECRET }, 1_700_000_000_000);
     expect(issued.status).toBe(200);
     const body = await issued.json() as { token: string; installId: string };
-    expect(body.installId).toBe('b'.repeat(32));
+    expect(body.installId).toMatch(/^[a-f0-9]{32}$/);
+    expect(body.installId).not.toBe('b'.repeat(32));
     expect(body.token.startsWith('v1.')).toBe(true);
+    expect(body.token).toContain(body.installId);
     expect(JSON.stringify(body)).not.toContain(INSTALL_SECRET);
   });
 

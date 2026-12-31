@@ -2,7 +2,7 @@ import {nearbyStation,stationWeather,type StationSky} from './station-weather'
 import { auburnCourse } from '@coopr/course';
 import type { LiveSky } from './weatherkit';
 import { extractionUrl } from './extract-client';
-import { hostedAuthHeaders } from './install-client';
+import { hostedFetch } from './install-client';
 
 export type CourseWeather = (LiveSky & { reading?: 'hosted' }) | StationSky | { available: false; reason: string; setup?: 'host' | 'provider' };
 
@@ -23,10 +23,9 @@ async function readHosted(latitude: number, longitude: number, fetchImpl: typeof
   signal?.addEventListener('abort', abort);
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetchImpl(`${origin}/v1/weather?lat=${latitude}&lon=${longitude}`, {
+    const response = await hostedFetch(`${origin}/v1/weather?lat=${latitude}&lon=${longitude}`, {
       signal: controller.signal,
-      headers: await hostedAuthHeaders(fetchImpl),
-    });
+    }, fetchImpl);
     if (!response.ok) return { available: false, reason: 'Weather is unavailable.' };
     const body: unknown = await response.json();
     if (typeof body !== 'object' || body === null || (body as { available?: unknown }).available !== true) {

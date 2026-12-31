@@ -3,6 +3,7 @@ import { webStore } from './web-storage';
 
 const TOKEN_KEY = 'coopr.install.token.v1';
 const ID_KEY = 'coopr.install.id.v1';
+const REFRESH_AFTER_MS = 25 * 24 * 60 * 60 * 1000;
 
 let memoryToken: string | null = null;
 let memoryId: string | null = null;
@@ -43,31 +44,33 @@ async function writeSlot(key: string, value: string): Promise<void> {
   try { webStore()?.setItem(key, value); } catch { /* storage can be blocked */ }
 }
 
-function randomInstallId(): string {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 export function resetInstallClient(): void {
   memoryToken = null;
   memoryId = null;
   pending = null;
 }
 
-async function issueToken(origin: string, fetchImpl: typeof fetch): Promise<string | null> {
-  let installId = await readSlot(ID_KEY);
-  if (!installId || !/^[a-f0-9]{32}$/.test(installId)) {
-    installId = randomInstallId();
-    await writeSlot(ID_KEY, installId);
-  }
+export function installTokenIssuedAt(token: string): number | null {
+  const issuedAt = Number(token.split('.')[2]);
+  return Number.isSafeInteger(issuedAt) ? issuedAt : null;
+}
+
+export function installTokenNeedsRefresh(token: string, now = Date.now()): boolean {
+  const issuedAt = installTokenIssuedAt(token);
+  if (issuedAt == null) return true;
+  return now - issuedAt >= REFRESH_AFTER_MS;
+}
+
+async function issueToken(origin: string, fetchImpl: typeof fetch, current: string | null): Promise<string | null> {
   try {
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (current?.startsWith('v1.')) headers.authorization = `Bearer ${current}`;
     const response = await fetchImpl(`${origin}/v1/install`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ installId }),
+      headers,
+      body: '{}',
     });
-    if (!response.ok) return null;
+    if (!response.ok) return current?.startsWith('v1.') ? current : null;
     const body = await response.json() as { token?: unknown; installId?: unknown };
     if (typeof body.token !== 'string' || !body.token.startsWith('v1.')) return null;
     if (typeof body.installId === 'string' && /^[a-f0-9]{32}$/.test(body.installId)) {
@@ -76,24 +79,41 @@ async function issueToken(origin: string, fetchImpl: typeof fetch): Promise<stri
     await writeSlot(TOKEN_KEY, body.token);
     return body.token;
   } catch {
-    return null;
+    return current?.startsWith('v1.') ? current : null;
   }
+}
+
+async function refreshInstallToken(fetchImpl: typeof fetch, force: boolean): Promise<string | null> {
+  const origin = extractionUrl();
+  if (!origin) return null;
+  const cached = memoryToken ?? await readSlot(TOKEN_KEY);
+  if (!force && cached?.startsWith('v1.') && !installTokenNeedsRefresh(cached)) {
+    memoryToken = cached;
+    return cached;
+  }
+  if (!pending) pending = issueToken(origin, fetchImpl, cached?.startsWith('v1.') ? cached : null).finally(() => { pending = null; });
+  return pending;
 }
 
 /** Cached install token for hosted caddie and weather. Null when issuance fails. */
 export async function installAuthorization(fetchImpl: typeof fetch = fetch): Promise<string | null> {
-  const origin = extractionUrl();
-  if (!origin) return null;
-  const cached = memoryToken ?? await readSlot(TOKEN_KEY);
-  if (cached?.startsWith('v1.')) {
-    memoryToken = cached;
-    return cached;
-  }
-  if (!pending) pending = issueToken(origin, fetchImpl).finally(() => { pending = null; });
-  return pending;
+  return refreshInstallToken(fetchImpl, false);
+}
+
+export async function refreshInstallAuthorization(fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  memoryToken = null;
+  return refreshInstallToken(fetchImpl, true);
 }
 
 export async function hostedAuthHeaders(fetchImpl: typeof fetch = fetch): Promise<Record<string, string>> {
   const token = await installAuthorization(fetchImpl);
   return token ? { authorization: `Bearer ${token}` } : {};
+}
+
+export async function hostedFetch(url: string, init: RequestInit, fetchImpl: typeof fetch = fetch): Promise<Response> {
+  const first = await fetchImpl(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), ...(await hostedAuthHeaders(fetchImpl)) } });
+  if (first.status !== 401) return first;
+  const refreshed = await refreshInstallAuthorization(fetchImpl);
+  if (!refreshed) return first;
+  return fetchImpl(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${refreshed}` } });
 }

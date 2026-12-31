@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useDisplayFace } from '../../../src/design/display-font';
-import { loadPublicEvent, POLL_MS } from '../../../src/events/client';
+import { boardAgeLabel, loadPublicBoard, POLL_MS } from '../../../src/events/client';
 import { COUNTBACK_NOTE, contestLine, contestWinnerLines, formatToPar, rankLabel, tvBoardMetrics, tvLines } from '../../../src/events/scoring';
 import { startLabel } from '../../../src/events/starts';
 import { eventStamp } from '../../../src/events/stamp';
@@ -19,6 +19,7 @@ export default function TvBoard() {
   const code = typeof params.code === 'string' ? params.code.toUpperCase() : '';
   const display = useDisplayFace();
   const [event, setEvent] = useState<PublicEvent | null>(null);
+  const [staleNote, setStaleNote] = useState<string | null>(null);
   const [logoIndex, setLogoIndex] = useState(0);
   const [shift, setShift] = useState(0);
 
@@ -26,8 +27,12 @@ export default function TvBoard() {
     if (!code) return;
     let stop = false;
     const tick = async () => {
-      const next = await loadPublicEvent(code);
-      if (!stop && next) setEvent(next);
+      const next = await loadPublicBoard(code);
+      if (stop) return;
+      if (next.event) {
+        setEvent(next.event);
+        setStaleNote(next.stale ? boardAgeLabel(next.ageMs) : null);
+      }
     };
     void tick();
     const id = setInterval(() => void tick(), POLL_MS);
@@ -66,7 +71,7 @@ export default function TvBoard() {
       <Stack.Screen options={{ headerShown: false, title: 'TV' }} />
       <View style={{ height: fit.header, paddingHorizontal: fit.pad, backgroundColor: accent, justifyContent: 'flex-start', overflow: 'hidden' }}>
         <Text numberOfLines={1} style={{ height: fit.title, color: navy, fontFamily: display, fontSize: fit.title, lineHeight: fit.title }}>{event?.name ?? code}</Text>
-        <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{[event?.charityName ?? 'LIVE', event ? eventStamp(event) : '', title ? `Presented by ${title.name}` : ''].filter(Boolean).join(' · ')}</Text>
+        <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{[event?.charityName ?? 'LIVE', event ? eventStamp(event) : '', title ? `Presented by ${title.name}` : '', staleNote].filter(Boolean).join(' · ')}</Text>
         {winners.length > 0 ? <Text numberOfLines={2} style={{ height: fit.line * 2, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{winners.join(' · ')}</Text> : null}
         {lined.final ? <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '700' }}>{COUNTBACK_NOTE}</Text> : null}
         {!lined.final && (closest || drive) ? <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '700' }}>{[closest, drive].filter(Boolean).join(' · ')}</Text> : null}

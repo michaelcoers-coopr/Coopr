@@ -20,7 +20,7 @@ import {
   capTalkInput,
   liveReplyIsSafe,
 } from './caddie-limits';
-import { envInt, readGuardEnv, readInstallToken, type GuardEnv } from './install-auth';
+import { envInt, installTokenState, readGuardEnv, readInstallToken, type GuardEnv } from './install-auth';
 import { allowWindow, logCapTrip, reserveDaily } from './spend-guard';
 
 const HITS = new Map<string, number[]>();
@@ -222,7 +222,8 @@ async function sampleResponse(context: TalkContext, transcript: string): Promise
 async function processCaddie(request: Request, env: CaddieEnv = readCaddieEnv(), fetchImpl: typeof fetch = fetch): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'POST the turn.' });
   const now = Date.now();
-  if (!allowRequest(clientIp(request), HITS, now)) {
+  const ipLimit = envInt(env.CADDIE_RATE_IP, 4000, 1, 20_000);
+  if (!allowRequest(clientIp(request), HITS, now, ipLimit, 60_000)) {
     return json(429, { error: 'Too many questions. Wait a minute.' });
   }
   const declared = Number(request.headers.get('content-length'));
@@ -247,11 +248,16 @@ async function processCaddie(request: Request, env: CaddieEnv = readCaddieEnv(),
   const sample = !env.CADDIE_LLM_API_KEY || env.CADDIE_MODE === 'sample';
   if (sample) return sampleResponse(context, transcript);
 
-  const installId = readInstallToken(request.headers.get('authorization'), env, now);
+  const auth = request.headers.get('authorization');
+  const tokenState = installTokenState(auth, env, now);
+  if (tokenState === 'expired' || tokenState === 'invalid') {
+    return json(401, { error: 'Install token expired.' });
+  }
+  const installId = readInstallToken(auth, env, now);
   if (!installId) return sampleResponse(context, transcript);
 
   const clientLimit = envInt(env.CADDIE_RATE_CLIENT, 20, 1, 120);
-  const globalLimit = envInt(env.CADDIE_RATE_GLOBAL, 120, 1, 600);
+  const globalLimit = envInt(env.CADDIE_RATE_GLOBAL, 400, 1, 4000);
   if (!allowWindow(`caddie-client:${installId}`, now, clientLimit, 60_000) || !allowWindow('caddie-global', now, globalLimit, 60_000)) {
     return json(429, { error: 'Too many questions. Wait a minute.' });
   }

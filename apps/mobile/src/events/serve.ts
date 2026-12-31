@@ -89,6 +89,14 @@ function bodyFieldsCapped(body: Record<string, unknown>): boolean {
   return true;
 }
 
+function eventClientKey(request: Request): string | null {
+  const guest = request.headers.get('x-coopr-guest')?.trim();
+  if (guest) return `guest:${guest}`;
+  const organizer = request.headers.get('x-coopr-organizer')?.trim();
+  if (organizer) return `organizer:${organizer}`;
+  return null;
+}
+
 function eventRateLimited(request: Request, now: number): boolean {
   const env = readGuardEnv();
   const ip = clientIp(request);
@@ -97,11 +105,15 @@ function eventRateLimited(request: Request, now: number): boolean {
   })();
   const creating = request.method === 'POST' && /\/v1\/events\/?$/.test(path);
   const ipLimit = creating
-    ? envInt(env.EVENT_CREATE_RATE_IP, 5, 1, 60)
-    : envInt(env.EVENT_RATE_IP, 1200, 1, 6000);
-  const globalLimit = envInt(env.EVENT_RATE_GLOBAL, 6000, 1, 20_000);
-  const bucket = creating ? `event-create:${ip}` : `event-ip:${ip}`;
-  return !allowWindow(bucket, now, ipLimit, 60_000) || !allowWindow('event-global', now, globalLimit, 60_000);
+    ? envInt(env.EVENT_CREATE_RATE_IP, 20, 1, 200)
+    : envInt(env.EVENT_RATE_IP, 4000, 1, 20_000);
+  const clientLimit = envInt(env.EVENT_RATE_CLIENT, 40, 1, 240);
+  const globalLimit = envInt(env.EVENT_RATE_GLOBAL, 8000, 1, 40_000);
+  const ipBucket = creating ? `event-create:${ip}` : `event-ip:${ip}`;
+  if (!allowWindow(ipBucket, now, ipLimit, 60_000) || !allowWindow('event-global', now, globalLimit, 60_000)) return true;
+  const client = eventClientKey(request);
+  if (client && !allowWindow(`event-client:${client}`, now, clientLimit, 60_000)) return true;
+  return false;
 }
 
 export async function serveEvent(request: Request, store: EventStore): Promise<Response> {

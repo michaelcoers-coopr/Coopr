@@ -1,5 +1,6 @@
 /** In-memory rate and daily spend guards. No shared store is configured in this repo. */
 
+const WINDOW_CAP = 4000;
 const windows = new Map<string, number[]>();
 const daily = new Map<string, { day: string; count: number }>();
 
@@ -8,16 +9,30 @@ export function resetSpendGuards(): void {
   daily.clear();
 }
 
+function evictOldest(store: Map<string, number[]>, cap: number): void {
+  while (store.size > cap) {
+    const oldest = store.keys().next().value;
+    if (oldest == null) break;
+    store.delete(oldest);
+  }
+}
+
 export function allowWindow(key: string, now: number, limit: number, windowMs: number): boolean {
   const recent = (windows.get(key) ?? []).filter((at) => now - at < windowMs);
   if (recent.length >= limit) {
+    windows.delete(key);
     windows.set(key, recent);
     return false;
   }
   recent.push(now);
+  windows.delete(key);
   windows.set(key, recent);
-  if (windows.size > 4000) windows.clear();
+  evictOldest(windows, WINDOW_CAP);
   return true;
+}
+
+export function windowCount(): number {
+  return windows.size;
 }
 
 function utcDay(now: number): string {

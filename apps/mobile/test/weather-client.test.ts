@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function installOk() {
-  return Response.json({ token: 'v1.' + 'a'.repeat(32) + '.1.sig', installId: 'a'.repeat(32) });
+  return Response.json({ token: 'v1.' + 'a'.repeat(32) + '.' + Date.now() + '.sig', installId: 'a'.repeat(32) });
 }
 
 it('never tries a relative URL on a native window without an origin', async () => {

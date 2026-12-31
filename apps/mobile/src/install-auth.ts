@@ -12,6 +12,7 @@ export interface GuardEnv {
   CADDIE_MODEL_MAX_TOKENS?: string;
   CADDIE_MODEL_TIMEOUT_MS?: string;
   CADDIE_RATE_CLIENT?: string;
+  CADDIE_RATE_IP?: string;
   CADDIE_RATE_GLOBAL?: string;
   WEATHER_RATE_CLIENT?: string;
   WEATHER_RATE_IP?: string;
@@ -19,6 +20,7 @@ export interface GuardEnv {
   INSTALL_RATE_IP?: string;
   INSTALL_RATE_GLOBAL?: string;
   EVENT_RATE_IP?: string;
+  EVENT_RATE_CLIENT?: string;
   EVENT_RATE_GLOBAL?: string;
   EVENT_CREATE_RATE_IP?: string;
   COOPR_EVENT_CREATE_TOKEN?: string;
@@ -32,6 +34,7 @@ export function readGuardEnv(env: Record<string, string | undefined> = process.e
     CADDIE_MODEL_MAX_TOKENS: env.CADDIE_MODEL_MAX_TOKENS,
     CADDIE_MODEL_TIMEOUT_MS: env.CADDIE_MODEL_TIMEOUT_MS,
     CADDIE_RATE_CLIENT: env.CADDIE_RATE_CLIENT,
+    CADDIE_RATE_IP: env.CADDIE_RATE_IP,
     CADDIE_RATE_GLOBAL: env.CADDIE_RATE_GLOBAL,
     WEATHER_RATE_CLIENT: env.WEATHER_RATE_CLIENT,
     WEATHER_RATE_IP: env.WEATHER_RATE_IP,
@@ -39,6 +42,7 @@ export function readGuardEnv(env: Record<string, string | undefined> = process.e
     INSTALL_RATE_IP: env.INSTALL_RATE_IP,
     INSTALL_RATE_GLOBAL: env.INSTALL_RATE_GLOBAL,
     EVENT_RATE_IP: env.EVENT_RATE_IP,
+    EVENT_RATE_CLIENT: env.EVENT_RATE_CLIENT,
     EVENT_RATE_GLOBAL: env.EVENT_RATE_GLOBAL,
     EVENT_CREATE_RATE_IP: env.EVENT_CREATE_RATE_IP,
     COOPR_EVENT_CREATE_TOKEN: env.COOPR_EVENT_CREATE_TOKEN,
@@ -67,7 +71,7 @@ export function issueInstallToken(secret: string, installId: string, now: number
   return `v1.${installId}.${now}.${mac(secret, installId, now)}`;
 }
 
-export function readInstallToken(header: string | null, env: GuardEnv, now: number): string | null {
+export function readInstallClaims(header: string | null, env: GuardEnv, now: number, allowExpired = false): { installId: string; issuedAt: number; expired: boolean } | null {
   const secret = installSecret(env);
   if (!secret || !header) return null;
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
@@ -77,11 +81,26 @@ export function readInstallToken(header: string | null, env: GuardEnv, now: numb
   const issuedAt = Number(parts[2]);
   const supplied = parts[3] ?? '';
   if (!validInstallId(installId) || !Number.isSafeInteger(issuedAt)) return null;
-  if (issuedAt > now + 60_000 || now - issuedAt > INSTALL_TOKEN_TTL_MS) return null;
+  if (issuedAt > now + 60_000) return null;
+  const expired = now - issuedAt > INSTALL_TOKEN_TTL_MS;
+  if (expired && !allowExpired) return null;
   const expected = Buffer.from(mac(secret, installId, issuedAt));
   const got = Buffer.from(supplied);
   if (expected.length !== got.length) return null;
-  return timingSafeEqual(expected, got) ? installId : null;
+  return timingSafeEqual(expected, got) ? { installId, issuedAt, expired } : null;
+}
+
+export function readInstallToken(header: string | null, env: GuardEnv, now: number): string | null {
+  return readInstallClaims(header, env, now)?.installId ?? null;
+}
+
+export function installTokenState(header: string | null, env: GuardEnv, now: number): 'missing' | 'valid' | 'expired' | 'invalid' {
+  if (!header) return 'missing';
+  const live = readInstallClaims(header, env, now);
+  if (live) return 'valid';
+  const stale = readInstallClaims(header, env, now, true);
+  if (stale?.expired) return 'expired';
+  return 'invalid';
 }
 
 export function bearerMatches(header: string | null, expected: string | undefined): boolean {

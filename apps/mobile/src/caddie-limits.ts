@@ -12,6 +12,13 @@ export const DEFAULT_MODEL_TIMEOUT_MS = 12_000;
 
 const STRUCTURAL = new Set([1, 2, 3, 4, 5, 9, 14, 18]);
 const CLUB_WORD = /\b(?:driver|putter|(?:[1-9]|1[0-4])(?:-|\s)?(?:iron|wood|hybrid)|(?:pitching|gap|sand|lob)\s+wedge|pw|gw|sw|lw)\b/gi;
+const GENERIC_CLUB = /\b(irons?|woods?|wedges?|hybrids?)\b/gi;
+const SMALL: Record<string, number> = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
 
 function clip(value: string, max: number): string {
   return value.length > max ? value.slice(0, max) : value;
@@ -92,14 +99,57 @@ export function allowedTalkNumbers(context: TalkContext, _transcript?: string): 
   return [...allowed];
 }
 
+function allowedHas(allowed: readonly number[], value: number): boolean {
+  return allowed.some((item) => Math.abs(item - value) < 1e-9);
+}
+
+function parseSpokenNumber(words: string[]): number | null {
+  if (words.length === 0) return null;
+  let total = 0;
+  let current = 0;
+  for (const word of words) {
+    if (word === 'hundred') {
+      current = (current || 1) * 100;
+      continue;
+    }
+    const value = SMALL[word];
+    if (value == null) return null;
+    current += value;
+  }
+  total += current;
+  return total;
+}
+
+export function spelledTalkNumbers(text: string): { phrase: string; value: number }[] {
+  const words = text.toLowerCase().replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean);
+  const found: { phrase: string; value: number }[] = [];
+  for (let index = 0; index < words.length; index += 1) {
+    if (SMALL[words[index]!] == null && words[index] !== 'hundred') continue;
+    const slice: string[] = [];
+    let cursor = index;
+    while (cursor < words.length && (SMALL[words[cursor]!] != null || words[cursor] === 'hundred' || words[cursor] === 'and')) {
+      if (words[cursor] !== 'and') slice.push(words[cursor]!);
+      cursor += 1;
+    }
+    const value = parseSpokenNumber(slice);
+    if (value != null && value >= 20 && value <= 400) found.push({ phrase: slice.join(' '), value });
+    index = Math.max(index, cursor - 1);
+  }
+  return found;
+}
+
 export function ungroundedTalkNumbers(text: string, allowed: readonly number[]): string[] {
   const out: string[] = [];
   const stripped = text.replace(/\b\d{1,2}-(?:wood|iron|hybrid)s?\b/gi, '');
   for (const token of stripped.match(/\d+(?:\.\d+)?/g) ?? []) {
     const value = Number(token);
     if (STRUCTURAL.has(value)) continue;
-    if (allowed.some((item) => Math.abs(item - value) < 1e-9)) continue;
+    if (allowedHas(allowed, value)) continue;
     out.push(token);
+  }
+  for (const spoken of spelledTalkNumbers(text)) {
+    if (allowedHas(allowed, spoken.value)) continue;
+    out.push(spoken.phrase);
   }
   return out;
 }
@@ -118,7 +168,7 @@ export function inventedClubs(text: string, context: TalkContext): string[] {
   if (context.selectedClubId) allowed.add(normalizeClub(context.selectedClubId));
   if (context.decision?.clubLabel) allowed.add(normalizeClub(context.decision.clubLabel));
   const found = text.match(CLUB_WORD) ?? [];
-  return found.filter((name) => {
+  const invented = found.filter((name) => {
     const key = normalizeClub(name);
     if (allowed.has(key)) return false;
     for (const item of allowed) {
@@ -126,6 +176,13 @@ export function inventedClubs(text: string, context: TalkContext): string[] {
     }
     return allowed.size > 0;
   });
+  const families = [...allowed].join(' ');
+  for (const word of text.match(GENERIC_CLUB) ?? []) {
+    const family = word.toLowerCase().replace(/s$/, '');
+    if (families.includes(family)) continue;
+    if (allowed.size > 0) invented.push(word);
+  }
+  return invented;
 }
 
 export function replyLeaksSecret(text: string, secrets: readonly (string | undefined)[]): boolean {

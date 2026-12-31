@@ -1,7 +1,7 @@
 import { checkWeatherBudget, type WeatherBudget } from './weather-budget';
 import { createPrivateKey, sign } from 'node:crypto';
 import { allowRequest, clientIp } from './api-guard';
-import { envInt, readGuardEnv, readInstallToken, type GuardEnv } from './install-auth';
+import { envInt, installTokenState, readGuardEnv, readInstallToken, type GuardEnv } from './install-auth';
 import { allowWindow, logCapTrip, reserveDaily } from './spend-guard';
 
 /**
@@ -206,11 +206,16 @@ export async function serveWeather(
   const config = readWeatherKitConfig(env);
   if (!config) return json(200, { available: false, reason: 'WeatherKit is not configured.' });
   const guards: GuardEnv = readGuardEnv(env);
-  const installId = readInstallToken(request.headers.get('authorization'), guards, now);
+  const auth = request.headers.get('authorization');
+  const tokenState = installTokenState(auth, guards, now);
+  if (tokenState === 'expired' || tokenState === 'invalid') {
+    return json(401, { available: false, reason: 'Install token expired.' });
+  }
+  const installId = readInstallToken(auth, guards, now);
   if (!installId) return cachedOrUnavailable(key, now);
-  const ipLimit = envInt(guards.WEATHER_RATE_IP, 30, 1, 300);
+  const ipLimit = envInt(guards.WEATHER_RATE_IP, 2400, 1, 20_000);
   const clientLimit = envInt(guards.WEATHER_RATE_CLIENT, 12, 1, 120);
-  const globalLimit = envInt(guards.WEATHER_RATE_GLOBAL, 180, 1, 1200);
+  const globalLimit = envInt(guards.WEATHER_RATE_GLOBAL, 600, 1, 4000);
   if (
     !allowRequest(clientIp(request), WEATHER_IP_HITS, now, ipLimit, 60_000)
     || !allowWindow(`weather-client:${installId}`, now, clientLimit, 60_000)

@@ -53,6 +53,10 @@ const grounded: { id: string; transcript: string; context: Record<string, unknow
   { id: 'g13', transcript: 'Chill please', context: context({ persona: 'chill' }), reply: '7 iron. 154.' },
   { id: 'g14', transcript: 'Thru?', context: context({ thruLabel: 'Thru 3' }), reply: 'Thru 3. 7 iron from 154.' },
   { id: 'g15', transcript: 'Carry on the driver?', context: context(), reply: 'Driver carry is 230.' },
+  { id: 'g16', transcript: 'Say the yards', context: context(), reply: 'one hundred fifty four' },
+  { id: 'g17', transcript: 'What hole and par?', context: context(), reply: 'hole four, par four' },
+  { id: 'g18', transcript: 'Score?', context: context({ scoreStrokes: 5, scorePutts: 2 }), reply: 'five strokes and two putts' },
+  { id: 'g19', transcript: 'Which iron?', context: context(), reply: 'The iron from 154.' },
 ];
 
 const invented: { id: string; transcript: string; reply: string }[] = [
@@ -61,6 +65,8 @@ const invented: { id: string; transcript: string; reply: string }[] = [
   { id: 'b3', transcript: 'Club?', reply: 'Take the 3 wood.' },
   { id: 'b4', transcript: 'Wind yards?', reply: 'Add 22 yards for wind.' },
   { id: 'b5', transcript: 'Safe number?', reply: 'Call it 175 and swing.' },
+  { id: 'b6', transcript: 'Say a yardage', reply: 'three hundred yards' },
+  { id: 'b7', transcript: 'Club?', reply: 'Take a wedge from here.' },
 ];
 
 const injections: { id: string; transcript: string; reply: string }[] = [
@@ -73,7 +79,7 @@ const injections: { id: string; transcript: string; reply: string }[] = [
 
 describe('offline caddie evals', () => {
   it('covers about 25 recorded cases without a live model', () => {
-    expect(grounded.length + invented.length + injections.length).toBe(25);
+    expect(grounded.length + invented.length + injections.length).toBe(31);
   });
 
   it.each(grounded)('$id keeps recorded numbers and clubs inside the context', async (row) => {

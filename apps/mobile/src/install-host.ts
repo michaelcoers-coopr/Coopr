@@ -7,7 +7,7 @@ import {
   issueInstallToken,
   newInstallId,
   readGuardEnv,
-  validInstallId,
+  readInstallClaims,
   type GuardEnv,
 } from './install-auth';
 
@@ -26,18 +26,12 @@ async function processInstall(request: Request, env: GuardEnv, now: number): Pro
   const secret = installSecret(env);
   if (!secret) return json(503, { error: 'Install tokens are not configured.' });
   const ip = clientIp(request);
-  const ipLimit = envInt(env.INSTALL_RATE_IP, 10, 1, 120);
-  const globalLimit = envInt(env.INSTALL_RATE_GLOBAL, 60, 1, 600);
+  const ipLimit = envInt(env.INSTALL_RATE_IP, 240, 1, 2000);
+  const globalLimit = envInt(env.INSTALL_RATE_GLOBAL, 600, 1, 4000);
   if (!allowWindow(`install-ip:${ip}`, now, ipLimit, 60_000) || !allowWindow('install-global', now, globalLimit, 60_000)) {
     return json(429, { error: 'Too many installs. Wait a minute.' });
   }
-  let installId = newInstallId();
-  try {
-    const parsed: unknown = await request.json();
-    const posted = typeof parsed === 'object' && parsed != null ? (parsed as { installId?: unknown }).installId : null;
-    if (typeof posted === 'string' && validInstallId(posted)) installId = posted;
-  } catch {
-    // A missing body still gets a fresh install id.
-  }
+  const presented = readInstallClaims(request.headers.get('authorization'), env, now, true);
+  const installId = presented?.installId ?? newInstallId();
   return json(200, { installId, token: issueInstallToken(secret, installId, now), expiresInMs: 30 * 24 * 60 * 60 * 1000 });
 }
