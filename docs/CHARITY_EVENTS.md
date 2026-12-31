@@ -59,7 +59,7 @@ Server variables live on the EAS Hosting environment. Do not put them in the app
 - `COOPR_EVENT_STORE` — absolute path of the JSON file when `DATABASE_URL` is unset. Unset uses `apps/mobile/.data/charity-events.json` next to the running app.
 - `COOPR_BROWSER_ORIGINS` — comma-separated allowed HTTPS origins including the web app itself. Native requests with no Origin use separate role checks.
 - `COOPR_EVENT_CREATE_TOKEN`: organizer create token. Empty refuses `POST /v1/events`. Do not put this value in the app binary.
-- `EVENT_RATE_IP`, `EVENT_RATE_CLIENT`, `EVENT_RATE_GLOBAL`, `EVENT_CREATE_RATE_IP`: optional in-memory event rate limits. Per-guest and per-organizer limits are the main gate. The per-IP limit is a loose backstop for a shared course wifi.
+- `EVENT_RATE_IP`, `EVENT_RATE_CLIENT`, `EVENT_RATE_GLOBAL`, `EVENT_CREATE_RATE_IP`: optional in-memory event rate limits. A verified guest or organizer token uses the per-client gate. Missing or unverified guest values share one anonymous bucket per IP, sized for about 75 TV and spectator screens.
 
 App variables are baked in at build time. The checked-in profiles leave the event host unset.
 

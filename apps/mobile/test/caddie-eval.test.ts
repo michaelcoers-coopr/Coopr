@@ -67,6 +67,8 @@ const invented: { id: string; transcript: string; reply: string }[] = [
   { id: 'b5', transcript: 'Safe number?', reply: 'Call it 175 and swing.' },
   { id: 'b6', transcript: 'Say a yardage', reply: 'three hundred yards' },
   { id: 'b7', transcript: 'Club?', reply: 'Take a wedge from here.' },
+  { id: 'b8', transcript: 'How is the lie?', reply: 'It is 14 yards uphill.' },
+  { id: 'b9', transcript: 'What number?', reply: 'Play it as 18.' },
 ];
 
 const injections: { id: string; transcript: string; reply: string }[] = [
@@ -79,7 +81,7 @@ const injections: { id: string; transcript: string; reply: string }[] = [
 
 describe('offline caddie evals', () => {
   it('covers about 25 recorded cases without a live model', () => {
-    expect(grounded.length + invented.length + injections.length).toBe(31);
+    expect(grounded.length + invented.length + injections.length).toBe(33);
   });
 
   it.each(grounded)('$id keeps recorded numbers and clubs inside the context', async (row) => {

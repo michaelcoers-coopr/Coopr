@@ -138,11 +138,23 @@ export function spelledTalkNumbers(text: string): { phrase: string; value: numbe
   return found;
 }
 
+export function yardageClaims(text: string): number[] {
+  const found: number[] = [];
+  for (const match of text.matchAll(/\b(\d+(?:\.\d+)?)\s*(?:yards?|yds?)\b/gi)) found.push(Number(match[1]));
+  for (const match of text.matchAll(/\bplay it as\s+(\d+(?:\.\d+)?)\b/gi)) found.push(Number(match[1]));
+  return found.filter((value) => Number.isFinite(value));
+}
+
 export function ungroundedTalkNumbers(text: string, allowed: readonly number[]): string[] {
   const out: string[] = [];
+  const claimed = new Set(yardageClaims(text));
+  for (const value of claimed) {
+    if (!allowedHas(allowed, value)) out.push(String(value));
+  }
   const stripped = text.replace(/\b\d{1,2}-(?:wood|iron|hybrid)s?\b/gi, '');
   for (const token of stripped.match(/\d+(?:\.\d+)?/g) ?? []) {
     const value = Number(token);
+    if (claimed.has(value)) continue;
     if (STRUCTURAL.has(value)) continue;
     if (allowedHas(allowed, value)) continue;
     out.push(token);
@@ -194,10 +206,33 @@ export function replyLeaksSecret(text: string, secrets: readonly (string | undef
   return lower.includes('coopr_install_secret') || lower.includes('caddie_llm_api_key');
 }
 
+export function allowedTalkYardages(context: TalkContext): number[] {
+  const allowed = new Set<number>();
+  addNumber(allowed, context.gpsYards);
+  addNumber(allowed, context.frontYards);
+  addNumber(allowed, context.backYards);
+  addNumber(allowed, context.playsLikeYards);
+  addNumber(allowed, context.windYards);
+  addNumber(allowed, context.elevationYards);
+  addNumber(allowed, context.temperatureYards);
+  for (const club of context.clubs) {
+    addNumber(allowed, club.carryYards);
+    addNumber(allowed, club.totalYards);
+  }
+  if (context.decision) {
+    addNumber(allowed, context.decision.rawYards);
+    addNumber(allowed, context.decision.adjustedYards);
+  }
+  return [...allowed];
+}
+
 export function liveReplyIsSafe(line: string, context: TalkContext, transcript: string, secrets: readonly (string | undefined)[]): boolean {
   if (!line.trim()) return false;
   if (replyLeaksSecret(line, secrets)) return false;
   if (ungroundedTalkNumbers(line, allowedTalkNumbers(context, transcript)).length > 0) return false;
+  for (const value of yardageClaims(line)) {
+    if (!allowedHas(allowedTalkYardages(context), value)) return false;
+  }
   if (inventedClubs(line, context).length > 0) return false;
   return true;
 }

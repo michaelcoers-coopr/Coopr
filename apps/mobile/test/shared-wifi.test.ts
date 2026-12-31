@@ -84,6 +84,52 @@ describe('shared course wifi', () => {
     expect(windowCount()).toBeLessThanOrEqual(4000);
     expect(allowWindow('keep-me', 1_000, 2, 60_000)).toBe(false);
   });
+
+  it('does not reset a limited key when new keys flood the store', () => {
+    resetSpendGuards();
+    expect(allowWindow('limited', 1_000, 1, 60_000)).toBe(true);
+    expect(allowWindow('limited', 1_000, 1, 60_000)).toBe(false);
+    for (let index = 0; index < 5000; index += 1) allowWindow(`reset-flood-${index}`, 1_000, 2, 60_000);
+    expect(allowWindow('limited', 1_000, 1, 60_000)).toBe(false);
+  });
+
+  it('lets verified players through while a spoofer rotates fake guest values on the same IP', async () => {
+    const store = createEventStore();
+    const groups = Array.from({ length: 36 }, (_, team) => ({
+      name: `Team ${team + 1}`,
+      players: Array.from({ length: 4 }, (_, player) => ({
+        name: `P${team + 1}-${player + 1}`,
+        role: player === 0 ? 'scorer' as const : 'viewer' as const,
+      })),
+    }));
+    const made = store.create({
+      name: 'Panthers Golf Classic', charityName: 'Panthers', date: '2027-05-23',
+      format: 'scramble', startStyle: 'shotgun', groups, mulliganMax: 4, mulliganScope: 'team',
+    });
+    if (!made.ok) throw new Error(made.error);
+    const guests: string[] = [];
+    for (const group of made.event.groups) {
+      for (const player of group.players) {
+        const joined = store.join(made.event.code, { groupId: group.id, playerId: player.id });
+        if (!joined.ok) throw new Error(joined.error);
+        guests.push(joined.token);
+      }
+    }
+    const ip = '203.0.113.200';
+    for (let index = 0; index < 1200; index += 1) {
+      await serveEvent(new Request(`https://event.test/v1/events/${made.event.code}`, {
+        headers: { 'cf-connecting-ip': ip, 'x-coopr-guest': `fake-guest-${index}` },
+      }), store);
+    }
+    let refusals = 0;
+    for (const token of guests) {
+      const board = await serveEvent(new Request(`https://event.test/v1/events/${made.event.code}`, {
+        headers: { 'cf-connecting-ip': ip, 'x-coopr-guest': token },
+      }), store);
+      if (board.status === 429) refusals += 1;
+    }
+    expect(refusals).toBe(0);
+  });
 });
 
 describe('cached board and queued scores', () => {
@@ -99,6 +145,7 @@ describe('cached board and queued scores', () => {
     expect(loaded.event?.name).toBe('Cached Classic');
     expect(loaded.stale).toBe(true);
     expect(boardAgeLabel(loaded.ageMs)).toContain('minutes ago');
+    expect(boardAgeLabel(5_000)).toContain('just now');
     expect(cachedPublicEvent('WIFI', memory)?.name).toBe('Cached Classic');
   });
 

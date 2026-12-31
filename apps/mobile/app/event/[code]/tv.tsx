@@ -71,13 +71,14 @@ export default function TvBoard() {
       <Stack.Screen options={{ headerShown: false, title: 'TV' }} />
       <View style={{ height: fit.header, paddingHorizontal: fit.pad, backgroundColor: accent, justifyContent: 'flex-start', overflow: 'hidden' }}>
         <Text numberOfLines={1} style={{ height: fit.title, color: navy, fontFamily: display, fontSize: fit.title, lineHeight: fit.title }}>{event?.name ?? code}</Text>
-        <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{[event?.charityName ?? 'LIVE', event ? eventStamp(event) : '', title ? `Presented by ${title.name}` : '', staleNote].filter(Boolean).join(' · ')}</Text>
+        <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{[event?.charityName ?? 'LIVE', event ? eventStamp(event) : '', title ? `Presented by ${title.name}` : ''].filter(Boolean).join(' · ')}</Text>
         {winners.length > 0 ? <Text numberOfLines={2} style={{ height: fit.line * 2, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{winners.join(' · ')}</Text> : null}
         {lined.final ? <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '700' }}>{COUNTBACK_NOTE}</Text> : null}
         {!lined.final && (closest || drive) ? <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '700' }}>{[closest, drive].filter(Boolean).join(' · ')}</Text> : null}
         {lined.pages > 1 || lined.yetToStart > 0 ? <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{[lined.pages > 1 ? `Page ${lined.page + 1} of ${lined.pages}` : '', lined.yetToStart > 0 ? `${lined.yetToStart} teams yet to start` : ''].filter(Boolean).join(' · ')}</Text> : null}
         {logo && fit.header >= 280 ? <LogoMark logo={logo} height={Math.max(16, fit.line)} /> : null}
       </View>
+      {staleNote ? <Text style={{ color: white, backgroundColor: navy, paddingHorizontal: fit.pad, paddingVertical: 4, fontSize: Math.max(12, fit.line), fontWeight: '800' }}>{staleNote}</Text> : null}
       <View style={{ height: fit.row * fit.rows, paddingHorizontal: fit.pad, justifyContent: 'flex-start' }}>
         {ordered.map((row) => (
           <View key={row.key} style={{ height: fit.row, flexDirection: 'row', alignItems: 'center', gap: 8 }}>

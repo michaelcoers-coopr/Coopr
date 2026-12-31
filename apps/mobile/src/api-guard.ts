@@ -51,10 +51,12 @@ export function allowRequest(
   recent.push(now);
   store.delete(ip);
   store.set(ip, recent);
-  while (store.size > 2000) {
-    const oldest = store.keys().next().value;
-    if (oldest == null) break;
-    store.delete(oldest);
+  if (store.size > 2000) {
+    for (const [key, times] of store) {
+      if (store.size <= 2000) break;
+      const live = times.filter((at) => now - at < windowMs);
+      if (live.length < limit) store.delete(key);
+    }
   }
   return true;
 }

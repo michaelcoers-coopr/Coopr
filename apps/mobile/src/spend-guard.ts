@@ -1,7 +1,12 @@
 /** In-memory rate and daily spend guards. No shared store is configured in this repo. */
 
 const WINDOW_CAP = 4000;
-const windows = new Map<string, number[]>();
+interface WindowRow {
+  times: number[];
+  limit: number;
+  windowMs: number;
+}
+const windows = new Map<string, WindowRow>();
 const daily = new Map<string, { day: string; count: number }>();
 
 export function resetSpendGuards(): void {
@@ -9,25 +14,34 @@ export function resetSpendGuards(): void {
   daily.clear();
 }
 
-function evictOldest(store: Map<string, number[]>, cap: number): void {
-  while (store.size > cap) {
-    const oldest = store.keys().next().value;
-    if (oldest == null) break;
-    store.delete(oldest);
+function recentTimes(row: WindowRow, now: number): number[] {
+  return row.times.filter((at) => now - at < row.windowMs);
+}
+
+function penalized(row: WindowRow, now: number): boolean {
+  return recentTimes(row, now).length >= row.limit;
+}
+
+function evictIdle(now: number, cap: number): void {
+  if (windows.size <= cap) return;
+  for (const [key, row] of windows) {
+    if (windows.size <= cap) break;
+    if (recentTimes(row, now).length === 0 || !penalized(row, now)) windows.delete(key);
   }
 }
 
 export function allowWindow(key: string, now: number, limit: number, windowMs: number): boolean {
-  const recent = (windows.get(key) ?? []).filter((at) => now - at < windowMs);
+  const current = windows.get(key);
+  const recent = current ? recentTimes(current, now) : [];
   if (recent.length >= limit) {
     windows.delete(key);
-    windows.set(key, recent);
+    windows.set(key, { times: recent, limit, windowMs });
     return false;
   }
   recent.push(now);
   windows.delete(key);
-  windows.set(key, recent);
-  evictOldest(windows, WINDOW_CAP);
+  windows.set(key, { times: recent, limit, windowMs });
+  evictIdle(now, WINDOW_CAP);
   return true;
 }
 

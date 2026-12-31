@@ -89,38 +89,35 @@ function bodyFieldsCapped(body: Record<string, unknown>): boolean {
   return true;
 }
 
-function eventClientKey(request: Request): string | null {
-  const guest = request.headers.get('x-coopr-guest')?.trim();
-  if (guest) return `guest:${guest}`;
-  const organizer = request.headers.get('x-coopr-organizer')?.trim();
-  if (organizer) return `organizer:${organizer}`;
-  return null;
-}
-
-function eventRateLimited(request: Request, now: number): boolean {
+function eventRateLimited(request: Request, store: EventStore, now: number): boolean {
   const env = readGuardEnv();
   const ip = clientIp(request);
   const path = (() => {
     try { return new URL(request.url).pathname; } catch { return request.url; }
   })();
   const creating = request.method === 'POST' && /\/v1\/events\/?$/.test(path);
-  const ipLimit = creating
-    ? envInt(env.EVENT_CREATE_RATE_IP, 20, 1, 200)
-    : envInt(env.EVENT_RATE_IP, 4000, 1, 20_000);
-  const clientLimit = envInt(env.EVENT_RATE_CLIENT, 40, 1, 240);
   const globalLimit = envInt(env.EVENT_RATE_GLOBAL, 8000, 1, 40_000);
-  const ipBucket = creating ? `event-create:${ip}` : `event-ip:${ip}`;
-  if (!allowWindow(ipBucket, now, ipLimit, 60_000) || !allowWindow('event-global', now, globalLimit, 60_000)) return true;
-  const client = eventClientKey(request);
-  if (client && !allowWindow(`event-client:${client}`, now, clientLimit, 60_000)) return true;
-  return false;
+  if (!allowWindow('event-global', now, globalLimit, 60_000)) return true;
+  if (creating) {
+    return !allowWindow(`event-create:${ip}`, now, envInt(env.EVENT_CREATE_RATE_IP, 20, 1, 200), 60_000);
+  }
+  const parts = partsOf(request);
+  const code = parts[0] && parts[0] !== 'demo' ? parts[0] : '';
+  const verified = code
+    ? store.verifiedRateKey(code, request.headers.get('x-coopr-guest'), request.headers.get('x-coopr-organizer'))
+    : null;
+  if (verified) {
+    return !allowWindow(`event-client:${verified}`, now, envInt(env.EVENT_RATE_CLIENT, 40, 1, 240), 60_000);
+  }
+  const anonLimit = envInt(env.EVENT_RATE_IP, 900, 1, 4000);
+  return !allowWindow(`event-anon:${ip}`, now, anonLimit, 60_000);
 }
 
 export async function serveEvent(request: Request, store: EventStore): Promise<Response> {
   const origin = request.headers.get('origin');
   const denied = eventAccess(request);
   if (denied) return denied;
-  if (request.method !== 'OPTIONS' && eventRateLimited(request, Date.now())) {
+  if (request.method !== 'OPTIONS' && eventRateLimited(request, store, Date.now())) {
     return json(origin, 429, { error: 'Too many event requests. Wait a minute.' });
   }
   try {

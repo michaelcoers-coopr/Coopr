@@ -261,6 +261,7 @@ export function cachedBoardAgeMs(code: string, store: StorageLike = storage(), n
 
 export function boardAgeLabel(ageMs: number | null): string {
   if (ageMs == null) return 'Showing the last saved board.';
+  if (ageMs < 60_000) return 'Showing the last board from just now.';
   const minutes = Math.max(1, Math.round(ageMs / 60000));
   return minutes === 1 ? 'Showing the last board from 1 minute ago.' : `Showing the last board from ${minutes} minutes ago.`;
 }
