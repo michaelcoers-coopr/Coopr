@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { serveErrors, resetErrorHostForTests } from '../src/error-host';
+import { platformClientIp } from '../src/api-guard';
+import { ERROR_GLOBAL_RATE_LIMIT, serveErrors, resetErrorHostForTests } from '../src/error-host';
 import { MAX_ERROR_BODY_BYTES } from '../src/error-schema';
 
 const report = {
@@ -19,6 +20,14 @@ function post(body: unknown, ip: string, headers: Record<string, string> = {}) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+function postWithHeaders(body: unknown, headers: Record<string, string>) {
+  return new Request('https://coopr.example/v1/errors', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
   });
 }
 
@@ -70,6 +79,44 @@ describe('error report endpoint', () => {
       expect(ok.status).toBe(202);
     }
     const blocked = await serveErrors(post({ reports: [report] }, '203.0.113.84'));
+    expect(blocked.status).toBe(429);
+  });
+
+  it('does not let a fake x-forwarded-for reset the per-IP limit', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    expect(
+      platformClientIp(
+        new Request('https://coopr.example/v1/errors', {
+          headers: { 'x-real-ip': '203.0.113.90', 'x-forwarded-for': '198.51.100.1, 203.0.113.90' },
+        }),
+      ),
+    ).toBe('203.0.113.90');
+    expect(
+      platformClientIp(
+        new Request('https://coopr.example/v1/errors', {
+          headers: { 'x-forwarded-for': '198.51.100.9, 203.0.113.91' },
+        }),
+      ),
+    ).toBe('203.0.113.91');
+    for (let i = 0; i < 20; i += 1) {
+      const ok = await serveErrors(
+        postWithHeaders({ reports: [report] }, { 'x-real-ip': '203.0.113.90', 'x-forwarded-for': `198.51.100.${i}` }),
+      );
+      expect(ok.status).toBe(202);
+    }
+    const blocked = await serveErrors(
+      postWithHeaders({ reports: [report] }, { 'x-real-ip': '203.0.113.90', 'x-forwarded-for': '198.51.100.200' }),
+    );
+    expect(blocked.status).toBe(429);
+  });
+
+  it('applies a global cap so spoofed addresses cannot flood logs', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    for (let i = 0; i < ERROR_GLOBAL_RATE_LIMIT; i += 1) {
+      const ok = await serveErrors(postWithHeaders({ reports: [report] }, { 'x-forwarded-for': `198.51.100.${i}` }));
+      expect(ok.status).toBe(202);
+    }
+    const blocked = await serveErrors(postWithHeaders({ reports: [report] }, { 'x-forwarded-for': '198.51.100.250' }));
     expect(blocked.status).toBe(429);
   });
 

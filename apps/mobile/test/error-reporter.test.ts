@@ -10,7 +10,7 @@ import {
   reportCaughtError,
   resetReporterForTests,
 } from '../src/error-reporter';
-import { parseErrorBatch, parseErrorReport, scrubErrorText } from '../src/error-schema';
+import { MAX_ERROR_MESSAGE, parseErrorBatch, parseErrorReport, scrubErrorText } from '../src/error-schema';
 import { resetErrorMemoryForTests, type ErrorStorage } from '../src/error-store';
 
 vi.mock('expo-constants', () => ({
@@ -135,5 +135,31 @@ describe('crash reporter queue, caps, and fields', () => {
     });
     expect(parseErrorBatch({ reports: [], extra: true })).toEqual({ error: 'The report included a field that is not collected.' });
     expect(scrubErrorText('hello pat@example.com', 400)).toBe('hello [redacted]');
+  });
+
+  it('scrubs phone numbers, secrets, and extra coordinate formats', () => {
+    expect(scrubErrorText('call 206-555-0148 now', 400)).toBe('call [redacted] now');
+    expect(scrubErrorText('call (206) 555-0148 now', 400)).toBe('call [redacted] now');
+    expect(scrubErrorText('key sk-proj-abc123XYZ', 400)).toBe('key [redacted]');
+    expect(scrubErrorText('digest aa11bb22cc33dd44ee55ff6677889900', 400)).toBe('digest [redacted]');
+    expect(scrubErrorText('blob abcdefghijklmnopqrstuvwxyz0123456789ABCD==', 400)).toBe('blob [redacted]');
+    expect(scrubErrorText('password=hunter2 token: abc123 secret=xyz', 400)).toBe('[redacted] [redacted] [redacted]');
+    expect(scrubErrorText('api_key=live-secret', 400)).toBe('[redacted]');
+    expect(scrubErrorText('lat=47.3226 lng=-122.2023', 400)).toBe('[redacted] [redacted]');
+    expect(scrubErrorText('at 47.3226 -122.2023', 400)).toBe('at [redacted]');
+    expect(scrubErrorText('fix 47°19\'21.4"N 122°12\'08.3"W', 400)).toBe('fix [redacted] [redacted]');
+  });
+
+  it('truncates a long error message to the report cap', () => {
+    const storage = memoryStore();
+    const deps = { storage, origin: null, facts, randomId: () => 'install-kkkk-llll' };
+    const report = enqueueError(new Error(`boom ${'hole '.repeat(200)}`), 'js', deps);
+    expect(report.message.length).toBeLessThanOrEqual(MAX_ERROR_MESSAGE);
+    expect(report.message.length).toBeGreaterThan(20);
+    expect(report.message.startsWith('boom ')).toBe(true);
+    expect(report.message).not.toContain('hole '.repeat(200).trim());
+    const capped = scrubErrorText(`note ${'play '.repeat(200)}`, MAX_ERROR_MESSAGE);
+    expect(capped.length).toBeLessThanOrEqual(MAX_ERROR_MESSAGE);
+    expect(capped.length).toBeGreaterThan(20);
   });
 });

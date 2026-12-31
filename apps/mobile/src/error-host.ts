@@ -1,9 +1,11 @@
 import { withBrowserAccess } from './browser-access';
-import { allowRequest, clientIp } from './api-guard';
+import { allowRequest, platformClientIp } from './api-guard';
 import { MAX_ERROR_BODY_BYTES, parseErrorBatch, type ErrorReport } from './error-schema';
 
 const HITS = new Map<string, number[]>();
+const GLOBAL_HITS: number[] = [];
 export const ERROR_RATE_LIMIT = 20;
+export const ERROR_GLOBAL_RATE_LIMIT = 60;
 export const ERROR_RATE_WINDOW_MS = 60_000;
 
 const RESPONSE_HEADERS: Record<string, string> = {
@@ -41,7 +43,8 @@ export async function serveErrors(request: Request): Promise<Response> {
 
 async function processErrors(request: Request): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'POST the reports.' });
-  if (!allowRequest(clientIp(request), HITS, Date.now(), ERROR_RATE_LIMIT, ERROR_RATE_WINDOW_MS)) {
+  const now = Date.now();
+  if (!allowRequest(platformClientIp(request), HITS, now, ERROR_RATE_LIMIT, ERROR_RATE_WINDOW_MS) || !allowGlobal(now)) {
     return json(429, { error: 'Too many error reports. Wait a minute.' });
   }
   const declared = request.headers.get('content-length');
@@ -67,6 +70,16 @@ async function processErrors(request: Request): Promise<Response> {
   return json(202, { ok: true, accepted: reports.length });
 }
 
+function allowGlobal(now: number): boolean {
+  const recent = GLOBAL_HITS.filter((at) => now - at < ERROR_RATE_WINDOW_MS);
+  GLOBAL_HITS.length = 0;
+  GLOBAL_HITS.push(...recent);
+  if (GLOBAL_HITS.length >= ERROR_GLOBAL_RATE_LIMIT) return false;
+  GLOBAL_HITS.push(now);
+  return true;
+}
+
 export function resetErrorHostForTests(): void {
   HITS.clear();
+  GLOBAL_HITS.length = 0;
 }

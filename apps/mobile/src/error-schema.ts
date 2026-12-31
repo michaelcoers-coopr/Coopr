@@ -43,20 +43,38 @@ const FORBIDDEN_KEY = /^(lat|lon|latitude|longitude|location|email|name|displayN
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const BEARER = /\b(bearer\s+)[A-Za-z0-9._\-+=\/]+/gi;
 const COORD_PAIR = /\b-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}\b/g;
+const COORD_SPACE = /\b-?\d{1,3}\.\d{3,}\s+-?\d{1,3}\.\d{3,}\b/g;
+const COORD_LABELLED =
+  /\b(?:lat(?:itude)?|lon(?:gitude)?|lng)\s*[:=]?\s*-?\d{1,3}(?:\.\d+)?\b/gi;
+const COORD_DMS =
+  /\b\d{1,3}\s*[°º]\s*\d{1,2}\s*['′]\s*(?:\d{1,2}(?:\.\d+)?\s*["″]\s*)?[NSEW]\b/gi;
 const DATA_URL = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+/gi;
-const LONG_BASE64 = /\b[A-Za-z0-9+/]{80,}={0,2}\b/g;
+const LONG_BASE64 = /\b[A-Za-z0-9+/]{40,}={0,2}/g;
+const LONG_HEX = /\b(?:0x)?[A-Fa-f0-9]{32,}\b/g;
+const OPENAI_KEY = /\bsk-[A-Za-z0-9_-]{8,}\b/g;
+const KEY_VALUE =
+  /\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|token|secret|password|passwd|pwd)\s*[=:]\s*['"]?[^\s'"]+/gi;
+const PHONE =
+  /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}\b/g;
 
 export function scrubErrorText(value: string, max: number): string {
   const cleaned = value
     .replace(EMAIL, '[redacted]')
     .replace(BEARER, '$1[redacted]')
-    .replace(COORD_PAIR, '[redacted]')
+    .replace(OPENAI_KEY, '[redacted]')
+    .replace(KEY_VALUE, '[redacted]')
     .replace(DATA_URL, '[redacted]')
+    .replace(LONG_HEX, '[redacted]')
     .replace(LONG_BASE64, '[redacted]')
+    .replace(PHONE, '[redacted]')
+    .replace(COORD_DMS, '[redacted]')
+    .replace(COORD_LABELLED, '[redacted]')
+    .replace(COORD_PAIR, '[redacted]')
+    .replace(COORD_SPACE, '[redacted]')
     .replace(/\s+/g, ' ')
     .trim();
   if (cleaned.length <= max) return cleaned;
-  return cleaned.slice(0, max);
+  return cleaned.slice(0, max).trim();
 }
 
 export function isErrorKind(value: unknown): value is ErrorKind {
