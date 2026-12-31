@@ -14,7 +14,7 @@ When `DATABASE_URL` is unset, the API uses one JSON file. That is the local and 
 
 The driver speaks Neon's SQL-over-HTTP endpoint. `DATABASE_URL` has to be a Neon connection string. A direct URL for another Postgres host will not connect.
 
-Event traffic does not use `x-coopr-secret`, Upstash, or the caddie budget. A public board is a GET. The phone that created the event sends `x-coopr-organizer`. A scorer sends `x-coopr-guest`. The server compares fixed-length digests. The API does not list join codes.
+Event traffic does not use the install token, Upstash, or the caddie budget. A public board is a GET. `POST /v1/events` needs `Authorization: Bearer` plus `COOPR_EVENT_CREATE_TOKEN`. The phone that created the event sends `x-coopr-organizer`. A scorer sends `x-coopr-guest`. The server compares fixed-length digests. The API does not list join codes. Event routes are rate limited in memory on that server instance.
 
 ## What a phone can do
 
@@ -58,6 +58,8 @@ Server variables live on the EAS Hosting environment. Do not put them in the app
 - `DATABASE_URL` — Neon connection string. Sensitive. This is the durable store. Unset keeps the JSON file, which is what local expo and CI use.
 - `COOPR_EVENT_STORE` — absolute path of the JSON file when `DATABASE_URL` is unset. Unset uses `apps/mobile/.data/charity-events.json` next to the running app.
 - `COOPR_BROWSER_ORIGINS` — comma-separated allowed HTTPS origins including the web app itself. Native requests with no Origin use separate role checks.
+- `COOPR_EVENT_CREATE_TOKEN`: organizer create token. Empty refuses `POST /v1/events`. Do not put this value in the app binary.
+- `EVENT_RATE_IP`, `EVENT_RATE_GLOBAL`, `EVENT_CREATE_RATE_IP`: optional in-memory event rate limits.
 
 App variables are baked in at build time. The checked-in profiles leave the event host unset.
 

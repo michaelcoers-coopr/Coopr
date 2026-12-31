@@ -1,5 +1,8 @@
 import { checkWeatherBudget, type WeatherBudget } from './weather-budget';
 import { createPrivateKey, sign } from 'node:crypto';
+import { allowRequest, clientIp } from './api-guard';
+import { envInt, readGuardEnv, readInstallToken, type GuardEnv } from './install-auth';
+import { allowWindow, logCapTrip, reserveDaily } from './spend-guard';
 
 /**
  * Apple WeatherKit REST. The private key stays on the server.
@@ -144,6 +147,7 @@ interface CacheEntry {
 }
 
 const cache = new Map<string, CacheEntry>();
+const WEATHER_IP_HITS = new Map<string, number[]>();
 
 export function clearWeatherCache(): void {
   cache.clear();
@@ -156,10 +160,19 @@ function json(status: number, body: unknown): Response {
   });
 }
 
+function cachedOrUnavailable(key: string, now: number): Response {
+  const hit = cache.get(key);
+  if (hit && now - hit.at < WEATHER_CACHE_MS) {
+    return new Response(hit.body, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
+  return json(200, { available: false, reason: 'Weather is unavailable.' });
+}
+
 /**
  * Signs a short-lived token and reads WeatherKit. Missing config and upstream
  * failures return available:false so a round still plays. Responses are cached
- * for about eight minutes. This route has no rate limit and no Upstash.
+ * for about eight minutes. Uncached WeatherKit calls need a verified install
+ * token, then per-client, per-IP, and global rate limits, then a daily cap.
  */
 export async function serveWeather(
   request: Request,
@@ -192,9 +205,27 @@ export async function serveWeather(
   }
   const config = readWeatherKitConfig(env);
   if (!config) return json(200, { available: false, reason: 'WeatherKit is not configured.' });
+  const guards: GuardEnv = readGuardEnv(env);
+  const installId = readInstallToken(request.headers.get('authorization'), guards, now);
+  if (!installId) return cachedOrUnavailable(key, now);
+  const ipLimit = envInt(guards.WEATHER_RATE_IP, 30, 1, 300);
+  const clientLimit = envInt(guards.WEATHER_RATE_CLIENT, 12, 1, 120);
+  const globalLimit = envInt(guards.WEATHER_RATE_GLOBAL, 180, 1, 1200);
+  if (
+    !allowRequest(clientIp(request), WEATHER_IP_HITS, now, ipLimit, 60_000)
+    || !allowWindow(`weather-client:${installId}`, now, clientLimit, 60_000)
+    || !allowWindow('weather-global', now, globalLimit, 60_000)
+  ) {
+    return cachedOrUnavailable(key, now);
+  }
   if (budget) {
     const blocked = await checkWeatherBudget(budget, request, now);
     if (blocked) return blocked;
+  }
+  const dailyCap = envInt(guards.WEATHER_DAILY_LOOKUP_CAP, 2000, 0, 200_000);
+  if (!reserveDaily('weather-lookup', dailyCap, now)) {
+    logCapTrip('weather-lookup', dailyCap);
+    return cachedOrUnavailable(key, now);
   }
   try {
     const token = buildWeatherKitJwt(config, Math.floor(now / 1000));

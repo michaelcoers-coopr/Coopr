@@ -233,7 +233,7 @@ export function cachedPublicEvent(code: string, store: StorageLike = storage()):
   catch { return null; }
 }
 
-export async function eventRequest(path: string, init?: { method?: string; token?: string | null; guest?: string | null; body?: unknown }): Promise<{ status: number; body: Record<string, unknown> }> {
+export async function eventRequest(path: string, init?: { method?: string; token?: string | null; guest?: string | null; createToken?: string | null; body?: unknown }): Promise<{ status: number; body: Record<string, unknown> }> {
   let origin: string | null = null;
   try {
     origin = eventOrigin();
@@ -247,6 +247,7 @@ export async function eventRequest(path: string, init?: { method?: string; token
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     if (init?.token) headers['x-coopr-organizer'] = init.token;
     if (init?.guest) headers['x-coopr-guest'] = init.guest;
+    if (init?.createToken?.trim()) headers.authorization = `Bearer ${init.createToken.trim()}`;
     const response = await fetch(`${origin}${path}`, {
       method: init?.method ?? 'GET',
       redirect: 'error',
