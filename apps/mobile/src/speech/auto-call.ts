@@ -7,6 +7,10 @@ export const GPS_MAX_AGE_MS = 30_000;
 export const LOST_START_MS = 2000;
 export const GPS_WAIT_MS = 2000;
 export const CORRECT_MS = 20_000;
+/** A new shot is a settled move of at least this many yards from the last spoken number. */
+export const SHOT_YARDS = 25;
+/** Do not start another automatic call until this long after the last one began. */
+export const SHOT_COOLDOWN_MS = 1_000;
 
 export function correctionLine(yards: number, club: string, kind: 'gps' | 'weather'): string {
   const shown = Math.round(yards);
@@ -87,6 +91,8 @@ export interface AutoCallInput {
   askOpen?: boolean;
   scored?: boolean;
   listening?: boolean;
+  /** Full and Calls only speak again after a settled new shot position. */
+  everyShot?: boolean;
 }
 
 export function emptyAutoCall(): AutoCallState {
@@ -386,10 +392,17 @@ export function advanceAutoCall(
     if (next.spokenKey === key || (next.outcomeKey === key && startedOutcome(next.outcome))) {
       return { state: next, speak: null, stop };
     }
-    // One automatic line per hole. GPS movement, including a walk onto the next
-    // tee before Next, never speaks a second line. The card can still update.
-    if (next.spokenKey != null) {
+    // Without every-shot talk, GPS movement never speaks a second line on this hole.
+    if (next.spokenKey != null && !input.everyShot) {
       return { state: next, speak: null, stop };
+    }
+    if (next.spokenKey != null && input.everyShot) {
+      const moved = next.spokenYards != null && Math.abs(yards - next.spokenYards) >= SHOT_YARDS;
+      const cooled = next.spokenAt == null || input.now - next.spokenAt >= SHOT_COOLDOWN_MS;
+      const blocked = !!input.askOpen || !!input.scored || !!input.listening || input.inFlight;
+      if (!moved || !cooled || blocked) {
+        return { state: next, speak: null, stop };
+      }
     }
     next = {
       ...next,
@@ -422,6 +435,14 @@ export function advanceAutoCall(
   // updates. The automatic line does not speak again on this hole and tee.
   if (next.spokenKey != null && input.source === 'Card') {
     return { state: next, speak: null, stop };
+  }
+  if (next.spokenKey != null && input.everyShot && input.source === 'Manual') {
+    const changed = next.spokenYards == null || Math.round(yards) !== next.spokenYards || next.spokenClub !== input.pick.label;
+    const cooled = next.spokenAt == null || input.now - next.spokenAt >= SHOT_COOLDOWN_MS;
+    const blocked = !!input.askOpen || !!input.scored || !!input.listening || input.inFlight;
+    if (!changed || !cooled || blocked) {
+      return { state: next, speak: null, stop };
+    }
   }
   if (next.spokenKey && next.spokenClub === input.pick.label && next.tee === input.tee && next.spokenYards === Math.round(yards) && Math.round(input.pick.yards) === Number(next.spokenKey.split('|')[5])) {
     return { state: next, speak: null, stop };

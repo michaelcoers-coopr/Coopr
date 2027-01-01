@@ -96,7 +96,9 @@ export async function speakCaddieClips(
   const line = (fallbackText || clipIds.join(' ')).trim();
   if (!line) return 'failed';
   if (!allowMuted && loadMute()) return 'cancelled';
-  if (typeof Audio !== 'undefined' && clipIds.length) {
+  const nativeRuntime = typeof navigator !== 'undefined' && (navigator as { product?: string }).product === 'ReactNative';
+  const canPlayClips = clipIds.length > 0 && (typeof Audio !== 'undefined' || nativeRuntime);
+  if (canPlayClips) {
     const ticket = ++turn;
     speaking = true;
     started = false;

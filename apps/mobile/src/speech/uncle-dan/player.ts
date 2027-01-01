@@ -5,6 +5,7 @@ import type { ClipPlayer } from './stitcher';
 type StopFn = () => void;
 
 let currentStop: StopFn | null = null;
+let nativeReady = false;
 
 function fade(audio: HTMLAudioElement, from: number, to: number, ms: number): Promise<void> {
   if (ms <= 0) {
@@ -24,9 +25,13 @@ function fade(audio: HTMLAudioElement, from: number, to: number, ms: number): Pr
   });
 }
 
-async function uriFor(id: string): Promise<string | null> {
+async function moduleFor(id: string): Promise<number | string | null> {
   const { CLIP_MODULES } = await import('./assets');
-  const mod = CLIP_MODULES[id];
+  return CLIP_MODULES[id] ?? null;
+}
+
+async function uriFor(id: string): Promise<string | null> {
+  const mod = await moduleFor(id);
   if (mod == null) return null;
   if (typeof mod === 'string') return mod;
   const { Asset } = await import('expo-asset');
@@ -85,7 +90,63 @@ async function playWeb(id: string, onStart?: () => void): Promise<void> {
   });
 }
 
-/** Web plays bundled MP3s. Native falls back until a native audio module is approved. */
+async function playNative(id: string, onStart?: () => void): Promise<void> {
+  const source = await moduleFor(id);
+  if (source == null) throw new Error('Clip missing: ' + id);
+  const { createAudioPlayer, setAudioModeAsync } = await import('expo-audio');
+  if (!nativeReady) {
+    await setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: false,
+      allowsRecording: false,
+    });
+    nativeReady = true;
+  }
+  const player = createAudioPlayer(source);
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      currentStop = null;
+      try {
+        player.release();
+      } catch {
+        /* The next clip can still start. */
+      }
+      if (error) reject(error);
+      else resolve();
+    };
+    currentStop = () => {
+      try {
+        player.pause();
+      } catch {
+        /* The hole can continue without this clip. */
+      }
+      finish();
+    };
+    const sub = player.addListener('playbackStatusUpdate', (status) => {
+      if (status.error) {
+        sub.remove();
+        finish(new Error(status.error));
+        return;
+      }
+      if (status.playing) onStart?.();
+      if (status.didJustFinish) {
+        sub.remove();
+        finish();
+      }
+    });
+    try {
+      player.play();
+    } catch (error) {
+      sub.remove();
+      finish(error instanceof Error ? error : new Error('Clip could not play.'));
+    }
+  });
+}
+
+/** Web uses HTML Audio. Native uses expo-audio. A missing module falls back upstream. */
 export function uncleDanPlayer(): ClipPlayer {
   return {
     async play(id, onStart) {
@@ -93,7 +154,7 @@ export function uncleDanPlayer(): ClipPlayer {
         await playWeb(id, onStart);
         return;
       }
-      throw new Error('Recorded clips need a native audio module on this device.');
+      await playNative(id, onStart);
     },
     stop() {
       currentStop?.();

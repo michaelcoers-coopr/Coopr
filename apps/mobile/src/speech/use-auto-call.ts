@@ -114,6 +114,7 @@ export function useAutoCaddieCall(input: {
         askOpen: current.askOpen,
         scored: current.scored,
         listening: golferLinePlaying(),
+        everyShot: golfCallsOn(talk),
         screenYards: current.screenYards,
         tee: current.tee,
         par: current.par,
@@ -172,7 +173,7 @@ export function useAutoCaddieCall(input: {
           planned = null;
         }
         const speakNow =
-          typeof Audio !== 'undefined' && planned?.plan && planned.plan.clipIds.length
+          planned?.plan && planned.plan.clipIds.length
             ? speakCaddieClips(planned.plan.clipIds, planned.plan.fallbackText || next.speak)
             : speakCaddieOutcome(next.speak);
         void speakNow.then((result) => {

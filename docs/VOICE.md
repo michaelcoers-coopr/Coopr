@@ -8,7 +8,9 @@ The play screen keeps Ask COOPR as a glass orb in the bottom corner. It is 96 po
 
 In a development build or a TestFlight install, speech-to-text is Apple's on-device recognizer (`expo-speech-recognition`). Hold the mic, or turn on hands-free in the overlay or in More. Expo Go has no native speech module, so the same overlay shows a typed question and still answers. The typed path is the Expo Go path. It is not a second product.
 
-`expo-speech` speaks Ask replies one sentence at a time, behind a speaker adapter. Automatic golf calls use the bundled Uncle Dan clips when Full or Calls only is on. Those clips play offline. A missing clip falls back to the device voice. The ElevenLabs speaker is the same adapter and refuses until a later voice is connected. It does not pretend to speak. If he starts talking while the caddie is speaking, speech stops.
+`expo-speech` speaks Ask replies one sentence at a time, behind a speaker adapter. Automatic golf calls use the bundled Uncle Dan clips when Full or Calls only is on. Those clips play offline through the browser on web and through `expo-audio` on a native build. A missing clip falls back to the device voice. The ElevenLabs speaker is the same adapter and refuses until a later voice is connected. It does not pretend to speak. If he starts talking while the caddie is speaking, speech stops.
+
+Full and Calls only speak again after a new shot position. The trigger is a live GPS distance that has settled and moved at least 25 yards from the last spoken number, or a new manual distance or club. GPS jitter under 4 yards and a walk that has not settled stay quiet. A second call waits until the previous line has finished, and at least 1 second after it began. Card yardage alone does not invent a new shot.
 
 Me → Caddie voice has Full (default), Calls only, and Off. Full adds a roast after about every third call and a reaction after the hole score is entered. Calls only keeps the golf call. Off stays quiet unless he asks. Score reactions never fire on a blank hole.
 
