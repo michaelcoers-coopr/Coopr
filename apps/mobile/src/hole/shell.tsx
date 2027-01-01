@@ -3,12 +3,14 @@ import { NoteEditor } from './note-editor';
 import { VoiceOptions } from '../speech/options';
 import { useAutoCaddieCall } from '../speech/use-auto-call';
 import { cardShotYards, displayAim } from '../speech/auto-call';
-import { setCaddieMuted, stopCaddieSpeech } from '../speech/playback';
+import { setCaddieMuted, speakCaddieClips, stopCaddieSpeech } from '../speech/playback';
+import { readCaddieTalk } from '../speech/uncle-dan/read-talk';
+import { planReaction } from '../speech/uncle-dan/planner';
 import { useAutoNext } from './auto-next';
 import { ShotPlanner } from './shot-planner';
 import type { CourseKey } from '@coopr/course';
 import { usePanelLifetime, WhyIsOpen } from './panel-lifetime';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,6 +34,12 @@ export interface HoleShellProps {
   yardage: number | null;
   yardageSource: YardageSource;
   playsLike: number | null;
+  elevationFt?: number | null;
+  headwindMph?: number | null;
+  windMph?: number | null;
+  hazardKind?: string | null;
+  hazardSide?: string | null;
+  hazardCarry?: number | null;
   weatherLabel: string;
   weatherSource?: string;
   onWeather?: () => void;
@@ -139,8 +147,40 @@ export function HoleShell(p: HoleShellProps) {
     par: p.par,
     atTee: pick?.fromTee ?? null,
     active: true,
+    roundId: p.roundId,
+    rawYards: p.yardage,
+    playsLike: p.playsLike,
+    elevationFt: p.elevationFt,
+    headwindMph: p.headwindMph,
+    windMph: p.windMph,
+    hazardKind: p.hazardKind,
+    hazardSide: p.hazardSide,
+    hazardCarry: p.hazardCarry,
+    layup: pick?.aim === 'Lay-up estimate' || pick?.aim === 'Tentative lay-up estimate',
   });
   const scoreHole = correct ?? p.hole;
+  const lastScore = useRef<string | null>(null);
+  useEffect(() => {
+    const talk = readCaddieTalk();
+    const key = [p.roundId ?? '', p.hole, p.strokes ?? 'none'].join(':');
+    if (p.strokes == null) {
+      lastScore.current = key;
+      return;
+    }
+    if (lastScore.current === key) return;
+    const previous = lastScore.current;
+    lastScore.current = key;
+    if (previous == null) return;
+    const planned = planReaction({
+      mode: talk,
+      scored: p.strokes != null,
+      hole: p.hole,
+      card: p.scorecard,
+    });
+    if (planned.plan?.clipIds.length) {
+      void speakCaddieClips(planned.plan.clipIds, planned.plan.fallbackText || 'Score entered.', true);
+    }
+  }, [p.hole, p.roundId, p.scorecard, p.strokes]);
   const row = p.scorecard?.rows.find((r) => r.number === scoreHole);
   const par = row?.par ?? p.par;
   const source =

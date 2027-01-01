@@ -8,7 +8,9 @@ The play screen keeps Ask COOPR as a glass orb in the bottom corner. It is 96 po
 
 In a development build or a TestFlight install, speech-to-text is Apple's on-device recognizer (`expo-speech-recognition`). Hold the mic, or turn on hands-free in the overlay or in More. Expo Go has no native speech module, so the same overlay shows a typed question and still answers. The typed path is the Expo Go path. It is not a second product.
 
-`expo-speech` speaks the reply one sentence at a time, behind a speaker adapter. The device voice is the one that speaks today. The ElevenLabs speaker is the same adapter and refuses until a later voice is connected. It does not pretend to speak. If he starts talking while the caddie is speaking, speech stops.
+`expo-speech` speaks Ask replies one sentence at a time, behind a speaker adapter. Automatic golf calls use the bundled Uncle Dan clips when Full or Calls only is on. Those clips play offline. A missing clip falls back to the device voice. The ElevenLabs speaker is the same adapter and refuses until a later voice is connected. It does not pretend to speak. If he starts talking while the caddie is speaking, speech stops.
+
+Me → Caddie voice has Full (default), Calls only, and Off. Full adds a roast after about every third call and a reaction after the hole score is entered. Calls only keeps the golf call. Off stays quiet unless he asks. Score reactions never fire on a blank hole.
 
 The overlay is full-bleed glass. It shows a waveform, the live transcript, and the reply as it arrives. Yardage digits use Bebas Neue. A haptic tick marks each sentence. Sample mode is labeled on that glass: "Sample mode. No live model on this server."
 

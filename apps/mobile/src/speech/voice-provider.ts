@@ -29,14 +29,24 @@ export function deviceVoiceProvider(): CaddieVoiceProvider {
   };
 }
 
-/** Slot for recorded lines. It does not speak until those clips are in the app. */
+/** Recorded Uncle Dan lines. Ask answers stay on the device voice. Missing clips fall back. */
 export function clipVoiceProvider(): CaddieVoiceProvider {
+  let clips: CaddieVoiceProvider | null = null;
+  const load = async () => {
+    const { uncleDanVoiceProvider } = await import('./uncle-dan/provider');
+    clips ??= uncleDanVoiceProvider();
+    return clips;
+  };
   return {
     kind: 'clips',
-    speak() {
-      return Promise.reject(new Error('Recorded caddie clips are not in this build.'));
+    async speak(text, onStart) {
+      const voice = await load();
+      await voice.speak(text, onStart);
     },
-    stop() {},
+    stop() {
+      if (clips) clips.stop();
+      else void load().then((voice) => voice.stop());
+    },
   };
 }
 
@@ -49,4 +59,8 @@ export function caddieVoice(): CaddieVoiceProvider {
 export function setCaddieVoice(provider: CaddieVoiceProvider): void {
   current.stop();
   current = provider;
+}
+
+export function applyCaddieTalkVoice(mode: 'full' | 'calls' | 'off'): void {
+  setCaddieVoice(mode === 'off' ? deviceVoiceProvider() : clipVoiceProvider());
 }

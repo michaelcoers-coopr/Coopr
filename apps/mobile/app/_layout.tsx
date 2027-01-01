@@ -10,6 +10,9 @@ import { DisplayFontProvider } from '../src/design/display-font';
 import { BagScanProvider } from '../src/bag-scan/session';
 import { LocalStoreProvider } from '../src/local-store';
 import { rememberScreen } from '../src/screen-name';
+import { useSnapshot } from '../src/golf';
+import { applyCaddieTalkVoice } from '../src/speech/voice-provider';
+import { parseCaddieTalk } from '../src/speech/uncle-dan/talk-mode';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Web has no native splash. The launch view below covers that gap.
@@ -26,6 +29,14 @@ function LaunchScreen() {
       />
     </View>
   );
+}
+
+function CaddieTalkVoice() {
+  const { settings } = useSnapshot();
+  useEffect(() => {
+    applyCaddieTalkVoice(parseCaddieTalk(settings.caddieTalk));
+  }, [settings.caddieTalk]);
+  return null;
 }
 
 function RememberScreen() {
@@ -62,6 +73,7 @@ export default function RootLayout() {
         <LocalStoreProvider fallback={<LaunchScreen />} loadError={(retry) => <SavedDataError retry={retry} />}>
           <BagScanProvider>
           <HideSplash />
+          <CaddieTalkVoice />
           <RememberScreen />
           <StatusBar style="dark" />
           <Stack

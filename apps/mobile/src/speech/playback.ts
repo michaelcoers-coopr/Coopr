@@ -1,5 +1,6 @@
 import { muteStore } from './mute-store';
 import { caddieVoice } from './voice-provider';
+import { queueClipUtterance } from './uncle-dan/queue';
 
 export const SPEAK_FAILED = 'Caddie voice could not play.';
 
@@ -79,11 +80,53 @@ export function stopCaddieSpeech(): void {
   } catch {
     /* The hole can continue without speech. */
   }
+  void import('./uncle-dan/player').then((mod) => mod.stopUncleDanPlayback()).catch(() => undefined);
   emit();
 }
 
 export async function speakCaddie(text: string, allowMuted = false): Promise<boolean> {
   return (await speakCaddieOutcome(text, allowMuted)) === 'finished';
+}
+
+export async function speakCaddieClips(
+  clipIds: readonly string[],
+  fallbackText: string,
+  allowMuted = false,
+): Promise<SpeakOutcome> {
+  const line = (fallbackText || clipIds.join(' ')).trim();
+  if (!line) return 'failed';
+  if (!allowMuted && loadMute()) return 'cancelled';
+  if (typeof Audio !== 'undefined' && clipIds.length) {
+    const ticket = ++turn;
+    speaking = true;
+    started = false;
+    golferSpeaking = allowMuted;
+    golferStarted = false;
+    emit();
+    try {
+      caddieVoice().stop();
+      const { stitchClips } = await import('./uncle-dan/stitcher');
+      const { uncleDanPlayer } = await import('./uncle-dan/player');
+      await stitchClips(clipIds, uncleDanPlayer(), () => {
+        if (ticket !== turn) return;
+        started = true;
+        if (allowMuted) golferStarted = true;
+        error = null;
+        emit();
+      });
+      if (ticket !== turn) return 'cancelled';
+      speaking = false;
+      golferSpeaking = false;
+      if (started) error = null;
+      emit();
+      return 'finished';
+    } catch {
+      if (ticket !== turn) return 'cancelled';
+      /* Fall through to the device voice. */
+    }
+  }
+  queueClipUtterance({ clipIds: [...clipIds], fallbackText });
+  return speakCaddieOutcome(line, allowMuted);
 }
 
 export async function speakCaddieOutcome(text: string, allowMuted = false): Promise<SpeakOutcome> {

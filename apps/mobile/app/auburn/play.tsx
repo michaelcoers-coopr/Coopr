@@ -236,6 +236,9 @@ export default function AuburnPlay() {
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
+        elevationFt={hole.elevationFt}
+        headwindMph={wind?.headwindMph ?? null}
+        windMph={sky.available ? sky.windMph : null}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
         askOpen={talk.phase !== 'idle' || talk.isOpen}
 

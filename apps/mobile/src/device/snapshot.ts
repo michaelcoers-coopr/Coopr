@@ -7,6 +7,7 @@ import type { StoredRound } from '../analysis/from-round';
 import { sanitizeClub, sanitizeFit } from '../bag-scan/logic';
 import { EMPTY_FIT, type ScanClub, type StoredFit } from '../bag-scan/types';
 import { parseVoice, type CaddieVoice } from '../design/caddie-voice';
+import { parseCaddieTalk, type CaddieTalk } from '../speech/uncle-dan/talk-mode';
 
 /** The caddie reads this shape. The saved bag stays a scan club. */
 export interface PlayingClubView {
@@ -30,6 +31,7 @@ export interface DeviceSettings {
   callouts: boolean;
   onboarded: boolean;
   displayName: string;
+  caddieTalk: CaddieTalk;
 }
 
 export interface DeviceSnapshot {
@@ -75,7 +77,7 @@ export const MAX_ROUNDS = 40;
 const FAIRWAYS: readonly FairwayResult[] = ['hit', 'left', 'right', 'short', 'long'];
 
 export function emptySettings(): DeviceSettings {
-  return { voice: 'chirpy', handsFree: false, callouts: false, onboarded: false, displayName: '' };
+  return { voice: 'chirpy', handsFree: false, callouts: false, onboarded: false, displayName: '', caddieTalk: 'full' };
 }
 
 export function emptySnapshot(): DeviceSnapshot {
@@ -211,6 +213,7 @@ function settingsOf(value: unknown): DeviceSettings {
     callouts: raw.callouts === true,
     onboarded: raw.onboarded === true,
     displayName: typeof raw.displayName === 'string' ? raw.displayName : '',
+    caddieTalk: parseCaddieTalk(raw.caddieTalk),
   };
 }
 
