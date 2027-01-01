@@ -19,7 +19,7 @@ The token is ES256, expires in 10 minutes, and is used once per cache window. Th
 
 Auburn is about `47.3226, -122.2023`. Temperature is converted from Celsius to Fahrenheit, wind from km/h to mph, and precipitation from mm/h to in/hr. A successful read is cached for 8 minutes. If the key is missing or WeatherKit fails, the route returns `available: false` and the hole still plays.
 
-There is no spend cap, rate limit, or Upstash on this route.
+Uncached lookups need a verified install token from `POST /v1/install`. The route then applies per-client, per-IP, and global rate limits, plus `WEATHER_DAILY_LOOKUP_CAP`. A missing token, a tripped limit, or a tripped daily cap returns cached weather when it is still fresh, otherwise `available: false`. Limits stay in memory on that server instance. This repo does not configure Upstash.
 
 The app calls `{EXPO_PUBLIC_EXTRACT_URL}/v1/weather` when that origin is set, and same-origin `/v1/weather` on web when it is not. See `apps/mobile/.env.example`.
 

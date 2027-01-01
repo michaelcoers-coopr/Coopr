@@ -1,7 +1,7 @@
 import 'react-native-reanimated';
 import { useEffect } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Stack, useSegments } from 'expo-router';
+import { Stack, router, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,6 +13,10 @@ import { rememberScreen } from '../src/screen-name';
 import { useSnapshot } from '../src/golf';
 import { applyCaddieTalkVoice } from '../src/speech/voice-provider';
 import { parseCaddieTalk } from '../src/speech/uncle-dan/talk-mode';
+import { AppErrorBoundary } from '../src/app-error-boundary';
+import { CrashRecovery } from '../src/crash-recovery';
+import { installErrorCapture } from '../src/error-capture';
+import { reportCaughtError } from '../src/error-reporter';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Web has no native splash. The launch view below covers that gap.
@@ -66,15 +70,42 @@ function SavedDataError({ retry }: { retry: () => void }) {
   </View>;
 }
 
+function InstallErrorCapture() {
+  useEffect(() => {
+    installErrorCapture();
+  }, []);
+  return null;
+}
+
+/** Expo Router swaps the failed route for this screen. Retry reloads from saved data. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    void reportCaughtError(error, 'boundary').catch(() => {});
+  }, [error]);
+  return (
+    <CrashRecovery
+      retry={() => {
+        void retry();
+      }}
+      goHome={() => {
+        router.replace('/');
+        void retry();
+      }}
+    />
+  );
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <DisplayFontProvider>
+        <AppErrorBoundary>
         <LocalStoreProvider fallback={<LaunchScreen />} loadError={(retry) => <SavedDataError retry={retry} />}>
           <BagScanProvider>
           <HideSplash />
           <CaddieTalkVoice />
           <RememberScreen />
+          <InstallErrorCapture />
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
@@ -97,6 +128,7 @@ export default function RootLayout() {
           </Stack>
           </BagScanProvider>
         </LocalStoreProvider>
+        </AppErrorBoundary>
       </DisplayFontProvider>
     </SafeAreaProvider>
   );

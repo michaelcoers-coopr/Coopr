@@ -348,6 +348,13 @@ export function createEventStore(options: StoreOptions = {}) {
       persist();
       return { ok: true, organizerToken: event.organizerToken, event: toPublic(event) };
     },
+    verifiedRateKey(code: string, guest: string | null, organizer: string | null): string | null {
+      const event = events.get(code.trim().toUpperCase());
+      if (!event) return null;
+      if (organizer && organizerOk(event, organizer)) return `organizer:${event.code}`;
+      if (guest && findGuest(event, guest)) return `guest:${event.code}:${guest}`;
+      return null;
+    },
     publicView(code: string): PublicEvent | null {
       const event = events.get(code.trim().toUpperCase());
       return event ? toPublic(event) : null;

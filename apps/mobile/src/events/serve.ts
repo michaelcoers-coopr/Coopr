@@ -1,8 +1,14 @@
 import { browserGrant } from '@coopr/engine';
+import { clientIp } from '../api-guard';
+import { bearerMatches, envInt, readGuardEnv } from '../install-auth';
+import { allowWindow } from '../spend-guard';
 import type { EventStore } from './store';
 import type { CreateEventInput } from './types';
 
 export const MAX_BODY = 800_000;
+export const CSV_MAX = 32_000;
+const FIELD_MAX = 280;
+const TOKEN_FIELD_MAX = 80;
 
 /**
  * Event routes do not use the caddie secret. A public board is a GET.
@@ -11,7 +17,7 @@ export const MAX_BODY = 800_000;
  */
 function headersFor(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = { ...browserGrant(origin, 'GET', process.env.COOPR_BROWSER_ORIGINS), 'cache-control': 'no-store' };
-  headers['access-control-allow-headers'] = 'content-type, x-coopr-organizer, x-coopr-guest';
+  headers['access-control-allow-headers'] = 'authorization, content-type, x-coopr-organizer, x-coopr-guest';
   headers['access-control-allow-methods'] = 'GET, POST, PATCH, DELETE, OPTIONS';
   return headers;
 }
@@ -59,10 +65,61 @@ export function eventAccess(request: Request): Response | null {
   return null;
 }
 
+function fieldTooLong(value: unknown, max: number): boolean {
+  return typeof value === 'string' && value.length > max;
+}
+
+function bodyFieldsCapped(body: Record<string, unknown>): boolean {
+  if (fieldTooLong(body.csv, CSV_MAX)) return false;
+  if (fieldTooLong(body.name, 80) || fieldTooLong(body.charityName, 80) || fieldTooLong(body.charityUrl, FIELD_MAX)) return false;
+  if (fieldTooLong(body.date, 32) || fieldTooLong(body.startTime, 16) || fieldTooLong(body.courseKey, 80) || fieldTooLong(body.accent, 16)) return false;
+  if (fieldTooLong(body.playerName, 60) || fieldTooLong(body.teamName, 60) || fieldTooLong(body.groupId, TOKEN_FIELD_MAX) || fieldTooLong(body.playerId, TOKEN_FIELD_MAX)) return false;
+  if (fieldTooLong(body.idempotencyKey, TOKEN_FIELD_MAX) || fieldTooLong(body.next, FIELD_MAX) || fieldTooLong(body.email, 120)) return false;
+  if (fieldTooLong(body.dataUrl, Math.ceil(512 * 1024 * 4 / 3) + 64) || fieldTooLong(body.id, TOKEN_FIELD_MAX) || fieldTooLong(body.slot, 40)) return false;
+  if (Array.isArray(body.groups)) {
+    if (body.groups.length > 40) return false;
+    for (const group of body.groups) {
+      if (typeof group !== 'object' || group == null) continue;
+      const row = group as { name?: unknown; players?: unknown };
+      if (fieldTooLong(row.name, 60)) return false;
+      if (Array.isArray(row.players) && row.players.length > 6) return false;
+    }
+  }
+  if (Array.isArray(body.friends) && body.friends.length > 80) return false;
+  return true;
+}
+
+function eventRateLimited(request: Request, store: EventStore, now: number): boolean {
+  const env = readGuardEnv();
+  const ip = clientIp(request);
+  const path = (() => {
+    try { return new URL(request.url).pathname; } catch { return request.url; }
+  })();
+  const creating = request.method === 'POST' && /\/v1\/events\/?$/.test(path);
+  const globalLimit = envInt(env.EVENT_RATE_GLOBAL, 8000, 1, 40_000);
+  if (!allowWindow('event-global', now, globalLimit, 60_000)) return true;
+  if (creating) {
+    return !allowWindow(`event-create:${ip}`, now, envInt(env.EVENT_CREATE_RATE_IP, 20, 1, 200), 60_000);
+  }
+  const parts = partsOf(request);
+  const code = parts[0] && parts[0] !== 'demo' ? parts[0] : '';
+  const verified = code
+    ? store.verifiedRateKey(code, request.headers.get('x-coopr-guest'), request.headers.get('x-coopr-organizer'))
+    : null;
+  if (verified) {
+    return !allowWindow(`event-client:${verified}`, now, envInt(env.EVENT_RATE_CLIENT, 40, 1, 240), 60_000);
+  }
+  const anonLimit = envInt(env.EVENT_RATE_IP, 900, 1, 4000);
+  return !allowWindow(`event-anon:${ip}`, now, anonLimit, 60_000);
+}
+
 export async function serveEvent(request: Request, store: EventStore): Promise<Response> {
   const origin = request.headers.get('origin');
   const denied = eventAccess(request);
   if (denied) return denied;
+  if (request.method !== 'OPTIONS' && eventRateLimited(request, store, Date.now())) {
+    return json(origin, 429, { error: 'Too many event requests. Wait a minute.' });
+  }
   try {
     const result = await routeEvent(request, store);
     return json(origin, result.status, result.body);
@@ -82,8 +139,13 @@ async function routeEvent(request: Request, store: EventStore): Promise<{ status
       return { status: 404, body: { error: 'Enter an event code.' } };
     }
     if (method === 'POST') {
+      const env = readGuardEnv();
+      if (!bearerMatches(request.headers.get('authorization'), env.COOPR_EVENT_CREATE_TOKEN)) {
+        return { status: 401, body: { error: 'Only an organizer can create an event.' } };
+      }
       const body = await readBody(request);
       if (body == null) return { status: 413, body: { error: 'That upload is too large.' } };
+      if (!bodyFieldsCapped(body)) return { status: 413, body: { error: 'A field is too long.' } };
       const created = store.create(body as unknown as CreateEventInput);
       if (!created.ok) return { status: created.status, body: { error: created.error } };
       return { status: 201, body: { event: created.event, organizerToken: created.organizerToken, joinPath: `/event/join?code=${created.event.code}` } };
@@ -108,12 +170,14 @@ async function routeEvent(request: Request, store: EventStore): Promise<{ status
   if (parts.length === 1 && method === 'PATCH') {
     const body = await readBody(request);
     if (body == null) return { status: 413, body: { error: 'That upload is too large.' } };
+    if (!bodyFieldsCapped(body)) return { status: 413, body: { error: 'A field is too long.' } };
     const updated = store.update(code, organizer, body);
     if (!updated.ok) return { status: updated.status, body: { error: updated.error } };
     return { status: 200, body: { event: updated.event } };
   }
   const body = await readBody(request);
   if (body == null) return { status: 413, body: { error: 'That upload is too large.' } };
+  if (!bodyFieldsCapped(body)) return { status: 413, body: { error: 'A field is too long.' } };
   if (action === 'join' && method === 'POST') {
     const joined = store.join(code, body);
     if (!joined.ok) return { status: joined.status, body: { error: joined.error } };

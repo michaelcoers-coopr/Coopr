@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { loadPublicEvent, loadSession, POLL_MS } from '../../src/events/client';
+import { boardAgeLabel, loadPublicBoard, loadSession, POLL_MS } from '../../src/events/client';
 import type { PublicEvent } from '../../src/events/types';
 import { BigButton, EventFrame, EventTitle, LeaderboardTable, Note } from '../../src/events/ui';
 import { WebBoard } from '../../src/events/web-board';
@@ -19,11 +19,11 @@ export default function PublicBoard() {
     if (!code || code === 'SURVEY' || code === 'QUESTIONS') return;
     let stop = false;
     const tick = async () => {
-      const next = await loadPublicEvent(code);
+      const next = await loadPublicBoard(code);
       if (stop) return;
-      if (next) {
-        setEvent(next);
-        setError(null);
+      if (next.event) {
+        setEvent(next.event);
+        setError(next.stale ? boardAgeLabel(next.ageMs) : null);
       } else setError('The board will refresh when the signal is back.');
     };
     void tick();

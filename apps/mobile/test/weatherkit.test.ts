@@ -12,6 +12,7 @@ import {
   serveWeather,
   WEATHERKIT_LEGAL_URL,
 } from '../src/weatherkit';
+import { INSTALL_SECRET, installHeaders } from './install-fixture';
 
 describe('WeatherKit units', () => {
   it('converts Celsius, kilometers per hour, and millimeters per hour', () => {
@@ -88,6 +89,7 @@ describe('WeatherKit route', () => {
       WEATHERKIT_TEAM_ID: 'TEAMID1234',
       WEATHERKIT_SERVICE_ID: 'app.coopr.weather',
       WEATHERKIT_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+      COOPR_INSTALL_SECRET: INSTALL_SECRET,
     };
     let calls = 0;
     const fetchImpl: typeof fetch = async (input, init) => {
@@ -113,15 +115,15 @@ describe('WeatherKit route', () => {
         { status: 200, headers: { 'content-type': 'application/json' } },
       );
     };
-    const first = await serveWeather(new Request('https://coopr.example/v1/weather?lat=47.3226&lon=-122.2023'), env, fetchImpl, 1_000);
+    const first = await serveWeather(new Request('https://coopr.example/v1/weather?lat=47.3226&lon=-122.2023', { headers: installHeaders(1_000) }), env, fetchImpl, 1_000);
     const body = await first.json();
     expect(body.temperatureF).toBe(32);
     expect(body.windGustMph).toBe(6.2);
     expect(body.attribution.legalUrl).toBe(WEATHERKIT_LEGAL_URL);
     expect(body.attribution.logoDarkUrl).toContain('logo-dark');
-    const blank = await serveWeather(new Request('https://coopr.example/v1/weather'), env, fetchImpl, 9_000);
+    const blank = await serveWeather(new Request('https://coopr.example/v1/weather', { headers: installHeaders(9_000) }), env, fetchImpl, 9_000);
     expect(blank.status).toBe(400);
-    const second = await serveWeather(new Request('https://coopr.example/v1/weather?lat=47.323&lon=-122.202'), env, fetchImpl, 1_000);
+    const second = await serveWeather(new Request('https://coopr.example/v1/weather?lat=47.323&lon=-122.202', { headers: installHeaders(1_000) }), env, fetchImpl, 1_000);
     expect(second.status).toBe(200);
     expect(calls).toBe(2);
     clearWeatherCache();
@@ -135,9 +137,10 @@ describe('WeatherKit route', () => {
       WEATHERKIT_TEAM_ID: 'TEAMID1234',
       WEATHERKIT_SERVICE_ID: 'app.coopr.weather',
       WEATHERKIT_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+      COOPR_INSTALL_SECRET: INSTALL_SECRET,
     };
     const failed = await serveWeather(
-      new Request('https://coopr.example/v1/weather?lat=47.32&lon=-122.2'),
+      new Request('https://coopr.example/v1/weather?lat=47.32&lon=-122.2', { headers: installHeaders(5_000) }),
       env,
       async () => new Response('nope', { status: 401 }),
       5_000,

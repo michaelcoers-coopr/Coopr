@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useDisplayFace } from '../../../src/design/display-font';
-import { loadPublicEvent, POLL_MS } from '../../../src/events/client';
+import { boardAgeLabel, loadPublicBoard, POLL_MS } from '../../../src/events/client';
 import { COUNTBACK_NOTE, contestLine, contestWinnerLines, formatToPar, rankLabel, tvBoardMetrics, tvLines } from '../../../src/events/scoring';
 import { startLabel } from '../../../src/events/starts';
 import { eventStamp } from '../../../src/events/stamp';
@@ -19,6 +19,7 @@ export default function TvBoard() {
   const code = typeof params.code === 'string' ? params.code.toUpperCase() : '';
   const display = useDisplayFace();
   const [event, setEvent] = useState<PublicEvent | null>(null);
+  const [staleNote, setStaleNote] = useState<string | null>(null);
   const [logoIndex, setLogoIndex] = useState(0);
   const [shift, setShift] = useState(0);
 
@@ -26,8 +27,12 @@ export default function TvBoard() {
     if (!code) return;
     let stop = false;
     const tick = async () => {
-      const next = await loadPublicEvent(code);
-      if (!stop && next) setEvent(next);
+      const next = await loadPublicBoard(code);
+      if (stop) return;
+      if (next.event) {
+        setEvent(next.event);
+        setStaleNote(next.stale ? boardAgeLabel(next.ageMs) : null);
+      }
     };
     void tick();
     const id = setInterval(() => void tick(), POLL_MS);
@@ -73,6 +78,7 @@ export default function TvBoard() {
         {lined.pages > 1 || lined.yetToStart > 0 ? <Text numberOfLines={1} style={{ height: fit.line, color: navy, fontSize: fit.line, lineHeight: fit.line, fontWeight: '800' }}>{[lined.pages > 1 ? `Page ${lined.page + 1} of ${lined.pages}` : '', lined.yetToStart > 0 ? `${lined.yetToStart} teams yet to start` : ''].filter(Boolean).join(' · ')}</Text> : null}
         {logo && fit.header >= 280 ? <LogoMark logo={logo} height={Math.max(16, fit.line)} /> : null}
       </View>
+      {staleNote ? <Text style={{ color: white, backgroundColor: navy, paddingHorizontal: fit.pad, paddingVertical: 4, fontSize: Math.max(12, fit.line), fontWeight: '800' }}>{staleNote}</Text> : null}
       <View style={{ height: fit.row * fit.rows, paddingHorizontal: fit.pad, justifyContent: 'flex-start' }}>
         {ordered.map((row) => (
           <View key={row.key} style={{ height: fit.row, flexDirection: 'row', alignItems: 'center', gap: 8 }}>

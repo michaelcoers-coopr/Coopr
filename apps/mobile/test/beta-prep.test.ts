@@ -7,6 +7,7 @@ import { EXTRACT_URL_PLACEHOLDER, FEEDBACK_EMAIL_PLACEHOLDER, configuredAddress,
 import { feedbackBody, feedbackMailto } from '../src/feedback-note';
 import { rememberScreen, rememberedScreen } from '../src/screen-name';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
+import { resetInstallClient } from '../src/install-client';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (path: string) => readFileSync(join(here, path), 'utf8');
@@ -105,6 +106,7 @@ describe('on-device voice and labeled samples', () => {
   });
 
   it('uses the hosted origin and labels a sample when that origin is unset', async () => {
+    resetInstallClient();
     const previousExtract = process.env.EXPO_PUBLIC_EXTRACT_URL;
     const previousMail = process.env.EXPO_PUBLIC_FEEDBACK_EMAIL;
     const calls: string[] = [];
@@ -132,7 +134,7 @@ describe('on-device voice and labeled samples', () => {
       expect(calls).toEqual([]);
       process.env.EXPO_PUBLIC_EXTRACT_URL = 'https://caddie.example';
       await requestTalk('How far is it?', context);
-      expect(calls).toEqual(['https://caddie.example/v1/caddie']);
+      expect(calls).toEqual(['https://caddie.example/v1/install', 'https://caddie.example/v1/caddie']);
     } finally {
       globalThis.fetch = original;
       if (previousExtract === undefined) delete process.env.EXPO_PUBLIC_EXTRACT_URL;
