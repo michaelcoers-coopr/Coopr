@@ -20,6 +20,7 @@ import {
   caddieSummary,
   presentCaddie,
   buildPlayLines,
+  rankedHazards,
   playTitle,
   selectPlayLine,
   windOnHole,
@@ -170,6 +171,7 @@ export default function CedarsPlay() {
   const playLines = buildPlayLines(hole, tee, { headwindMph: wind?.headwindMph ?? null, temperatureF: sky.available ? sky.temperatureF : null });
   const caddie = presentCaddie(playLines, { par: hole.par, lineYards: hole.lineMissing ? null : hole.lineYd, greenYards: hole.greenMissing ? null : hole.yards[tee] });
   const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
+  const hazard = rankedHazards(hole, tee)[0] ?? null;
   const recap = roundRecap(highCedarsCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
 
   const interactive = () => !finishing.current && !finished.current;
@@ -274,6 +276,9 @@ export default function CedarsPlay() {
         elevationFt={hole.elevationFt}
         headwindMph={wind?.headwindMph ?? null}
         windMph={sky.available ? sky.windMph : null}
+        hazardKind={hazard?.kind ?? null}
+        hazardSide={hazard?.side ?? null}
+        hazardCarry={hazard?.carry ?? null}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
         askOpen={talk.phase !== 'idle' || talk.isOpen}
 

@@ -1,6 +1,7 @@
 import { muteStore } from './mute-store';
 import { caddieVoice } from './voice-provider';
 import { queueClipUtterance } from './uncle-dan/queue';
+import { cancelClipSequence } from './uncle-dan/stitcher';
 
 export const SPEAK_FAILED = 'Caddie voice could not play.';
 
@@ -80,6 +81,7 @@ export function stopCaddieSpeech(): void {
   } catch {
     /* The hole can continue without speech. */
   }
+  cancelClipSequence();
   void import('./uncle-dan/player').then((mod) => mod.stopUncleDanPlayback()).catch(() => undefined);
   emit();
 }
@@ -93,8 +95,8 @@ export async function speakCaddieClips(
   fallbackText: string,
   allowMuted = false,
 ): Promise<SpeakOutcome> {
-  const line = (fallbackText || clipIds.join(' ')).trim();
-  if (!line) return 'failed';
+  const line = fallbackText.trim();
+  if (!clipIds.length && !line) return 'failed';
   if (!allowMuted && loadMute()) return 'cancelled';
   const nativeRuntime = typeof navigator !== 'undefined' && (navigator as { product?: string }).product === 'ReactNative';
   const canPlayClips = clipIds.length > 0 && (typeof Audio !== 'undefined' || nativeRuntime);
@@ -107,15 +109,24 @@ export async function speakCaddieClips(
     emit();
     try {
       caddieVoice().stop();
+      cancelClipSequence();
       const { stitchClips } = await import('./uncle-dan/stitcher');
       const { uncleDanPlayer } = await import('./uncle-dan/player');
-      await stitchClips(clipIds, uncleDanPlayer(), () => {
-        if (ticket !== turn) return;
-        started = true;
-        if (allowMuted) golferStarted = true;
-        error = null;
-        emit();
-      });
+      if (ticket !== turn) return 'cancelled';
+      await stitchClips(
+        clipIds,
+        uncleDanPlayer(),
+        () => {
+          if (ticket !== turn) return;
+          started = true;
+          if (allowMuted) golferStarted = true;
+          error = null;
+          emit();
+        },
+        undefined,
+        undefined,
+        () => ticket !== turn,
+      );
       if (ticket !== turn) return 'cancelled';
       speaking = false;
       golferSpeaking = false;
@@ -124,10 +135,11 @@ export async function speakCaddieClips(
       return 'finished';
     } catch {
       if (ticket !== turn) return 'cancelled';
-      /* Fall through to the device voice. */
+      /* Fall through to the device voice only when there is a spoken line. */
     }
   }
-  queueClipUtterance({ clipIds: [...clipIds], fallbackText });
+  if (!line) return 'failed';
+  queueClipUtterance({ clipIds: [...clipIds], fallbackText: line });
   return speakCaddieOutcome(line, allowMuted);
 }
 

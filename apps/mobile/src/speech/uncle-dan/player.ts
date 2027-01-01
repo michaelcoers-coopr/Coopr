@@ -55,18 +55,21 @@ async function playWeb(id: string, onStart?: () => void): Promise<void> {
       if (error) reject(error);
       else resolve();
     };
-    currentStop = () => {
-      try {
-        audio.pause();
-      } catch {
-        /* The next line can still start. */
-      }
-      finish();
-    };
     audio.onended = () => {
       void fade(audio, audio.volume, 0, CLIP_FADE_MS).finally(() => finish());
     };
     audio.onerror = () => finish(new Error('Clip could not play.'));
+    let retry: (() => void) | null = null;
+    currentStop = () => {
+      if (retry && typeof window !== 'undefined') window.removeEventListener('pointerdown', retry);
+      retry = null;
+      try {
+        audio.pause();
+      } catch {
+        /* The sequence is already stopping. */
+      }
+      finish(new Error('Clip playback cancelled.'));
+    };
     const startPlay = () =>
       audio
         .play()
@@ -76,9 +79,10 @@ async function playWeb(id: string, onStart?: () => void): Promise<void> {
         })
         .catch((error) => {
           const blocked = error instanceof Error && /not allowed|interact/i.test(error.message + error.name);
-          if (blocked && typeof window !== 'undefined') {
-            const retry = () => {
-              window.removeEventListener('pointerdown', retry);
+          if (blocked && typeof window !== 'undefined' && !settled) {
+            retry = () => {
+              window.removeEventListener('pointerdown', retry!);
+              retry = null;
               void startPlay();
             };
             window.addEventListener('pointerdown', retry, { once: true });
@@ -121,9 +125,9 @@ async function playNative(id: string, onStart?: () => void): Promise<void> {
       try {
         player.pause();
       } catch {
-        /* The hole can continue without this clip. */
+        /* The sequence is already stopping. */
       }
-      finish();
+      finish(new Error('Clip playback cancelled.'));
     };
     const sub = player.addListener('playbackStatusUpdate', (status) => {
       if (status.error) {

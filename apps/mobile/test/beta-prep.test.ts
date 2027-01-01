@@ -52,11 +52,13 @@ describe('beta profile and permission strings', () => {
     expect(speech[1].speechRecognitionPermission).toBe('COOPR turns your question into text on this iPhone. The audio is not kept.');
     const audio = plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-audio') as [string, Record<string, unknown>];
     expect(audio[1]).toMatchObject({
-      microphonePermission: false,
+      microphonePermission:
+        'COOPR listens while you hold Ask, or while hands-free is on. On this iPhone, speech is turned into text on the device and the audio is not kept.',
       recordAudioAndroid: false,
       enableBackgroundPlayback: false,
       enableBackgroundRecording: false,
     });
+    expect(audio[1].microphonePermission).toBe(speech[1].microphonePermission);
     expect(plugins.some((plugin) => plugin === 'expo-notifications' || (Array.isArray(plugin) && plugin[0] === 'expo-notifications'))).toBe(false);
     expect(plugins).toContain('expo-updates');
     expect(location[1].locationWhenInUsePermission).toBe(
@@ -67,6 +69,20 @@ describe('beta profile and permission strings', () => {
     expect(location[1].motionUsagePermission).toBe(false);
     expect(JSON.stringify(app)).not.toContain('goes to the server to be transcribed');
     expect(JSON.stringify(app)).not.toContain('UIBackgroundModes');
+  });
+
+  it('keeps NSMicrophoneUsageDescription for Ask', () => {
+    const { execFileSync } = require('node:child_process') as typeof import('node:child_process');
+    const raw = execFileSync('npx', ['expo', 'config', '--type', 'introspect', '--json'], {
+      cwd: join(here, '..'),
+      encoding: 'utf8',
+      env: { ...process.env, APP_VARIANT: 'production' },
+    });
+    const config = JSON.parse(raw) as { ios?: { infoPlist?: Record<string, string> } };
+    expect(config.ios?.infoPlist?.NSMicrophoneUsageDescription).toBe(
+      'COOPR listens while you hold Ask, or while hands-free is on. On this iPhone, speech is turned into text on the device and the audio is not kept.',
+    );
+    expect(config.ios?.infoPlist?.UIBackgroundModes ?? []).not.toContain('audio');
   });
 });
 

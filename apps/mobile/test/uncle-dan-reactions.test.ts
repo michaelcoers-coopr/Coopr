@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { roundRecap } from '../src/hole/recap';
 import { reactionAllowed, scoreReaction } from '../src/speech/uncle-dan/reactions';
-import { planReaction } from '../src/speech/uncle-dan/planner';
+import { planCall, planReaction } from '../src/speech/uncle-dan/planner';
 import { emptyHistory } from '../src/speech/uncle-dan/picker';
 
 describe('score reactions wait for the hole score', () => {
@@ -32,5 +32,16 @@ describe('score reactions wait for the hole score', () => {
     ]);
     expect(scoreReaction(mid, 1)).toBeNull();
     expect(planReaction({ mode: 'full', scored: false, hole: 1, card: mid }).plan).toBeNull();
+  });
+
+  it('does not attach a jab to a shot call before the hole is scored', () => {
+    const planned = planCall(
+      { roundId: 'round-1', hole: 4, par: 4, yards: 156, clubLabel: '7 iron', clubYards: 155, atTee: false },
+      'full',
+      '156 yards. 7 iron.',
+      () => 0.99,
+      { ...emptyHistory(), callCount: 2 },
+    );
+    expect(planned.plan?.clipIds.some((id) => id.startsWith('JAB'))).toBe(false);
   });
 });

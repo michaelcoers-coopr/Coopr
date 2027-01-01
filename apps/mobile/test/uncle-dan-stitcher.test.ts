@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIP_GAP_MS, stitchClips, stitchPlan, type ClipPlayer } from '../src/speech/uncle-dan/stitcher';
+import { CLIP_GAP_MS, cancelClipSequence, stitchClips, stitchPlan, type ClipPlayer } from '../src/speech/uncle-dan/stitcher';
 
 describe('Uncle Dan stitcher', () => {
   it('plays clips in order with a silence gap between them', async () => {
@@ -31,21 +31,32 @@ describe('Uncle Dan stitcher', () => {
     expect(stitchPlan(played).steps.map((step) => step.kind)).toEqual(['clip', 'gap', 'clip', 'gap', 'clip']);
   });
 
-  it('stops the rest of the sequence when playback is cancelled', async () => {
+  it('starts no further clip after cancel', async () => {
     const played: string[] = [];
-    let stop = () => undefined;
+    let release: (() => void) | undefined;
     const player: ClipPlayer = {
-      play: async (id) => {
-        played.push(id);
-        if (id === 'B') stop();
+      play: (id) =>
+        new Promise((resolve, reject) => {
+          played.push(id);
+          if (id !== 'B') {
+            resolve();
+            return;
+          }
+          release = () => reject(new Error('Clip playback cancelled.'));
+        }),
+      stop: () => {
+        release?.();
       },
-      stop: () => undefined,
     };
-    const running = stitchClips(['A', 'B', 'C'], player, undefined, {
+    const running = stitchClips(['A', 'B', 'C', 'D'], player, undefined, {
       wait: async () => undefined,
     });
-    stop = () => player.stop();
+    for (let i = 0; i < 20 && !played.includes('B'); i++) await Promise.resolve();
+    expect(played).toEqual(['A', 'B']);
+    cancelClipSequence();
     await running;
-    expect(played[0]).toBe('A');
+    expect(played).toEqual(['A', 'B']);
+    expect(played).not.toContain('C');
+    expect(played).not.toContain('D');
   });
 });

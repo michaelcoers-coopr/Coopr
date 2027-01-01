@@ -39,7 +39,6 @@ import {
   pickFromPool,
   pickJab,
   saveHistory,
-  shouldAttachJab,
   type PickerHistory,
   type Rng,
 } from './picker';
@@ -263,17 +262,6 @@ export function planCall(
       next = line.history;
       if (line.id) clipIds.push(line.id);
     }
-  }
-
-  if (roastsOn(mode) && shouldAttachJab(next, false)) {
-    const jab = pickJab(next, facts.layup ? 'decision' : 'bad', rng, {
-      openers: poolIds('jab_opener'),
-      comparisons: poolIds('jab_comparison'),
-      closers: poolIds('jab_closer'),
-      comparisonTopic,
-    });
-    next = jab.history;
-    clipIds.push(...jab.ids);
   }
 
   saveHistory(next);

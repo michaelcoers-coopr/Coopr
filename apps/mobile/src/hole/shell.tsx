@@ -178,7 +178,7 @@ export function HoleShell(p: HoleShellProps) {
       card: p.scorecard,
     });
     if (planned.plan?.clipIds.length) {
-      void speakCaddieClips(planned.plan.clipIds, planned.plan.fallbackText || 'Score entered.', true);
+      void speakCaddieClips(planned.plan.clipIds, planned.plan.fallbackText || 'Score entered.');
     }
   }, [p.hole, p.roundId, p.scorecard, p.strokes]);
   const row = p.scorecard?.rows.find((r) => r.number === scoreHole);
@@ -354,6 +354,7 @@ export function HoleShell(p: HoleShellProps) {
           {dock(
             p.nextLabel === 'Finish' ? 'Finish' : 'Next',
             () => {
+              stopCaddieSpeech();
               buzz('next');
               p.onNext();
             },

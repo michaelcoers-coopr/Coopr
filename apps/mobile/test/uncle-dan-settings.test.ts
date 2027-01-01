@@ -46,7 +46,8 @@ describe('Uncle Dan talk settings', () => {
       ...emptyHistory(),
       callCount: 2,
     });
-    expect(full.plan?.clipIds.some((id) => id.startsWith('JAB'))).toBe(true);
+    expect(full.plan?.clipIds.length).toBeGreaterThan(0);
+    expect(full.plan?.clipIds.some((id) => id.startsWith('JAB'))).toBe(false);
   });
 
   it('does not plan a reaction in Calls only or Off', () => {
