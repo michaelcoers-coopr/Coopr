@@ -8,6 +8,7 @@ import { AppTabs, NavigationList, NavigationRow } from '../src/home/tabs';
 import { Button, Card, Choice, Muted, Title } from '../src/ui';
 import { useLocalStore } from '../src/local-store';
 import { useTalkPrefs } from '../src/talk-prefs';
+import { UncleDanTalkSettings } from '../src/speech/uncle-dan/settings';
 
 export default function MoreScreen() {
   const { startNewRound, unit, setUnit, conditions, setConditions } = useLocalStore();
@@ -68,6 +69,7 @@ export default function MoreScreen() {
         <Text accessibilityRole="header" style={styles.heading}>
           CADDIE VOICE
         </Text>
+        <UncleDanTalkSettings />
         <Card>
           <Muted>Hands-free keeps listening after each reply.</Muted>
           <Choice

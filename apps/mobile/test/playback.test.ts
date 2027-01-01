@@ -60,3 +60,16 @@ it('lets Hear my club pick speak while muted', async () => {
   expect(await playback.speakCaddie('Hear my club pick.', true)).toBe(true);
   expect(speak.mock.calls[0]?.[0]).toBe('Hear my club pick.');
 });
+
+it('keeps a score reaction silent while muted', async () => {
+  const playback = await import('../src/speech/playback');
+  playback.setCaddieMuted(true);
+  expect(await playback.speakCaddieClips(['BIRDIE-0001'], 'Score entered.')).toBe('cancelled');
+  expect(speak).not.toHaveBeenCalled();
+});
+
+it('does not read clip ids when the fallback line is empty', async () => {
+  const playback = await import('../src/speech/playback');
+  expect(await playback.speakCaddieClips(['BIRDIE-0001'], '')).toBe('failed');
+  expect(speak).not.toHaveBeenCalled();
+});

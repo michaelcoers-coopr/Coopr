@@ -3,7 +3,10 @@ import { Pressable, Text } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { type CaddieDecision } from '@coopr/engine';
 import { clubCall } from './club-call';
-import { speakCaddie, stopCaddieSpeech } from './speech/playback';
+import { speakCaddie, speakCaddieClips, stopCaddieSpeech } from './speech/playback';
+import { planCall } from './speech/uncle-dan/planner';
+import { golfCallsOn } from './speech/uncle-dan/talk-mode';
+import { readCaddieTalk } from './speech/uncle-dan/read-talk';
 
 export const SpokenAside = createContext('');
 
@@ -49,7 +52,27 @@ export function ListenToPick({ decision, current }: { decision: CaddieDecision; 
     const ticket = ++turn.current;
     setPlaying(true);
     setFailed(false);
-    const ok = await speakCaddie(text, true);
+    const talk = readCaddieTalk();
+    const planned = golfCallsOn(talk)
+      ? planCall(
+          {
+            roundId: live.id ?? 'pick',
+            hole: 0,
+            par: null,
+            yards: live.pick?.yards ?? live.rawYards ?? null,
+            clubLabel: live.pick?.label ?? live.clubLabel ?? null,
+            clubYards: live.pick?.yards ?? null,
+            playsLike: live.adjustedYards,
+            rawYards: live.rawYards,
+          },
+          talk,
+          text,
+        )
+      : { plan: null };
+    const ok =
+      planned.plan && planned.plan.clipIds.length
+        ? (await speakCaddieClips(planned.plan.clipIds, text, true)) === 'finished'
+        : await speakCaddie(text, true);
     if (ticket === turn.current) {
       setPlaying(false);
       setFailed(!ok);

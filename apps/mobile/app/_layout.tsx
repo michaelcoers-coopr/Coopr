@@ -10,6 +10,9 @@ import { DisplayFontProvider } from '../src/design/display-font';
 import { BagScanProvider } from '../src/bag-scan/session';
 import { LocalStoreProvider } from '../src/local-store';
 import { rememberScreen } from '../src/screen-name';
+import { useSnapshot } from '../src/golf';
+import { applyCaddieTalkVoice } from '../src/speech/voice-provider';
+import { parseCaddieTalk } from '../src/speech/uncle-dan/talk-mode';
 import { AppErrorBoundary } from '../src/app-error-boundary';
 import { CrashRecovery } from '../src/crash-recovery';
 import { installErrorCapture } from '../src/error-capture';
@@ -30,6 +33,14 @@ function LaunchScreen() {
       />
     </View>
   );
+}
+
+function CaddieTalkVoice() {
+  const { settings } = useSnapshot();
+  useEffect(() => {
+    applyCaddieTalkVoice(parseCaddieTalk(settings.caddieTalk));
+  }, [settings.caddieTalk]);
+  return null;
 }
 
 function RememberScreen() {
@@ -92,6 +103,7 @@ export default function RootLayout() {
         <LocalStoreProvider fallback={<LaunchScreen />} loadError={(retry) => <SavedDataError retry={retry} />}>
           <BagScanProvider>
           <HideSplash />
+          <CaddieTalkVoice />
           <RememberScreen />
           <InstallErrorCapture />
           <StatusBar style="dark" />

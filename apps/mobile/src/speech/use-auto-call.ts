@@ -8,11 +8,15 @@ import {
   golferLineStarted,
   markSpeechFailed,
   playbackState,
+  speakCaddieClips,
   speakCaddieOutcome,
   speechDidStart,
   stopCaddieSpeech,
   subscribePlayback,
 } from './playback';
+import { golfCallsOn } from './uncle-dan/talk-mode';
+import { readCaddieTalk } from './uncle-dan/read-talk';
+import { planCall } from './uncle-dan/planner';
 
 export function useAutoCaddieCall(input: {
   hole: number;
@@ -23,12 +27,25 @@ export function useAutoCaddieCall(input: {
   gpsOn?: boolean;
   gpsOffHole?: boolean;
   askOpen?: boolean;
+  scoreOpen?: boolean;
   scored?: boolean;
   screenYards: number | null;
   tee: string;
   par?: number | null;
   atTee?: boolean | null;
   active: boolean;
+  roundId?: string;
+  rawYards?: number | null;
+  playsLike?: number | null;
+  elevationFt?: number | null;
+  headwindMph?: number | null;
+  windMph?: number | null;
+  hazardKind?: string | null;
+  hazardSide?: string | null;
+  hazardCarry?: number | null;
+  layup?: boolean;
+  leaveYards?: number | null;
+  club2Label?: string | null;
 }) {
   const state = useRef<AutoCallState>(emptyAutoCall());
   const latest = useRef(input);
@@ -76,7 +93,8 @@ export function useAutoCaddieCall(input: {
       if (held.current || AppState.currentState !== 'active') return;
       const current = latest.current;
       if (inFlight.current && speechDidStart()) started.current = true;
-      const muted = playbackState().muted;
+      const talk = readCaddieTalk();
+      const muted = playbackState().muted || !golfCallsOn(talk);
       wasMuted.current = muted;
       if (!golferLineStarted()) handledListen.current = false;
       const listenAgain = golferLineStarted() && !handledListen.current;
@@ -95,8 +113,10 @@ export function useAutoCaddieCall(input: {
         gpsOn: current.gpsOn,
         gpsOffHole: current.gpsOffHole,
         askOpen: current.askOpen,
+        scoreOpen: current.scoreOpen,
         scored: current.scored,
         listening: golferLinePlaying(),
+        everyShot: golfCallsOn(talk),
         screenYards: current.screenYards,
         tee: current.tee,
         par: current.par,
@@ -124,7 +144,41 @@ export function useAutoCaddieCall(input: {
         outcomeKey.current = null;
         started.current = false;
         inFlight.current = true;
-        void speakCaddieOutcome(next.speak).then((result) => {
+        let planned: ReturnType<typeof planCall> | null = null;
+        try {
+          planned = planCall(
+            {
+              roundId: current.roundId ?? current.tee + ':' + current.hole,
+              hole: current.hole,
+              par: current.par ?? null,
+              yards: current.screenYards,
+              rawYards: current.rawYards ?? current.screenYards,
+              playsLike: current.playsLike ?? null,
+              clubLabel: current.pick?.label ?? null,
+              clubYards: current.pick?.yards ?? null,
+              club2Label: current.club2Label ?? null,
+              leaveYards: current.leaveYards ?? null,
+              layup: current.layup === true,
+              hazardKind: current.hazardKind ?? null,
+              hazardSide: current.hazardSide ?? null,
+              hazardCarry: current.hazardCarry ?? null,
+              headwindMph: current.headwindMph ?? null,
+              windMph: current.windMph ?? null,
+              elevationFt: current.elevationFt ?? null,
+              correction: next.speak.startsWith('GPS has you') ? 'gps' : next.speak.startsWith('Weather has you') ? 'weather' : null,
+              atTee: current.atTee ?? current.pick?.fromTee ?? null,
+            },
+            talk,
+            next.speak,
+          );
+        } catch {
+          planned = null;
+        }
+        const speakNow =
+          planned?.plan && planned.plan.clipIds.length
+            ? speakCaddieClips(planned.plan.clipIds, planned.plan.fallbackText || next.speak)
+            : speakCaddieOutcome(next.speak);
+        void speakNow.then((result) => {
           if (id !== attempt.current) return;
           inFlight.current = false;
           const didStart = started.current || speechDidStart();
@@ -160,6 +214,7 @@ export function useAutoCaddieCall(input: {
     input.gpsOn,
     input.gpsOffHole,
     input.askOpen,
+    input.scoreOpen,
     input.scored,
     input.screenYards,
     input.tee,

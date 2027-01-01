@@ -19,6 +19,7 @@ import {
   distancesForTee,
   estimatedPlaysLike,
   hazardLine,
+  rankedHazards,
   notesFor,
   playTitle,
   caddieSummary,
@@ -147,6 +148,7 @@ export default function AuburnPlay() {
   });
   const caddie = presentCaddie(playLines, { par: hole.par, lineYards: hole.lineYd, greenYards: distances.center });
   const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
+  const hazard = rankedHazards(hole, tee)[0] ?? null;
   const recap = roundRecap(auburnCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
 
   const setHoleScore = (next: number | null, target = hole.hole) => {
@@ -236,6 +238,12 @@ export default function AuburnPlay() {
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
+        elevationFt={hole.elevationFt}
+        headwindMph={wind?.headwindMph ?? null}
+        windMph={sky.available ? sky.windMph : null}
+        hazardKind={hazard?.kind ?? null}
+        hazardSide={hazard?.side ?? null}
+        hazardCarry={hazard?.carry ?? null}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
         askOpen={talk.phase !== 'idle' || talk.isOpen}
 
