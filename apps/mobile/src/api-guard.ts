@@ -35,6 +35,32 @@ export function clientIp(request: Request): string {
   return forwarded || 'unknown';
 }
 
+const IP_VALUE = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[A-Fa-f0-9:]+)$/;
+
+function singleIp(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  if (!trimmed || trimmed.includes(',') || !IP_VALUE.test(trimmed)) return null;
+  return trimmed;
+}
+
+/**
+ * Client IP for /v1/errors. EAS Hosting sets X-Real-IP to the original address.
+ * A caller can prepend X-Forwarded-For, so that header is used only as the
+ * right-most hop, and only when the platform IP headers are absent.
+ */
+export function platformClientIp(request: Request): string {
+  const realIp = singleIp(request.headers.get('x-real-ip'));
+  if (realIp) return realIp;
+  const cloudflare = singleIp(request.headers.get('cf-connecting-ip'));
+  if (cloudflare) return cloudflare;
+  const hops = (request.headers.get('x-forwarded-for') ?? '')
+    .split(',')
+    .map((hop) => hop.trim())
+    .filter(Boolean);
+  const rightMost = singleIp(hops.at(-1));
+  return rightMost || 'unknown';
+}
+
 /** True when this IP is still inside the window. Mutates the store. */
 export function allowRequest(
   ip: string,
