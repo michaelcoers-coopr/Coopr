@@ -141,6 +141,7 @@ export function HoleShell(p: HoleShellProps) {
     gpsOn: p.gpsOn,
     gpsOffHole: p.gpsOffHole,
     askOpen: p.askOpen,
+    scoreOpen: panel === 'score',
     scored: p.strokes != null,
     screenYards: cardYards,
     tee: p.teeName,

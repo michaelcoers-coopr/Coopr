@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   advanceAutoCall,
@@ -139,6 +142,50 @@ describe('every-shot automatic calls', () => {
       input({ hole: 4, everyShot: false, pick: wedge, gpsYards: 120, gpsAt: 42_600, screenYards: 120, now: 42_600 }),
     );
     expect(again.speak).toBeNull();
+  });
+
+  it('holds a settled GPS call while the Score panel is open, then speaks it after close', () => {
+    const state = openGpsCall();
+    const walked = advanceAutoCall(
+      state,
+      input({
+        hole: 4,
+        pick: wedge,
+        gpsYards: 160 - SHOT_YARDS,
+        gpsAt: 40_000,
+        screenYards: 160 - SHOT_YARDS,
+        now: 40_000,
+        scoreOpen: true,
+      }),
+    );
+    const held = advanceAutoCall(
+      walked.state,
+      input({
+        hole: 4,
+        pick: wedge,
+        gpsYards: 160 - SHOT_YARDS,
+        gpsAt: 42_600,
+        screenYards: 160 - SHOT_YARDS,
+        now: 42_600,
+        scoreOpen: true,
+      }),
+    );
+    expect(held.speak).toBeNull();
+    const released = advanceAutoCall(
+      held.state,
+      input({
+        hole: 4,
+        pick: wedge,
+        gpsYards: 160 - SHOT_YARDS,
+        gpsAt: 43_000,
+        screenYards: 160 - SHOT_YARDS,
+        now: 43_000,
+        scoreOpen: false,
+      }),
+    );
+    expect(released.speak).toMatch(new RegExp('^' + (160 - SHOT_YARDS) + ' yards\\.'));
+    const shell = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/hole/shell.tsx'), 'utf8');
+    expect(shell).toContain("scoreOpen: panel === 'score'");
   });
 
   it('speaks a later manual distance and ignores a card-only weather change', () => {

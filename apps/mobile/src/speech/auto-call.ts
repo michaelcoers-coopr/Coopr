@@ -89,6 +89,8 @@ export interface AutoCallInput {
   gpsOn?: boolean;
   gpsOffHole?: boolean;
   askOpen?: boolean;
+  /** Score panel is open. Hold the call the same way Ask does. */
+  scoreOpen?: boolean;
   scored?: boolean;
   listening?: boolean;
   /** Full and Calls only speak again after a settled new shot position. */
@@ -283,7 +285,7 @@ export function advanceAutoCall(
     const leftTee = next.spokenYards != null && yards < next.spokenYards * 0.5;
     const gpsLate = !!input.gpsOn && !next.spokeGps && !input.gpsOffHole && gpsEligible(input);
     const weatherLate = input.source === 'Card' && !gpsEligible(input) && next.spokenYards != null && Math.round(yards) !== next.spokenYards;
-    const blocked = !!input.askOpen || !!input.scored || !!input.listening || input.inFlight || !!input.gpsOffHole || leftTee;
+    const blocked = !!input.askOpen || !!input.scoreOpen || !!input.scored || !!input.listening || input.inFlight || !!input.gpsOffHole || leftTee;
     if (inWindow && clubChanged && (gpsLate || weatherLate) && !blocked) {
       next = { ...next, corrected: true, pendingKey: 'correct|' + input.hole, pendingAt: input.now };
       return {
@@ -399,7 +401,7 @@ export function advanceAutoCall(
     if (next.spokenKey != null && input.everyShot) {
       const moved = next.spokenYards != null && Math.abs(yards - next.spokenYards) >= SHOT_YARDS;
       const cooled = next.spokenAt == null || input.now - next.spokenAt >= SHOT_COOLDOWN_MS;
-      const blocked = !!input.askOpen || !!input.scored || !!input.listening || input.inFlight;
+      const blocked = !!input.askOpen || !!input.scoreOpen || !!input.scored || !!input.listening || input.inFlight;
       if (!moved || !cooled || blocked) {
         return { state: next, speak: null, stop };
       }
@@ -439,7 +441,7 @@ export function advanceAutoCall(
   if (next.spokenKey != null && input.everyShot && input.source === 'Manual') {
     const changed = next.spokenYards == null || Math.round(yards) !== next.spokenYards || next.spokenClub !== input.pick.label;
     const cooled = next.spokenAt == null || input.now - next.spokenAt >= SHOT_COOLDOWN_MS;
-    const blocked = !!input.askOpen || !!input.scored || !!input.listening || input.inFlight;
+    const blocked = !!input.askOpen || !!input.scoreOpen || !!input.scored || !!input.listening || input.inFlight;
     if (!changed || !cooled || blocked) {
       return { state: next, speak: null, stop };
     }
