@@ -299,14 +299,24 @@ export function hazardCalloutLabel(input: {
 
 export function hazardCallouts(input: {
   from: LatLon;
+  green?: LatLon | null;
   rings: readonly { kind: 'bunker' | 'hazard'; ring: readonly LatLon[]; basis?: 'card' | 'osm' | 'estimated' | null }[];
   featuresVerified: boolean;
 }): HazardCallout[] {
   const callouts: HazardCallout[] = [];
+  const heading = input.green && shotBearing([input.from, input.green]);
   for (const item of input.rings) {
     const distances = hazardDistances(input.from, item.ring);
     const at = ringCentroid(item.ring);
     if (!distances || !at) continue;
+    // Filter labels only. Keep overlapping rings and any part still ahead.
+    if (input.green && distances.reachYards > 0) {
+      if (heading == null || distances.reachYards > distanceYards(input.from, input.green)) continue;
+      if (!item.ring.some(point => {
+        const direction = shotBearing([input.from, point]);
+        return direction != null && Math.cos((direction - heading) * Math.PI / 180) > 1e-10;
+      })) continue;
+    }
     const estimated = hazardIsEstimated({ featuresVerified: input.featuresVerified, basis: item.basis });
     callouts.push({
       kind: item.kind,

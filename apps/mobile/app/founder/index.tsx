@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { FOUNDER_TOOLS_ENABLED } from '../../src/founder-flag';
+import { readRecentErrors } from '../../src/error-reporter';
 import { Button, Card, Muted, Screen, Title } from '../../src/ui';
 
 const FLOWS = [
@@ -32,6 +33,15 @@ export default function FounderIndex() {
       {FLOWS.map(([id, label]) => (
         <Button key={id} label={label} onPress={() => router.push(`/founder/${id}`)} />
       ))}
+      <Card>
+        <Muted>Recent errors on this phone. They stay here for founder review. Nothing here is a name, email, Ask line, photo, or location.</Muted>
+        {readRecentErrors().length === 0 ? <Muted>No recent errors on this phone.</Muted> : null}
+        {readRecentErrors().map((report) => (
+          <Muted key={`${report.at}-${report.kind}-${report.message}`}>
+            {`${report.at} · ${report.kind} · ${report.screen} · ${report.message}`}
+          </Muted>
+        ))}
+      </Card>
     </Screen>
   );
 }

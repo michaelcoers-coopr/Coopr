@@ -4,7 +4,7 @@ import * as Speech from 'expo-speech';
 /** Device speech now. ElevenLabs is a later voice behind the same calls. */
 export interface CaddieSpeaker {
   readonly kind: 'device' | 'elevenlabs';
-  speak(sentence: string): Promise<void>;
+  speak(sentence: string, onStart?: () => void): Promise<void>;
   stop(): void;
 }
 
@@ -133,10 +133,10 @@ export function deviceSpeaker(): CaddieSpeaker {
   }
   return {
     kind: 'device',
-    speak(sentence) {
+    speak(sentence, onStart) {
       speechOptions();
       stop();
-      return new Promise<void>((resolve) => {
+      return new Promise<void>((resolve, reject) => {
         // A fixed 1.4 second deadline cut off longer sentences mid-thought.
         // Only advance early if the engine confirms completion or cancellation.
         const deadline = Math.min(60000, 4000 + sentence.trim().split(/\s+/).length * 650);
@@ -146,20 +146,26 @@ export function deviceSpeaker(): CaddieSpeaker {
           clearTimeout(timer);
           resolve();
         };
+        const fail = (error: Error) => {
+          if (cancel !== finish) return;
+          cancel = undefined;
+          clearTimeout(timer);
+          reject(error);
+        };
         const timer = setTimeout(stop, deadline);
         cancel = finish;
         function play(voice?: Speech.Voice) {
           if (cancel !== finish) return;
           let started = false;
           let failed = false;
-          const onError = () => {
+          const onError = (error?: Error) => {
             if (failed || cancel !== finish) return;
             failed = true;
             if (voice && !started) {
               selection = Promise.resolve(undefined);
               play();
             } else {
-              finish();
+              fail(error instanceof Error ? error : new Error('Caddie voice could not play.'));
             }
           };
           try {
@@ -169,6 +175,7 @@ export function deviceSpeaker(): CaddieSpeaker {
               rate: pace,
               onStart: () => {
                 started = true;
+                onStart?.();
               },
               onDone: () => {
                 if (!failed) finish();
@@ -178,8 +185,8 @@ export function deviceSpeaker(): CaddieSpeaker {
               },
               onError,
             });
-          } catch {
-            onError();
+          } catch (error) {
+            onError(error instanceof Error ? error : new Error('Caddie voice could not play.'));
           }
         }
         if (lastChoice !== choice) {

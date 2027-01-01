@@ -20,6 +20,13 @@ interface DraftGroup {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+function parseMulliganLimit(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const max = Number(trimmed);
+  return max <= 20 ? max : null;
+}
+
 export default function NewEvent() {
   const [name, setName] = useState('');
   const [charityName, setCharityName] = useState('');
@@ -34,6 +41,7 @@ export default function NewEvent() {
   const [mulliganScope, setMulliganScope] = useState<MulliganScope>('team');
   const [mulliganMax, setMulliganMax] = useState('4');
   const [groups, setGroups] = useState<DraftGroup[]>([{ name: 'Group 1', players: [{ name: '', role: 'scorer' }] }]);
+  const [createToken, setCreateToken] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -42,12 +50,18 @@ export default function NewEvent() {
       setError('Use a start time like 07:30.');
       return;
     }
+    const max = parseMulliganLimit(mulliganMax);
+    if (max == null) {
+      setError('Enter a whole mulligan limit from 0 to 20.');
+      return;
+    }
     if (busy) return;
     if (!canSaveEvent()) return setError('Enable storage before creating an event.');
     setBusy(true);
     setError(null);
     const result = await eventRequest('/v1/events', {
       method: 'POST',
+      createToken,
       body: {
         name,
         charityName,
@@ -60,7 +74,7 @@ export default function NewEvent() {
         courseKey,
         accent,
         mulliganScope,
-        mulliganMax: Math.max(1, Number(mulliganMax) || 4),
+        mulliganMax: max,
       },
     });
     setBusy(false);
@@ -79,6 +93,9 @@ export default function NewEvent() {
       <Stack.Screen options={{ title: 'New event' }} />
       <EventTitle>New event</EventTitle>
       <Note>One scorer posts for each group.</Note>
+      <FieldLabel>Organizer create token</FieldLabel>
+      <TextInput accessibilityLabel="Organizer create token" value={createToken} onChangeText={setCreateToken} autoCapitalize="none" autoCorrect={false} secureTextEntry style={inputStyle} />
+      <Note>Only an organizer with the create token can open a new event. The token is not stored in the app.</Note>
       <FieldLabel>Course</FieldLabel>
       <TextInput accessibilityLabel="Search courses" value={courseQuery} onChangeText={setCourseQuery} placeholder="Search courses" placeholderTextColor={ink.muted} style={inputStyle} />
       {searchCourses(courseQuery).map((course) => (
@@ -92,7 +109,7 @@ export default function NewEvent() {
         ))}
       </View>
       <FieldLabel>Mulligans</FieldLabel>
-      <Note>{mulliganLine({ name: name.trim() || 'This event', mulliganMax: Math.max(1, Number(mulliganMax) || 4), mulliganScope })}</Note>
+      <Note>{mulliganLine({ name: name.trim() || 'This event', mulliganMax: parseMulliganLimit(mulliganMax) ?? 0, mulliganScope })}</Note>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Choice label="Per team" on={mulliganScope === 'team'} onPress={() => setMulliganScope('team')} />
         <Choice label="Per player" on={mulliganScope === 'player'} onPress={() => setMulliganScope('player')} />

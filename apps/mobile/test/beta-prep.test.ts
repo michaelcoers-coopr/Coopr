@@ -7,6 +7,7 @@ import { EXTRACT_URL_PLACEHOLDER, FEEDBACK_EMAIL_PLACEHOLDER, configuredAddress,
 import { feedbackBody, feedbackMailto } from '../src/feedback-note';
 import { rememberScreen, rememberedScreen } from '../src/screen-name';
 import { requestTalk, SAMPLE_ANSWER_LABEL } from '../src/talk-client';
+import { resetInstallClient } from '../src/install-client';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (path: string) => readFileSync(join(here, path), 'utf8');
@@ -50,7 +51,15 @@ describe('beta profile and permission strings', () => {
       'COOPR listens while you hold Ask, or while hands-free is on. On this iPhone, speech is turned into text on the device and the audio is not kept.',
     );
     expect(speech[1].speechRecognitionPermission).toBe('COOPR turns your question into text on this iPhone. The audio is not kept.');
-    expect(plugins.some((plugin) => plugin === 'expo-audio' || (Array.isArray(plugin) && plugin[0] === 'expo-audio'))).toBe(false);
+    const audio = plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-audio') as [string, Record<string, unknown>];
+    expect(audio[1]).toMatchObject({
+      microphonePermission:
+        'COOPR listens while you hold Ask, or while hands-free is on. On this iPhone, speech is turned into text on the device and the audio is not kept.',
+      recordAudioAndroid: false,
+      enableBackgroundPlayback: false,
+      enableBackgroundRecording: false,
+    });
+    expect(audio[1].microphonePermission).toBe(speech[1].microphonePermission);
     expect(plugins.some((plugin) => plugin === 'expo-notifications' || (Array.isArray(plugin) && plugin[0] === 'expo-notifications'))).toBe(false);
     expect(plugins).toContain('expo-updates');
     expect(location[1].locationWhenInUsePermission).toBe(
@@ -61,6 +70,20 @@ describe('beta profile and permission strings', () => {
     expect(location[1].motionUsagePermission).toBe(false);
     expect(JSON.stringify(app)).not.toContain('goes to the server to be transcribed');
     expect(JSON.stringify(app)).not.toContain('UIBackgroundModes');
+  });
+
+  it('keeps NSMicrophoneUsageDescription for Ask', () => {
+    const { execFileSync } = require('node:child_process') as typeof import('node:child_process');
+    const raw = execFileSync('npx', ['expo', 'config', '--type', 'introspect', '--json'], {
+      cwd: join(here, '..'),
+      encoding: 'utf8',
+      env: { ...process.env, APP_VARIANT: 'production' },
+    });
+    const config = JSON.parse(raw) as { ios?: { infoPlist?: Record<string, string> } };
+    expect(config.ios?.infoPlist?.NSMicrophoneUsageDescription).toBe(
+      'COOPR listens while you hold Ask, or while hands-free is on. On this iPhone, speech is turned into text on the device and the audio is not kept.',
+    );
+    expect(config.ios?.infoPlist?.UIBackgroundModes ?? []).not.toContain('audio');
   });
 });
 
@@ -83,6 +106,7 @@ describe('on-device voice and labeled samples', () => {
   });
 
   it('uses the hosted origin and labels a sample when that origin is unset', async () => {
+    resetInstallClient();
     const previousExtract = process.env.EXPO_PUBLIC_EXTRACT_URL;
     const previousMail = process.env.EXPO_PUBLIC_FEEDBACK_EMAIL;
     const calls: string[] = [];
@@ -110,7 +134,7 @@ describe('on-device voice and labeled samples', () => {
       expect(calls).toEqual([]);
       process.env.EXPO_PUBLIC_EXTRACT_URL = 'https://caddie.example';
       await requestTalk('How far is it?', context);
-      expect(calls).toEqual(['https://caddie.example/v1/caddie']);
+      expect(calls).toEqual(['https://caddie.example/v1/install', 'https://caddie.example/v1/caddie']);
     } finally {
       globalThis.fetch = original;
       if (previousExtract === undefined) delete process.env.EXPO_PUBLIC_EXTRACT_URL;

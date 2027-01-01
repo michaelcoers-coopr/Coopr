@@ -45,13 +45,13 @@ describe('unified event card', () => {
     let release!: () => void;
     const barrier = new Promise<void>(resolve => {release=resolve;});
     vi.stubGlobal('fetch',async (url:string,init:RequestInit) => { await barrier; return post(url,init); });
-    queueEventScore(2,4,disk);
+    queueEventScore(2,4,disk, undefined, 0);
     const first=flushEventOutbox(disk);
-    queueEventScore(2,3,disk);
-    queueEventScore(3,5,disk);
+    queueEventScore(2,3,disk, undefined, 0);
+    queueEventScore(3,5,disk, undefined, 0);
     release();
     await first;
-    expect(localEventScores(code,group.id,disk).map(e=>e.strokes)).toEqual([3,5]);
+    expect(localEventScores(code,group.id,disk, undefined, 0).map(e=>e.strokes)).toEqual([3,5]);
     await flushEventOutbox(disk);
     expect(outboxNote(disk)).toBeNull();
     expect(store.publicView(code)?.rows.find(r=>r.groupId===group.id)?.gross).toBe(8);
@@ -59,10 +59,10 @@ describe('unified event card', () => {
   it('queues two individual cards on the same hole and retries an invalid receipt', async () => {
     const {store,code,group,disk,post}=fixture('stroke');
     vi.stubGlobal('fetch',async () => Response.json({}));
-    queueEventScore(2,3,disk,group.players[0]!.id);
-    queueEventScore(2,5,disk,group.players[1]!.id);
+    queueEventScore(2,3,disk,group.players[0]!.id, 0);
+    queueEventScore(2,5,disk,group.players[1]!.id, 0);
     await flushEventOutbox(disk);
-    expect(localEventScores(code,group.id,disk)).toHaveLength(2);
+    expect(localEventScores(code,group.id,disk, undefined, 0)).toHaveLength(2);
     vi.stubGlobal('fetch',post);
     await flushEventOutbox(disk);
     expect(outboxNote(disk)).toBeNull();

@@ -1,4 +1,5 @@
 import type { FairwayResult, RoundInput, ShotInput } from '@coopr/analysis';
+import { carryLandingOf, type CarryLanding } from '@coopr/engine';
 
 export interface CardHole {
   holeNumber: number;
@@ -36,6 +37,7 @@ export interface StoredRound {
 }
 
 export interface StoredShot {
+  carryLanding?: CarryLanding;
   id: string;
   club: string;
   environment: 'course' | 'range' | 'simulator';
@@ -47,6 +49,9 @@ export interface StoredShot {
 export function storedShots(
   shots: readonly {
     id: string;
+    clubId?: string;
+    swingMode?: string;
+    carryLanding?: CarryLanding;
     clubLabel: string;
     environment: StoredShot['environment'];
     carry: number | null;
@@ -54,14 +59,35 @@ export function storedShots(
     origin: string;
   }[],
 ): StoredShot[] {
-  return shots.map((shot) => ({
-    id: shot.id,
-    club: shot.clubLabel,
-    environment: shot.environment,
-    carry: shot.carry,
-    total: shot.total,
-    quality: shot.origin === 'csv' ? 'measured' : 'user_confirmed',
-  }));
+  // Dispersion groups by label. Do not merge two clubs or count repeated shot IDs.
+  const seen = new Set<string>(), repeated = new Set<string>();
+  const clubs = new Map<string, string | null>();
+  // Unresolved storage references mean the batch could be incomplete.
+  const unresolved = shots.some(s => s.id.startsWith('sim-pair-v1-'));
+  const pairs = shots.map(shot => {
+    if (seen.has(shot.id)) repeated.add(shot.id);
+    seen.add(shot.id);
+    if (unresolved || !shot.carryLanding || shot.origin !== 'csv' || shot.environment !== 'simulator' ||
+        shot.swingMode !== 'stock' || !shot.clubId?.trim() || !shot.id.trim() || !shot.clubLabel.trim()) return;
+    const pair = carryLandingOf(shot.carry, shot.carryLanding);
+    if (!pair) return;
+    const prior = clubs.get(shot.clubLabel);
+    clubs.set(shot.clubLabel, prior === undefined || prior === shot.clubId ? shot.clubId : null);
+    return pair;
+  });
+  return shots.map((shot, i) => {
+    const carryLanding = !repeated.has(shot.id) && clubs.get(shot.clubLabel) === shot.clubId
+      ? pairs[i] : undefined;
+    return {
+      ...(carryLanding && { carryLanding }),
+      id: shot.id,
+      club: shot.clubLabel,
+      environment: shot.environment,
+      carry: shot.carry,
+      total: shot.total,
+      quality: shot.origin === 'csv' ? 'measured' : 'user_confirmed',
+    };
+  });
 }
 
 export function openRound(input: OpenRoundInput): StoredRound | null {
@@ -81,6 +107,15 @@ export function openRound(input: OpenRoundInput): StoredRound | null {
     };
   });
   return { id: 'open', playedOn: input.playedOn, courseName: input.courseName, holes };
+}
+
+function landingOffsets(shot: StoredShot) {
+  const pair = shot.environment === 'simulator' && shot.quality === 'measured'
+    ? carryLandingOf(shot.carry, shot.carryLanding) : undefined;
+  return {
+    lateralYds: pair?.sideYds ?? null,
+    longitudinalYds: pair && shot.carry != null ? shot.carry - pair.intendedCarryYds : null,
+  };
 }
 
 export function toEngine(rounds: readonly StoredRound[], shots: readonly StoredShot[]): { rounds: RoundInput[]; shots: ShotInput[] } {
@@ -127,8 +162,7 @@ export function toEngine(rounds: readonly StoredRound[], shots: readonly StoredS
       carryYds: shot.carry,
       totalYds: shot.total,
       carryQuality: shot.quality,
-      lateralYds: null,
-      longitudinalYds: null,
+      ...landingOffsets(shot),
       isSample: false,
     })),
   };

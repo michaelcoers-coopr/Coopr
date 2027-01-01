@@ -5,7 +5,7 @@
  */
 import type { Config, Insight, ShotInput, RoundInput, Lie, Environment, Quality, BaselineKind, Confidence } from './types';
 import { confidenceFor, notReady, notCollected, ready, weakestQuality } from './gate';
-import { quantile7, median, covEllipse, mean, sd, round1, round2, sum, type Ellipse } from './stats';
+import { quantile7, median, covEllipse, mean, round1, round2, sum, type Ellipse } from './stats';
 import { numFmt } from './holes';
 
 export const CLUB_NAMES: Record<string, string> = { DR: 'driver', '3W': '3-wood', '5W': '5-wood', '7W': '7-wood', HY: 'hybrid', '3I': '3-iron', '4I': '4-iron', '5I': '5-iron', '6I': '6-iron', '7I': '7-iron', '8I': '8-iron', '9I': '9-iron', PW: 'pitching wedge', GW: 'gap wedge', AW: 'approach wedge', SW: 'sand wedge', LW: 'lob wedge' };
@@ -140,23 +140,34 @@ export interface DispersionValue {
   clubs: ClubDispersion[];
   /** Clubs with some tracked shots but under the gate, so the UI can say "7 of 10". */
   pending: { club: string; n: number; needed: number }[];
+  withheld?: { club: string; n: number; reason: string }[];
 }
 export function dispersion(shots: readonly ShotInput[], cfg: Config): Insight<DispersionValue> {
   const g = cfg.gate.dispersion!;
-  const tracked = shots.filter((s) => s.lateralYds !== null && s.longitudinalYds !== null);
+  const tracked = shots.filter((s) => Number.isFinite(s.lateralYds) && Number.isFinite(s.longitudinalYds));
   if (tracked.length === 0) {
     return notCollected('dispersion', 'Dispersion and miss pattern', ['landing offset left/right and long/short vs target per shot'], 'Needs shots with a target and a landing spot: a launch monitor feed, or tap-to-mark on the course. Scorecard alone cannot give a dispersion.');
   }
   const value: DispersionValue = { clubs: [], pending: [] };
+  const variation = 'Check the measurements. A two-dimensional pattern needs variation across both axes, beyond a straight line or rounding noise.';
+  let degenerateN = 0;
   for (const club of clubsOf(tracked)) {
     const grp = bestEnvGroup(tracked.filter((s) => s.club === club), () => true, g[0])!;
     if (grp.shots.length < g[0]) { value.pending.push({ club, n: grp.shots.length, needed: g[0] }); continue; }
     const xs = grp.shots.map((s) => s.lateralYds!);
     const ys = grp.shots.map((s) => s.longitudinalYds!);
-    const el = covEllipse(xs, ys, cfg.ellipseChi2)!;
+    const el = covEllipse(xs, ys, cfg.ellipseChi2);
     const n = xs.length;
-    const sdx = sd(xs)!;
-    const z = sdx === 0 ? Infinity : Math.abs(el.cx) / (sdx / Math.sqrt(n));
+    // Require a minor diameter of at least one reporting increment (0.1 yd).
+    // Marginal SDs alone cannot rule out a line. This is a display policy,
+    // not a statement about instrument precision.
+    if (!el || !Object.values(el).every(Number.isFinite) || 2 * el.b < 0.1 ||
+        Math.abs(el.correlation) >= 1 || el.sdLateral <= 0 || el.sdLong <= 0) {
+      (value.withheld ??= []).push({ club, n, reason: variation });
+      degenerateN = Math.max(degenerateN, n);
+      continue;
+    }
+    const z = Math.abs(el.cx) / (el.sdLateral / Math.sqrt(n));
     const k = Math.sqrt(cfg.ellipseChi2);
     value.clubs.push({
       club, environment: grp.env, n, ellipse: el, widthYds: round1(2 * k * el.sdLateral), depthYds: round1(2 * k * el.sdLong),
@@ -170,6 +181,10 @@ export function dispersion(shots: readonly ShotInput[], cfg: Config): Insight<Di
   const best = Math.max(0, ...value.clubs.map((c) => c.n), ...value.pending.map((c) => c.n));
   const args = { id: 'dispersion', title: 'Dispersion and miss pattern', n: best, nUnit: 'tracked shots (best club)', gate: g, baseline: 'none' as const, sample, quality: weakestQuality(tracked.map((s) => s.carryQuality)), invitationUnit: { text: 'tracked shots with the same club' } };
   const nr = notReady<DispersionValue>(args);
+  if (nr && degenerateN) return {
+    ...nr, n: degenerateN,
+    invitation: variation,
+  };
   if (nr) return { ...nr, value: null };
   const { numbers, f } = numFmt();
   const offs = value.clubs.filter((c) => c.aimOffsetYds !== null).sort((a, b) => Math.abs(b.aimOffsetYds!) - Math.abs(a.aimOffsetYds!))[0];

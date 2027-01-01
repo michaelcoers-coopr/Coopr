@@ -1,7 +1,7 @@
 import {CourseDrawing} from '../../src/hole/course-drawing';
 import {HoleFlyoverMap} from '../../src/hole-flyover-map';
 import {usePlayLocation} from '../../src/use-play-location';
-import {glanceGreenYards} from '../../src/events/green';
+import {playHoleGps} from '../../src/events/green';
 import {courseKeyForName} from '../../src/courses/pick';
 import {readDevice,writePlayerSettings} from '../../src/device-store';
 import {windLabel} from '../../src/station-weather';
@@ -19,6 +19,7 @@ import {
   distancesForTee,
   estimatedPlaysLike,
   hazardLine,
+  rankedHazards,
   notesFor,
   playTitle,
   caddieSummary,
@@ -92,9 +93,10 @@ export default function AuburnPlay() {
     saveAuburnOpen({ id: roundId.current, hole: holeNumber, tee, strokes });
   }, [ready, done, holeNumber, tee, strokes]);
 
-  const [gpsOn, enable]=useState(false);
+  const [gpsOn, enable]=useState(true);
   const location=usePlayLocation(holeNumber,'practice',gpsOn&&!done);
-  const green=glanceGreenYards(courseKeyForName('Auburn')!,holeNumber,location.player);
+  const gpsFix=playHoleGps(courseKeyForName('Auburn')!,holeNumber,location.player);
+  const green=gpsFix.green;
   useEffect(()=>{
     const settings=readDevice().settings;
     writePlayerSettings({lastCourse:'auburn',tees:{...settings.tees,['auburn']:tee}});
@@ -102,11 +104,13 @@ export default function AuburnPlay() {
   const talkHole = auburnCourse.holes[holeNumber - 1];
   const { sky, weatherLabel, onWeather } = useCourseWeather(!done ? auburnCourse : null);
   const checked = useHoleDecision({ courseId: 'auburn', roundId: roundId.current, hole: holeNumber, tee,
+    cardConditions: talkHole && { hole: talkHole.hole, bearingDeg: talkHole.bearingDeg, elevationFt: talkHole.elevationFt, sky },
     gps:green&&location.gpsObservedAt?{yards:green.center,time:location.gpsObservedAt}:null,
     cardYards: talkHole ? distancesForTee(talkHole, tee).center : null, policy: PRACTICE_POLICY });
   const talk = useTalkCaddie({
     courseWeather: sky,
     decision: checked.decision, decisionKey: checked.key, policy: PRACTICE_POLICY,
+    onUseYards: checked.setShotYards,
     hole: holeNumber,
     par: talkHole?.par ?? null,
     atTee: true,
@@ -144,6 +148,7 @@ export default function AuburnPlay() {
   });
   const caddie = presentCaddie(playLines, { par: hole.par, lineYards: hole.lineYd, greenYards: distances.center });
   const selectedLine = caddie.plays.find((item) => item.id === lineId) ?? null;
+  const hazard = rankedHazards(hole, tee)[0] ?? null;
   const recap = roundRecap(auburnCourse.holes.map((item, index) => ({ number: item.hole, par: item.par, strokes: strokes[index] ?? null })));
 
   const setHoleScore = (next: number | null, target = hole.hole) => {
@@ -165,6 +170,7 @@ export default function AuburnPlay() {
       setConfirmExit(false);
       return;
     }
+    enable(false);
     router.replace('/?home=1');
   };
 
@@ -219,10 +225,11 @@ export default function AuburnPlay() {
       <HoleShell
         saveFailed={saveFailed}
         onRetrySave={() => { retryDeviceSave(); }}
-        background={Platform.OS!=='web'? <HoleFlyoverMap course='auburn' hole={hole.hole} tee={tee} player={location.player}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
+        background={Platform.OS!=='web'? <HoleFlyoverMap course='auburn' hole={hole.hole} tee={tee} player={checked.manual ? null : location.player}/> : process.env.EXPO_PUBLIC_FOUNDER_TOOLS==='1'? <HolePicture course='auburn' hole={hole.hole} kind={persistedView(viewChoice('auburn',hole.hole),picked)} label={`Hole ${hole.hole} at Auburn`}/>:<CourseDrawing course='auburn' hole={hole.hole} tee={tee}/>}
         roundId={roundId.current} handicap={strokeIndexFor(hole,tee)}
-        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps?green:null}
+        gpsOn={gpsOn} toggleGps={()=>enable(!gpsOn)} gps={checked.gps && checked.decision.rawYards != null ? green : null} gpsAt={checked.gps?location.gpsObservedAt:null} gpsOffHole={gpsFix.offHole && !checked.manual}
         pick={checked.decision.pick}
+        onUseTeePlan={checked.onUseTeePlan}
         courseName="Auburn"
         hole={hole.hole}
         par={hole.par}
@@ -231,7 +238,14 @@ export default function AuburnPlay() {
         yardage={checked.decision.rawYards}
         yardageSource={checked.manual ? 'Manual' : checked.gps ? 'GPS' : 'Card'}
         playsLike={checked.decision.adjustedYards}
+        elevationFt={hole.elevationFt}
+        headwindMph={wind?.headwindMph ?? null}
+        windMph={sky.available ? sky.windMph : null}
+        hazardKind={hazard?.kind ?? null}
+        hazardSide={hazard?.side ?? null}
+        hazardCarry={hazard?.carry ?? null}
         pauseAdvance={teesOpen || confirmExit || talk.phase !== 'idle' || talk.isOpen}
+        askOpen={talk.phase !== 'idle' || talk.isOpen}
 
         weatherLabel={sky.available ? weatherLabel+'F · '+windLabel(sky) : ''}
         onWeather={onWeather}

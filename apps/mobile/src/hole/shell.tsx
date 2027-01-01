@@ -1,10 +1,16 @@
 import { SpokenAside } from '../listen-to-pick';
 import { NoteEditor } from './note-editor';
 import { VoiceOptions } from '../speech/options';
+import { useAutoCaddieCall } from '../speech/use-auto-call';
+import { cardShotYards, displayAim } from '../speech/auto-call';
+import { setCaddieMuted, speakCaddieClips, stopCaddieSpeech } from '../speech/playback';
+import { readCaddieTalk } from '../speech/uncle-dan/read-talk';
+import { planReaction } from '../speech/uncle-dan/planner';
 import { useAutoNext } from './auto-next';
 import { ShotPlanner } from './shot-planner';
 import type { CourseKey } from '@coopr/course';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePanelLifetime, WhyIsOpen } from './panel-lifetime';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +22,7 @@ export type YardageSource = 'Card' | 'GPS' | 'Manual';
 export interface HoleShellProps {
   background: ReactNode;
   plannerCourse?: CourseKey;
+  onUseTeePlan?: (plan: import('@coopr/engine').TeePlan) => void;
   pauseAdvance?: boolean;
   /** View selector. Omitted when the hole has only one plate. */
   overlay?: ReactNode | ((top: number) => ReactNode);
@@ -27,6 +34,12 @@ export interface HoleShellProps {
   yardage: number | null;
   yardageSource: YardageSource;
   playsLike: number | null;
+  elevationFt?: number | null;
+  headwindMph?: number | null;
+  windMph?: number | null;
+  hazardKind?: string | null;
+  hazardSide?: string | null;
+  hazardCarry?: number | null;
   weatherLabel: string;
   weatherSource?: string;
   onWeather?: () => void;
@@ -46,8 +59,12 @@ export interface HoleShellProps {
   handicap?: number | null;
   pick?: import('@coopr/engine').CaddieDecision['pick'];
   gps?: import('../events/green').GlanceGreen | null;
+  gpsAt?: number | null;
   gpsOn?: boolean;
   toggleGps?: () => void;
+  /** A usable GPS fix was rejected because it is not on this hole. */
+  gpsOffHole?: boolean;
+  askOpen?: boolean;
   onAsk?: () => void;
   onPrevious?: () => void;
   onTee?: () => void;
@@ -72,6 +89,7 @@ function buzz(kind: 'score' | 'undo' | 'next') {
 }
 
 import { Action, TonePicker, s, navy, lime, paper } from '../clubhouse';
+import { OFF_HOLE_GPS_COPY } from '../events/green';
 import { useBanter } from './use-banter';
 import { StatusBar } from 'expo-status-bar';
 import { KeyboardAvoidingView } from 'react-native';
@@ -83,8 +101,7 @@ export function HoleShell(p: HoleShellProps) {
   const edge = useSafeAreaInsets();
   const [panel, set] = useState<Panel>(null),
     [plan, show] = useState(false);
-  const [target, aim] = useState(''),
-    [correct, select] = useState<number | null>(null);
+  const [correct, select] = useState<number | null>(null);
   const banter = useBanter(p.plannerCourse ?? '', p.roundId ?? '', p.hole, p.scorecard);
   const auto = useAutoNext(
     p.plannerCourse,
@@ -93,23 +110,89 @@ export function HoleShell(p: HoleShellProps) {
     !!(panel || p.pauseAdvance || plan || p.saveFailed),
     p.onNext,
   );
-  const close = () => set(null);
+  const why = usePanelLifetime(panel === 'pick');
+  const close = () => {
+    if (panel === 'pick' && !why.finish()) return;
+    set(null);
+  };
+  const commitPlan = p.onUseTeePlan;
+  const applyPlan = useCallback((pair: import('@coopr/engine').TeePlan) => {
+    commitPlan?.(pair);
+    show(false);
+  }, [commitPlan]);
   const go = (fn: () => void) => {
     close();
     fn();
   };
   const pick = p.pick;
+  // One shot yardage for the card and the automatic line. GPS keeps the live
+  // center. A card or manual shot uses the adjusted yards when conditions apply.
+  const cardYards = cardShotYards({
+    gpsCenter: p.gps?.center ?? null,
+    playsLike: p.playsLike,
+    yardage: p.yardage,
+  });
+  const playback = useAutoCaddieCall({
+    hole: p.hole,
+    pick: pick ? { label: pick.label, yards: pick.yards, aim: pick.aim, fromTee: pick.fromTee, metric: pick.metric } : null,
+    source: p.yardageSource,
+    gpsYards: p.gps?.center ?? null,
+    gpsAt: p.gpsAt ?? null,
+    gpsOn: p.gpsOn,
+    gpsOffHole: p.gpsOffHole,
+    askOpen: p.askOpen,
+    scoreOpen: panel === 'score',
+    scored: p.strokes != null,
+    screenYards: cardYards,
+    tee: p.teeName,
+    par: p.par,
+    atTee: pick?.fromTee ?? null,
+    active: true,
+    roundId: p.roundId,
+    rawYards: p.yardage,
+    playsLike: p.playsLike,
+    elevationFt: p.elevationFt,
+    headwindMph: p.headwindMph,
+    windMph: p.windMph,
+    hazardKind: p.hazardKind,
+    hazardSide: p.hazardSide,
+    hazardCarry: p.hazardCarry,
+    layup: pick?.aim === 'Lay-up estimate' || pick?.aim === 'Tentative lay-up estimate',
+  });
   const scoreHole = correct ?? p.hole;
+  const lastScore = useRef<string | null>(null);
+  useEffect(() => {
+    const talk = readCaddieTalk();
+    const key = [p.roundId ?? '', p.hole, p.strokes ?? 'none'].join(':');
+    if (p.strokes == null) {
+      lastScore.current = key;
+      return;
+    }
+    if (lastScore.current === key) return;
+    const previous = lastScore.current;
+    lastScore.current = key;
+    if (previous == null) return;
+    const planned = planReaction({
+      mode: talk,
+      scored: p.strokes != null,
+      hole: p.hole,
+      card: p.scorecard,
+    });
+    if (planned.plan?.clipIds.length) {
+      void speakCaddieClips(planned.plan.clipIds, planned.plan.fallbackText || 'Score entered.');
+    }
+  }, [p.hole, p.roundId, p.scorecard, p.strokes]);
   const row = p.scorecard?.rows.find((r) => r.number === scoreHole);
   const par = row?.par ?? p.par;
   const source =
-    p.yardageSource === 'Card' ? 'Card yardage' : p.yardageSource === 'GPS' ? 'GPS · estimated' : 'Your shot';
+    p.gpsOffHole && p.yardageSource === 'Card'
+      ? OFF_HOLE_GPS_COPY
+      : p.yardageSource === 'Card' ? 'Card yardage' : p.yardageSource === 'GPS' ? 'GPS · estimated' : 'Your shot';
   useEffect(() => {
-    close();
+    set(null);
     show(false);
-    aim('');
     select(null);
-  }, [p.hole, p.teeName]);
+  }, [p.plannerCourse, p.roundId, p.hole, p.teeName]);
   const score = (n: number | null) => {
     if (n !== row?.strokes) buzz('score');
     p.onScore(n, scoreHole);
@@ -164,7 +247,7 @@ export function HoleShell(p: HoleShellProps) {
           </View>
           {!p.gps && (
             <Text testID="yardage" style={[s.title, { color: lime, fontSize: small ? 42 : 50, lineHeight: 54 }]}>
-              {p.yardage ?? '—'}
+              {cardYards == null ? '—' : Math.round(cardYards)}
             </Text>
           )}
         </Pressable>
@@ -177,7 +260,7 @@ export function HoleShell(p: HoleShellProps) {
         )}
         <View style={[s.row, { justifyContent: 'space-between' }]}>
           <Text style={s.body}>{p.teeName} tees</Text>
-          <Text style={s.body}>{source} · yd</Text>
+          <Text style={s.body}>{p.gpsOffHole && p.yardageSource === 'Card' ? source : source + ' · yd'}</Text>
         </View>
       </View>
       <View
@@ -200,11 +283,26 @@ export function HoleShell(p: HoleShellProps) {
               style={{ flex: 1, minHeight: 48 }}
             >
               <Text style={s.label}>
-                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick?.aim ?? 'Your shot'}
+                {p.pick?.fromTee ? 'Tee plan' : 'Caddie'} · {pick ? (pick.aim === 'Tentative lay-up estimate' || pick.aim === 'Lay-up estimate' ? pick.aim : displayAim(pick, cardYards ?? pick.yards, { par: p.par, atTee: pick.fromTee })) : 'Your shot'}
               </Text>
               <Text testID="club-call" style={s.title}>
                 {pick?.label ?? 'Set yards'}
               </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={playback.muted ? 'Unmute caddie' : 'Mute caddie'}
+              accessibilityState={{ selected: playback.muted }}
+              onPress={() => setCaddieMuted(!playback.muted)}
+              style={{
+                paddingHorizontal: 11,
+                minHeight: 48,
+                justifyContent: 'center',
+                borderRadius: 14,
+                backgroundColor: navy,
+              }}
+            >
+              <Text style={s.label}>{playback.muted ? 'Muted' : playback.speaking ? 'Speaking' : 'Mute'}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -230,10 +328,15 @@ export function HoleShell(p: HoleShellProps) {
             <Text testID="confidence" style={s.body}>
               {pick ? pick.yards + ' yd · ' + pick.basis : p.caddieLine}
             </Text>
-            <Text style={s.body}>{pick?.reason ?? 'Add a distance in Bag.'}</Text>
+            <Text style={[s.body, { flexShrink: 1 }]}>{pick?.reason ?? 'Add a distance in Bag.'}</Text>
             {!!banter.line && pick && (
               <Text testID="banter" style={[s.body, { color: '#D7F79C' }]}>
                 {banter.line}
+              </Text>
+            )}
+            {!!playback.error && (
+              <Text accessibilityRole="alert" style={s.body}>
+                {playback.error}
               </Text>
             )}
           </Pressable>
@@ -252,13 +355,17 @@ export function HoleShell(p: HoleShellProps) {
           {dock(
             p.nextLabel === 'Finish' ? 'Finish' : 'Next',
             () => {
+              stopCaddieSpeech();
               buzz('next');
               p.onNext();
             },
             false,
             p.nextLabel,
           )}
-          {dock('Exit', p.onExit)}
+          {dock('Exit', () => {
+            stopCaddieSpeech();
+            p.onExit();
+          })}
         </View>
       </View>
       {panel === 'notes' && p.plannerCourse ? (
@@ -379,7 +486,6 @@ export function HoleShell(p: HoleShellProps) {
                   {panel === 'more' && (
                     <>
                       {p.plannerCourse && <Action title="Plan shot" bright onPress={() => go(() => show(true))} />}
-                      {!!target && <Text style={s.body}>Tee plan · {target}</Text>}
                       {p.onTee && <Action title={'Change tee · ' + p.teeName} onPress={() => go(p.onTee!)} />}
                       <Action title="Holes and scores" onPress={() => set('holes')} />
                       {p.toggleGps && (
@@ -415,7 +521,9 @@ export function HoleShell(p: HoleShellProps) {
                     <>
                       <Text style={s.label}>{p.caddieLine}</Text>
                       <Text style={s.body}>{p.caddieReason}</Text>
-                      <SpokenAside.Provider value={banter.line}>{p.strategy}</SpokenAside.Provider>
+                      <WhyIsOpen.Provider value={why.current}>
+                        <SpokenAside.Provider value={banter.line}>{p.strategy}</SpokenAside.Provider>
+                      </WhyIsOpen.Provider>
                       <Action title="Edit my bag" onPress={() => go(() => router.push('/bag'))} />
                       {p.plannerCourse && (
                         <>
@@ -458,10 +566,8 @@ export function HoleShell(p: HoleShellProps) {
           course={p.plannerCourse}
           hole={p.hole}
           tee={p.teeName}
-          close={(label) => {
-            aim(label);
-            show(false);
-          }}
+          onUseTeePlan={commitPlan && applyPlan}
+          close={() => show(false)}
         />
       )}
     </View>

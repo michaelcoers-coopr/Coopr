@@ -85,6 +85,7 @@ describe('charity leaderboard', () => {
     if (!token.ok || !limeToken.ok) throw new Error('join');
     const post = (guest: string, groupId: string, playerId: string, hole: number, strokes: number, seq: number) => {
       const result = events.applyScore(event.code, { organizer: null, guest }, {
+        resetVersion: 0,
         groupId, playerId, hole, strokes, clientSeq: seq, idempotencyKey: `key-${groupId}-${hole}-${seq}`,
       });
       expect(result.ok).toBe(true);
@@ -122,6 +123,7 @@ describe('charity leaderboard', () => {
     if (!casey || !quinn || !logan) throw new Error('players');
     const write = (groupId: string, playerId: string, hole: number, strokes: number) => {
       const result = events.applyScore(made.event.code, { organizer: made.organizerToken, guest: null }, {
+        resetVersion: 0,
         groupId, playerId, hole, strokes, clientSeq: hole, idempotencyKey: `stroke-${playerId}-${hole}`,
       });
       expect(result.ok).toBe(true);
@@ -164,41 +166,49 @@ describe('charity permissions and sync', () => {
     expect(again.token).not.toBe(scorer.token);
 
     const denied = events.applyScore(event.code, { organizer: null, guest: viewer.token }, {
+      resetVersion: 0,
       groupId: cedar.id, playerId: casey.id, hole: 1, strokes: 4, clientSeq: 1, idempotencyKey: 'viewer-try-1',
     });
     expect(denied).toMatchObject({ ok: false, status: 403 });
     const other = events.applyScore(event.code, { organizer: null, guest: scorer.token }, {
+      resetVersion: 0,
       groupId: lime.id, playerId: logan.id, hole: 1, strokes: 4, clientSeq: 1, idempotencyKey: 'other-group-1',
     });
     expect(other).toMatchObject({ ok: false, status: 403 });
     const stranger = events.applyScore(event.code, { organizer: 'nope', guest: 'nope' }, {
+      resetVersion: 0,
       groupId: cedar.id, playerId: casey.id, hole: 1, strokes: 4, clientSeq: 1, idempotencyKey: 'stranger-key',
     });
     expect(stranger).toMatchObject({ ok: false, status: 401 });
 
     const posted = events.applyScore(event.code, { organizer: null, guest: scorer.token }, {
+      resetVersion: 0,
       groupId: cedar.id, playerId: casey.id, hole: 1, strokes: 4, clientSeq: 2, idempotencyKey: 'casey-hole-1',
     });
     expect(posted.ok).toBe(true);
     const duplicate = events.applyScore(event.code, { organizer: null, guest: scorer.token }, {
+      resetVersion: 0,
       groupId: cedar.id, playerId: casey.id, hole: 1, strokes: 9, clientSeq: 9, idempotencyKey: 'casey-hole-1',
     });
-    expect(duplicate).toMatchObject({ ok: true, duplicate: true });
+    expect(duplicate).toMatchObject({ ok: false, status: 409 }); // Same key, different strokes and sequence.
     expect(events.publicView(event.code)?.rows.find((row) => row.name === 'Cedar')?.toPar).toBe(-1);
 
     const stale = events.applyScore(event.code, { organizer: null, guest: scorer.token }, {
+      resetVersion: 0,
       groupId: cedar.id, playerId: casey.id, hole: 1, strokes: 8, clientSeq: 1, idempotencyKey: 'casey-older-1',
     });
     expect(stale).toMatchObject({ ok: true, stale: true });
     expect(events.publicView(event.code)?.rows.find((row) => row.name === 'Cedar')?.toPar).toBe(-1);
 
-    const locked = events.lockHole(event.code, organizerToken, { groupId: cedar.id, hole: 1, locked: true });
+    const locked = events.lockHole(event.code, organizerToken, { resetVersion: 0, groupId: cedar.id, hole: 1, locked: true });
     expect(locked.ok).toBe(true);
     const held = events.applyScore(event.code, { organizer: null, guest: scorer.token }, {
+      resetVersion: 0,
       groupId: cedar.id, playerId: casey.id, hole: 1, strokes: 7, clientSeq: 4, idempotencyKey: 'casey-held-01',
     });
     expect(held).toMatchObject({ ok: false, status: 409 });
     const fixed = events.applyScore(event.code, { organizer: organizerToken, guest: null }, {
+      resetVersion: 0,
       groupId: cedar.id, playerId: casey.id, hole: 1, strokes: 6, clientSeq: 3, idempotencyKey: 'fix-0001',
     });
     expect(fixed.ok).toBe(true);
@@ -239,8 +249,8 @@ describe('charity permissions and sync', () => {
       token: scorer.token,
     };
     saveSession(session, disk);
-    expect(queueEventScore(1, 4, disk)?.hole).toBe(1);
-    queueEventScore(1, 5, disk);
+    expect(queueEventScore(1, 4, disk, undefined, 0)?.hole).toBe(1);
+    queueEventScore(1, 5, disk, undefined, 0);
     const queued = JSON.parse(disk.getItem(OUTBOX_KEY) ?? '[]') as OutboxEntry[];
     expect(queued).toHaveLength(1);
     expect(queued[0]?.strokes).toBe(5);
@@ -255,7 +265,7 @@ describe('charity permissions and sync', () => {
 
     const held = await flushOutbox(offline, async () => ({ status: 409, error: 'Held. The organizer locked this hole.' }));
     expect(held[0]?.status).toBe('conflict');
-    queueEventScore(1, 4, disk);
+    queueEventScore(1, 4, disk, undefined, 0);
     const retried = JSON.parse(disk.getItem(OUTBOX_KEY) ?? '[]') as OutboxEntry[];
     expect(retried).toHaveLength(1);
     expect(retried[0]?.status).toBe('pending');
@@ -280,7 +290,7 @@ describe('charity permissions and sync', () => {
 
     const watching = memory();
     saveSession({ ...session, role: 'viewer', token: viewer.token, playerId: quinn.id }, watching);
-    expect(queueEventScore(2, 3, watching)).toBeNull();
+    expect(queueEventScore(2, 3, watching, undefined, 0)).toBeNull();
     expect(watching.getItem(OUTBOX_KEY)).toBeNull();
   });
 });
@@ -379,6 +389,7 @@ describe('charity logos and the sample event', () => {
     const joined = first.join(demo.code, { groupId: team.id, playerId: player.id });
     if (!joined.ok) throw new Error('join');
     const posted = first.applyScore(demo.code, { organizer: null, guest: joined.token }, {
+      resetVersion: 0,
       groupId: team.id, playerId: player.id, hole: 5, strokes: 4, clientSeq: 9, idempotencyKey: 'file-score-5',
     });
     expect(posted.ok).toBe(true);
@@ -408,7 +419,7 @@ describe('Panthers Classic rules', () => {
     if (!team || !scorer || !partner) throw new Error('roster');
     const joined = events.join('SAMPLE', { groupId: team.id, playerId: scorer.id, playerName: 'Casey' });
     if (!joined.ok) throw new Error('join');
-    const use = (key: string, playerId?: string) => events.useMulligan('SAMPLE', joined.token, { hole: 1, idempotencyKey: key, playerId });
+    const use = (key: string, playerId?: string) => events.useMulligan('SAMPLE', joined.token, { resetVersion: 0, hole: 1, idempotencyKey: key, playerId });
     expect(use('mulligan-key-1').ok).toBe(true);
     expect(use('mulligan-key-1')).toMatchObject({ ok: true, duplicate: true });
     expect(use('mulligan-key-2').ok).toBe(true);
@@ -456,6 +467,7 @@ describe('Panthers Classic rules', () => {
     const bench = events.join(benchEvent.event.code, { groupId: wait.id, playerId: waiting.id });
     if (!bench.ok) throw new Error('wait');
     const posted = events.applyScore(benchEvent.event.code, { organizer: null, guest: bench.token }, {
+      resetVersion: 0,
       groupId: wait.id, playerId: waiting.id, hole: 1, strokes: 3, clientSeq: 1, idempotencyKey: 'waitlist-birdie',
     });
     expect(posted.ok).toBe(true);
@@ -499,6 +511,7 @@ describe('Panthers Classic rules', () => {
     const card = view?.pars ?? [];
     const write = (groupId: string, playerId: string, hole: number, strokes: number) => {
       const result = events.applyScore(made.event.code, { organizer: made.organizerToken, guest: null }, {
+        resetVersion: 0,
         groupId, playerId, hole, strokes, clientSeq: hole, idempotencyKey: `card-${groupId}-${hole}`,
       });
       expect(result.ok).toBe(true);
@@ -516,7 +529,7 @@ describe('Panthers Classic rules', () => {
     expect(rows.find((row) => row.name === 'River Cats')?.rank).toBe(2);
     const blocked = events.importTeams(made.event.code, made.organizerToken, 'Late,Ada');
     expect(blocked).toMatchObject({ ok: false, status: 409 });
-    const cleared = events.clearScores(made.event.code, made.organizerToken);
+    const cleared = events.clearScores(made.event.code, made.organizerToken, made.event.resetVersion);
     expect(cleared.ok).toBe(true);
     const again = events.importTeams(made.event.code, made.organizerToken, 'Late Team,Ada,Bea');
     expect(again.ok).toBe(true);
@@ -615,6 +628,7 @@ describe('durable event store', () => {
     await seedSampleEvent(adapter);
     const actor = { organizer: DEMO_ORGANIZER_TOKEN, guest: null };
     const post = (team: number, hole: number, key: string) => commitOnAdapter(adapter, (store) => store.applyScore('SAMPLE', actor, {
+      resetVersion: 0,
       groupId: `demo-team-${team}`,
       playerId: `demo-team-${team}-p1`,
       hole,

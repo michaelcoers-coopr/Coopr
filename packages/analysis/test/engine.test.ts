@@ -300,7 +300,8 @@ describe('club gapping, real vs default', () => {
 });
 
 describe('dispersion', () => {
-  const mk = (n: number, lat: (i: number) => number) => Array.from({ length: n }, (_, i) => shot({ id: `d${i}`, club: '7I', lateralYds: lat(i), longitudinalYds: i % 2 === 0 ? 4 : -4 }));
+  // Depth must vary independently of side. A locked step on both axes is a line, and a line is not a two-dimensional pattern.
+  const mk = (n: number, lat: (i: number) => number) => Array.from({ length: n }, (_, i) => shot({ id: `d${i}`, club: '7I', lateralYds: lat(i), longitudinalYds: (i % 2 === 0 ? 4 : -4) + (i % 3) - 1 }));
   test('10 shots with a steady 6-yard right bias recommends aiming 6 left', () => {
     const d = dispersion(mk(10, (i) => 6 + (i % 2 === 0 ? 3 : -3)), cfg).value!;
     assert.equal(d.clubs[0]!.aimOffsetYds, -6);
