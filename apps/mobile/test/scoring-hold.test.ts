@@ -87,7 +87,9 @@ for (const format of ['scramble', 'stroke'] as const) describe('hold ' + format,
   for (const scope of ['team', 'player'] as const) {
     it('New Event keeps an entered mulligan allowance of zero for ' + scope, async () => {
       const x = fixture(format);
+      vi.stubEnv('COOPR_EVENT_CREATE_TOKEN', 'organizer-create-token');
       await ui(NewEvent, x.code, async ({ edit, tap }) => {
+        await edit('Organizer create token', 'organizer-create-token');
         await edit('Event name', 'Fictional Zero');
         await edit('Charity name', 'Example');
         await edit('Scorer in group 1', 'One');

@@ -41,6 +41,7 @@ export default function NewEvent() {
   const [mulliganScope, setMulliganScope] = useState<MulliganScope>('team');
   const [mulliganMax, setMulliganMax] = useState('4');
   const [groups, setGroups] = useState<DraftGroup[]>([{ name: 'Group 1', players: [{ name: '', role: 'scorer' }] }]);
+  const [createToken, setCreateToken] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -60,6 +61,7 @@ export default function NewEvent() {
     setError(null);
     const result = await eventRequest('/v1/events', {
       method: 'POST',
+      createToken,
       body: {
         name,
         charityName,
@@ -91,6 +93,9 @@ export default function NewEvent() {
       <Stack.Screen options={{ title: 'New event' }} />
       <EventTitle>New event</EventTitle>
       <Note>One scorer posts for each group.</Note>
+      <FieldLabel>Organizer create token</FieldLabel>
+      <TextInput accessibilityLabel="Organizer create token" value={createToken} onChangeText={setCreateToken} autoCapitalize="none" autoCorrect={false} secureTextEntry style={inputStyle} />
+      <Note>Only an organizer with the create token can open a new event. The token is not stored in the app.</Note>
       <FieldLabel>Course</FieldLabel>
       <TextInput accessibilityLabel="Search courses" value={courseQuery} onChangeText={setCourseQuery} placeholder="Search courses" placeholderTextColor={ink.muted} style={inputStyle} />
       {searchCourses(courseQuery).map((course) => (

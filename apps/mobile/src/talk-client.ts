@@ -4,6 +4,7 @@ import { parseAsk } from '@coopr/engine';
 import type { CourseWeather } from './auburn-weather';
 import { talkSentences } from '@coopr/engine';
 import { extractionUrl } from './extract-client';
+import { hostedFetch } from './install-client';
 
 /** Shown whenever the reply is the on-phone script, including when no server is set. */
 export const SAMPLE_ANSWER_LABEL = 'Sample answer. Not from a live caddie.';
@@ -132,7 +133,7 @@ async function answerTalk(
   const base = extractionUrl();
   if (!base) return sampleTalkReply(context, transcript);
   try {
-    const response = await fetch(`${base}/v1/caddie`, {
+    const response = await hostedFetch(`${base}/v1/caddie`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ transcript, context }),

@@ -222,18 +222,51 @@ export function outboxNote(store: StorageLike = storage()): string | null {
   return null;
 }
 
-export function rememberPublicEvent(event: PublicEvent, store: StorageLike = storage()): void {
-  const map = readJson<Record<string, PublicEvent>>(store, BOARD_CACHE_KEY) ?? {};
-  map[event.code.toUpperCase()] = event;
+interface CachedBoard {
+  event: PublicEvent;
+  at: number;
+}
+
+function readBoardCache(store: StorageLike): Record<string, CachedBoard | PublicEvent> {
+  return readJson<Record<string, CachedBoard | PublicEvent>>(store, BOARD_CACHE_KEY) ?? {};
+}
+
+function boardFromCache(row: CachedBoard | PublicEvent | undefined): CachedBoard | null {
+  if (!row || typeof row !== 'object') return null;
+  if ('event' in row && row.event && typeof row.event === 'object' && typeof row.at === 'number') return row;
+  if ('code' in row && typeof row.code === 'string') return { event: row as PublicEvent, at: 0 };
+  return null;
+}
+
+export function rememberPublicEvent(event: PublicEvent, store: StorageLike = storage(), at = Date.now()): void {
+  const map = readBoardCache(store);
+  map[event.code.toUpperCase()] = { event, at };
   store.setItem(BOARD_CACHE_KEY, JSON.stringify(map));
 }
 
 export function cachedPublicEvent(code: string, store: StorageLike = storage()): PublicEvent | null {
-  try { return readJson<Record<string, PublicEvent>>(store, BOARD_CACHE_KEY)?.[code.toUpperCase()] ?? null; }
+  try { return boardFromCache(readBoardCache(store)[code.toUpperCase()])?.event ?? null; }
   catch { return null; }
 }
 
-export async function eventRequest(path: string, init?: { method?: string; token?: string | null; guest?: string | null; body?: unknown }): Promise<{ status: number; body: Record<string, unknown> }> {
+export function cachedBoardAgeMs(code: string, store: StorageLike = storage(), now = Date.now()): number | null {
+  try {
+    const row = boardFromCache(readBoardCache(store)[code.toUpperCase()]);
+    if (!row || row.at <= 0) return null;
+    return Math.max(0, now - row.at);
+  } catch {
+    return null;
+  }
+}
+
+export function boardAgeLabel(ageMs: number | null): string {
+  if (ageMs == null) return 'Showing the last saved board.';
+  if (ageMs < 60_000) return 'Showing the last board from just now.';
+  const minutes = Math.max(1, Math.round(ageMs / 60000));
+  return minutes === 1 ? 'Showing the last board from 1 minute ago.' : `Showing the last board from ${minutes} minutes ago.`;
+}
+
+export async function eventRequest(path: string, init?: { method?: string; token?: string | null; guest?: string | null; createToken?: string | null; body?: unknown }): Promise<{ status: number; body: Record<string, unknown> }> {
   let origin: string | null = null;
   try {
     origin = eventOrigin();
@@ -247,6 +280,7 @@ export async function eventRequest(path: string, init?: { method?: string; token
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     if (init?.token) headers['x-coopr-organizer'] = init.token;
     if (init?.guest) headers['x-coopr-guest'] = init.guest;
+    if (init?.createToken?.trim()) headers.authorization = `Bearer ${init.createToken.trim()}`;
     const response = await fetch(`${origin}${path}`, {
       method: init?.method ?? 'GET',
       redirect: 'error',
@@ -472,15 +506,31 @@ export async function postMulligan(hole: number, resetVersion: number, retryKey?
   return counted ? null : String(body.error);
 }
 
-export async function loadPublicEvent(code: string): Promise<PublicEvent | null> {
+export interface BoardLoad {
+  event: PublicEvent | null;
+  stale: boolean;
+  ageMs: number | null;
+}
+
+export async function loadPublicBoard(code: string): Promise<BoardLoad> {
   if (code.toUpperCase() === DEMO_CODE) await eventRequest('/v1/events/demo', { method: 'POST', body: {} });
-  const result = await eventRequest(`/v1/events/${encodeURIComponent(code.toUpperCase())}`);
+  const session = loadSession();
+  const guest = session?.code === code.toUpperCase() ? session.token : null;
+  const result = await eventRequest(`/v1/events/${encodeURIComponent(code.toUpperCase())}`, { guest });
   const event = result.body.event;
   if (result.status === 200 && typeof event === 'object' && event != null) {
     try { rememberPublicEvent(event as PublicEvent); } catch { /* Cache quota must not hide a live board. */ }
-    return event as PublicEvent;
+    return { event: event as PublicEvent, stale: false, ageMs: 0 };
   }
-  return result.status === 0 || result.status >= 500 ? cachedPublicEvent(code) : null;
+  if (result.status === 0 || result.status === 429 || result.status >= 500) {
+    const cached = cachedPublicEvent(code);
+    return { event: cached, stale: cached != null, ageMs: cached ? cachedBoardAgeMs(code) : null };
+  }
+  return { event: null, stale: false, ageMs: null };
+}
+
+export async function loadPublicEvent(code: string): Promise<PublicEvent | null> {
+  return (await loadPublicBoard(code)).event;
 }
 
 export function sessionFromJoin(code: string, body: Record<string, unknown>): LiveSession | null {

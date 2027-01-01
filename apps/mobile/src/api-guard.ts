@@ -49,8 +49,15 @@ export function allowRequest(
     return false;
   }
   recent.push(now);
+  store.delete(ip);
   store.set(ip, recent);
-  if (store.size > 2000) store.clear();
+  if (store.size > 2000) {
+    for (const [key, times] of store) {
+      if (store.size <= 2000) break;
+      const live = times.filter((at) => now - at < windowMs);
+      if (live.length < limit) store.delete(key);
+    }
+  }
   return true;
 }
 
